@@ -17,7 +17,7 @@ Recomputed by byte comparison of the clean R1 extraction and isolated candidate:
 - Three extraction-recovery artifacts are excluded from source review: `_archive_anomalies.json` and `_archive_anomalies/zip-entry-383.bat`, `_archive_anomalies/zip-entry-891.bat`.
 - Modified existing source/test files: 52. Added source/test files: 7. Total reviewable source/test differences: **59 paths**.
 
-This corrects older patch notes that said 27, 58 or 51/7 files. The currently reviewed source patch is `/mnt/data/work/patches/pre-v20.72.0-r1-candidate-current.patch`, SHA-256 `44b5552756b46cef5d366b288812df1354b4578e39399836830ff2549bb53e4a`; it excludes generated `.test-build`, dependencies, dist and ZIP extraction recovery artifacts. The patch set remains broad and needs subsystem-by-subsystem approval. No full source commit has been pushed to GitHub.
+This corrects older patch notes that said 27, 58 or 51/7 files. The currently reviewed source patch is `/mnt/data/work/patches/pre-v20.72.0-r1-candidate-current.patch`, SHA-256 `e324f0256837df7e0bec726880bce37a42366ac086bc1ae5d2503d062d193102`; it excludes generated `.test-build`, dependencies, dist and ZIP extraction recovery artifacts. The patch set remains broad and needs subsystem-by-subsystem approval. No full source commit has been pushed to GitHub.
 
 ## 2. Review priority and path inventory
 
@@ -187,3 +187,10 @@ No candidate code is accepted merely because its source compiles or its own new 
 - Freshly passed targeted commands: `test:v384-ability-service-store-api`, `test:v385-technique-potential-runtime`, `test:v335-technique-runtime`, `test:v336-npc-practice`, `test:v338-npc-insight-rules`, `test:v340-npc-book-study-rules`, `test:v360-spirit-progression`, `test:v371-faction-membership-confirmation-ui`, `test:v239-dual-mode-preservation`, `test:v235-global-content-policy`, `test:v386-technique-library`, `test:v386-technique-library-source-guards`.
 - A TypeScript transpile-only syntax check of `components/CharacterScreen.tsx` also passed. This is not a full component typecheck or browser rendering check.
 - The test verifies the authoritative preflight and in-mutation gender checks. It does not certify full PRE-05; item ownership/use semantics and all entry points still require the separate audit in the stage matrix.
+
+
+### PRE-02 numeric progression edge case
+
+- The progression implementation previously clamped accumulated progress to 100 before calculating tier transitions, discarding overflow when many successful active uses were credited in one training action.
+- It now carries overflow across each completed running rank up to the effective ceiling and clamps only at the final current ceiling. This preserves the staged “each rank needs a completed progress bar” logic and avoids losing earned progress.
+- The regression uses an input that produces >100 progress and confirms exact rank advancement, carry remainder, and idempotent use watermark. `test:v385-technique-potential-runtime` and `test:v336-npc-practice` pass.
