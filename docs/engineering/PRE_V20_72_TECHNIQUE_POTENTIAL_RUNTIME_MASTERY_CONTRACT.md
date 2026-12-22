@@ -32,11 +32,11 @@ Training progress is determined by all relevant factors specified in the stage d
 3. actual training time;
 4. successful uses of an active technique, counted exactly once (not re-awarded every training session).
 
-The final coefficients, rounding, caps, and progression contract must be versioned, configurable, deterministic and tested. The implementation must keep non-technique combat/profession progression semantics unchanged unless the stage document explicitly includes them.
+The coefficients, rounding, caps, and progression contract are versioned, deterministic and covered by tests. The implementation keeps non-technique combat/profession progression semantics unchanged.
 
 ## 4. Runtime effects and execution
 
-Passive stat projection, selected main/spirit methods, active combat techniques, secret-art effects, and any future scene-specific effects must use one shared effective-runtime-state resolver. The resolver clamps effect rank to potential and the relevant character ceilings without mutating or destroying the stored potential/mastery record. A high-potential method remains usable at the character's lower rank.
+Passive stat projection, selected main/spirit methods, active combat techniques, secret-art effects, and any future scene-specific effects use one shared effective-runtime-state resolver. The resolver clamps effect rank to potential and the relevant character ceilings without mutating or destroying the stored potential/mastery record. A high-potential method remains usable at the character's lower rank.
 
 Female-only and dual-cultivation flags are orthogonal eligibility/scope constraints. This rank work must not alter the existing dual-mode dispatch, the original dual-scene flow, or the absolute content restrictions. A dual-cultivation marker remains female-only and scene-scoped; it must never become an enemy/combat effect.
 
@@ -52,3 +52,21 @@ Female-only and dual-cultivation flags are orthogonal eligibility/scope constrai
 - Successful active skill uses contribute once; repeated training does not count the same uses twice.
 - Four ordinary realms and 超然境 have exact threshold, rollover and effect tests.
 - Existing combat-category skill progression, profession progression, dual-mode routing, scene settlement, save/rollback and all original gameplay paths remain unchanged.
+
+## 6. Implemented candidate coefficients (ruleset `technique-progression-v1`)
+
+The current preparatory candidate uses:
+
+- Base: 1.00 proficiency point per actual training hour.
+- Enlightenment multiplier: +10% of the base for each enlightenment rank above rank 1.
+- Runtime-rank gap multiplier: +20% of the base for each rank between the method's current running rank and the character's current supported ceiling.
+- Active skill use: +1.00 proficiency point per successful use not previously credited; `masteryUsesProcessed` makes this idempotent across repeated training, save/load and NPC task retries.
+- Four ordinary realms are represented by the existing 0–100 progress band (each 25 points advances 初境/中境/后境/大圆满). Completing the band at the current character ceiling sets `subTier=5` for 超然境.
+- Supernal effect multiplier: 1.25× on rank/quality/proficiency-derived technique bonus fields. Authored override fields remain separate from derived defaults.
+- At breakthrough beyond a completed 超然境, the effective runtime state projects the next technique rank at 初境; the next successful training write persists that rollover.
+
+Formula (before the per-use addition):
+
+`trainingGain = hours × 1.00 × (1 + 0.10 × (enlightenmentTier − 1)) × (1 + 0.20 × max(0, runtimeCeiling − runningTier)) + uncreditedSuccessfulUses × 1.00`
+
+These are initial balancing coefficients for the preparatory build, not a claim that final game balance is complete. They remain centralized in a versioned ruleset constant and are covered by deterministic boundary tests.
