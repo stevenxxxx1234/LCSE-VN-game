@@ -115,3 +115,52 @@ R1 是唯一源基线。R2/R3 只作定向差异参考，不整体覆盖或合�
 - 不是从零项目：R1 已有 Command、事务、事件日志、保存/恢复、NPC、职业、关系、战斗、功法、势力与 WorldTick 等实现，应复用。
 - 下一工程门槛：先将确切 R1 源码快照原样导入独立 GitHub 工作分支并核验文件清单/哈希；再恢复依赖锁定、构建与全量测试证据；之后按 PRE-01 至 PRE-12 拆分最小差异，逐条完成集成、存档、回读、回归和浏览器验证。
 - 未经这些门槛，不开始 V20.72.0，也不把候选或文档状态称为正式阶段版本。
+
+
+## 8. Historical candidate and archive chronology reconciliation
+
+### Earlier supplied packages retained as history, not as current baselines
+
+| Package | SHA-256 | Current interpretation |
+|---|---|---|
+| \`VN-Simulator-V20.72.1-NPC-Job-Application-Submission-Candidate.zip\` | \`64d85ee70038aed0af53ff88d4ee24953a03adf202766083f138a9787466fd35\` | 1,397 entries, CRC passed. Adds a separate \`Faction.jobApplications\` pending employment-application lifecycle, not faction admission and not formal employment. Its acceptance is only within a targeted candidate scope; no browser/IndexedDB/full project verification. |
+| \`VN-Simulator-V20.73.72.1-NPC-Employer-Review-Interview-Candidate.zip\` | \`30b90c09bc4c59bfb08dd2f9f93664670c3f28253cd8b93dc9bf64f43691b61f\` | 1,242 entries, CRC passed. Adds deterministic employer screening and a scheduled invitation record; the package itself says CANDIDATE ONLY, not formal release. It does not implement interview attendance/evidence, final post-interview decision, or accepted-application conversion into the formal hire transaction. |
+| R1 V20.73.72.4 candidate | \`ca012c5f...\` | Later working baseline explicitly selected by the user; contains more subsequent source paths and later storage/LCSE/identity/ability tests than V20.73.72.1. Use R1, not the older packages, as the next code source. |
+
+R1 contains the V20.72.1 and V20.73.72.1 release/acceptance history files, but the ZIP metadata alone does not prove each historical package's acceptance claims. Use their specific reports as scope-limited evidence only.
+
+### Version namespace mismatch requiring a deliberate release decision
+
+The R1 archive name identifies \`V20.73.72.4\`, and \`package.json\` is \`20.73.72+4\`; however, the bundled \`VERSION\` file and \`domain/version.ts::APP_VERSION\` still contain \`20.73.72.1\`. This may be intentional build metadata reuse, but it is an unresolved presentation/release identity discrepancy. Do not silently bump either field during unrelated work. Before a formal package release, explicitly choose and test one consistent mapping across ZIP filename, \`VERSION\`, \`APP_VERSION\`, package SemVer/build metadata and release documents.
+
+### Previously recorded 59-path candidate patch is not recoverable in this session
+
+The GitHub review register documents a separate candidate workspace \`/mnt/data/work/r1\`, clean baseline \`/mnt/data/work/r1-clean\`, and patch:
+\`/mnt/data/work/patches/pre-v20.72.0-r1-candidate-current.patch\`
+with SHA-256 \`e324f0256837df7e0bec726880bce37a42366ac086bc1ae5d2503d062d193102\`.
+
+That register records 52 modified and 7 added source/test files (59 paths), including candidate work for potential/runtime/mastery progression, a canonical technique library, gender-access checks and UI changes. It explicitly states:
+- the patch is broad and requires subsystem-by-subsystem semantic review;
+- no candidate source code from that patch is accepted for release;
+- P0 technique review is in progress;
+- combat, NPC/faction learning, technique library, global content policy, actionHandler/two-mode invariance, save migration and runtime checks were not all reviewed;
+- GitHub source import was blocked.
+
+This current session rechecked \`/mnt/data\` and Library search; the referenced worktree and exact patch file are absent. Their content cannot be reconstructed faithfully from the review register or from R2/R3, which are much smaller and different candidates. Do not claim that patch is restored, do not reuse its hash as proof of present files, and do not fabricate its missing hunks. If it is recovered later, verify its SHA-256 before applying it, then replay the 59-path diff against R1 and continue the existing per-subsystem review register. Until then, R1 remains the only recoverable source baseline and the patch remains historical, NOT_ACCEPTED evidence.
+
+## 9. Correct PRE-V20.72.0 closure order
+
+1. PRE-01 technique taxonomy/effect schema, but only after domain and scene-scope invariants are frozen.
+2. PRE-02 split book potential tier, attained runtime tier, mastery realm/progress, and track (cultivation vs spirit). This is the highest-risk numeric change because R1's \`AbilityRecord.tier\` is read by learning, training, combat effects, NPC practice/insight, faction courses, save projection and UI. No field rename/migration before every reader/writer and old-save projection is mapped.
+3. PRE-03 global technique definition/library manager only after stable IDs/version/reference ownership and compatibility with existing Item/books/AbilityRecords/faction Offers are established.
+4. PRE-04 preserve the existing two-mode dispatcher and current dual scene entry/panel/participant/time flow; only implement isolated, deterministic dual-scene effects after the production caller and transaction are mapped. A helper function alone is not completion.
+5. PRE-05 universal female-only item/ability gating is a cross-domain policy requiring authoritative guards on creation/import/transfer/equip/use/consume/effect application and old-record compatibility; UI hiding alone is insufficient.
+6. PRE-06/07/08 faction identity, resident/citizen vs organization membership vs employment, hierarchy/control/ownership, and admission-vs-employment are separate typed relationships; reuse the current relationship/faction authority and avoid a parallel relationship store.
+7. PRE-09 profession definitions/skill trees/tiers/learning sources require distinct ProfessionDefinition vs employment contract and save-compatible mapping.
+8. PRE-10 actual interview/decision/hire workflow must use an explicit lifecycle/assessment and the existing formal hire authority; candidate dialogue cannot decide employment.
+9. PRE-11 keep the existing Cruise entry and two-mode flow; prove long-span tick equivalence, idempotency, budgets/deferred wakeups, payroll, aging, NPC goals, rollback and archive cursor behavior.
+10. PRE-12 strengthen the existing StoryArchive generation/cursor repository; do not create a second archive.
+11. Run all 12 PRE crosswalks, global content policy, mode-preservation, relation, archive, recovery, save migration, typecheck, build, browser/IndexedDB E2E and runtime/soak gates before marking PRE complete.
+12. Only then begin V20.72.0 and move sequentially through V20.80.0.
+
+The complete PRE audit and R1 source-to-requirement map remain the controlling documents for detailed per-item source paths and protection boundaries. This list is an execution dependency summary, not an implementation claim.
