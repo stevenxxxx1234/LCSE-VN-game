@@ -1,0 +1,124 @@
+--- a/domain/techniqueRules.ts
++++ b/domain/techniqueRules.ts
+@@ -293,7 +293,7 @@
+ const ADDITIVE_EFFECT_KEYS = [
+   'externalDefenseBonusBps', 'internalDefenseBonusBps', 'dodgeBonusBps', 'physicalDamageBonusBps', 'energyDamageBonusBps',
+   'mentalDamageBonusBps', 'hitBonusBps', 'externalHealthBonusBps', 'internalHealthBonusBps', 'escapeSpeedBonusBps',
+-  'movementSpeedBonusBps', 'flightSpeedBonusBps', 'lifespanBonusBps', 'dualCultivationGrowthBonusBps',
++  'movementSpeedBonusBps', 'flightSpeedBonusBps', 'lifespanBonusBps',
+   'enlightenmentGrowthBonusBps', 'aptitudeGrowthBonusBps', 'burstDamageBonusBps', 'combatDamageBonusBps',
+ ] as const;
+ 
+@@ -371,6 +371,36 @@
+   return result;
+ }
+ 
++/**
++ * Dual-cultivation bonuses are scene-scoped, not passive character growth.
++ * abilities must be explicitly selected for the active dual-cultivation scene,
++ * and eligibleFemaleNpc must come from an authoritative participant check.
++ * Never pass the general equipped loadout or call this from ordinary WorldTick training.
++ */
++export function resolveDualCultivationSceneBonusBps(abilities: readonly unknown[], eligibleFemaleNpc: boolean): number {
++  if (!eligibleFemaleNpc) return 0;
++  let total = 0;
++  for (const raw of abilities) {
++    const ability = record(raw);
++    const profile = record(ability.effectProfile);
++    if (profile.techniqueRulesetVersion !== undefined
++      && profile.techniqueRulesetVersion !== TECHNIQUE_RULESET_V1.version) continue;
++    const isDualAuxiliary = ability.category === 'technique'
++      && ability.subCategory === '辅助功法'
++      && profile.techniqueEffectKind === 'dualCultivation';
++    const isDualSecretArt = ability.category === 'secret_art'
++      && ability.subCategory === '双修'
++      && profile.techniqueEffectKind === 'dualCultivation';
++    if (!(isDualAuxiliary || isDualSecretArt)
++      || profile.genderRestriction !== 'female-npc-only') continue;
++    const value = profile.dualCultivationGrowthBonusBps;
++    if (typeof value === 'number' && Number.isInteger(value) && value >= 0) {
++      total = Math.min(15_000, total + Math.min(7_500, value));
++    }
++  }
++  return total;
++}
++
+ export function isTechniqueAttackCategory(category: unknown, subCategory: unknown, effectProfile?: unknown): boolean {
+   const profile = record(effectProfile);
+   return category === 'combat' && ['兵器', '徒手', '元素攻防', '能量攻防', '精神攻防'].includes(String(subCategory))
+@@ -405,6 +435,32 @@
+   const isDual = (category === 'secret_art' && subCategory === '双修')
+     || (category === 'technique' && subCategory === '辅助功法' && effectKind === 'dualCultivation');
+   if (isDual && profile.genderRestriction !== 'female-npc-only') errors.push('双修功法必须标记为女性 NPC 专属。');
++  if (isDual) {
++    const forbiddenDualEffects = [
++      'externalDefenseBonusBps', 'internalDefenseBonusBps', 'dodgeBonusBps',
++      'physicalDamageBonusBps', 'energyDamageBonusBps', 'mentalDamageBonusBps',
++      'hitBonusBps', 'externalHealthBonusBps', 'internalHealthBonusBps',
++      'cultivationGrowthBonusBps', 'spiritGrowthBonusBps',
++      'escapeSpeedBonusBps', 'movementSpeedBonusBps', 'flightSpeedBonusBps',
++      'burstDamageBonusBps', 'combatDamageBonusBps', 'lifespanBonusBps',
++      'enlightenmentGrowthBonusBps', 'aptitudeGrowthBonusBps',
++    ];
++    for (const key of forbiddenDualEffects) {
++      if (profile[key] !== undefined && Number(profile[key]) !== 0) {
++        errors.push(`双修功法仅允许双修场景修炼效果：${key}`);
++      }
++    }
++    if (profile.combatChannel !== undefined || profile.physicalRatio !== undefined || profile.energyRatio !== undefined
++      || profile.lifespanBonusDays !== undefined) {
++      errors.push('双修功法不得声明战斗通道、伤害比例或其他场景的一次性效果。');
++    }
++    if (typeof profile.dualCultivationGrowthBonusBps !== 'number'
++      || !Number.isInteger(profile.dualCultivationGrowthBonusBps)
++      || profile.dualCultivationGrowthBonusBps < 0
++      || profile.dualCultivationGrowthBonusBps > 7_500) {
++      errors.push('双修功法必须配置 0 至 7500 bps 的双修场景修炼倍率。');
++    }
++  }
+   for (const key of ADDITIVE_EFFECT_KEYS) {
+     const raw = profile[key];
+     if (raw !== undefined && (typeof raw !== 'number' || !Number.isInteger(raw) || raw < 0 || raw > TECHNIQUE_RULESET_V1.maxCombinedRuntimeBonusBps)) errors.push(`${key} 超出功法运行效果上限。`);
+--- a/tests/v335-technique-runtime.test.mjs
++++ b/tests/v335-technique-runtime.test.mjs
+@@ -35,6 +35,16 @@
+   assert.equal(profile.techniqueEffectKind, kind, `auxiliary effect ${kind} is generated from the explicit kind`);
+   assert.equal(technique.validateTechniqueEffectProfile('technique', '辅助功法', profile).length, 0,
+     `auxiliary effect ${kind} must pass the same formal validator used by books and insight`);
++  if (kind === 'dualCultivation') {
++    assert.ok(technique.validateTechniqueEffectProfile('technique', '辅助功法', { ...profile, combatDamageBonusBps: 100 }).some(error => error.includes('仅允许双修场景')),
++      'dual-cultivation abilities cannot carry attack bonuses');
++    assert.ok(technique.validateTechniqueEffectProfile('technique', '辅助功法', { ...profile, externalDefenseBonusBps: 100 }).some(error => error.includes('仅允许双修场景')),
++      'dual-cultivation abilities cannot carry defensive/passive combat bonuses');
++    assert.ok(technique.validateTechniqueEffectProfile('technique', '辅助功法', { ...profile, cultivationGrowthBonusBps: 100 }).some(error => error.includes('仅允许双修场景')),
++      'dual-cultivation abilities cannot carry ordinary solo cultivation growth bonuses');
++    assert.ok(technique.validateTechniqueEffectProfile('technique', '辅助功法', { ...profile, combatChannel: 'physical' }).some(error => error.includes('战斗通道')),
++      'dual-cultivation abilities cannot declare a combat channel');
++  }
+ }
+ assert.ok(technique.validateTechniqueEffectProfile('technique', '辅助功法', { techniqueEffectKind: 'aptitude' }).length > 0,
+   'aptitude enhancement is secret-art-only and cannot be smuggled into common auxiliary techniques');
+@@ -103,8 +113,21 @@
+ const dualGrowthAbility = { id: 'aux_dual_growth', category: 'technique', subCategory: '辅助功法', tier: 3, qualityTier: 3, proficiency: 0, effectProfile: dualGrowthProfile };
+ const dualGrowthGain = numeric.calculatePassiveEpGains({ ...baseCharacter, gender: '女性', skills: [dualGrowthAbility],
+   activeTechniqueLoadout: { schemaVersion: 1, killing: [], movement: [], defense: [], auxiliary: ['aux_dual_growth'], secretArt: [] } }, 24);
+-assert.ok(dualGrowthGain.cultivationEP > baseGain.cultivationEP,
+-  'an equipped female-NPC dual-cultivation auxiliary method contributes its declared cultivation growth bonus');
++assert.equal(dualGrowthGain.cultivationEP, baseGain.cultivationEP,
++  'dual-cultivation bonuses must never leak into ordinary solo passive cultivation');
++assert.equal(technique.resolveDualCultivationSceneBonusBps([dualGrowthAbility], true), dualGrowthProfile.dualCultivationGrowthBonusBps,
++  'an explicitly selected female-only dual auxiliary contributes only through the dual-scene resolver');
++assert.equal(technique.resolveDualCultivationSceneBonusBps([dualGrowthAbility], false), 0,
++  'dual-scene bonuses are zero when the authoritative participant eligibility check fails');
++const dualSecretProfile = technique.createTechniqueEffectProfile({ category: 'secret_art', subCategory: '双修', tier: 4, qualityTier: 3 });
++const dualSecretAbility = { id: 'secret_dual_growth', category: 'secret_art', subCategory: '双修', tier: 4, qualityTier: 3, proficiency: 0, effectProfile: dualSecretProfile };
++assert.ok(technique.resolveDualCultivationSceneBonusBps([dualGrowthAbility, dualSecretAbility], true)
++  > dualGrowthProfile.dualCultivationGrowthBonusBps,
++  'selected dual auxiliary and secret arts compose a bounded scene-only bonus');
++assert.ok(technique.validateTechniqueEffectProfile('secret_art', '双修', { ...dualSecretProfile, lifespanBonusDays: 365 }).some(error => error.includes('其他场景')),
++  'a dual secret art cannot smuggle a one-time effect from another scene');
++assert.equal(technique.resolveDualCultivationSceneBonusBps([{ ...dualGrowthAbility, effectProfile: { ...dualGrowthProfile, techniqueRulesetVersion: 99 } }], true), 0,
++  'unsupported future technique effect profile versions fail closed in the scene resolver');
+ const maleDualBonuses = technique.resolveTechniqueRuntimeBonuses({ ...baseCharacter, gender: '男性', skills: [dualGrowthAbility],
+   activeTechniqueLoadout: { schemaVersion: 1, killing: [], movement: [], defense: [], auxiliary: ['aux_dual_growth'], secretArt: [] } });
+ assert.equal(maleDualBonuses.dualCultivationGrowthBonusBps, 0,
