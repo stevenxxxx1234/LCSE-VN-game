@@ -165,3 +165,15 @@ R2、R3 只作为比较参考，不能替代/整体合并。原始 R1 ZIP 保持
 - Version mapping needs explicit release resolution: R1 archive filename says V20.73.72.4 and package.json says 20.73.72+4, but VERSION and APP_VERSION remain 20.73.72.1. Preserve these values until a dedicated release-version decision is made; do not silently alter version identifiers in feature work.
 - Detailed evidence and ordered PRE-01..PRE-12 closure dependencies are in \`docs/engineering/RECOVERY_VALIDATION_2026-12-23.md\`, sections 8–9.
 
+
+
+## 14. Selective R1 root-fix candidate — local only, not yet imported
+
+- A local isolated R1 worktree now contains a narrow candidate patch with commits `b055a8b`, `51c8ccc`, `d100748`; local HEAD `d1007488409033a3b7a8c08af8fd0492d669ef27`.
+- Candidate patch: `R1-Selective-NPC-Insight-Faction-Course-Root-Fixes.patch`; SHA-256 `03229b87ac962c4babe3eb1757ca5c721cf987e1e58acd476ec74315b02792b2`.
+- It ports R2's effect-aware NPC insight duplicate identity and faction course re-study roots, plus bounded readback/eligibility guards. It deliberately excludes the R2 CharacterScreen/FactionScreen/FactionOrganizationEditor changes implicated by the reported character-panel blue-screen concern.
+- Nineteen focused test scripts passed in the local patched R1 worktree; a second clean R1 worktree successfully applied the patch and re-passed four critical tests. Full build/runtime remains blocked by missing Vite and no lockfile.
+- The local patch is not in GitHub yet because the current session cannot resolve github.com from the container and the GitHub connector cannot bulk import a local source tree. This branch entry documents the local candidate; it does not represent a GitHub source commit.
+- GitHub Issues are disabled for this repository (GitHub API returned HTTP 410), so current project tracking continues through the roadmap, requirement matrix and versioned engineering records until an issue board is enabled.
+- No PRE phase is accepted by this candidate. Real-browser persistence, old-save migration, full build, full aggregate tests and all release gates remain outstanding. See `docs/engineering/R1_SELECTIVE_ROOT_FIXES_REVIEW_2026-12-23.md`.
+
