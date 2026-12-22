@@ -156,3 +156,12 @@ R2、R3 只作为比较参考，不能替代/整体合并。原始 R1 ZIP 保持
 - GitHub 工作分支仍未包含完整游戏源码树，main 未改动。阶段维持 PRE-V20.72.0，PRE-01 至 PRE-12 均未 RELEASE_ACCEPTED。
 
 详细测试命令、候选差异、源码状态和未验证边界见 \`docs/engineering/RECOVERY_VALIDATION_2026-12-23.md\`。
+
+
+## 13. Historical patch recovery and archive chronology
+
+- The user-specified R1 V20.73.72.4 remains the only recoverable current code baseline. Earlier V20.72.1 job-application and V20.73.72.1 employer-review packages were separately CRC-checked and their own acceptance documents reviewed; V20.73.72.1 explicitly remains candidate-only and did not implement actual interview attendance/final hire.
+- A prior engineering register records a 59-path candidate patch at \`/mnt/data/work/patches/pre-v20.72.0-r1-candidate-current.patch\`, SHA-256 \`e324f0256837df7e0bec726880bce37a42366ac086bc1ae5d2503d062d193102\`. That patch/worktree is absent from the current session and Library lookup; the register says it was still under review and not accepted. Do not claim it is restored or rebuild it from summaries. R1 stays the source baseline until the exact patch is recovered and hash-verified.
+- Version mapping needs explicit release resolution: R1 archive filename says V20.73.72.4 and package.json says 20.73.72+4, but VERSION and APP_VERSION remain 20.73.72.1. Preserve these values until a dedicated release-version decision is made; do not silently alter version identifiers in feature work.
+- Detailed evidence and ordered PRE-01..PRE-12 closure dependencies are in \`docs/engineering/RECOVERY_VALIDATION_2026-12-23.md\`, sections 8–9.
+
