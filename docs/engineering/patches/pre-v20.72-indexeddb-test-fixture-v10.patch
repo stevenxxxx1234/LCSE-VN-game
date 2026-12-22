@@ -1,0 +1,44 @@
+--- a/tests/v306-persisted-provenance-resolver.test.mjs
++++ b/tests/v306-persisted-provenance-resolver.test.mjs
+@@ -47,7 +47,7 @@
+   },
+ };
+ globalThis.indexedDB = { open(name) {
+-  assert.equal(name, 'vn_simulator_persist_v9');
++  assert.equal(name, 'vn_simulator_persist_v10');
+   const request = { result: fakeDatabase, onsuccess: null, onerror: null, onupgradeneeded: null };
+   queueMicrotask(() => request.onsuccess?.());
+   return request;
+--- a/tests/v308-profession-hire-runtime-isolation.test.mjs
++++ b/tests/v308-profession-hire-runtime-isolation.test.mjs
+@@ -234,7 +234,7 @@
+ };
+ const originalIndexedDB = globalThis.indexedDB;
+ globalThis.indexedDB = { open(name, version) {
+-  assert.equal(name, 'vn_simulator_persist_v9');
++  assert.equal(name, 'vn_simulator_persist_v10');
+   assert.equal(version, undefined, 'the resolver may only open the already-existing database');
+   const request = { result: runtimeFakeDb, onsuccess: null, onerror: null, onupgradeneeded: null };
+   queueMicrotask(() => request.onsuccess?.());
+--- a/tests/v311-persisted-provenance-production-wrapper-positive.test.mjs
++++ b/tests/v311-persisted-provenance-production-wrapper-positive.test.mjs
+@@ -104,7 +104,7 @@
+   };
+   const priorIndexedDb = globalThis.indexedDB;
+   globalThis.indexedDB = { open(name, version) {
+-    assert.equal(name, 'vn_simulator_persist_v9');
++    assert.equal(name, 'vn_simulator_persist_v10');
+     assert.equal(version, undefined);
+     const request = { result: db, onsuccess: null, onerror: null, onupgradeneeded: null };
+     queueMicrotask(() => request.onsuccess?.());
+--- a/tests/v314-persisted-provenance-wrapper-negative.test.mjs
++++ b/tests/v314-persisted-provenance-wrapper-negative.test.mjs
+@@ -116,7 +116,7 @@
+   };
+   const priorIndexedDb = globalThis.indexedDB;
+   globalThis.indexedDB = { open(name, version) {
+-    assert.equal(name, 'vn_simulator_persist_v9');
++    assert.equal(name, 'vn_simulator_persist_v10');
+     assert.equal(version, undefined);
+     const request = { result: db, onsuccess: null, onerror: null, onupgradeneeded: null };
+     queueMicrotask(() => request.onsuccess?.());
