@@ -18,6 +18,7 @@
 | [LCSE 理论—工程—游戏转化规范](docs/LCSE_THEORY_TO_GAME_ENGINEERING.md) | 理论、工程契约、游戏运行三个层级；开放域局域分支、NPC 代理、中间件边界与 R1 渐进接入 |
 | [阶段交付与质量门禁](docs/RELEASE_GATES.md) | 设计、实现、测试、运行验证、版本交付的状态定义和门槛 |
 | [当前工程状态](docs/CURRENT_ENGINEERING_STATUS.md) | 仓库真实状态、基线、分支、候选补丁、测试证据和未解决阻塞 |
+| [R1 预备工程源码映射](docs/engineering/R1_PREPARATORY_SOURCE_TO_REQUIREMENT_MAP.md) | PRE-01 至 PRE-12 与 R1 文件/函数/调用链/缺口的逐项映射 |
 
 ## 核心目标
 
