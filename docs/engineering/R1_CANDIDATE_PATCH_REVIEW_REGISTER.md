@@ -10,12 +10,12 @@ Status: inventory complete; file-by-file semantic review in progress; **no candi
 
 Recomputed by byte comparison of the clean R1 extraction and isolated candidate:
 - Clean source file paths: 1,248.
-- Candidate source file paths: 1,256.
-- Added candidate files: 8.
+- Candidate source file paths: 1,255 (excluding extraction-recovery helpers).
+- Added candidate source files: 7.
 - Modified existing files: 51.
 - Deleted files: 0.
-- One extraction recovery sidecar `_archive_anomalies.json` was excluded from source review.
-- Reviewable source/test differences: **58 paths**.
+- Three extraction-recovery artifacts are excluded from source review: `_archive_anomalies.json` and `_archive_anomalies/zip-entry-383.bat`, `_archive_anomalies/zip-entry-891.bat`.
+- Modified existing source/test files: 51. Added source/test files: 7. Total reviewable source/test differences: **58 paths**.
 
 This corrects older patch notes that said 27 files. The patch set is substantially broader and needs subsystem-by-subsystem approval.
 
