@@ -1,40 +1,75 @@
 # Pre-V20.72.0 — Consolidated R1 Candidate Test & Change Record
 
-Updated after recovery and the technique progression correction. This record supersedes earlier test-status wording where it differs.
+Updated from the current package manifest and the actual candidate working tree. This replaces prior stale test-count and aggregate wording.
 
-## Baseline and repository status
+## Baseline and working-copy identity
 
-- Authoritative source archive: `VN-Simulator-V20.73.72.4-R1-Root-Cause-Fixes-Candidate.zip`.
+- Authoritative archive: `VN-Simulator-V20.73.72.4-R1-Root-Cause-Fixes-Candidate.zip`.
 - SHA-256: `ca012c5fc0012f5bcd605c119699377d1f90e8642aa2f7ff5ac2fc7e6130ee31`.
-- Candidate edits remain in an isolated local working copy derived from R1. The original R1 archive is unchanged.
-- The GitHub branch `work/pre-v20.72.0-preparatory-r1` currently contains engineering documents only; the full R1 source tree has not yet been imported into the repository. No code has been pushed to `main`.
+- The archive was re-materialized and verified: 1,271 ZIP entries; `testzip()` returned no corrupt entry.
+- `/mnt/data/work/r1-clean` is the clean extracted baseline; `/mnt/data/work/r1` is the separate candidate worktree.
+- The candidate differs from the clean copy in **58 paths** after excluding generated `.test-build`, `node_modules`, and archive-recovery helper artifacts. These changes are not committed to GitHub.
+- GitHub branch is `work/pre-v20.72.0-preparatory-r1`; the complete R1 code tree has not yet been imported.
 
-## Technique-system candidate changes
+## Current package test inventory
 
-1. Added `potentialTier` as the book/technique potential ceiling. Newly learned potential-ranked techniques start at runtime/mastery rank 1. Learning, ownership, equipment and selection are not rejected solely because the character's cultivation rank is below the book potential. Existing explicit `minimumCultivationTier`, enlightenment, aptitude, element and prerequisite gates remain separate.
-2. Added one shared effective mastery/runtime resolver for passive projection and active combat execution. Ordinary methods are capped by `min(potentialTier, cultivationTier)`; spirit methods by `min(potentialTier, cultivationTier, spiritTier)`. The stored potential/mastery record is not rewritten downward when the character is below a previously saved mastery rank.
-3. Added a deterministic technique-only progression ruleset. The candidate formula uses 1.00 base proficiency point per training hour, +10% per enlightenment rank above rank 1, +20% per rank of gap between the running technique and the character's current supported ceiling, and +1.00 point per successful active use not previously credited. `masteryUsesProcessed` prevents double-counting after retries/save-load.
-4. Retained the four ordinary mastery realms (初境、中境、后境、大圆满). Completing 大圆满 at the current runtime ceiling unlocks `subTier=5` (超然境), which applies a 1.25× multiplier to the derived technique bonus fields. After character breakthrough, the effective state rolls forward to the next runtime rank at 初境; the next successful training write persists it.
-5. Player training, NPC practice contracts, faction-academy learning, book learning, NPC book study, insight-created techniques, combat execution and the CharacterScreen runtime display have been updated to use the separated potential/runtime semantics. NPC practice contracts were versioned to V2 and now snapshot enlightenment and uncredited skill uses.
-6. Dual-cultivation bonus leakage from ordinary passive cultivation was isolated from the general runtime projection. The dedicated dual-scene resolver exists, but a production scene-settlement caller has **not yet been wired**. Therefore the dual-cultivation portion of the preparatory scope remains incomplete and is not release-ready.
-7. `VERSION` and `domain/version.ts` were aligned to `20.73.72.4`; `package.json` remains npm SemVer `20.73.72+4`. This is release metadata only, not a save-schema migration.
+From the current candidate `package.json`:
+- `test:v*` scripts: **184**.
+- All `test:*` script entry points: **190**.
+- Serial `npm test` command directly invokes **111** `npm run test:*` tasks.
 
-## Test status
+Historical evidence must not be interpreted as a complete pass:
+- The local `test-batches` folder contains 112 logs from mixed first attempts, later reruns and tests whose success output does not contain a generic PASS token.
+- Some of those logs capture pre-correction failures (including older V213, V220 and V249 contract expectations). Follow-up verification logs exist for several of them, but a log directory count is not a test pass count.
+- A previous run of the serial `npm test` aggregate stopped at the environment's execution limit around `test:v255c-payroll-integration`. That test has subsequently passed in an individual run, but the full aggregate has not completed in one run.
+- Therefore, **no claim is made here that all 184 `test:v*` scripts or all 111 aggregate tasks have passed**. They require a fresh, deterministic status ledger with exit codes.
 
-- The package test aggregate now lists **109 individual test scripts**. Each script has been run individually at least once during this engineering pass, including the previously slow `test:v255c-payroll-integration`; each completed with PASS.
-- After the most recent technique/UI adjustments, the directly affected groups were re-run: V385 technique potential/runtime/mastery, V336 NPC practice, V335 technique runtime/combat, V340 NPC book study, V338 NPC insight, V360 spirit progression, V371 faction UI, V384 ability-service store API, V213, V215 and V239 dual-mode preservation. They passed.
-- The serial `npm test` aggregate has been attempted but exceeded the execution environment's 300-second limit around `test:v255c-payroll-integration`. That test passed when run individually. Aggregate completion is therefore **not certified**.
-- Targeted strict TypeScript builds used by V335/V336/V340/V385 pass. A full `npm run typecheck` remains blocked by missing `vite/client` type definitions in the environment.
-- `npm run build` remains blocked because Vite is not installed. The earlier dependency-install attempt was blocked by DNS `EAI_AGAIN registry.npmjs.org`; the R1 archive has no npm lockfile.
-- Browser UI E2E, Windows E2E, real browser IndexedDB, real old-save migration, long-span cruise equivalence/stress and full world-autonomy soak tests have not been certified.
+## Candidate source-change families
 
-## Open preparatory gates
+The 58 path differences include:
+1. Technique potential/runtime/mastery semantics, effect projection, book conversion, player training, NPC practice, NPC book study, insight and faction-academy integration.
+2. Technique effect mode, female-only and dual flags, plus a local technique-library definition/service/UI candidate.
+3. Combat execution/snapshot integrations that consume technique effects.
+4. Version metadata and ability model/save shape extensions.
+5. Faction-library and faction-identity integration.
+6. Test changes across technique, combat, world-content, save/preflight, version and IndexedDB areas.
+7. A new V385 technique progression test and V386 technique-library tests.
 
-- Complete and test the production dual-scene numerical settlement path without altering the existing dual-mode dispatch or scene flow.
-- Finish the remaining preparatory requirements in the stage expansion document: technique/profession libraries and editors, female-only constraints across all entry points, faction application/employment boundaries, region hierarchy, interview completion, long-span cruise determinism, and archive/readback compatibility.
-- Complete full application typecheck/build and browser/Windows runtime verification when dependencies and target environments are available.
-- Re-audit all changed files against the R1 baseline and preserve all original gameplay flows before making a release branch.
+This is a broad candidate, not a single isolated fix. It must be reviewed by dependency group and then split into smaller commits. No candidate should be promoted wholesale.
+
+## Technique rule contract
+
+A rank-7 method may be learned, owned, equipped and selected by a rank-3 character. It starts operating at rank 1 and may operate no higher than the current character rank 3. Character breakthrough to rank 4 allows continued progression. Character rank is a runtime ceiling, **not a potential/learning/equipment gate**. Spirit-related methods also respect spirit rank as an additional ceiling. Explicit minimum cultivation/enlightenment/aptitude/prerequisite rules remain separate.
+
+Candidate code currently models:
+- `potentialTier` as potential cap; `tier` as attained/runtime rank.
+- Shared effective-runtime resolution for technique effects.
+- Spirit runtime cap by cultivation and spirit rank.
+- Versioned technique progression with enlightenment, rank-gap, training time and idempotently credited successful active skill uses.
+- Four ordinary mastery realms plus 超然境.
+- Legacy normalization that adds `potentialTier` from the historical `tier` value without mutating the historical mastery rank.
+- Technique library rules/services/UI as a candidate.
+
+These are candidate implementation claims that still require cross-path review, not stage acceptance.
+
+## Fresh targeted verification in this continuation
+
+The following commands were freshly executed against `/mnt/data/work/r1` and passed:
+- `npm run test:v385-technique-potential-runtime`
+- `npm run test:v386-technique-library`
+- `npm run test:v386-technique-library-source-guards`
+
+This is targeted evidence only. It is not full technique integration, full project build, full test suite, or browser/Windows runtime verification.
+
+## Remaining verification limits
+
+- A fresh full per-script test status ledger for all 184 `test:v*` scripts is not yet complete.
+- Serial `npm test` aggregate completion is not certified.
+- Full `npm run typecheck` is not certified; the previous environment lacked Vite type definitions.
+- Production `npm run build` is not certified; the previous environment lacked Vite.
+- Dependency installation previously failed due DNS `EAI_AGAIN registry.npmjs.org`; R1 has no confirmed npm lockfile.
+- No browser UI E2E, Windows E2E, real IndexedDB, real legacy-save migration, long-span cruise equivalence/soak or full world-autonomy soak has been certified.
 
 ## Release status
 
-This is an **in-progress preparatory candidate**, not a V20.72.0 build and not a player-ready release. No claim of “bug-free” or full runtime certification is made. The phase remains `V20.72.0阶段前的预备工程`; do not advance the game version to V20.72.0 until every preparatory requirement is complete and verified.
+The project remains in **V20.72.0 阶段前的预备工程**. The candidate is not a phase build, not a player-ready release and not declared bug-free. It must not advance to V20.72.0 until PRE-01 through PRE-12 pass the full release gate.
