@@ -54,14 +54,16 @@ No category may combine active and passive modes. A technique may have an active
 
 All effects are computed from a versioned rule pack using category, subcategory, potential/runtime tier, rarity, proficiency, mastery realm, attribute affinity and relevant character attributes. Rarity affects a defined range; it is not a free-form multiplier supplied by generated text.
 
-The current preparatory runtime formula for rank/quality/proficiency-derived growth and combat bonuses is retained as the initial deterministic base. Its valid output envelope is:
+The clean R1 baseline already has a versioned numeric foundation in `TECHNIQUE_RULESET_V1`. It must be treated as the starting point for balancing, not silently replaced by a new formula:
 
-- Growth bonus range by rarity across ranks 1–12 and proficiency 0–100: quality 1 = 300–2920 bps; quality 2 = 390–3010; quality 3 = 480–3100; quality 4 = 570–3190; quality 5 = 660–3280.
-- Combat bonus range by rarity across ranks 1–12 and proficiency 0–100: quality 1 = 200–1620 bps; quality 2 = 260–1680; quality 3 = 320–1740; quality 4 = 380–1800; quality 5 = 440–1860.
-- At the current character ceiling, 超然境 multiplies derived technique bonuses by 1.25. The final value remains subject to category-specific caps.
-- Dual-scene growth, lifespan grants, aptitude changes and burst damage have independent category-specific caps; they must not be represented by reusing a general combat or growth field.
+- Growth bonus (basis points): `300 + (tier − 1) × 220 + (qualityTier − 1) × 90 + proficiency × 2`, clamped at 5,000 bps.
+- Combat bonus (basis points): `200 + (tier − 1) × 120 + (qualityTier − 1) × 60 + proficiency × 1`, clamped at 2,500 bps.
+- Therefore, with the current R1 constants and proficiency 0–100, the growth intervals by quality are 300–2,920; 390–3,010; 480–3,100; 570–3,190; and 660–3,280 bps. Combat intervals are 200–1,620; 260–1,680; 320–1,740; 380–1,800; and 440–1,860 bps.
+- R1 currently uses these derived values differently by category/subcategory: main cultivation and spirit cultivation use growth fields; defence/movement/killing use combat fields; auxiliary/secret-art effect kinds map to category-specific state modifiers, with explicit caps such as dual/enlightenment/aptitude and burst. Preserve these meanings and consumers while introducing the potential/runtime rank split.
+- R1's existing ordinary mastery representation is `proficiency 0–100` with `subTier 1–4` derived in quarter bands (0–24, 25–49, 50–74, 75–100). It does **not** currently implement a fifth `超然境` or a 1.25× supernal multiplier. The stage document requires 超然境, but its exact numeric coefficient is not specified there. Any coefficient is a new, explicitly versioned balance proposal and must be validated against current game numbers; it must not be described as an existing R1 rule.
+- Dual-scene growth, lifespan grants, aptitude changes and burst damage have independent category-specific fields/caps. Do not represent them by reusing a general combat or growth field.
 
-The numeric templates need category-specific fields and unit semantics (bps, days, fixed attribute points, damage channel and ratios). A generic template may be reused only when the effect's meaning and consumer are identical. Do not apply one generic number to unrelated concepts such as movement speed, lifespan, aptitude and damage.
+The numeric templates need category-specific fields and unit semantics (bps, days, fixed attribute points, damage channel and ratios). Reuse a generic number only where the effect meaning and actual consumer are identical. These R1 formulas provide the existing baseline; they do not yet constitute the full PRE-01 category/rarity template system.
 
 ## E. Unified library and editor
 
