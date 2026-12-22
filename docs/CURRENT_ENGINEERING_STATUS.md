@@ -177,3 +177,16 @@ R2、R3 只作为比较参考，不能替代/整体合并。原始 R1 ZIP 保持
 - GitHub Issues are disabled for this repository (GitHub API returned HTTP 410), so current project tracking continues through the roadmap, requirement matrix and versioned engineering records until an issue board is enabled.
 - No PRE phase is accepted by this candidate. Real-browser persistence, old-save migration, full build, full aggregate tests and all release gates remain outstanding. See `docs/engineering/R1_SELECTIVE_ROOT_FIXES_REVIEW_2026-12-23.md`.
 
+
+
+## 15. PRE-02 second full R1 consumer audit
+
+- The R1 technique-rank source-to-consumer audit is now recorded in \`docs/engineering/PRE_V20_72_TECHNIQUE_POTENTIAL_RUNTIME_MASTERY_CONTRACT.md\` sections 7–9.
+- Confirmed central hydration: \`stores/useCharacterStore.ts::sanitizeAndCalculateStats\` passes every Character skill through \`normalizeAbilityList\`; this is the canonical additive legacy normalization boundary.
+- Confirmed definition path: \`resolveBookAbility\` keeps \`bookTier\` as a distinct source value, but \`toAbilityRecord\` writes \`max(existing.tier, bookTier)\` into attained \`tier\`. Faction academy has the same write behavior.
+- Confirmed eligibility coupling: \`validateAbilityLearning\` currently makes generic enlightenment and cultivation gates depend on \`ability.tier\`; PRE-02 must make authored minimums explicit and preserve non-technique/legacy semantics.
+- Confirmed runtime coupling: player/NPC training both use cultivation tier for all categories; NPC spirit practice currently has no spirit-tier contract snapshot. Technique effect projection and combat attack multiplier also consume stored \`tier\`/profile without current Character rank cap.
+- Confirmed active-use data source: successful combat and \`useAbility\` mutations increment \`AbilityRecord.uses\`; there is no training-credit watermark, so PRE-02 needs an atomic \`creditedUseCount\` to prevent repeated rewards.
+- Confirmed scope quarantine: career skills and legacy \`combat\` skill tier are used by hiring/job qualification; the new potential/runtime split must only cover \`technique\`, \`spirit_technique\`, and \`secret_art\`.
+- The design contract records additive fields and legacy policy: potentialTier, progressionModelVersion, masteryRealm, creditedUseCount and optional explicit minimum enlightenment. Runtime projection is capped without mutating saved records. No save version bump is authorized at this point.
+- Current state: **PRE-02 SOURCE AUDIT / CONTRACT COMPLETE; IMPLEMENTATION NOT STARTED; NOT RELEASE ACCEPTED.** This is not completion of PRE-02. Continue with a focused V2 schema/migration implementation and all affected consumers only after the source-import/build baseline is restored.
