@@ -15,6 +15,7 @@
 | [V20.72.0—V20.80.0 总路线图](docs/ROADMAP_V20_72_0_TO_V20_80_0.md) | 预备工程 12 项和九个版本的逐项目标、交付物及验收清单 |
 | [总需求追踪矩阵](docs/MASTER_REQUIREMENT_TRACEABILITY.md) | 原始阶段章节、需求编号、现状证据与逐项验收状态 |
 | [统一世界架构与技术决策](docs/ARCHITECTURE_AND_DECISIONS.md) | 世界核心、LCSE、NPC、经济、地图、资产、引擎解耦的架构决策 |
+| [LCSE 理论—工程—游戏转化规范](docs/LCSE_THEORY_TO_GAME_ENGINEERING.md) | 理论、工程契约、游戏运行三个层级；开放域局域分支、NPC 代理、中间件边界与 R1 渐进接入 |
 | [阶段交付与质量门禁](docs/RELEASE_GATES.md) | 设计、实现、测试、运行验证、版本交付的状态定义和门槛 |
 | [当前工程状态](docs/CURRENT_ENGINEERING_STATUS.md) | 仓库真实状态、基线、分支、候选补丁、测试证据和未解决阻塞 |
 
