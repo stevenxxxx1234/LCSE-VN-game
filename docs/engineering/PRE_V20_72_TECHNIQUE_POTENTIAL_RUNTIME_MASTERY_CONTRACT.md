@@ -53,20 +53,21 @@ Female-only and dual-cultivation flags are orthogonal eligibility/scope constrai
 - Four ordinary realms and 超然境 have exact threshold, rollover and effect tests.
 - Existing combat-category skill progression, profession progression, dual-mode routing, scene settlement, save/rollback and all original gameplay paths remain unchanged.
 
-## 6. Implemented candidate coefficients (ruleset `technique-progression-v1`)
+## 6. Progression coefficients: baseline and unresolved balancing decision
 
-The current preparatory candidate uses:
+The **clean R1 source** currently defines effect-bonus coefficients in `TECHNIQUE_RULESET_V1`:
+- Growth: base 300 bps; +220 bps per attained technique rank above 1; +90 bps per quality rank above 1; +2 bps per proficiency point; clamp 5,000 bps.
+- Combat: base 200 bps; +120 bps per attained technique rank above 1; +60 bps per quality rank above 1; +1 bps per proficiency point; clamp 2,500 bps.
 
-- Base: 1.00 proficiency point per actual training hour.
-- Enlightenment multiplier: +10% of the base for each enlightenment rank above rank 1.
-- Runtime-rank gap multiplier: +20% of the base for each rank between the method's current running rank and the character's current supported ceiling.
-- Active skill use: +1.00 proficiency point per successful use not previously credited; `masteryUsesProcessed` makes this idempotent across repeated training, save/load and NPC task retries.
-- Four ordinary realms are represented by the existing 0–100 progress band (each 25 points advances 初境/中境/后境/大圆满). Completing the band at the current character ceiling sets `subTier=5` for 超然境.
-- Supernal effect multiplier: 1.25× on rank/quality/proficiency-derived technique bonus fields. Authored override fields remain separate from derived defaults.
-- At breakthrough beyond a completed 超然境, the effective runtime state projects the next technique rank at 初境; the next successful training write persists that rollover.
+These are **effect-value formulas**, not the training-speed formula. They remain the reference baseline until PRE-01 numeric balancing is completed.
 
-Formula (before the per-use addition):
+The stage specification fixes the shape of the new training-speed algorithm but leaves some calibration details to engineering:
+- A deterministic base derived from the character's fixed enlightenment value.
+- +20% of that base for each rank gap between the character's current supported ceiling and the technique's current runtime rank.
+- Contribution from actual training time.
+- Contribution from successful active-technique uses, exactly once.
+- Four ordinary mastery realms and an additional 超然境 at the current character ceiling, with a substantially increased derived effect.
 
-`trainingGain = hours × 1.00 × (1 + 0.10 × (enlightenmentTier − 1)) × (1 + 0.20 × max(0, runtimeCeiling − runningTier)) + uncreditedSuccessfulUses × 1.00`
+The proposed training-gain formula previously noted in this document (1.00 point/hour, +10% per enlightenment rank, +20% per runtime gap, +1 point per uncredited successful use) is only a **candidate calibration proposal**. It is not an R1 rule and is not yet accepted as the final game balance. Likewise, a 1.25× 超然境 effect multiplier is a candidate value only; the stage document requires a materially larger effect but does not specify 1.25×. Both need comparison against cultivation EP curves, existing ability effect values, NPC practice cadence, faction course cadence and long-horizon world progression before being frozen in a versioned ruleset.
 
-These are initial balancing coefficients for the preparatory build, not a claim that final game balance is complete. They remain centralized in a versioned ruleset constant and are covered by deterministic boundary tests.
+The existing R1 representation derives `subTier 1–4` from proficiency quarter-bands. It does not have `subTier=5`. The new 超然境 must therefore be introduced as an explicit, versioned progression state with migration/readback rules, not treated as already present in R1.
