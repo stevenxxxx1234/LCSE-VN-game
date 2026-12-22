@@ -8,7 +8,7 @@ Updated from the current package manifest and the actual candidate working tree.
 - SHA-256: `ca012c5fc0012f5bcd605c119699377d1f90e8642aa2f7ff5ac2fc7e6130ee31`.
 - The archive was re-materialized and verified: 1,271 ZIP entries; `testzip()` returned no corrupt entry.
 - `/mnt/data/work/r1-clean` is the clean extracted baseline; `/mnt/data/work/r1` is the separate candidate worktree.
-- The candidate differs from the clean copy in **59 paths**: 52 modified existing files and 7 new source/test files, excluding generated `.test-build`, `node_modules`, `dist`, and archive-recovery helper artifacts. The source-only diff is `/mnt/data/work/patches/pre-v20.72.0-r1-candidate-current.patch`, SHA-256 `44b5552756b46cef5d366b288812df1354b4578e39399836830ff2549bb53e4a`. These candidate source changes are not committed to GitHub.
+- The candidate differs from the clean copy in **59 paths**: 52 modified existing files and 7 new source/test files, excluding generated `.test-build`, `node_modules`, `dist`, and archive-recovery helper artifacts. The source-only diff is `/mnt/data/work/patches/pre-v20.72.0-r1-candidate-current.patch`, SHA-256 `e324f0256837df7e0bec726880bce37a42366ac086bc1ae5d2503d062d193102`. These candidate source changes are not committed to GitHub.
 - GitHub branch is `work/pre-v20.72.0-preparatory-r1`; the complete R1 code tree has not yet been imported.
 
 ## Current package test inventory
@@ -45,7 +45,7 @@ Candidate code currently models:
 - `potentialTier` as potential cap; `tier` as attained/runtime rank.
 - Shared effective-runtime resolution for technique effects.
 - Spirit runtime cap by cultivation and spirit rank.
-- Versioned technique progression with enlightenment, rank-gap, training time and idempotently credited successful active skill uses.
+- Versioned technique progression with enlightenment, rank-gap, training time and idempotently credited successful active skill uses; progress beyond a completed rank now carries into the next rank instead of being truncated at 100 points, while the current final character ceiling still clamps at 超然境.
 - Four ordinary mastery realms plus 超然境.
 - Legacy normalization that adds `potentialTier` from the historical `tier` value without mutating the historical mastery rank.
 - Technique library rules/services/UI as a candidate.
@@ -56,7 +56,7 @@ These are candidate implementation claims that still require cross-path review, 
 
 The following commands were freshly executed against `/mnt/data/work/r1` and passed:
 - `npm run test:v384-ability-service-store-api` (including preflight and authoritative-mutation gender checks in `setActivePracticeMethod`)
-- `npm run test:v385-technique-potential-runtime` (includes runtime/potential presentation and gender-scope UI source guards)
+- `npm run test:v385-technique-potential-runtime` (includes runtime/potential presentation, rank-progress overflow carry, and gender-scope UI source guards)
 - `npm run test:v335-technique-runtime`
 - `npm run test:v336-npc-practice`
 - `npm run test:v338-npc-insight-rules`
@@ -89,3 +89,8 @@ The project remains in **V20.72.0 阶段前的预备工程**. The candidate is n
 ## Active-method female-only boundary correction
 
 The active main/spirit practice selector was a separate entry point from equipment/loadout. The shared authoritative service `setActivePracticeMethod` now calls the same female-only/dual access predicate during preflight and revalidates the current Character inside the authoritative mutation before writing. The CharacterScreen options also distinguish runtime rank and potential rank, show mastery realm and scope labels, and disable female-only/dual-only choices for an ineligible character. Clearing an existing selection remains available. This closes that specific selector gap; it does not establish full PRE-05 completion or add any item-consumption mechanic.
+
+
+## Additional deterministic progression correction
+
+The first candidate version clipped `proficiency + gain` to 100 before performing tier transitions. That silently discarded overflow when a long training interval or many not-yet-credited successful active uses completed more than one rank's worth of progress. The progression rule now preserves raw accumulated progress, advances all completed ranks up to the current character/potential ceiling, carries the remainder to the next rank, and only clamps at the current final ceiling. A deterministic boundary regression (100 previously uncredited successful uses, rank-12 enlightenment, character rank 3) verifies rank 1 → rank 2 with 2.94 carried progress and exactly-once use credit. Fresh V385 and V336 tests pass after this change.
