@@ -1,46 +1,40 @@
 # Pre-V20.72.0 — Consolidated R1 Candidate Test & Change Record
 
-Updated after interruption recovery. This record supersedes earlier test-status wording where it differs.
+Updated after recovery and the technique progression correction. This record supersedes earlier test-status wording where it differs.
 
-## Tested working copy
+## Baseline and repository status
 
-- Authoritative input archive remains R1: `VN-Simulator-V20.73.72.4-R1-Root-Cause-Fixes-Candidate.zip`.
+- Authoritative source archive: `VN-Simulator-V20.73.72.4-R1-Root-Cause-Fixes-Candidate.zip`.
 - SHA-256: `ca012c5fc0012f5bcd605c119699377d1f90e8642aa2f7ff5ac2fc7e6130ee31`.
-- All candidate edits and experiments were confined to an isolated local working copy derived from R1.
-- The original R1 archive has not been modified.
-- The GitHub working branch still contains engineering documentation and patch records only; the complete source tree is not yet present in the repository.
+- Candidate edits remain in an isolated local working copy derived from R1. The original R1 archive is unchanged.
+- The GitHub branch `work/pre-v20.72.0-preparatory-r1` currently contains engineering documents only; the full R1 source tree has not yet been imported into the repository. No code has been pushed to `main`.
 
-## Candidate source changes in the local working copy
+## Technique-system candidate changes
 
-1. `domain/techniqueRules.ts`: removed dual-cultivation scene growth bonus from general additive character runtime effects; added a separately bounded resolver for explicitly selected dual-scene abilities after a positive female-NPC eligibility result. The existing dual-mode dispatch and interaction panel were not changed. **The scene settlement caller is not yet implemented**, so this closes the solo-growth leak but does not yet complete dual-scene progression.
-2. `VERSION` and `domain/version.ts`: corrected the visible game release string from stale `20.73.72.1` to `20.73.72.4`. `package.json` remains the valid npm SemVer `20.73.72+4`; this is not a save-schema change.
-3. Test-only updates:
-   - V213 category assertions now match the current R1 ability catalogue already exercised by V335/V338.
-   - V220 and V242 correctly compare the four-segment game release `20.73.72.4` with npm SemVer `20.73.72+4`.
-   - V228 source guard follows the actual `importFullSave → commitStoryArchiveActivation → idbCompareAndWriteManyAtomic` path instead of a removed function name.
-   - V249 accepts the valid SemVer build-metadata form.
-   - V306/V308/V311/V314 read-only test doubles use current authoritative DB `vn_simulator_persist_v10`; the production one-time v9 → v10 migration source and code were not changed.
+1. Added `potentialTier` as the book/technique potential ceiling. Newly learned potential-ranked techniques start at runtime/mastery rank 1. Learning, ownership, equipment and selection are not rejected solely because the character's cultivation rank is below the book potential. Existing explicit `minimumCultivationTier`, enlightenment, aptitude, element and prerequisite gates remain separate.
+2. Added one shared effective mastery/runtime resolver for passive projection and active combat execution. Ordinary methods are capped by `min(potentialTier, cultivationTier)`; spirit methods by `min(potentialTier, cultivationTier, spiritTier)`. The stored potential/mastery record is not rewritten downward when the character is below a previously saved mastery rank.
+3. Added a deterministic technique-only progression ruleset. The candidate formula uses 1.00 base proficiency point per training hour, +10% per enlightenment rank above rank 1, +20% per rank of gap between the running technique and the character's current supported ceiling, and +1.00 point per successful active use not previously credited. `masteryUsesProcessed` prevents double-counting after retries/save-load.
+4. Retained the four ordinary mastery realms (初境、中境、后境、大圆满). Completing 大圆满 at the current runtime ceiling unlocks `subTier=5` (超然境), which applies a 1.25× multiplier to the derived technique bonus fields. After character breakthrough, the effective state rolls forward to the next runtime rank at 初境; the next successful training write persists it.
+5. Player training, NPC practice contracts, faction-academy learning, book learning, NPC book study, insight-created techniques, combat execution and the CharacterScreen runtime display have been updated to use the separated potential/runtime semantics. NPC practice contracts were versioned to V2 and now snapshot enlightenment and uncredited skill uses.
+6. Dual-cultivation bonus leakage from ordinary passive cultivation was isolated from the general runtime projection. The dedicated dual-scene resolver exists, but a production scene-settlement caller has **not yet been wired**. Therefore the dual-cultivation portion of the preparatory scope remains incomplete and is not release-ready.
+7. `VERSION` and `domain/version.ts` were aligned to `20.73.72.4`; `package.json` remains npm SemVer `20.73.72+4`. This is release metadata only, not a save-schema migration.
 
-## Verification after those changes
+## Test status
 
-- All **107 test scripts listed by the package.json `test` aggregate** were executed individually against the isolated working copy and each printed its PASS result.
-- The specifically updated groups were re-run after correction: V213, V220, V228, V242, V249, V306, V308, V311 and V314.
-- Additional direct checks for V311 and V314 production provenance wrappers passed, including readonly-only behavior and fault-injection cases.
-- The full serial `npm test` aggregate was also attempted after corrections. It exceeded this execution environment's 300-second limit around `test:v255c-payroll-integration`; no failing assertion was observed before termination. Therefore, aggregate completion is **not certified** even though every component was independently executed and passed.
-- V315–V324 combat/execution slices and V325–V330 follow-on domain checks also passed when separately run. The most recent full aggregate invocation did not reach these late groups before timing out; their independent pass evidence is from their isolated runs.
-- `npm run typecheck` remains blocked because project dependencies are not installed and `vite/client` type definitions are absent.
-- `npm run build` remains blocked because Vite is not installed.
-- A clean dependency install attempt was blocked by DNS `EAI_AGAIN registry.npmjs.org`; R1 includes no npm lockfile.
-- No browser UI E2E, Windows E2E, real browser IndexedDB, long-span cruise equivalence/stress, or old-save migration in a real browser has been certified.
+- The package test aggregate now lists **109 individual test scripts**. Each script has been run individually at least once during this engineering pass, including the previously slow `test:v255c-payroll-integration`; each completed with PASS.
+- After the most recent technique/UI adjustments, the directly affected groups were re-run: V385 technique potential/runtime/mastery, V336 NPC practice, V335 technique runtime/combat, V340 NPC book study, V338 NPC insight, V360 spirit progression, V371 faction UI, V384 ability-service store API, V213, V215 and V239 dual-mode preservation. They passed.
+- The serial `npm test` aggregate has been attempted but exceeded the execution environment's 300-second limit around `test:v255c-payroll-integration`. That test passed when run individually. Aggregate completion is therefore **not certified**.
+- Targeted strict TypeScript builds used by V335/V336/V340/V385 pass. A full `npm run typecheck` remains blocked by missing `vite/client` type definitions in the environment.
+- `npm run build` remains blocked because Vite is not installed. The earlier dependency-install attempt was blocked by DNS `EAI_AGAIN registry.npmjs.org`; the R1 archive has no npm lockfile.
+- Browser UI E2E, Windows E2E, real browser IndexedDB, real old-save migration, long-span cruise equivalence/stress and full world-autonomy soak tests have not been certified.
 
-## Reconfirmed root-cause distinction
+## Open preparatory gates
 
-The pre-stage technique system has two different, still-unresolved concerns:
+- Complete and test the production dual-scene numerical settlement path without altering the existing dual-mode dispatch or scene flow.
+- Finish the remaining preparatory requirements in the stage expansion document: technique/profession libraries and editors, female-only constraints across all entry points, faction application/employment boundaries, region hierarchy, interview completion, long-span cruise determinism, and archive/readback compatibility.
+- Complete full application typecheck/build and browser/Windows runtime verification when dependencies and target environments are available.
+- Re-audit all changed files against the R1 baseline and preserve all original gameplay flows before making a release branch.
 
-1. **Dual bonus scope leak (bounded fix in local candidate):** general equipped dual techniques previously contributed to ordinary passive solo cultivation. That contribution is now excluded from the character-wide runtime calculation. The explicit dual-scene resolver is intentionally not called until the whole dual interaction participant, skill-selection, time settlement, transaction and readback flow has been fully traced.
-2. **Technique potential rank vs runtime rank (not yet changed):** current `AbilityRecord.tier` is still shared by book potential, learning gates, training mastery and runtime effect calculations. The stage-expansion document explicitly requires a rank-7 book to be learnable before the character reaches rank 7, while its running rank cannot exceed the appropriate character rank. This is a larger cross-cutting migration touching book learning, NPC book study, insight, player/NPC practice, loadout/effects, faction offers, combat, saves and UI. It must be implemented as a versioned compatibility change, not a field rename or single helper patch.
-3. **Spirit technique runtime cap (not yet changed):** the current NPC practice and player training paths pass cultivation rank as the only runtime ceiling. The stage document requires spirit-class techniques to use the spirit progression/rank while remaining within the documented cultivation ceiling. This needs explicit dual-cap tests and save/contract compatibility, and is not proved by existing V336 slot/EP tests.
+## Release status
 
-## Release gate
-
-This is still a preparatory engineering audit candidate, not a player-ready stage build. The source-level changes have focused test evidence, but the full app typecheck/build, serial aggregate completion, browser runtime, Windows runtime, save migration and long-horizon world simulation are outstanding. No version is marked release-ready or bug-free until those gates are closed.
+This is an **in-progress preparatory candidate**, not a V20.72.0 build and not a player-ready release. No claim of “bug-free” or full runtime certification is made. The phase remains `V20.72.0阶段前的预备工程`; do not advance the game version to V20.72.0 until every preparatory requirement is complete and verified.
