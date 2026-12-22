@@ -12,12 +12,12 @@ Recomputed by byte comparison of the clean R1 extraction and isolated candidate:
 - Clean source file paths: 1,248.
 - Candidate source file paths: 1,255 (excluding extraction-recovery helpers).
 - Added candidate source files: 7.
-- Modified existing files: 51.
+- Modified existing files: 52.
 - Deleted files: 0.
 - Three extraction-recovery artifacts are excluded from source review: `_archive_anomalies.json` and `_archive_anomalies/zip-entry-383.bat`, `_archive_anomalies/zip-entry-891.bat`.
-- Modified existing source/test files: 51. Added source/test files: 7. Total reviewable source/test differences: **58 paths**.
+- Modified existing source/test files: 52. Added source/test files: 7. Total reviewable source/test differences: **59 paths**.
 
-This corrects older patch notes that said 27 files. The patch set is substantially broader and needs subsystem-by-subsystem approval.
+This corrects older patch notes that said 27, 58 or 51/7 files. The currently reviewed source patch is `/mnt/data/work/patches/pre-v20.72.0-r1-candidate-current.patch`, SHA-256 `44b5552756b46cef5d366b288812df1354b4578e39399836830ff2549bb53e4a`; it excludes generated `.test-build`, dependencies, dist and ZIP extraction recovery artifacts. The patch set remains broad and needs subsystem-by-subsystem approval. No full source commit has been pushed to GitHub.
 
 ## 2. Review priority and path inventory
 
@@ -28,7 +28,7 @@ This corrects older patch notes that said 27 files. The patch set is substantial
 | `domain/abilityCatalog.ts` | Book parsing / AbilityRecord construction | Potential rank vs attained runtime rank; book upgrades; legacy normalization; all categories |
 | `domain/abilityRules.ts` | Learning / training / validation | Learning gates vs explicit minimum rank; cultivation ceiling; proficiency; non-technique compatibility |
 | `domain/techniqueRules.ts` | Effect profile / progression / runtime resolution | One source of truth for actual effect rank; caps; mastery realms; 超然境; mode/scope invariants |
-| `services/abilityService.ts` | Player ability services | learn/train/equip/forget/reset flows; authoritative writes; readback and save |
+| `services/abilityService.ts` | Player ability services | learn/train/equip/forget/reset flows; authoritative writes; readback and save. Candidate now checks female-only eligibility in `setActivePracticeMethod` before command and again against the current character inside the mutation. |
 | `domain/npcPracticeRules.ts` | NPC practice contract and training | Contract versioning, snapshot inputs, retries, active-use idempotency, Spirit cap |
 | `domain/npcBookStudyRules.ts` | NPC book study | Book potential vs learned runtime state; explicit prerequisites; no accidental rank gate |
 | `domain/npcInsightRules.ts` | NPC insight candidates | Potential rank creation; female/dual branch correctness; cultivation/spirit semantics |
@@ -73,7 +73,7 @@ This corrects older patch notes that said 27 files. The patch set is substantial
 | `domain/v386TechniqueLibraryExtensions.ts` | Schema/persistence extensions | Old save migration, optional defaults, no duplicated authority |
 | `services/techniqueLibraryService.ts` | New library application service | Authoritative create/edit/retire path, transaction, events, readback |
 | `components/TechniqueLibraryManager.tsx` | New UI | Batch errors, validation, reference protection, no UI-only authority |
-| `components/CharacterScreen.tsx` | Character UI | Display potential/runtime/mastery correctly; do not change established panels unnecessarily |
+| `components/CharacterScreen.tsx` | Character UI | Display potential/runtime/mastery correctly; current candidate now displays runtime rank, potential rank and mastery realm in main/spirit selection, and disables female-only/dual-only options for ineligible characters; do not change established panels unnecessarily |
 
 ### P1 — existing UI, store and command paths (high regression sensitivity)
 
@@ -117,6 +117,7 @@ Existing tests modified:
 - `tests/v335-technique-runtime.test.mjs`
 - `tests/v336-npc-practice-rules.test.mjs`
 - `tests/v340-npc-book-study-rules.test.mjs`
+- `tests/v384-ability-service-store-api.test.mjs`
 
 New tests:
 - `tests/v385-technique-potential-runtime.test.mjs`
@@ -177,3 +178,12 @@ A candidate file is accepted only after:
 8. The change is isolated into a small commit with a rollback point.
 
 No candidate code is accepted merely because its source compiles or its own new tests pass.
+
+
+## 6. Latest narrow correction after the candidate path inventory
+
+- `services/abilityService.ts#setActivePracticeMethod` previously validated the ability/slot and life status but did not call the shared `assertAbilityGenderAccess`. A male character could therefore select a female-only main/spirit method in the active slot even though runtime projection would ignore it. The method now checks the same centralized eligibility in preflight and again inside the authoritative mutation; the existing command, slot, readback and clear-selection behavior are unchanged.
+- The CharacterScreen main/spirit selection now labels current runtime rank separately from potential rank, includes the mastery realm, marks female-only/dual-only scope and disables incompatible options. This does not alter the scene dispatcher or existing双模式 route.
+- Freshly passed targeted commands: `test:v384-ability-service-store-api`, `test:v385-technique-potential-runtime`, `test:v335-technique-runtime`, `test:v336-npc-practice`, `test:v338-npc-insight-rules`, `test:v340-npc-book-study-rules`, `test:v360-spirit-progression`, `test:v371-faction-membership-confirmation-ui`, `test:v239-dual-mode-preservation`, `test:v235-global-content-policy`, `test:v386-technique-library`, `test:v386-technique-library-source-guards`.
+- A TypeScript transpile-only syntax check of `components/CharacterScreen.tsx` also passed. This is not a full component typecheck or browser rendering check.
+- The test verifies the authoritative preflight and in-mutation gender checks. It does not certify full PRE-05; item ownership/use semantics and all entry points still require the separate audit in the stage matrix.
