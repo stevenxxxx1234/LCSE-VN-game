@@ -17,7 +17,7 @@ import { validateNpcBookStudyGoalContract, type NpcBookStudyGoalContract } from 
 import { createNpcWorkShiftCommandIdentity, validateNpcWorkShiftContract, type NpcWorkShiftContract } from '../domain/npcWorkRules';
 import { appendRecordedCharacterEvent, ensureCharacterActivityTimeline } from '../domain/characterTimelineRules';
 import { appendLearningSource, createLearningSourceRecord } from '../domain/learningSourceRules';
-import { calculateAbilityTrainingProgression, buildAbilityLearningContext, buildTechniqueCapabilityContext, validateAbilityLearning, validateAbilitySlot, validateAbilityUse } from '../domain/abilityRules';
+import { addTrainingProficiency, calculateAbilityTrainingProgression, buildAbilityLearningContext, buildTechniqueCapabilityContext, validateAbilityLearning, validateAbilitySlot, validateAbilityUse } from '../domain/abilityRules';
 import { calculateBookReadingTime } from './systemCalculator';
 import { ecsManager } from './ecsManager';
 import { useCharacterStore } from '../stores/useCharacterStore';
@@ -886,6 +886,9 @@ export async function executeNpcPracticeDuringWorldTick(input: {
       characterId: contract.actorCharacterId, abilityId: contract.abilityId, taskId: input.taskId,
       goalId: contract.goalId, practiceSlot: contract.slot, hours: contract.practiceHours,
       expectedTierAfter: contract.expectedTierAfter, expectedProficiencyAfter: contract.expectedProficiencyAfter,
+      expectedPotentialTierAfter: contract.expectedPotentialTierAfter,
+      expectedMasteryRealmAfter: contract.expectedMasteryRealmAfter,
+      expectedCreditedUseCountAfter: contract.expectedCreditedUseCountAfter,
       rulesetId: contract.ruleId,
     },
     mutate: () => {
@@ -898,21 +901,59 @@ export async function executeNpcPracticeDuringWorldTick(input: {
       const canonicalEP = canonicalCharacterEPBaseline(current);
       const cultivationEPBefore = canonicalEP.cultivationEP;
       const spiritEPBefore = canonicalEP.spiritEP;
-      const plan = addTrainingProficiency(currentAbility, contract.practiceHours, current.combatStats.cultivationLevel.tier);
-      if (plan.tier !== contract.expectedTierAfter || plan.proficiency !== contract.expectedProficiencyAfter) {
+      const v2 = contract.schemaVersion === 2;
+      const progressionPlan = v2
+        ? calculateAbilityTrainingProgression(currentAbility, current, contract.practiceHours)
+        : undefined;
+      const legacyPlan = v2
+        ? undefined
+        : addTrainingProficiency(currentAbility, contract.practiceHours, current.combatStats.cultivationLevel.tier);
+      const tierAfter = progressionPlan?.tier ?? legacyPlan!.tier;
+      const proficiencyAfter = progressionPlan?.proficiency ?? legacyPlan!.proficiency;
+      const techniqueResult = progressionPlan?.techniqueResult;
+      if (tierAfter !== contract.expectedTierAfter || proficiencyAfter !== contract.expectedProficiencyAfter
+        || (v2 && (!techniqueResult
+          || techniqueResult.potentialTier !== contract.expectedPotentialTierAfter
+          || techniqueResult.masteryRealm !== contract.expectedMasteryRealmAfter
+          || techniqueResult.creditedUseCount !== contract.expectedCreditedUseCountAfter))) {
         throw new Error('NPC_PRACTICE_RESULT_CONTRACT_MISMATCH');
       }
-      const updated: AbilityRecord = {
-        ...currentAbility, tier: plan.tier, proficiency: plan.proficiency, currentEP: plan.proficiency,
-        subTier: Math.min(4, Math.floor(plan.proficiency / 25) + 1),
+      const updated: AbilityRecord = techniqueResult && progressionPlan ? {
+        ...progressionPlan.ability,
+        tier: techniqueResult.tier,
+        potentialTier: techniqueResult.potentialTier,
+        progressionModelVersion: 2,
+        masteryRealm: techniqueResult.masteryRealm,
+        creditedUseCount: techniqueResult.creditedUseCount,
+        proficiency: techniqueResult.proficiency,
+        currentEP: techniqueResult.proficiency,
+        subTier: techniqueResult.subTier,
         effectProfile: {
-          ...currentAbility.effectProfile,
-          ...createTechniqueEffectProfile({ category: currentAbility.category, subCategory: currentAbility.subCategory,
-            tier: plan.tier, qualityTier: currentAbility.qualityTier, proficiency: plan.proficiency,
+          ...progressionPlan.ability.effectProfile,
+          ...createTechniqueEffectProfile({
+            category: currentAbility.category, subCategory: currentAbility.subCategory,
+            tier: techniqueResult.tier, qualityTier: currentAbility.qualityTier,
+            proficiency: techniqueResult.proficiency,
             combatChannel: typeof currentAbility.effectProfile?.combatChannel === 'string' ? currentAbility.effectProfile.combatChannel : undefined,
             physicalRatio: typeof currentAbility.effectProfile?.physicalRatio === 'number' ? currentAbility.effectProfile.physicalRatio : undefined,
             energyRatio: typeof currentAbility.effectProfile?.energyRatio === 'number' ? currentAbility.effectProfile.energyRatio : undefined,
-            techniqueEffectKind: typeof currentAbility.effectProfile?.techniqueEffectKind === 'string' ? currentAbility.effectProfile.techniqueEffectKind as TechniqueEffectKind : undefined,
+            techniqueEffectKind: typeof currentAbility.effectProfile?.techniqueEffectKind === 'string'
+              ? currentAbility.effectProfile.techniqueEffectKind as TechniqueEffectKind : undefined,
+          }),
+        },
+      } : {
+        ...currentAbility, tier: tierAfter, proficiency: proficiencyAfter, currentEP: proficiencyAfter,
+        subTier: Math.min(4, Math.floor(proficiencyAfter / 25) + 1),
+        effectProfile: {
+          ...currentAbility.effectProfile,
+          ...createTechniqueEffectProfile({
+            category: currentAbility.category, subCategory: currentAbility.subCategory,
+            tier: tierAfter, qualityTier: currentAbility.qualityTier, proficiency: proficiencyAfter,
+            combatChannel: typeof currentAbility.effectProfile?.combatChannel === 'string' ? currentAbility.effectProfile.combatChannel : undefined,
+            physicalRatio: typeof currentAbility.effectProfile?.physicalRatio === 'number' ? currentAbility.effectProfile.physicalRatio : undefined,
+            energyRatio: typeof currentAbility.effectProfile?.energyRatio === 'number' ? currentAbility.effectProfile.energyRatio : undefined,
+            techniqueEffectKind: typeof currentAbility.effectProfile?.techniqueEffectKind === 'string'
+              ? currentAbility.effectProfile.techniqueEffectKind as TechniqueEffectKind : undefined,
           }),
         },
       };
@@ -926,6 +967,10 @@ export async function executeNpcPracticeDuringWorldTick(input: {
       const readbackAbility = normalizedSkills(skillReadback).find(skill => skill.id === contract.abilityId);
       const activeMethodReadback = contract.slot === 'cultivation' ? skillReadback.activeCultivationMethodId : skillReadback.activeSpiritMethodId;
       if (!readbackAbility || activeMethodReadback !== contract.abilityId || readbackAbility.tier !== plan.tier || readbackAbility.proficiency !== plan.proficiency
+        || (v2 && (readbackAbility.progressionModelVersion !== 2
+          || readbackAbility.potentialTier !== contract.expectedPotentialTierAfter
+          || readbackAbility.masteryRealm !== contract.expectedMasteryRealmAfter
+          || readbackAbility.creditedUseCount !== contract.expectedCreditedUseCountAfter))
         || skillReadback.combatStats.cultivationEP !== cultivationEPBefore
         || skillReadback.combatStats.spiritEP !== spiritEPBefore) {
         throw new Error('NPC_PRACTICE_AUTHORITATIVE_READBACK_MISMATCH');
@@ -936,7 +981,7 @@ export async function executeNpcPracticeDuringWorldTick(input: {
       const agent = ensureNpcAgentProfile(skillReadback, input.worldTimeHours);
       const nextAgent = addNpcMemory(agent, {
         id: `memory:npc-practice:${input.taskId}`, type: 'learning',
-        description: `${contract.activationRequired ? '选定并' : ''}${contract.slot === 'cultivation' ? '心法' : '精神功法'}修炼完成：${readbackAbility.name}熟练度 ${plan.proficiency}，功法等阶 ${plan.tier}。`,
+        description: `${contract.activationRequired ? '选定并' : ''}${contract.slot === 'cultivation' ? '心法' : '精神功法'}修炼完成：${readbackAbility.name}熟练度 ${proficiencyAfter}，运行等阶 ${tierAfter}${readbackAbility.potentialTier ? `（潜力等阶 ${readbackAbility.potentialTier}）` : ''}。`,
         occurredAtHours: input.worldTimeHours, relatedCharacterIds: [], importance: 50,
       });
       updateCharacterSkills(skillReadback.characterId!, normalizedSkills(skillReadback), undefined, { npcAgent: nextAgent });
@@ -944,8 +989,10 @@ export async function executeNpcPracticeDuringWorldTick(input: {
       const finalAbility = normalizedSkills(finalReadback).find(skill => skill.id === contract.abilityId);
       const memory = finalReadback.npcAgent?.memories?.find(row => row.id === `memory:npc-practice:${input.taskId}`);
       const finalActiveMethodId = contract.slot === 'cultivation' ? finalReadback.activeCultivationMethodId : finalReadback.activeSpiritMethodId;
-      if (!finalAbility || finalActiveMethodId !== contract.abilityId || finalAbility.tier !== plan.tier || finalAbility.proficiency !== plan.proficiency || !memory
-        || finalReadback.combatStats.cultivationEP !== cultivationEPBefore
+      if (!finalAbility || finalActiveMethodId !== contract.abilityId || finalAbility.tier !== tierAfter || finalAbility.proficiency !== proficiencyAfter
+        || (v2 && (finalAbility.progressionModelVersion !== 2 || finalAbility.potentialTier !== contract.expectedPotentialTierAfter
+          || finalAbility.masteryRealm !== contract.expectedMasteryRealmAfter || finalAbility.creditedUseCount !== contract.expectedCreditedUseCountAfter))
+        || !memory || finalReadback.combatStats.cultivationEP !== cultivationEPBefore
         || finalReadback.combatStats.spiritEP !== spiritEPBefore) {
         throw new Error('NPC_PRACTICE_FINAL_READBACK_MISMATCH');
       }
