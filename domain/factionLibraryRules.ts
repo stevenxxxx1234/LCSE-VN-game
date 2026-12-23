@@ -186,7 +186,7 @@ export function buildFactionLibraryBook(input: { offer: FactionLibraryOffer; pur
       },
       ...(input.offer.damageMode ? { damageMode: input.offer.damageMode } : {}),
       ...(input.offer.elementalAffinity ? { elementalAffinity: input.offer.elementalAffinity } : {}),
-      minimumAptitudeTier: input.offer.minimumAptitudeTier ?? 1,
+      ...(input.offer.minimumAptitudeTier !== undefined ? { minimumAptitudeTier: input.offer.minimumAptitudeTier } : {}),
       ...(input.offer.minimumCultivationTier !== undefined ? { minimumCultivationTier: input.offer.minimumCultivationTier } : {}),
       ...(input.offer.requiredProfessionCategory ? { requiredProfessionCategory: input.offer.requiredProfessionCategory } : {}),
       ...(input.offer.minimumProfessionTier !== undefined ? { minimumProfessionTier: input.offer.minimumProfessionTier } : {}),
