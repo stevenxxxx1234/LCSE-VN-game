@@ -7,7 +7,7 @@ const examples = require('../.test-build/domain/techniqueTemplateExamples.js');
 const library = require('../.test-build/domain/techniqueLibraryRules.js');
 const catalog = examples.listTechniqueTemplateExamples();
 
-assert.equal(catalog.length, 21, 'the catalog covers each registered base branch plus explicit female-only and dual main-heart variants');
+assert.equal(catalog.length, 22, 'the catalog covers each registered base branch plus explicit female-only and dual main-heart variants');
 assert.equal(new Set(catalog.map(row => row.exampleId)).size, catalog.length);
 assert.ok(catalog.every(row => row.exampleVersion === 1
   && row.rulesetId === examples.TECHNIQUE_TEMPLATE_EXAMPLE_RULESET_V1.id
