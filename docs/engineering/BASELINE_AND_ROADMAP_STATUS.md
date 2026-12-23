@@ -1,3 +1,5 @@
+> **Current repository correction (2026-12-23):** The exact R1 source tree has now been imported and hash-verified on `source/r1-v20.73.72.4`. The root archive ZIPs are on `main`. The development branch still has no accepted gameplay feature candidate; a corrupt base patch artifact blocks replay of the historical candidate chain. See [REPO_REALITY_2026-12-23.md](./REPO_REALITY_2026-12-23.md) for the live ref SHAs and Actions evidence. This does not change the roadmap stage: PRE-01..PRE-12 remain NOT_ACCEPTED.
+
 # VN Simulator — Engineering Baseline & Roadmap Status
 
 ## Repository governance
