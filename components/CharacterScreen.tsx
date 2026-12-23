@@ -269,8 +269,9 @@ function abilityProgressDisplay(ability: AbilityRecord, character: Character): s
     try {
         const state = resolveTechniqueRuntimeState(ability as unknown as TechniqueProgressionRecord, {
             cultivationTier: character.combatStats.cultivationLevel.tier,
-            spiritTier: character.combatStats.spirit.tier,
-            enlightenmentTier: character.combatStats.enlightenment.tier,
+            spiritTier: character.combatStats.spirit?.tier ?? 0,
+            enlightenmentTier: Number.isInteger(character.combatStats.enlightenment?.tier)
+                ? Number(character.combatStats.enlightenment?.tier) : 1,
         });
         const realms = ['未定', '初境', '小成', '大成', '圆满', '超然境'];
         return `运行 ${state.effectiveRuntimeTier}阶 / 潜力 ${state.potentialTier}阶 · ${realms[state.masteryRealm] || '未定'}`;
