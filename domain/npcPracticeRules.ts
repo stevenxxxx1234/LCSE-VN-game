@@ -50,6 +50,8 @@ export interface NpcPracticeGoalContract {
   abilityProficiencyBefore: number;
   qualityTier: number;
   cultivationTierAtPlanning: number;
+  /** Required for the spirit slot because spirit rank bounds its runtime progression. */
+  spiritTierAtPlanning?: number;
   practiceHours: 1;
   createdAtWorldHours: number;
   expectedTierAfter: number;
@@ -159,7 +161,9 @@ export function createNpcPracticeGoalContract(
   const candidate = resolveNpcPracticeCandidate(character);
   if (!candidate || (expectedAbilityId && candidate.ability.id !== expectedAbilityId)) return null;
   const cultivationTier = character.combatStats?.cultivationLevel?.tier;
-  if (!Number.isInteger(cultivationTier) || cultivationTier < 0) return null;
+  const spiritTier = candidate.slot === 'spirit' ? character.combatStats?.spirit?.tier : undefined;
+  if (!Number.isInteger(cultivationTier) || cultivationTier < 0
+    || candidate.slot === 'spirit' && (!Number.isInteger(spiritTier) || Number(spiritTier) < 0)) return null;
   let plan: ReturnType<typeof calculateAbilityTrainingProgression>;
   try { plan = calculateAbilityTrainingProgression(candidate.ability, character, NPC_PRACTICE_RULESET_V2.practiceHoursPerAction); }
   catch { return null; }
@@ -167,7 +171,7 @@ export function createNpcPracticeGoalContract(
   return {
     schemaVersion: 2,
     ruleId: NPC_PRACTICE_RULESET_V2.id,
-    contractId: `npc.practice.goal:${character.characterId}:${goalId}:${worldTimeHours}`,
+    contractId: `npc.practice.goal:${character.characterId}:${goalId}:${worldTimeHours}${spiritTier !== undefined ? `:s${spiritTier}` : ''}`,
     actorCharacterId: character.characterId,
     goalId,
     abilityId: candidate.ability.id,
@@ -183,6 +187,7 @@ export function createNpcPracticeGoalContract(
     abilityProficiencyBefore: candidate.ability.proficiency,
     qualityTier: candidate.ability.qualityTier,
     cultivationTierAtPlanning: cultivationTier,
+    ...(spiritTier !== undefined ? { spiritTierAtPlanning: spiritTier } : {}),
     practiceHours: NPC_PRACTICE_RULESET_V2.practiceHoursPerAction,
     createdAtWorldHours: worldTimeHours,
     expectedTierAfter: plan.tier,
@@ -211,16 +216,23 @@ export function validateNpcPracticeGoalContract(
   if ((!v1 && !v2)
     || value.actorCharacterId !== character.characterId || typeof value.goalId !== 'string' || !value.goalId.trim()
     || typeof value.abilityId !== 'string' || !value.abilityId.trim()
-    || typeof value.contractId !== 'string' || value.contractId !== `npc.practice.goal:${character.characterId}:${value.goalId}:${value.createdAtWorldHours}`
+    || typeof value.contractId !== 'string'
+    || value.contractId !== `npc.practice.goal:${character.characterId}:${value.goalId}:${value.createdAtWorldHours}${value.spiritTierAtPlanning !== undefined ? `:s${value.spiritTierAtPlanning}` : ''}`
     || !['cultivation', 'spirit'].includes(String(value.slot))
     || typeof value.activationRequired !== 'boolean'
     || value.practiceHours !== 1 || !Number.isFinite(value.createdAtWorldHours) || Number(value.createdAtWorldHours) < 0
     || !Number.isInteger(value.cultivationTierAtPlanning) || Number(value.cultivationTierAtPlanning) < 0
+    || (v2 && value.slot === 'spirit' && !Number.isInteger(value.spiritTierAtPlanning))
+    || (value.spiritTierAtPlanning !== undefined && (!Number.isInteger(value.spiritTierAtPlanning) || Number(value.spiritTierAtPlanning) < 0))
     || !Array.isArray(value.sourceBookIds) || !Array.isArray(value.learningSourceIds)
     || !Number.isFinite(nowWorldHours) || nowWorldHours < Number(value.createdAtWorldHours)) {
     return { ok: false, reason: 'NPC_PRACTICE_IDENTITY_OR_TASK_CONTRACT_MISMATCH' };
   }
   if (character.lifeStatus !== 'alive') return { ok: false, reason: 'NPC_PRACTICE_ACTOR_NOT_ALIVE' };
+  if (value.spiritTierAtPlanning !== undefined
+    && character.combatStats?.spirit?.tier !== value.spiritTierAtPlanning) {
+    return { ok: false, reason: 'NPC_PRACTICE_SPIRIT_CAPABILITY_SNAPSHOT_STALE' };
+  }
   const currentGoal = character.npcAgent?.goals?.find(goal => goal.id === value.goalId);
   if (!currentGoal || currentGoal.type !== 'cultivate' || currentGoal.status !== 'active' || currentGoal.targetId !== value.abilityId) {
     return { ok: false, reason: 'NPC_PRACTICE_GOAL_NO_LONGER_ACTIVE' };
