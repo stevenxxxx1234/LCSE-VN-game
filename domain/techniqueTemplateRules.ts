@@ -64,8 +64,8 @@ const SECRET_ART_RULES: Readonly<Record<string, {
   kind: string; defaultMode: TechniqueEffectMode; allowedModes: readonly TechniqueEffectMode[];
   scope: TechniqueEffectScope; dual: boolean;
 }>> = Object.freeze({
-  '增幅秘术': { kind: 'amplification', defaultMode: 'state', allowedModes: modes('state', 'active', 'passive'), scope: 'general_runtime', dual: false },
-  '遁法秘术': { kind: 'escape', defaultMode: 'state', allowedModes: modes('state', 'active', 'passive'), scope: 'movement', dual: false },
+  '增幅秘术': { kind: 'amplification', defaultMode: 'state', allowedModes: modes('state'), scope: 'general_runtime', dual: false },
+  '遁法秘术': { kind: 'escape', defaultMode: 'state', allowedModes: modes('state'), scope: 'movement', dual: false },
   '延寿': { kind: 'longevity', defaultMode: 'state', allowedModes: modes('state'), scope: 'general_runtime', dual: false },
   '双修': { kind: 'dualCultivation', defaultMode: 'state', allowedModes: modes('state', 'active', 'passive'), scope: 'dual_scene', dual: true },
   '悟性秘术': { kind: 'enlightenment', defaultMode: 'state', allowedModes: modes('state'), scope: 'general_runtime', dual: false },
@@ -91,7 +91,10 @@ export function resolveTechniqueTemplateRule(
     const dual = kind === 'dualCultivation';
     return {
       templateId: `technique.auxiliary.${kind}.v1`, category, subCategory,
-      defaultMode: 'state', allowedModes: modes('state', 'active', 'passive'),
+      defaultMode: dual ? 'state' : 'state',
+      // Auxiliary amplification/escape/enlightenment/longevity are pure
+      // status techniques. Only dual branches may carry a scene-local skill.
+      allowedModes: dual ? modes('state', 'active', 'passive') : modes('state'),
       defaultScope: dual ? 'dual_scene' : kind === 'escape' ? 'movement' : 'general_runtime',
       dualMarkerAllowed: dual, femaleOnlyAllowed: true,
     };
@@ -159,6 +162,36 @@ export function resolveTechniqueDefinitionMetadata(input: {
   });
   if (errors.length) throw new Error(errors.join('；'));
   return metadata;
+}
+
+/**
+ * Resolves the runtime mode. New/template-authored records must carry a mode
+ * accepted by their category. Legacy records are handled by an explicit
+ * compatibility mapping rather than silently adopting a new default.
+ */
+export function resolveTechniqueEffectModeForAbility(input: {
+  category: string; subCategory: string; effectKind?: unknown;
+  effectMode?: unknown; legacy?: boolean;
+}): TechniqueEffectMode | null {
+  const rule = resolveTechniqueTemplateRule(input.category, input.subCategory, input.effectKind);
+  if (!rule) return null;
+  if (input.legacy === true && input.effectMode === undefined) {
+    if (input.category === 'technique' && ['主修心法'].includes(input.subCategory)) return 'state';
+    if (input.category === 'spirit_technique' && input.subCategory === '精神修炼') return 'state';
+    if (input.category === 'technique' && ['杀法'].includes(input.subCategory)) return 'active';
+    if (input.category === 'spirit_technique' && input.subCategory === '精神攻击') return 'active';
+    if (input.category === 'technique' && ['身法', '防御'].includes(input.subCategory)) return 'passive';
+    if (input.category === 'spirit_technique' && ['精神防御', '元素能量防御'].includes(input.subCategory)) return 'passive';
+    if (input.category === 'secret_art' && input.subCategory === '爆发绝招') return 'active';
+    if (input.dualCultivation === true || input.subCategory === '双修'
+      || input.effectKind === 'dualCultivation') return 'state';
+    // Legacy auxiliary/general secret-art records were equipped and projected
+    // as passive effects. Preserve that behavior until the user explicitly
+    // edits or re-acquires them under a versioned template.
+    return 'passive';
+  }
+  const value = input.effectMode === undefined ? rule.defaultMode : input.effectMode;
+  return isMode(value) && rule.allowedModes.includes(value) ? value : null;
 }
 
 export function validateTechniqueDefinitionMetadata(input: {
