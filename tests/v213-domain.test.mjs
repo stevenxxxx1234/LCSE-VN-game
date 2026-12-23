@@ -86,7 +86,7 @@ for (const forbidden of ['御兽', '占卜', '傀儡']) {
 }
 assert.deepEqual(techniqueCategory.subCategories, ['主修心法', '辅助功法', '身法', '防御', '杀法']);
 assert.deepEqual(spiritCategory.subCategories, ['精神修炼', '精神攻击', '精神防御', '元素能量防御', '探查与屏蔽探查']);
-assert.deepEqual(secretCategory.subCategories, ['爆发绝招', '增强资质', '延寿', '双修']);
+assert.deepEqual(secretCategory.subCategories, ['增幅秘术', '遁法秘术', '延寿', '双修', '悟性秘术', '增强资质', '爆发绝招']);
 assert.ok(lifeCategory.maxTier === 9);
 
 function book(id, type, category, subCategory, name, extraEffects = {}) {
