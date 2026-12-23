@@ -147,10 +147,12 @@ const dualGrowthGain = numeric.calculatePassiveEpGains({ ...baseCharacter, gende
   activeTechniqueLoadout: { schemaVersion: 1, killing: [], movement: [], defense: [], auxiliary: ['aux_dual_growth'], secretArt: [] } }, 24);
 assert.equal(dualGrowthGain.cultivationEP, baseGain.cultivationEP,
   'dual-cultivation bonuses never leak into ordinary passive cultivation');
-assert.equal(technique.resolveDualCultivationSceneBonusBps([dualGrowthAbility], true),
+assert.equal(technique.resolveDualCultivationSceneBonusBps([dualGrowthAbility], true,
+  { cultivationTier: 3, spiritTier: 3, enlightenmentTier: 1 }),
   dualGrowthProfile.dualCultivationGrowthBonusBps,
   'an explicitly selected female-only auxiliary contributes only through the dual-scene resolver');
-assert.equal(technique.resolveDualCultivationSceneBonusBps([dualGrowthAbility], false), 0,
+assert.equal(technique.resolveDualCultivationSceneBonusBps([dualGrowthAbility], false,
+  { cultivationTier: 3, spiritTier: 3, enlightenmentTier: 1 }), 0,
   'dual-scene bonus is zero when the authoritative female-NPC eligibility gate fails');
 const dualSecretProfile = technique.createTechniqueEffectProfile({
   category: 'secret_art', subCategory: '双修', tier: 4, qualityTier: 3,
@@ -159,7 +161,8 @@ const dualSecretAbility = {
   id: 'secret_dual_growth', category: 'secret_art', subCategory: '双修',
   tier: 4, qualityTier: 3, proficiency: 0, effectProfile: dualSecretProfile,
 };
-assert.ok(technique.resolveDualCultivationSceneBonusBps([dualGrowthAbility, dualSecretAbility], true)
+assert.ok(technique.resolveDualCultivationSceneBonusBps([dualGrowthAbility, dualSecretAbility], true,
+  { cultivationTier: 4, spiritTier: 4, enlightenmentTier: 1 })
   > dualGrowthProfile.dualCultivationGrowthBonusBps,
   'selected dual auxiliary and dual secret art compose only within the capped scene bonus');
 assert.ok(technique.validateTechniqueEffectProfile('secret_art', '双修',
@@ -167,7 +170,7 @@ assert.ok(technique.validateTechniqueEffectProfile('secret_art', '双修',
   'dual secret art cannot carry unrelated one-time effects');
 assert.equal(technique.resolveDualCultivationSceneBonusBps([
   { ...dualGrowthAbility, effectProfile: { ...dualGrowthProfile, techniqueRulesetVersion: 99 } },
-], true), 0, 'unsupported future effect versions fail closed in dual-scene resolution');
+], true, { cultivationTier: 3, spiritTier: 3, enlightenmentTier: 1 }), 0, 'unsupported future effect versions fail closed in dual-scene resolution');
 const maleDualBonuses = technique.resolveTechniqueRuntimeBonuses({ ...baseCharacter, gender: '男性', skills: [dualGrowthAbility],
   activeTechniqueLoadout: { schemaVersion: 1, killing: [], movement: [], defense: [], auxiliary: ['aux_dual_growth'], secretArt: [] } });
 assert.equal(maleDualBonuses.dualCultivationGrowthBonusBps, 0,
