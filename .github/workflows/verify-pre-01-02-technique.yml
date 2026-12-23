@@ -45,6 +45,9 @@ on:
       - tests/v390-technique-library-rules.test.mjs
       - tests/v391-technique-library-cross-path-integration.test.mjs
       - tests/v392-technique-library-bulk.test.mjs
+      - domain/techniqueLibraryImportRules.ts
+      - tests/v393-technique-library-import.test.mjs
+      - components/TechniqueLibraryPanel.tsx
       - package.json
   workflow_dispatch:
 
@@ -118,6 +121,9 @@ jobs:
 
       - name: Run V392 atomic bulk library creation
         run: npm run test:v392-technique-library-bulk
+
+      - name: Run V393 canonical JSON import and editor wiring
+        run: npm run test:v393-technique-library-import
 
       - name: Run existing technique, NPC, mode and persistence regression gates
         shell: bash

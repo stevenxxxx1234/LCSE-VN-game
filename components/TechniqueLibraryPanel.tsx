@@ -5,6 +5,7 @@ import { ABILITY_CATEGORY_CATALOG, ELEMENTAL_AFFINITIES, type AbilityCategory } 
 import { resolveTechniqueTemplateRule, type TechniqueEffectMode } from '../domain/techniqueTemplateRules';
 import type { TechniqueDefinitionRecord, TechniqueDefinitionSource } from '../domain/techniqueLibraryRules';
 import type { CreateTechniqueDefinitionInput, TechniqueDefinitionReference } from '../domain/techniqueLibraryRules';
+import { parseTechniqueDefinitionBatchJson } from '../domain/techniqueLibraryImportRules';
 
 interface TechniqueLibraryPanelProps {
   onClose: () => void;
@@ -23,6 +24,7 @@ const TechniqueLibraryPanel: React.FC<TechniqueLibraryPanelProps> = ({
 }) => {
   const definitions = useWorldStore(state => state.techniqueLibrary || []);
   const createDefinition = useWorldStore(state => state.createTechniqueDefinition);
+  const createDefinitionsBulk = useWorldStore(state => state.createTechniqueDefinitionsBulk);
   const updateDefinition = useWorldStore(state => state.updateTechniqueDefinition);
   const duplicateDefinition = useWorldStore(state => state.duplicateTechniqueDefinition);
   const retireDefinition = useWorldStore(state => state.retireTechniqueDefinition);
@@ -54,6 +56,7 @@ const TechniqueLibraryPanel: React.FC<TechniqueLibraryPanelProps> = ({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
+  const [bulkJson, setBulkJson] = useState('[\\n  {\\n    "name": "清心归元诀",\\n    "description": "循序调息，提升自身修为。",\\n    "category": "technique",\\n    "subCategory": "主修心法",\\n    "potentialTier": 4,\\n    "qualityTier": 3\\n  }\\n]');
 
   const selected = useMemo(() => definitions.find(row =>
     `${row.definitionId}@${row.definitionVersion}` === selectedKey) || null, [definitions, selectedKey]);
@@ -156,6 +159,23 @@ const TechniqueLibraryPanel: React.FC<TechniqueLibraryPanelProps> = ({
     } finally { setBusy(false); }
   };
 
+  const importBulkDefinitions = async () => {
+    setBusy(true); setError(''); setMessage('');
+    try {
+      const inputs = parseTechniqueDefinitionBatchJson(bulkJson, {
+        nowWorldHours: now,
+        source: 'manual',
+      });
+      const created = await createDefinitionsBulk(inputs);
+      const last = created[created.length - 1];
+      setSelectedKey(`${last.definitionId}@${last.definitionVersion}`);
+      loadDefinition(last);
+      setMessage(`已原子导入 ${created.length} 项定义；数值 Profile 由注册模板确定性计算。`);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : String(reason));
+    } finally { setBusy(false); }
+  };
+
   const duplicate = async () => {
     if (!selected) return;
     setBusy(true); setError('');
@@ -198,6 +218,12 @@ const TechniqueLibraryPanel: React.FC<TechniqueLibraryPanelProps> = ({
         <section className="space-y-3">
           <input value={search} onChange={event => setSearch(event.target.value)} placeholder="搜索名称、类别、说明或定义 ID" className="w-full rounded border border-slate-700 bg-slate-900 p-2 text-sm" />
           <button type="button" disabled={busy || selectionMode} onClick={() => { setSelectedKey(''); resetEditor(); }} className="w-full rounded bg-indigo-700 px-3 py-2 text-sm disabled:opacity-40">新建功法定义</button>
+          {!selectionMode && <div className="space-y-2 rounded border border-slate-800 bg-slate-900/60 p-3">
+            <div className="text-sm font-semibold text-cyan-200">批量导入功法定义</div>
+            <p className="text-[11px] leading-5 text-slate-400">导入 JSON 数组（1–100 项）。只接受模板字段与资格条件；效果数值、模板身份和作用域由固定规则生成，不接受外部 effectProfile。整批校验通过后一次性写入，任一项失败则整批不写入。</p>
+            <textarea rows={8} value={bulkJson} disabled={busy} onChange={event => setBulkJson(event.target.value)} className="w-full rounded border border-slate-700 bg-slate-950 p-2 font-mono text-[11px] disabled:opacity-50" aria-label="功法定义批量导入 JSON" />
+            <button type="button" disabled={busy || !bulkJson.trim()} onClick={() => void importBulkDefinitions()} className="w-full rounded bg-cyan-800 px-3 py-2 text-xs disabled:opacity-40">校验并原子导入批次</button>
+          </div>}
           <div className="max-h-[56vh] space-y-2 overflow-y-auto">
             {rows.map(row => <button type="button" key={`${row.definitionId}@${row.definitionVersion}`}
               onClick={() => { setSelectedKey(`${row.definitionId}@${row.definitionVersion}`); loadDefinition(row); }}
