@@ -21,22 +21,29 @@ const base = {
 };
 const book = {
   id: 'npc_book_heart_001', name: '青木心诀功法书', description: '一本修炼书籍', category: ItemCategory.BOOK,
-  type: ItemType.TECHNIQUE_BOOK, grade: { name: '二阶精品', tier: 2, rarityTier: 2 }, stats: {}, value: 100,
+  type: ItemType.TECHNIQUE_BOOK, grade: { name: '七阶精品', tier: 7, rarityTier: 2 }, stats: {}, value: 100,
   effects: { abilityDefinition: { id: 'technique:book-heart-001', name: '青木主修心诀', description: '主修心法', category: 'technique', subCategory: '主修心法' } },
 };
 const candidate = rules.resolveNpcBookStudyCandidate(base, [book], 120);
 assert.ok(candidate);
 assert.equal(candidate.book.id, book.id);
 assert.equal(candidate.ability.id, 'technique:book-heart-001');
-assert.equal(candidate.durationHours, 48, 'uses existing one-day-per-book-tier reading rule');
-assert.equal(candidate.bookTier, 2);
+assert.equal(candidate.durationHours, 168, 'uses existing one-day-per-potential-tier reading rule');
+assert.equal(candidate.bookTier, 7);
+assert.equal(candidate.ability.tier, 1, 'a rank-7 potential manual starts at runtime rank one');
+assert.equal(candidate.ability.potentialTier, 7);
 assert.equal(candidate.qualityTier, 2);
 assert.equal(rules.resolveNpcBookStudyCandidate(base, [], 120), null, 'NPC cannot invent or borrow an unowned book');
 assert.equal(rules.resolveNpcBookStudyCandidate(base, [{ ...book, id: undefined }], 120), null, 'malformed inventory entries are ignored without crashing candidate ordering');
-assert.equal(rules.resolveNpcBookStudyCandidate({ ...base, combatStats: { ...base.combatStats, cultivationLevel: { tier: 1 } } }, [book], 120), null,
-  'existing cultivation eligibility gate remains authoritative');
-assert.equal(rules.resolveNpcBookStudyCandidate({ ...base, combatStats: { ...base.combatStats, enlightenment: { tier: 1 } } }, [book], 120), null,
-  'existing enlightenment/book-tier eligibility gate remains authoritative');
+assert.ok(rules.resolveNpcBookStudyCandidate({
+  ...base, combatStats: { ...base.combatStats, cultivationLevel: { tier: 1, subTier: 1 } },
+}, [book], 120), 'book potential alone does not gate learning when the character has the minimum cultivation rank');
+assert.equal(rules.resolveNpcBookStudyCandidate(base, [{
+  ...book, effects: { abilityDefinition: { ...book.effects.abilityDefinition, minimumCultivationTier: 4 } },
+}], 120), null, 'an explicit minimum cultivation requirement remains authoritative');
+assert.equal(rules.resolveNpcBookStudyCandidate(base, [{
+  ...book, effects: { abilityDefinition: { ...book.effects.abilityDefinition, minimumEnlightenmentTier: 4 } },
+}], 120), null, 'an explicit minimum enlightenment requirement remains authoritative');
 assert.equal(rules.resolveNpcBookStudyCandidate({ ...base, ageInDays: base.lifespanDays - 1 }, [book], 120), null,
   'existing timed-action lifespan boundary is preserved');
 assert.equal(rules.resolveNpcBookStudyCandidate({ ...base, skills: [{ ...candidate.ability, sourceBookIds: [book.id] }] }, [book], 120), null,
@@ -62,9 +69,9 @@ assert.equal(bookDecision.goal.id, candidate.goalId);
 const actor = { ...base, npcAgent: withGoal };
 const contract = rules.createNpcBookStudyGoalContract(actor, candidate.goalId, book, 120);
 assert.ok(contract);
-assert.equal(contract.dueAtWorldHours, 168);
-assert.equal(rules.validateNpcBookStudyGoalContract(actor, contract, [book], 167).state, 'UNKNOWN');
-assert.equal(rules.validateNpcBookStudyGoalContract(actor, contract, [book], 168).ok, true);
+assert.equal(contract.dueAtWorldHours, 288);
+assert.equal(rules.validateNpcBookStudyGoalContract(actor, contract, [book], 287).state, 'UNKNOWN');
+assert.equal(rules.validateNpcBookStudyGoalContract(actor, contract, [book], 288).ok, true);
 assert.equal(rules.validateNpcBookStudyGoalContract(actor, contract, [], 168).state, 'FALSE');
 assert.equal(rules.validateNpcBookStudyGoalContract(actor, contract, [book, book], 168).state, 'CONFLICT');
 const changedBook = { ...book, effects: { abilityDefinition: { ...book.effects.abilityDefinition, name: '篡改后的心诀' } } };
