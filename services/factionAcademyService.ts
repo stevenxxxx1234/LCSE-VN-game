@@ -7,6 +7,7 @@ import { resolveFactionAdmission, resolveFactionStudy, isFactionTechniqueOffer }
 import { assertWorldTextAllowed } from '../domain/worldContentPolicy';
 import { createTechniqueEffectProfile } from '../domain/techniqueRules';
 import { resolveTechniqueDefinitionMetadata } from '../domain/techniqueTemplateRules';
+import { resolveAndValidateTechniqueDefinitionReference } from '../domain/techniqueLibraryRules';
 import { buildTechniqueCapabilityContext } from '../domain/abilityRules';
 import { migrateLegacyTechniqueForExplicitWrite, isTechniqueProgressionCategory, resolveTechniqueRuntimeState, type TechniqueProgressionRecord } from '../domain/techniqueProgressionRules';
 import { appendLearningSource, compareAbilityMastery, createLearningSourceRecord } from '../domain/learningSourceRules';
@@ -16,6 +17,14 @@ import { useCharacterStore } from '../stores/useCharacterStore';
 import { useWorldStore } from '../stores/useWorldStore';
 import { useGameStore } from '../stores/useGameStore';
 import { SkillType } from '../types';
+
+function assertCanonicalFactionOfferReference(offer: FactionLearningOffer): void {
+  if (offer.definitionId === undefined && offer.definitionVersion === undefined) return;
+  resolveAndValidateTechniqueDefinitionReference(
+    useWorldStore.getState().techniqueLibrary || [],
+    offer as unknown as Record<string, unknown>,
+  );
+}
 
 function findCharacter(identifier: string): Character {
   const matches = useCharacterStore.getState().getAllCharacters()
@@ -273,6 +282,7 @@ export async function studyFactionOffer(characterIdentifier: string, factionId: 
   if (!initialFaction) throw new Error('找不到课程所属组织。');
   const initialOffer = [...(initialFaction.learningOffers || []), ...((initialFaction as any).techniqueOffers || [])].find(offer => offer.id === offerId);
   if (!initialOffer) throw new Error('该组织没有这门课程。');
+  assertCanonicalFactionOfferReference(initialOffer);
   const initialSkills = normalizeAbilityList(initialCharacter.skills as unknown[], useGameStore.getState().gameTimeInHours);
   const initialExisting = initialSkills.find(skill => skill.id === initialOffer.abilityId);
   const initialEnrollment = (initialFaction.enrollments || []).find(row => row.characterId === initialCharacter.characterId);
@@ -307,6 +317,7 @@ export async function studyFactionOffer(characterIdentifier: string, factionId: 
     const offer = [...(faction.learningOffers || []), ...((faction as any).techniqueOffers || [])].find(entry => entry.id === offerId);
     if (!offer) throw new Error('课程内容在学习期间被移除。');
     if (JSON.stringify(offer) !== JSON.stringify(initialOffer)) throw new Error('课程学习期间课程条件或效果配置发生变化，请重新选择课程。');
+    assertCanonicalFactionOfferReference(offer);
     const skills = normalizeAbilityList(character.skills as unknown[], useGameStore.getState().gameTimeInHours);
     const existing = skills.find(skill => skill.id === offer.abilityId);
     if (existing?.learningSources?.some(source => source.kind === sourceKind && source.sourceId === offer.id && source.organizationId === factionId)) {
@@ -317,7 +328,10 @@ export async function studyFactionOffer(characterIdentifier: string, factionId: 
     const enrollment = (faction.enrollments || []).find(row => row.characterId === character.characterId);
     if (!enrollment) throw new Error('组织成员资格在学习期间已失效。');
     const latestUsedTier = enrollment.annualStudyYear === currentYear ? enrollment.annualStudyTierUsed : 0;
-    const latestPlan = resolveFactionStudy({ character, faction, offer, currentYear, currentYearUsedTier: latestUsedTier, existing });
+    const latestPlan = resolveFactionStudy({
+      character, faction, offer, currentYear, currentYearUsedTier: latestUsedTier, existing,
+      isNpc: character.characterId !== useCharacterStore.getState().protagonistId,
+    });
     if (!latestPlan.ok) throw new Error(latestPlan.reason);
     if (!Number.isSafeInteger(character.assets.currency) || character.assets.currency < offer.tuition) throw new Error('学习期间资金不足，学费无法扣除。');
     const factionBalance = requireWalletBalance(faction.assets?.currency ?? 0, '课程组织');
