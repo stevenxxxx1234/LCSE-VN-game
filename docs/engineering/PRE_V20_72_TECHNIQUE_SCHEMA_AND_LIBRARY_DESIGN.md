@@ -132,3 +132,69 @@ The general amplification profile is deliberately unchanged; it does not gain an
 - Full project typecheck/build and browser/Windows runtime remain blocked by missing Vite dependencies and are not claimed.
 
 This closes one PRE-01 sub-requirement only. It does not complete the full technique taxonomy, effect-mode registry, numeric rarity templates, unified library or PRE-01 acceptance.
+
+
+## I. Canonical category template matrix for PRE-01
+
+The registry must cover the complete R1 taxonomy exactly; no new category may be invented by an AI completion prompt. The following is the authoritative first-pass matrix. “Default” is the safe template mode; flexible rows require an explicit selected mode in a new definition.
+
+| Category | Subcategory | Default mode | Allowed modes | Effect kind / constraints |
+|---|---|---|---|---|
+| technique | 主修心法 | state | state | no active/passive skill; may optionally carry female-NPC-only dual-heart marker; ordinary cultivation growth remains available, additional dual growth is scene-only |
+| technique | 杀法 | active | active | physical/energy/mental damage mode and matching combat channel required |
+| technique | 身法 | passive | passive | movement, dodge, escape and flight; no attack payload |
+| technique | 防御 | passive | passive | body/external defense only |
+| technique | 辅助功法 | state | state/active/passive | amplification, evasion, dual, enlightenment or lifespan effect kind; dual branch is female-NPC-only and scene-bound |
+| spirit_technique | 精神修炼 | state | state | spirit growth only; runtime ceiling uses both cultivation and spirit ranks |
+| spirit_technique | 精神攻击 | active | active | mental damage channel only |
+| spirit_technique | 精神防御 | passive | passive | internal/mental defense only |
+| spirit_technique | 元素能量防御 | passive | passive | elemental-energy defense channel only; never physical external defense |
+| spirit_technique | 探查与屏蔽探查 | passive | passive/active | passive awareness or explicit active non-combat scan; no attack channel |
+| secret_art | 增幅秘术 | state | state/active/passive | amplification effect kind |
+| secret_art | 遁法秘术 | active | state/active/passive | evasion/mobility effect kind; active use is non-combat utility unless a separate authored rule says otherwise |
+| secret_art | 双修 | state | state/active/passive | dual effect kind; female-NPC-only; all effects are dual-scene-only |
+| secret_art | 悟性秘术 | state | state | enlightenment growth only |
+| secret_art | 延寿 | state | state | lifespan modifier/grant; fixed days and growth multipliers remain distinct units |
+| secret_art | 增强资质 | state | state | aptitude growth only |
+| secret_art | 爆发绝招 | active | state/active/passive | burst effect kind; only active mode may carry a combat channel; passive/state variants cannot become attacks |
+
+### I.1 Effect-mode and flag invariants
+
+1. A definition stores exactly one skill effect mode: state, active or passive. It cannot carry both active and passive skill payloads.
+2. State modifiers are a separate payload. A technique with active or passive skill mode may also carry state modifiers, but state modifiers cannot smuggle in a combat/dual effect outside its permitted scope.
+3. femaleOnly and dualCultivation are independent flags. femaleOnly without dualCultivation is a valid ordinary female-exclusive technique.
+4. dualCultivation implies femaleOnly and femaleNpcOnly. A dual marker cannot be inferred from prose.
+5. Dual auxiliary/secret-art definitions are dual-scene-only: no enemy target, combat channel, solo passive projection, ordinary movement/defense slot or non-dual scene use.
+6. A dual-marked main heart is the special state-only case: its ordinary cultivation growth remains usable for the female NPC's own cultivation; only the additional dualCultivationGrowthBonusBps is available during the dual scene. It still cannot be used as an attack or general combat passive.
+7. A female-exclusive non-dual movement/defense/attack technique remains on its ordinary category path and must not enter the dual-scene selector.
+8. For active combat templates, damageMode and combatChannel must agree. For active non-combat utility, both are absent. Passive/state templates reject attack damage payloads.
+9. The new definition validator rejects unknown category/subcategory, unsupported effect kind, invalid tier/quality, invalid mode/flag combination and unknown effect-schema version before any store write.
+
+### I.2 Quality and potential bands
+
+- potentialTier is a definition ceiling from 1 through 12; it is not the learned runtime tier.
+- qualityTier is 1 through 5, with stable labels 白、蓝、黄、紫、红. These labels are presentation metadata; numeric rules use the integer tier.
+- The existing TECHNIQUE_RULESET_V1 growth/combat formulas and their per-quality intervals in section D remain the only accepted coefficient baseline until a calibrated new ruleset is approved.
+- The new template registry records the intended numeric unit and cap for each effect field. It does not accept free-form multipliers from AI text.
+- Attribute affinity is explicit metadata used by the future numeric ruleset. It must not silently alter the current R1 coefficient formula until a separate calibrated version is tested.
+
+### I.3 Runtime progression formula candidate (PRE-02 design; not implemented by this registry)
+
+The stage document's stated factors can be expressed as a deterministic, replayable progression rule:
+
+`hourlyProgress = wisdomBaseRate × rankGapMultiplier × elapsedTrainingHours`
+
+`rankGapMultiplier = 1 + 0.20 × max(0, characterCapabilityTier − currentRuntimeTier)`
+
+Successful active uses contribute a separately credited amount:
+`totalProgress = hourlyProgress + uncreditedSuccessfulUses × perUseProgressCredit`.
+
+- wisdomBaseRate is resolved from the authoritative悟性/悟性等级 rule pack, not generated text.
+- characterCapabilityTier is cultivation tier for ordinary cultivation techniques and min(cultivation tier, spirit tier) for spirit techniques.
+- elapsedTrainingHours is the committed time delta, not the planned duration.
+- only successful committed active uses increment uses; creditedUseCount is advanced atomically with progress to prevent double credit.
+- effective runtime ceiling is min(potentialTier, characterCapabilityTier). The book/offer potential does not itself grant mastery or impose a minimum enlightenment requirement.
+- ordinary mastery remains 初境/中境/后境/大圆满. 超然境 is a separate fifth state only when runtime tier equals the character's capability ceiling and the rank is fully mastered. No new 1.25× coefficient is approved by this formula.
+- The coefficient 0.20 is the user's example/required initial rank-gap rule. wisdomBaseRate, perUseProgressCredit and long-horizon caps still require calibration against R1 EP rates, one-hour NPC WorldTick practice, book-study durations and academy quotas before implementation.
+
+This formula is a PRE-02 design candidate, not an implemented or accepted algorithm. The existing R1 source still uses the legacy addTrainingProficiency path until all player/NPC/faction consumers and old-save fixtures are migrated together.
