@@ -198,3 +198,19 @@ The complete final source diff contains 24 paths:
 - `V20.73.72.1-BASELINE-AUDIT.md` — adds an R1 version-axis errata; does not rewrite prior historical findings.
 
 No relationship store/projection, mode dispatcher, actionHandler, scene routing, combat UI, startup recovery implementation or save schema version was changed.
+
+
+## Revision 6 incremental delta — launcher test version-axis correction
+
+Applied after v1–v5:
+
+- Asset: docs/engineering/patches/R1-PRE-V20.72-Selective-Candidate-v6-version-guard.patch.gz
+- Commit: 8b714ff6c0988fa378e17419398c8ec06098376bd8b264a83d270324b925deed
+- Git blob SHA: a00f8eca74f0e69c748041bc7b8a24e18f2da67454302cc59ecf30c6f0eb27d9
+- Raw patch SHA-256: 8bed2cec11266b6a71c307f306ba2765a16bd0a25a993b0c6f98819eadd353c8
+- Gzip SHA-256: 8fc81357a721354f04d257f113df7801c98680d9150191486d0ffbb5468b1e31
+- Raw size: 1,237 bytes; gzip size: 603 bytes; one test file changed.
+
+The V20.45 launcher test repeated the stale assertion that package.json version must equal the four-part VERSION string. The untouched R1 baseline fails that assertion too. The test now uses the same crosswalk invariant as V20.20: package SemVer base matches the first three game-version components; numeric build metadata remains separate; APP_VERSION still matches VERSION.
+
+Evidence: test:v242-launcher passed on the final candidate and on a clean v5 replay with v6 applied. No production launcher or version file changed.
