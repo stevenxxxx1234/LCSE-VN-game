@@ -391,7 +391,8 @@ function resolveSelectedBonus(
 }
 
 const ADDITIVE_EFFECT_KEYS = [
-  'externalDefenseBonusBps', 'internalDefenseBonusBps', 'dodgeBonusBps', 'physicalDamageBonusBps', 'energyDamageBonusBps',
+  'externalDefenseBonusBps', 'internalDefenseBonusBps', 'elementalDefenseBonusBps',
+  'dodgeBonusBps', 'physicalDamageBonusBps', 'energyDamageBonusBps',
   'mentalDamageBonusBps', 'hitBonusBps', 'externalHealthBonusBps', 'internalHealthBonusBps', 'escapeSpeedBonusBps',
   'movementSpeedBonusBps', 'flightSpeedBonusBps', 'lifespanBonusBps',
   'enlightenmentGrowthBonusBps', 'aptitudeGrowthBonusBps', 'burstDamageBonusBps', 'combatDamageBonusBps',
@@ -532,8 +533,9 @@ export function validateTechniqueEffectProfile(category: string, subCategory: st
   const profile = record(value);
   const errors: string[] = [];
   const allowed = new Set([
-    'techniqueRulesetVersion', 'techniqueEffectKind', 'genderRestriction', 'cultivationGrowthBonusBps', 'spiritGrowthBonusBps',
-    'externalDefenseBonusBps', 'internalDefenseBonusBps', 'dodgeBonusBps', 'combatChannel', 'physicalRatio', 'energyRatio',
+    'techniqueRulesetVersion', 'techniqueEffectSchemaVersion', 'techniqueEffectKind', 'genderRestriction', 'cultivationGrowthBonusBps', 'spiritGrowthBonusBps',
+    'externalDefenseBonusBps', 'internalDefenseBonusBps', 'elementalDefenseBonusBps',
+    'dodgeBonusBps', 'combatChannel', 'physicalRatio', 'energyRatio',
     'lifespanBonusDays', 'physicalDamageBonusBps', 'energyDamageBonusBps', 'mentalDamageBonusBps', 'hitBonusBps',
     'externalHealthBonusBps', 'internalHealthBonusBps', 'escapeSpeedBonusBps', 'movementSpeedBonusBps', 'flightSpeedBonusBps',
     'lifespanBonusBps', 'dualCultivationGrowthBonusBps', 'enlightenmentGrowthBonusBps', 'aptitudeGrowthBonusBps',
@@ -543,6 +545,15 @@ export function validateTechniqueEffectProfile(category: string, subCategory: st
     if (!allowed.has(key)) errors.push(`未知功法运行效果字段：${key}`);
   }
   if (profile.techniqueRulesetVersion !== undefined && profile.techniqueRulesetVersion !== TECHNIQUE_RULESET_V1.version) errors.push('功法效果规则版本不受支持。');
+  if (profile.techniqueEffectSchemaVersion !== undefined
+    && profile.techniqueEffectSchemaVersion !== TECHNIQUE_EFFECT_SCHEMA_VERSION) errors.push('功法效果结构版本不受支持。');
+  const isElementalEnergyDefense = category === 'spirit_technique' && subCategory === '元素能量防御';
+  if (profile.elementalDefenseBonusBps !== undefined && !isElementalEnergyDefense) {
+    errors.push('元素能量防御倍率只允许出现在精神元素能量防御功法中。');
+  }
+  if (isElementalEnergyDefense && profile.externalDefenseBonusBps !== undefined) {
+    errors.push('元素能量防御不得继续写入物理外防字段。');
+  }
   const effectKind = techniqueEffectKindForAbility(category, subCategory, profile.techniqueEffectKind);
   if (category === 'technique' && subCategory === '辅助功法' && !effectKind) {
     errors.push('辅修功法必须指定五种常规效果之一：增幅、遁法、延寿、双修或悟性。');
@@ -556,7 +567,7 @@ export function validateTechniqueEffectProfile(category: string, subCategory: st
   if (isDual && profile.genderRestriction !== 'female-npc-only') errors.push('双修功法必须标记为女性 NPC 专属。');
   if (isDual) {
     const forbiddenDualEffects = [
-      'externalDefenseBonusBps', 'internalDefenseBonusBps', 'dodgeBonusBps',
+      'externalDefenseBonusBps', 'internalDefenseBonusBps', 'elementalDefenseBonusBps', 'dodgeBonusBps',
       'physicalDamageBonusBps', 'energyDamageBonusBps', 'mentalDamageBonusBps',
       'hitBonusBps', 'externalHealthBonusBps', 'internalHealthBonusBps',
       'cultivationGrowthBonusBps', 'spiritGrowthBonusBps',
