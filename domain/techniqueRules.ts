@@ -302,7 +302,7 @@ export function resolveTechniqueEffectProfileAtRuntime(
   if (!isTechniqueProgressionCategory(ability.category)) return record(ability.effectProfile);
   const saved = record(ability.effectProfile);
   if (ability.progressionModelVersion !== undefined
-    && ability.progressionModelVersion !== TECHNIQUE_RULESET_V1.version + 1) return {};
+    && ability.progressionModelVersion !== 2) return {};
   if (saved.techniqueRulesetVersion !== undefined
     && saved.techniqueRulesetVersion !== TECHNIQUE_RULESET_V1.version) return {};
 
