@@ -75,6 +75,27 @@ assert.equal(practice.validateNpcPracticeGoalContract(inactiveGoalCharacter, ina
 assert.equal(practice.validateNpcPracticeGoalContract({ ...inactiveGoalCharacter, activeCultivationMethodId: 'different_method' }, inactiveContract, 12).ok, false);
 const spiritOnly = { ...base, skills: [spirit], activeCultivationMethodId: undefined };
 assert.equal(practice.resolveNpcPracticeCandidate(spiritOnly).slot, 'spirit', 'spirit method remains independently trainable when no heart method is selected');
+const spiritPracticeCharacter = {
+  ...afterHeartPractice,
+  activeCultivationMethodId: heart.id,
+  activeSpiritMethodId: spirit.id,
+  npcAgent: { schemaVersion: 1, goals: [{ id: 'goal_spirit_practice', type: 'cultivate', description: '修炼精神功法', priority: 68, status: 'active', createdAtHours: 0, targetId: spirit.id }], memories: [], lastDecisionAtHours: 6 },
+};
+const spiritPracticeContract = practice.createNpcPracticeGoalContract(spiritPracticeCharacter, 'goal_spirit_practice', 12, spirit.id);
+assert.ok(spiritPracticeContract);
+assert.equal(spiritPracticeContract.slot, 'spirit');
+assert.equal(spiritPracticeContract.spiritTierAtPlanning, 1,
+  'spirit-practice contracts snapshot the separate spirit rank');
+assert.match(spiritPracticeContract.contractId, /:s1$/);
+assert.equal(practice.validateNpcPracticeGoalContract(spiritPracticeCharacter, spiritPracticeContract, 12).ok, true);
+const staleSpiritPracticeCharacter = {
+  ...spiritPracticeCharacter,
+  combatStats: { ...spiritPracticeCharacter.combatStats, spirit: { tier: 2, subTier: 1 } },
+};
+assert.equal(practice.validateNpcPracticeGoalContract(staleSpiritPracticeCharacter, spiritPracticeContract, 12).reason,
+  'NPC_PRACTICE_SPIRIT_CAPABILITY_SNAPSHOT_STALE',
+  'spirit practice cannot commit against a stale capability snapshot');
+
 const auxiliary = { id: 'aux_method_01', name: '青木辅助篇', category: 'technique', subCategory: '辅助功法', tier: 1, qualityTier: 1, proficiency: 0, requiresCultivation: true, effectProfile: technique.createTechniqueEffectProfile({ category: 'technique', subCategory: '辅助功法', tier: 1, qualityTier: 1, proficiency: 0 }) };
 const cappedHeart = { ...base, activeCultivationMethodId: undefined, skills: [{ ...heart, proficiency: 100 }, auxiliary, spirit] };
 assert.equal(practice.resolveNpcPracticeCandidate(cappedHeart).ability.id, spirit.id, 'an auxiliary technique is not treated as a substitute cultivation heart method; the independent spirit path remains available');
