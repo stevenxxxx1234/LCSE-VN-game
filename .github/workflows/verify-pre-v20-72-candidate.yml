@@ -9,6 +9,7 @@ on:
       - tests/*.test.mjs
       - tests/*.test.ts
       - components/*.tsx
+      - services/*.ts
   workflow_dispatch:
 
 permissions:
@@ -50,6 +51,7 @@ jobs:
               "tests/v382-legacy-idb-archive-object-compatibility.test.mjs",
               "tests/v383-persistent-storage-legacy-object-runtime.test.mjs",
               "components/SetupScreen.tsx",
+              "services/actionHandler.ts",
               ".github/workflows/verify-pre-v20-72-candidate.yml",
           }
           changed = set(subprocess.check_output(["git", "diff", "--name-only", f"{baseline}..HEAD"], text=True).splitlines())
