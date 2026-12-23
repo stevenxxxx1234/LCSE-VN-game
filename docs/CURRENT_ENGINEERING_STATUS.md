@@ -238,3 +238,15 @@ This section supersedes earlier branch-head and local-worktree snapshots where t
 - This solves the bulk source-import handoff without pretending the source tree is already present in GitHub. The archive itself is not stored in the resulting source branch.
 - Before any import workflow run, the uploaded archive must remain the exact hash and must not contain secrets, saves or personal configuration. A source scan of the current R1 archive found no credential-like value; the only bearer-looking string was the intentional test placeholder test-key-never-used-for-network.
 - Current state remains PRE-V20.72.0 preparation; no V20.72 stage release exists.
+
+
+## 19. PRE-01 technique defense channel root fix — 2026-12-23
+
+- Source audit found that 元素能量防御 was incorrectly stored/projected as physical external defense, while ENERGY damage used internal resistance. This collapsed three distinct defense domains (body, mental, elemental-energy) into two.
+- Added v3 incremental candidate patch: docs/engineering/patches/R1-PRE-V20.72-Selective-Candidate-v3-energy-defense.patch.gz (commit 9422708e77f5bc1d7ab77d23754f5152f71e81e22c447d776c916b21b4f15e74; blob 438ff6b0ad6ddc23acb7d1e6ee2383c6b793ad80673ac2bbd27dbec4534ea7a3).
+- Adds elementalDefenseBonusBps and effect schema version 2 while keeping TECHNIQUE_RULESET_V1 coefficients unchanged. CombatStats has optional energy-resistance fields; no explicit energy defense means the old internal-resistance baseline is preserved. The combat resolver selects the distinct energy resistance for ENERGY damage.
+- Legacy V1 energy-defense profiles that stored externalDefenseBonusBps are projected to the energy channel, not physical defense, without rewriting the saved profile. The general amplification profile is unchanged.
+- test:v335 verifies new profile, legacy adapter, physical/internal non-leakage, numeric projection and actual physical/energy/mental damage calculation. v335 passed on both the final candidate and clean v2 replay with v3 applied.
+- Additional post-change tests passed: v239 dual-mode preservation, v336, v337, v338, v339, v340, v341, v342, v360, v239 faction admission and v385.
+- Ten changed TypeScript files passed transpile diagnostics. Selected strict service diagnostics remain identical to R1 (653 existing, zero new).
+- This closes one PRE-01 root issue only. The full technique category/mode registry, rarity templates, descriptions, unified library and all other PRE requirements remain open. PRE-01 is still NOT_ACCEPTED.
