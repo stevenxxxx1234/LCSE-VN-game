@@ -57,6 +57,7 @@ on:
       - services/abilityService.ts
       - tests/v397-insight-technique-library-integration.test.mjs
       - tests/v398-book-technique-library-integration.test.mjs
+      - tests/v399-book-potential-version-transition.test.mjs
       - services/IAiProvider.ts
       - services/openAICompatibleProvider.ts
       - services/geminiProvider.ts
@@ -153,6 +154,9 @@ jobs:
 
       - name: Run V398 canonical book-study technique library integration
         run: npm run test:v398-book-technique-library
+
+      - name: Run V399 book potential/version transition regression
+        run: npm run test:v399-book-potential-version
 
       - name: Run existing technique, NPC, mode and persistence regression gates
         shell: bash
