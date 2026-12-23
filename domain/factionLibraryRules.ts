@@ -37,6 +37,16 @@ export function createDefaultFactionLibraryOffers(input: { idPrefix: string; lea
     minimumAptitudeTier: offer.minimumAptitudeTier,
     prerequisiteAbilityIds: offer.prerequisiteAbilityIds ? [...offer.prerequisiteAbilityIds] : undefined,
     effectProfile: offer.effectProfile ? { ...offer.effectProfile } : undefined,
+    definitionId: offer.definitionId,
+    definitionVersion: offer.definitionVersion,
+    templateId: offer.templateId,
+    templateVersion: offer.templateVersion,
+    effectMode: offer.effectMode,
+    effectScope: offer.effectScope,
+    femaleOnly: offer.femaleOnly,
+    dualCultivation: offer.dualCultivation,
+    femaleNpcOnly: offer.femaleNpcOnly,
+    minimumEnlightenmentTier: offer.minimumEnlightenmentTier,
     requiresMembership: true,
   }));
 }
@@ -68,6 +78,12 @@ export function validateFactionLibraryOffer(offer: FactionLibraryOffer): string[
   if (offer.stockRemaining !== null && (!Number.isSafeInteger(offer.stockRemaining) || offer.stockRemaining < 0)) errors.push('典籍库存必须为非负安全整数或无限库存。');
   if (!offer.id.trim() || !offer.abilityId.trim()) errors.push('典籍商品 ID 不能为空。');
   if (offer.sourceOfferId !== undefined && (typeof offer.sourceOfferId !== 'string' || !offer.sourceOfferId.trim() || offer.sourceOfferId.length > 180)) errors.push('典籍来源 OfferId 无效。');
+  if ((offer.definitionId === undefined) !== (offer.definitionVersion === undefined)
+    || offer.definitionId !== undefined && (typeof offer.definitionId !== 'string'
+      || !/^[a-zA-Z0-9:_-]{8,180}$/.test(offer.definitionId))
+    || offer.definitionVersion !== undefined && (!Number.isSafeInteger(offer.definitionVersion) || Number(offer.definitionVersion) < 1)) {
+    errors.push('典籍对应的功法库定义引用 ID/版本无效。');
+  }
   if (!Number.isInteger(offer.tier) || offer.tier < MIN_ITEM_TIER || offer.tier > (category?.maxTier ?? MAX_ITEM_TIER)) errors.push('典籍等阶超出能力类别上限。');
   if (!Number.isInteger(offer.qualityTier) || offer.qualityTier < MIN_ITEM_RARITY_TIER || offer.qualityTier > MAX_ITEM_RARITY_TIER) errors.push('典籍品质必须为一至五阶。');
   try { assertWorldTextAllowed(offer.name, '典籍名称'); assertWorldTextAllowed(offer.description, '典籍说明'); }
@@ -140,6 +156,13 @@ export function buildFactionLibraryBook(input: { offer: FactionLibraryOffer; pur
       id: input.offer.abilityId, name: input.offer.name, description: input.offer.description,
       category: input.offer.category, subCategory: input.offer.subCategory,
       ...(input.offer.definitionId ? { definitionId: input.offer.definitionId, definitionVersion: input.offer.definitionVersion } : {}),
+      ...(input.offer.minimumEnlightenmentTier !== undefined ? { minimumEnlightenmentTier: input.offer.minimumEnlightenmentTier } : {}),
+      ...(input.offer.templateId ? { templateId: input.offer.templateId, templateVersion: input.offer.templateVersion } : {}),
+      ...(input.offer.effectMode ? { effectMode: input.offer.effectMode } : {}),
+      ...(input.offer.effectScope ? { effectScope: input.offer.effectScope } : {}),
+      ...(input.offer.femaleOnly !== undefined ? { femaleOnly: input.offer.femaleOnly } : {}),
+      ...(input.offer.dualCultivation !== undefined ? { dualCultivation: input.offer.dualCultivation } : {}),
+      ...(input.offer.femaleNpcOnly !== undefined ? { femaleNpcOnly: input.offer.femaleNpcOnly } : {}),
       ...(input.offer.templateId ? { templateId: input.offer.templateId, templateVersion: input.offer.templateVersion } : {}),
       ...(input.offer.effectMode ? { effectMode: input.offer.effectMode } : {}),
       ...(input.offer.effectScope ? { effectScope: input.offer.effectScope } : {}),
