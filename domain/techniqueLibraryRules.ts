@@ -453,8 +453,13 @@ export function resolveAndValidateTechniqueDefinitionReference(
     energyRatio: definition.energyRatio,
     effectProfile: definition.effectProfile,
   };
-  if (stableReferenceValue(actual) !== stableReferenceValue(expected)) {
-    throw new Error('TECHNIQUE_DEFINITION_REFERENCE_SNAPSHOT_MISMATCH');
+  const actualSnapshot = actual as Record<string, unknown>;
+  const expectedSnapshot = expected as Record<string, unknown>;
+  const snapshotFields = Object.keys(expectedSnapshot);
+  const mismatchedField = snapshotFields.find(key =>
+    stableReferenceValue(actualSnapshot[key]) !== stableReferenceValue(expectedSnapshot[key]));
+  if (mismatchedField) {
+    throw new Error(`TECHNIQUE_DEFINITION_REFERENCE_SNAPSHOT_MISMATCH:${mismatchedField}`);
   }
   return definition;
 }
