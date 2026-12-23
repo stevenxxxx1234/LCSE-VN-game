@@ -2,7 +2,7 @@ import '../domain/mediaModelExtensions';
 import { canonicalizeGender } from '../services/genderUtils';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { Character, CombatStats, AptitudeStat, TieredStat, Item, EquipmentSlot, PlayerAssets, Skill, Profession, SkillType, Location, MaleBodyType, FemaleBodyType, MaleBodyTypeOptions, FemaleBodyTypeOptions, AutonomousAffinityRecord, RelationshipState } from '../types';
+import { Character, CombatStats, AptitudeStat, TieredStat, Item, EquipmentSlot, PlayerAssets, Skill, Profession, SkillType, Location, NpcScheduleBlock, MaleBodyType, FemaleBodyType, MaleBodyTypeOptions, FemaleBodyTypeOptions, AutonomousAffinityRecord, RelationshipState } from '../types';
 import type { DerivedEPAttribute } from '../domain/v213ModelExtensions';
 import * as characterImageService from '../services/characterImageService';
 import { getAllPortraitAssets, registerPortraitAssetReferenceReader } from '../services/portraitAssetService';
@@ -137,14 +137,15 @@ export const useCharacterStore = create<CharacterState>()(
                 assertGeneratedWorldPayload(merged, '角色权威数据');
                 if (genderCanon === '女性') assertFemaleDescriptionPayload(merged, `女性角色 ${String(merged.name || '')} 权威资料`);
 
-                const safeEquipment = Object.fromEntries(Object.entries(merged.equipment || {}).flatMap(([slot, item]) => {
-                    if (!item) return [[slot, item]];
+                const safeEquipmentEntries: Array<[string, Item | null]> = Object.entries(merged.equipment || {}).map(([slot, item]): [string, Item | null] => {
+                    if (!item) return [slot, item];
                     try {
                         const bonuses = calculateEquipmentEPBonuses({ [slot]: item });
                         const sanitizedBonuses = Object.keys(bonuses).length ? bonuses : undefined;
-                        return [[slot, { ...item, name: assertWorldTextAllowed(String(item.name || ''), '装备名称'), description: assertWorldTextAllowed(String(item.description || ''), '装备说明'), derivedEPBonuses: sanitizedBonuses }]];
+                        return [slot, { ...item, name: assertWorldTextAllowed(String(item.name || ''), '装备名称'), description: assertWorldTextAllowed(String(item.description || ''), '装备说明'), derivedEPBonuses: sanitizedBonuses }];
                     } catch (error) { throw new Error(`装备 ${String(item.name || item.id || slot)} 数据校验失败：${error instanceof Error ? error.message : String(error)}`); }
-                })) as Character['equipment'];
+                });
+                const safeEquipment = Object.fromEntries(safeEquipmentEntries) as Character['equipment'];
                 merged = { ...merged, equipment: safeEquipment };
                 
                 // **天道法则：年龄双向同步**
@@ -438,7 +439,7 @@ export const useCharacterStore = create<CharacterState>()(
                     if (profession.contractStatus !== undefined && !['active', 'terminated'].includes(profession.contractStatus)) return [];
                     try {
                         const schedule = profession.schedule && typeof profession.schedule === 'object' ? { ...profession.schedule,
-                            blocks: Array.isArray(profession.schedule.blocks) ? profession.schedule.blocks.slice(0, 64).map(block => ({ ...block,
+                            blocks: Array.isArray(profession.schedule.blocks) ? profession.schedule.blocks.slice(0, 64).map((block: NpcScheduleBlock) => ({ ...block,
                                 activity: assertWorldTextAllowed(String(block.activity || ''), '职业日程'),
                                 location: block.location ? { countryName: assertWorldTextAllowed(String(block.location.countryName || ''), '日程国家/区域'), cityName: assertWorldTextAllowed(String(block.location.cityName || ''), '日程城市') } : undefined,
                             })) : [] } : profession.schedule;
@@ -554,7 +555,11 @@ export const useCharacterStore = create<CharacterState>()(
                 const previousSkillResources = (previousCombatResources || {}) as NonNullable<Character['combatResources']> & { currentSkillEnergy?: number; skillEnergyMax?: number };
                 const currentSkillEnergy = Number.isFinite(previousSkillResources.currentSkillEnergy)
                     ? Math.max(0, Math.min(skillEnergyMax, previousSkillResources.currentSkillEnergy!)) : skillEnergyMax;
-                const combatResources: NonNullable<Character['combatResources']> = {
+                type CharacterCombatResourcesWithSkill = NonNullable<Character['combatResources']> & {
+                    currentSkillEnergy: number;
+                    skillEnergyMax: number;
+                };
+                const combatResources: CharacterCombatResourcesWithSkill = {
                     currentExternalHealth: Number.isFinite(previousCombatResources?.currentExternalHealth)
                         ? Math.max(0, Math.min(maxExternal, previousCombatResources!.currentExternalHealth)) : maxExternal,
                     currentInternalHealth: Number.isFinite(previousCombatResources?.currentInternalHealth)
