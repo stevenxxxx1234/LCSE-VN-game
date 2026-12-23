@@ -3,6 +3,7 @@ import type { AbilityRecord } from './abilityCatalog';
 import { assertCombatAbilityConfigured, resolveCombatAbilityProfile } from './combatAbilityRules';
 import { calculateAbilityAttackMultiplierBps, resolveTechniqueEffectProfileAtRuntime } from './techniqueRules';
 import { isTechniqueProgressionCategory, resolveTechniqueRuntimeState, type TechniqueProgressionRecord } from './techniqueProgressionRules';
+import { isFemaleGenderLabel } from './genderRules';
 import type { CombatantSnapshot } from './combatSnapshot';
 import { resolveBasicAttack, type CombatAttackResult, type CombatResources } from '../services/combatCalculator';
 
@@ -28,7 +29,7 @@ function scaledAttacker(attacker: CombatantSnapshot, physicalRatio: number, ener
   };
 }
 
-function abilityScaledAttacker(attacker: CombatantSnapshot, ability: Pick<AbilityRecord, 'id' | 'name' | 'category' | 'subCategory' | 'damageMode' | 'elementalAffinity' | 'effectProfile'> & Partial<Pick<AbilityRecord, 'tier' | 'potentialTier' | 'progressionModelVersion' | 'masteryRealm' | 'proficiency' | 'uses' | 'creditedUseCount' | 'qualityTier'>>, channel: ReturnType<typeof resolveCombatAbilityProfile>['channel']): CombatantSnapshot {
+function abilityScaledAttacker(attacker: CombatantSnapshot, ability: Pick<AbilityRecord, 'id' | 'name' | 'category' | 'subCategory' | 'damageMode' | 'elementalAffinity' | 'effectProfile'> & Partial<Pick<AbilityRecord, 'tier' | 'potentialTier' | 'progressionModelVersion' | 'masteryRealm' | 'proficiency' | 'uses' | 'creditedUseCount' | 'qualityTier' | 'femaleOnly' | 'dualCultivation' | 'femaleNpcOnly'>>, channel: ReturnType<typeof resolveCombatAbilityProfile>['channel']): CombatantSnapshot {
   // Legacy combat-category skills retain exact V20.68 damage parity. New cultivation/spirit techniques
   // use their own tier/quality progression without changing the base combat calculator.
   if (ability.category === 'combat') return attacker;
@@ -99,7 +100,7 @@ function abilityScaledAttacker(attacker: CombatantSnapshot, ability: Pick<Abilit
  */
 export function resolveCombatAbilityAttack(input: {
   commandId: string;
-  ability: Pick<AbilityRecord, 'id' | 'name' | 'category' | 'subCategory' | 'damageMode' | 'elementalAffinity' | 'effectProfile'> & Partial<Pick<AbilityRecord, 'tier' | 'potentialTier' | 'progressionModelVersion' | 'masteryRealm' | 'proficiency' | 'uses' | 'creditedUseCount' | 'qualityTier'>>;
+  ability: Pick<AbilityRecord, 'id' | 'name' | 'category' | 'subCategory' | 'damageMode' | 'elementalAffinity' | 'effectProfile'> & Partial<Pick<AbilityRecord, 'tier' | 'potentialTier' | 'progressionModelVersion' | 'masteryRealm' | 'proficiency' | 'uses' | 'creditedUseCount' | 'qualityTier' | 'femaleOnly' | 'dualCultivation' | 'femaleNpcOnly'>>;
   attacker: CombatantSnapshot;
   defender: CombatantSnapshot;
   defenderResources?: CombatResources;
@@ -107,6 +108,13 @@ export function resolveCombatAbilityAttack(input: {
   if (typeof input.commandId !== 'string' || !input.commandId.trim()) throw new Error('战斗能力 commandId 不能为空。');
   if (input.attacker.characterId === input.defender.characterId) throw new Error('角色不能对自己发动战斗能力。');
   if (input.attacker.lifeStatus === 'deceased' || input.defender.lifeStatus === 'deceased') throw new Error('已故角色不能参与战斗能力结算。');
+  const dualMarked = input.ability.dualCultivation === true || input.ability.subCategory === '双修'
+    || input.ability.effectProfile?.techniqueEffectKind === 'dualCultivation';
+  if (dualMarked) throw new Error('DUAL_SCENE_CONTEXT_REQUIRED');
+  if (input.ability.femaleOnly === true
+    && !isFemaleGenderLabel(input.attacker.gender)) throw new Error('该能力为女性专属，男性角色不能在战斗中使用。');
+  if (input.ability.femaleNpcOnly === true
+    && !isFemaleGenderLabel(input.attacker.gender)) throw new Error('该能力仅限女性 NPC 使用。');
   const profile = assertCombatAbilityConfigured(input.ability);
   if (!profile.isAttack) {
     return { commandId: input.commandId, abilityId: profile.abilityId, channel: profile.channel,
