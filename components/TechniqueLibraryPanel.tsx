@@ -240,7 +240,7 @@ const TechniqueLibraryPanel: React.FC<TechniqueLibraryPanelProps> = ({
           </div>
           <div className="flex flex-wrap gap-2">
             {selectionMode && selected && <button type="button" onClick={() => onSelectDefinition?.(selected)} className="rounded bg-emerald-700 px-3 py-2 text-sm">选择此定义</button>}
-            <button type="button" disabled={busy || !name.trim() || !description.trim() || requiresCombatChannel && !damageMode || damageMode === 'hybrid' && Math.abs(physicalRatio + energyRatio - 1) > 0.000001} onClick={() => void saveDefinition()} className="rounded bg-indigo-700 px-3 py-2 text-sm disabled:opacity-40">{editing ? '保存为新版本' : '创建定义'}</button>
+            <button type="button" disabled={busy || selectionMode || !name.trim() || !description.trim() || requiresCombatChannel && !damageMode || damageMode === 'hybrid' && Math.abs(physicalRatio + energyRatio - 1) > 0.000001} onClick={() => void saveDefinition()} className="rounded bg-indigo-700 px-3 py-2 text-sm disabled:opacity-40">{editing ? '保存为新版本' : '创建定义'}</button>
             {selected && !selectionMode && <>
               <button type="button" disabled={busy || selected.status !== 'active'} onClick={() => void duplicate()} className="rounded bg-slate-700 px-3 py-2 text-sm disabled:opacity-40">复制</button>
               <button type="button" disabled={busy || selected.status !== 'active'} onClick={() => void retire()} className="rounded bg-amber-800 px-3 py-2 text-sm disabled:opacity-40">退役</button>
