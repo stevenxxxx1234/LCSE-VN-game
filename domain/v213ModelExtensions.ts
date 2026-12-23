@@ -75,6 +75,13 @@ export interface FactionLearningOffer {
   minimumAptitudeTier?: number;
   effectProfile?: Record<string, number | string | boolean>;
   prerequisiteAbilityIds?: string[];
+  templateId?: string;
+  templateVersion?: number;
+  effectMode?: import('./techniqueTemplateRules').TechniqueEffectMode;
+  effectScope?: import('./techniqueTemplateRules').TechniqueEffectScope;
+  femaleOnly?: boolean;
+  dualCultivation?: boolean;
+  femaleNpcOnly?: boolean;
 }
 export interface FactionApplication {
   characterId: string;
