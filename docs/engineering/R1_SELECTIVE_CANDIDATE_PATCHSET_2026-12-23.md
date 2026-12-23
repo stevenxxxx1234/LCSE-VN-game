@@ -165,7 +165,7 @@ Evidence: the stale guard failed on untouched R1 and the final candidate; after 
 
 ## Final candidate changed-path manifest (R1 baseline → v1–v5)
 
-The complete final source diff contains 25 paths:
+The complete final source diff contains 26 paths:
 
 **Production/domain and runtime (12):**
 - `types.ts`
@@ -181,7 +181,7 @@ The complete final source diff contains 25 paths:
 - `components/CharacterScreen.tsx` — terminology label only; no panel structure, selection or interaction changes
 - `package.json` — test-script registration only; no dependency or package-version change
 
-**Tests and evidence (11):**
+**Tests and evidence (13):**
 - `tests/v212-domain.test.mjs`
 - `tests/v213-domain.test.mjs`
 - `tests/v216-source-audit.test.mjs`
@@ -190,6 +190,7 @@ The complete final source diff contains 25 paths:
 - `tests/v228-save-preflight-source-guards.test.mjs`
 - `tests/v235-global-world-content-policy.test.mjs`
 - `tests/v242-launcher-and-initialization.test.mjs`
+- `tests/v249-target-video-template-regression.test.mjs`
 - `tests/v239-faction-admission.test.mjs`
 - `tests/v335-technique-runtime.test.mjs`
 - `tests/v338-npc-insight-rules.test.mjs`
@@ -215,3 +216,19 @@ Applied after v1–v5:
 The V20.45 launcher test repeated the stale assertion that package.json version must equal the four-part VERSION string. The untouched R1 baseline fails that assertion too. The test now uses the same crosswalk invariant as V20.20: package SemVer base matches the first three game-version components; numeric build metadata remains separate; APP_VERSION still matches VERSION.
 
 Evidence: test:v242-launcher passed on the final candidate and on a clean v5 replay with v6 applied. No production launcher or version file changed.
+
+
+## Revision 7 incremental delta — V20.49 SemVer build-metadata guard
+
+Applied after v1–v6:
+
+- Asset: docs/engineering/patches/R1-PRE-V20.72-Selective-Candidate-v7-v249-version-guard.patch.gz
+- Git commit: cf845229dcf994f84de67783628f289a7f0287e65fe8f58439162dd1935835c7
+- Git blob SHA: 66f381d3d36a1580020081988a2830e8302b690eb40614ace79d5aeb0e2d80c7
+- Raw patch SHA-256: 2ef6a9cf5925e728e076511c081c857dc82100d7e998d3bf819ba4efc501d6ae
+- Gzip SHA-256: 06c501d35d84733e34839109c9fc677c54cbda37a49b6d7730b7a4488a9607c3
+- Raw size: 1,222 bytes; gzip size: 706 bytes; one test file changed.
+
+Root cause: the V20.49 source regression test required package.json.version to match a three-component string, which rejects the valid SemVer build metadata used by the exact R1 archive (20.73.72+4). The corrected guard accepts SemVer prerelease/build metadata, checks the package core against the first three components of VERSION, and checks APP_VERSION against VERSION. It does not modify package.json, VERSION, APP_VERSION or production runtime code.
+
+Evidence: test:v249-regression failed on untouched R1 only at the stale version regex; after the test-only delta, test:v249-regression passed. The exact R1 archive remains the source baseline.
