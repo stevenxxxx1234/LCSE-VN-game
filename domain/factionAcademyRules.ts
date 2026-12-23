@@ -14,7 +14,56 @@ import { createTechniqueEffectProfile, isTechniqueRuntimeSupported, validateTech
 import { validateInitialFactionSnapshot } from './factionSnapshotRules';
 import { resolveTechniqueDefinitionMetadata, validateTechniqueDefinitionMetadata } from './techniqueTemplateRules';
 import { isFemaleGenderLabel } from './genderRules';
+import { validateTechniqueDefinitionRecord, type TechniqueDefinitionRecord } from './techniqueLibraryRules';
 import './v217ModelExtensions';
+
+/** Create a faction offer as a reference to one exact canonical library version. */
+export function createFactionOfferFromTechniqueDefinition(input: {
+  definition: TechniqueDefinitionRecord;
+  factionId: string;
+  tuition: number;
+  offerId?: string;
+}): FactionLearningOffer {
+  const errors = validateTechniqueDefinitionRecord(input.definition);
+  if (errors.length) throw new Error(`TECHNIQUE_DEFINITION_INVALID:${errors.join('|')}`);
+  const definition = input.definition;
+  if (definition.status !== 'active') throw new Error('TECHNIQUE_DEFINITION_RETIRED');
+  if (typeof input.factionId !== 'string' || !input.factionId.trim()) throw new Error('FACTION_ID_REQUIRED');
+  if (!Number.isSafeInteger(input.tuition) || input.tuition < 0) throw new Error('FACTION_TECHNIQUE_TUITION_INVALID');
+  const offer: FactionLearningOffer = {
+    id: input.offerId || `faction:${input.factionId}:techdef:${definition.definitionId}:v${definition.definitionVersion}`,
+    abilityId: `technique:${definition.definitionId}`,
+    definitionId: definition.definitionId,
+    definitionVersion: definition.definitionVersion,
+    name: definition.name,
+    description: definition.description,
+    category: definition.category as AbilityCategory,
+    subCategory: definition.subCategory,
+    tier: definition.potentialTier,
+    qualityTier: definition.qualityTier,
+    tuition: input.tuition,
+    requiresCultivation: !!ABILITY_CATEGORY_CATALOG.find(row => row.id === definition.category)?.requiresCultivation,
+    ...(definition.minimumCultivationTier !== undefined ? { minimumCultivationTier: definition.minimumCultivationTier } : {}),
+    ...(definition.minimumEnlightenmentTier !== undefined ? { minimumEnlightenmentTier: definition.minimumEnlightenmentTier } : {}),
+    ...(definition.requiredProfessionCategory ? { requiredProfessionCategory: definition.requiredProfessionCategory as AbilityCategory } : {}),
+    ...(definition.minimumProfessionTier !== undefined ? { minimumProfessionTier: definition.minimumProfessionTier } : {}),
+    ...(definition.minimumAptitudeTier !== undefined ? { minimumAptitudeTier: definition.minimumAptitudeTier } : {}),
+    ...(definition.elementalAffinity ? { elementalAffinity: [...definition.elementalAffinity] } : {}),
+    ...(definition.damageMode ? { damageMode: definition.damageMode === 'hybrid' ? 'dual' : definition.damageMode } : {}),
+    effectProfile: { ...definition.effectProfile },
+    prerequisiteAbilityIds: [],
+    templateId: definition.templateId,
+    templateVersion: definition.templateVersion,
+    effectMode: definition.effectMode,
+    effectScope: definition.effectScope,
+    femaleOnly: definition.femaleOnly,
+    dualCultivation: definition.dualCultivation,
+    femaleNpcOnly: definition.femaleNpcOnly,
+  };
+  const offerErrors = validateFactionLearningOffer(offer);
+  if (offerErrors.length) throw new Error(`FACTION_TECHNIQUE_OFFER_INVALID:${offerErrors.join('|')}`);
+  return offer;
+}
 
 export interface FactionAdmissionResult { ok: boolean; reason: string; applicationFee: number; }
 export interface FactionStudyResult { ok: boolean; reason: string; studyDays: number; annualStudyTierUsed: number; }
