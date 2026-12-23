@@ -148,6 +148,24 @@ assert.throws(() => library.buildTechniqueDefinition({
 
 const validationErrors = library.validateTechniqueDefinitionRecord(normalHeart);
 assert.deepEqual(validationErrors, []);
+assert.ok(library.validateTechniqueDefinitionRecord({
+  ...normalHeart,
+  effectProfile: { ...normalHeart.effectProfile, cultivationGrowthBonusBps: 999_999 },
+}).some(error => error.includes('effectProfile')),
+  'a library record cannot carry arbitrary effect multipliers after initial construction');
+assert.ok(library.validateTechniqueDefinitionRecord({
+  ...normalHeart,
+  femaleOnly: true,
+}).some(error => error.includes('femaleOnly')),
+  'the immutable definition validator checks the entire typed identity snapshot');
+const updatedDefinition = library.buildTechniqueDefinition({
+  ...normalHeart,
+  definitionVersion: 2,
+  name: '九转归元心法修订',
+  createdAtWorldHours: normalHeart.createdAtWorldHours,
+  updatedAtWorldHours: 60,
+});
+assert.equal(updatedDefinition.updatedAtWorldHours, 60);
 const resolved = library.resolveTechniqueDefinitionVersion([normalHeart, dualHeart], normalHeart.definitionId, 1);
 assert.equal(resolved.definitionId, normalHeart.definitionId);
 assert.equal(library.resolveTechniqueDefinitionVersion([normalHeart, { ...normalHeart }], normalHeart.definitionId, 1), null,
