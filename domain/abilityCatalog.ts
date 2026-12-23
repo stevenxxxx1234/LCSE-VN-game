@@ -440,8 +440,11 @@ export function toAbilityRecord(input: {
     minimumProfessionTier: upgrade ? definition.minimumProfessionTier ?? existing?.minimumProfessionTier : existing?.minimumProfessionTier ?? definition.minimumProfessionTier,
     minimumEnlightenmentTier: upgrade ? definition.minimumEnlightenmentTier ?? existing?.minimumEnlightenmentTier : existing?.minimumEnlightenmentTier ?? definition.minimumEnlightenmentTier,
     ...(technique ? {
-      definitionId: preferExistingTechniqueDefinition ? existing!.definitionId : definition.definitionId ?? existing?.definitionId,
-      definitionVersion: preferExistingTechniqueDefinition ? existing!.definitionVersion : definition.definitionVersion ?? existing?.definitionVersion,
+      // An explicit source-book reference wins only when the incoming book really carries one.
+      // If an upgraded legacy book has no reference, clear the stale prior pointer so the
+      // acquisition transaction can materialize a new immutable book-derived version.
+      definitionId: preferExistingTechniqueDefinition ? existing!.definitionId : definition.definitionId,
+      definitionVersion: preferExistingTechniqueDefinition ? existing!.definitionVersion : definition.definitionVersion,
       templateId: preferExistingTechniqueDefinition ? existing!.templateId : definition.templateId ?? existing?.templateId,
       templateVersion: preferExistingTechniqueDefinition ? existing!.templateVersion : definition.templateVersion ?? existing?.templateVersion,
       effectMode: preferExistingTechniqueDefinition ? existing!.effectMode : definition.effectMode ?? existing?.effectMode,
