@@ -20,7 +20,7 @@ export const TECHNIQUE_LIBRARY_RULESET_V1 = Object.freeze({
 } as const);
 
 export type TechniqueDefinitionStatus = 'active' | 'retired' | 'superseded';
-export type TechniqueDefinitionSource = 'manual' | 'ai-assisted' | 'faction' | 'world';
+export type TechniqueDefinitionSource = 'manual' | 'ai-assisted' | 'faction' | 'world' | 'insight';
 
 export interface TechniqueDefinitionRecord extends TechniqueDefinitionMetadata {
   definitionId: string;
@@ -38,7 +38,7 @@ export interface TechniqueDefinitionRecord extends TechniqueDefinitionMetadata {
   elementalAffinity?: string[];
   requiredProfessionCategory?: string;
   minimumProfessionTier?: number;
-  damageMode?: 'physical' | 'energy' | 'mental' | 'hybrid';
+  damageMode?: 'physical' | 'energy' | 'mental' | 'hybrid' | 'utility';
   combatChannel?: 'physical' | 'elemental_energy' | 'pure_energy' | 'mental' | 'hybrid' | 'utility';
   physicalRatio?: number;
   energyRatio?: number;
@@ -115,7 +115,7 @@ function validateInput(input: CreateTechniqueDefinitionInput): void {
   if (input.status !== undefined && !['active', 'retired', 'superseded'].includes(input.status)) {
     throw new Error('TECHNIQUE_DEFINITION_STATUS_INVALID');
   }
-  if (input.damageMode !== undefined && !['physical', 'energy', 'mental', 'hybrid'].includes(input.damageMode)) {
+  if (input.damageMode !== undefined && !['physical', 'energy', 'mental', 'hybrid', 'utility'].includes(input.damageMode)) {
     throw new Error('TECHNIQUE_DAMAGE_MODE_INVALID');
   }
   if (input.elementalAffinity?.some(value => !['金', '木', '水', '火', '土', '风', '雷'].includes(value))) {
@@ -134,7 +134,8 @@ function validateInput(input: CreateTechniqueDefinitionInput): void {
   if (input.damageMode === 'physical' && input.combatChannel !== 'physical'
     || input.damageMode === 'mental' && input.combatChannel !== 'mental'
     || input.damageMode === 'hybrid' && input.combatChannel !== 'hybrid'
-    || input.damageMode === 'energy' && !['elemental_energy', 'pure_energy'].includes(String(input.combatChannel))) {
+    || input.damageMode === 'energy' && !['elemental_energy', 'pure_energy'].includes(String(input.combatChannel))
+    || input.damageMode === 'utility' && input.combatChannel !== 'utility') {
     throw new Error('TECHNIQUE_DAMAGE_CHANNEL_MISMATCH');
   }
   const activeCombat = (input.category === 'technique' && input.subCategory === '杀法')
@@ -156,7 +157,7 @@ function validateInput(input: CreateTechniqueDefinitionInput): void {
       || Math.abs(input.physicalRatio + input.energyRatio - 1) > 1e-6)) {
     throw new Error('TECHNIQUE_HYBRID_RATIO_REQUIRED');
   }
-  if (!['manual', 'ai-assisted', 'faction', 'world'].includes(input.source ?? 'manual')) {
+  if (!['manual', 'ai-assisted', 'faction', 'world', 'insight'].includes(input.source ?? 'manual')) {
     throw new Error('TECHNIQUE_DEFINITION_SOURCE_INVALID');
   }
 }
