@@ -45,6 +45,15 @@ function normalizedSkills(character: Character): AbilityRecord[] {
   return normalizeAbilityList(character.skills as unknown[], useGameStore.getState().gameTimeInHours);
 }
 
+function isDualCultivationAbility(ability: AbilityRecord): boolean {
+  return ability.dualCultivation === true || ability.subCategory === '双修'
+    || ability.effectProfile?.techniqueEffectKind === 'dualCultivation';
+}
+
+function assertGenericAbilityUseAllowed(ability: AbilityRecord): void {
+  if (isDualCultivationAbility(ability)) throw new Error('DUAL_SCENE_CONTEXT_REQUIRED');
+}
+
 function assertDualCultivationAccess(character: Character, ability: AbilityRecord): void {
   const isDual = ability.dualCultivation === true || ability.subCategory === '双修'
     || ability.effectProfile?.techniqueEffectKind === 'dualCultivation';
@@ -1141,6 +1150,7 @@ export async function useAbility(characterIdentifier: string, abilityId: string)
   const ability = skills.find(skill => skill.id === abilityId);
   if (!ability) throw new Error('找不到要施展的技能。');
   assertDualCultivationAccess(character, ability);
+  assertGenericAbilityUseAllowed(ability);
   const resources = (character.combatResources || {}) as NonNullable<Character['combatResources']> & { currentSkillEnergy?: number; skillEnergyMax?: number };
   const maxEnergy = Number.isFinite(resources.skillEnergyMax) ? resources.skillEnergyMax! : 10;
   const currentEnergy = Number.isFinite(resources.currentSkillEnergy) ? resources.currentSkillEnergy! : maxEnergy;
@@ -1157,6 +1167,7 @@ export async function useAbility(characterIdentifier: string, abilityId: string)
       const current = currentSkills.find(skill => skill.id === abilityId);
       if (!current) throw new Error('该能力已不存在。');
       assertDualCultivationAccess(refreshed, current);
+      assertGenericAbilityUseAllowed(current);
       const currentResources = (refreshed.combatResources || {}) as NonNullable<Character['combatResources']> & { currentSkillEnergy?: number; skillEnergyMax?: number };
       const energy = Number.isFinite(currentResources.currentSkillEnergy) ? currentResources.currentSkillEnergy! : (currentResources.skillEnergyMax || 10);
       const currentValidation = validateAbilityUse({ ability: current, currentEnergy: energy, nowHours: useGameStore.getState().gameTimeInHours });
