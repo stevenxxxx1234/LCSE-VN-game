@@ -114,3 +114,14 @@ Map work must be more detailed than a visual location tree: MapProfile, MapNode,
 - The selective R1 patchset is a candidate, not a released game version.
 - PRE-01 through PRE-12 remain NOT_ACCEPTED. No V20.72.0 stage has begun.
 - GitHub Issues are disabled for this repository; the requirement traceability matrix and dated status checkpoints are the temporary project ledger.
+
+
+### GitHub-native import handoff
+
+A controlled workflow is now available at .github/workflows/import-r1-source.yml:
+1. Upload the exact R1 ZIP to incoming/ using the GitHub repository UI.
+2. Run **Import exact R1 source baseline** from the work/pre-v20.72.0-preparatory-r1 branch.
+3. The workflow verifies the exact SHA, imports the archive, verifies every manifest entry, runs git diff --check, removes the temporary ZIP from the resulting tree and pushes a dedicated source/r1-v20.73.72.4 branch.
+4. main and the active governance branch remain untouched.
+
+The incoming/README.md file contains the exact expected archive name and SHA. The workflow does not install dependencies or mark the baseline as build-verified; that remains a separate task after import.
