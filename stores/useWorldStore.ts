@@ -484,7 +484,7 @@ export const useWorldStore = create<WorldState>()(
                 if (!rows.some(row => row.exampleId === exampleId)) throw new Error('TECHNIQUE_TEMPLATE_EXAMPLE_NOT_FOUND');
                 const references = await get().getTechniqueTemplateExampleReferences(exampleId);
                 if (references.length) {
-                    throw new Error(`TECHNIQUE_TEMPLATE_EXAMPLE_REFERENCED:${references.map(row => row.ownerId).join(',')}`);
+                    throw new Error(`TECHNIQUE_TEMPLATE_EXAMPLE_REFERENCED:${references.map(row => `${row.definitionId}@${row.definitionVersion}`).join(',')}`);
                 }
                 await commitWorldCommand('world.technique-example.delete', 'world:technique-example:delete', {
                     exampleId, deletedVersions: rows.filter(row => row.exampleId === exampleId).map(row => row.exampleVersion),
