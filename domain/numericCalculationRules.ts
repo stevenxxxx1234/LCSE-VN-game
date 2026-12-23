@@ -71,7 +71,7 @@ export function calculatePassiveEpGains(character: Character, hours: number): Pa
   );
   const techniqueBonuses = resolveTechniqueRuntimeBonuses(character as unknown as Record<string, unknown>);
   const cultivationEPGain = hours * PASSIVE_EP_GROWTH_V1.baseCultivationEPPerHour * cultivationAptitudeFactor
-    * (10_000 + techniqueBonuses.cultivationGrowthBonusBps + techniqueBonuses.dualCultivationGrowthBonusBps) / 10_000;
+    * (10_000 + techniqueBonuses.cultivationGrowthBonusBps) / 10_000;
   // Without an actively selected rare spirit-cultivation technique, spirit is
   // determined solely by cultivation EP × spirit aptitude in the character
   // store. Independent spirit EP is earned only while the dedicated method is
