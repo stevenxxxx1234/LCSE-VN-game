@@ -15,7 +15,7 @@ import { buildNpcPracticeResultContract, validateNpcPracticeGoalContract, type N
 import { isTechniqueProgressionCategory, resolveTechniqueRuntimeState, type TechniqueProgressionRecord } from '../domain/techniqueProgressionRules';
 import { validateNpcInsightGoalContract, type NpcInsightGoalContract } from '../domain/npcInsightRules';
 import { resolveTechniqueDefinitionMetadata, type TechniqueEffectMode, type TechniqueEffectScope } from '../domain/techniqueTemplateRules';
-import { resolveAndValidateTechniqueDefinitionReference, validateTechniqueDefinitionRecord } from '../domain/techniqueLibraryRules';
+import { resolveAndValidateTechniqueDefinitionReference, resolveAndValidateTechniqueAbilityReference, validateTechniqueDefinitionRecord } from '../domain/techniqueLibraryRules';
 import { buildInsightTechniqueDefinition, buildBookTechniqueDefinition, linkInsightAbilityToDefinition, linkTechniqueAbilityToDefinition } from '../domain/techniqueInsightDefinitionRules';
 import type { TechniqueDefinitionRecord } from '../domain/techniqueLibraryRules';
 import { validateNpcBookStudyGoalContract, type NpcBookStudyGoalContract } from '../domain/npcBookStudyRules';
@@ -339,7 +339,7 @@ export async function createAbilityThroughInsight(characterIdentifier: string, i
       if (!learnedReadback || learnedReadback.definitionId !== learned.definitionId || learnedReadback.definitionVersion !== learned.definitionVersion) {
         throw new Error('INSIGHT_TECHNIQUE_ABILITY_LIBRARY_READBACK_MISMATCH');
       }
-      if (learned.definitionId) resolveAndValidateTechniqueDefinitionReference(useWorldStore.getState().techniqueLibrary || [], { definitionId: learned.definitionId, definitionVersion: learned.definitionVersion });
+      if (learnedReadback.definitionId) resolveAndValidateTechniqueAbilityReference(useWorldStore.getState().techniqueLibrary || [], learnedReadback);
       return learnedReadback;
     },
   });
@@ -421,6 +421,9 @@ export async function executeNpcInsightDuringWorldTick(input: {
         || skillReadback.combatStats.enlightenmentEP !== epBefore.enlightenment) {
         throw new Error('NPC_INSIGHT_AUTHORITATIVE_READBACK_MISMATCH');
       }
+      if (isTechniqueProgressionCategory(readbackAbility.category)) {
+        resolveAndValidateTechniqueAbilityReference(useWorldStore.getState().techniqueLibrary || [], readbackAbility);
+      }
       const agent = ensureNpcAgentProfile(skillReadback, input.worldTimeHours);
       const nextAgent = addNpcMemory(agent, {
         id: `memory:npc-insight:${input.taskId}`, type: 'learning',
@@ -470,6 +473,9 @@ export async function executeNpcInsightDuringWorldTick(input: {
     || finalSource.id !== result.learningSourceId) {
     throw new Error('NPC_INSIGHT_POST_COMMAND_READBACK_MISMATCH');
   }
+  if (isTechniqueProgressionCategory(finalAbility.category)) {
+    resolveAndValidateTechniqueAbilityReference(useWorldStore.getState().techniqueLibrary || [], finalAbility);
+  }
   return { ...result, ability: finalAbility };
 }
 
@@ -497,7 +503,7 @@ function registerBookTechniqueDefinition(ability: AbilityRecord, learnedAtWorldH
   const rows = useWorldStore.getState().techniqueLibrary || [];
   const hasReference = ability.definitionId !== undefined || ability.definitionVersion !== undefined;
   if (hasReference) {
-    const resolved = resolveAndValidateTechniqueDefinitionReference(rows, ability);
+    const resolved = resolveAndValidateTechniqueAbilityReference(rows, ability);
     if (!resolved) throw new Error('BOOK_TECHNIQUE_DEFINITION_REFERENCE_MISSING');
     return linkTechniqueAbilityToDefinition(ability, resolved);
   }
@@ -660,6 +666,9 @@ export async function executeNpcBookStudyDuringWorldTick(input: {
         || skillReadback.combatStats.enlightenmentEP !== epBefore.enlightenment) {
         throw new Error('NPC_BOOK_STUDY_AUTHORITATIVE_READBACK_MISMATCH');
       }
+      if (isTechniqueProgressionCategory(readbackAbility.category)) {
+        resolveAndValidateTechniqueAbilityReference(useWorldStore.getState().techniqueLibrary || [], readbackAbility);
+      }
       const agent = ensureNpcAgentProfile(skillReadback, input.worldTimeHours);
       const nextAgent = addNpcMemory(agent, {
         id: `memory:npc-book-study:${input.taskId}`, type: 'learning',
@@ -693,6 +702,9 @@ export async function executeNpcBookStudyDuringWorldTick(input: {
     || finalReadback.combatStats.cultivationEP !== result.cultivationEP
     || finalReadback.combatStats.spiritEP !== result.spiritEP
     || finalReadback.combatStats.enlightenmentEP !== result.enlightenmentEP) throw new Error('NPC_BOOK_STUDY_POST_COMMAND_READBACK_MISMATCH');
+  if (isTechniqueProgressionCategory(finalAbility.category)) {
+    resolveAndValidateTechniqueAbilityReference(useWorldStore.getState().techniqueLibrary || [], finalAbility);
+  }
   return { ...result, ability: finalAbility };
 }
 
