@@ -3,6 +3,7 @@ import { StorySegment, GameDataPayload, Character, AIConfig, AIPlatform, Goal, W
 import { eroticInteractionRules } from '../prompts/eroticInteractionRules';
 import { storyInteractionRules } from '../prompts/storyInteractionRules';
 import { IAIProvider } from './IAiProvider';
+import type { TechniqueDefinitionSuggestionSeed } from '../domain/techniqueLibraryImportRules';
 import { AIError } from './AIError';
 import { createInitialGamePayload } from '../domain/initialGamePayload';
 import { CharacterSpark, WorldContext } from "./blueprints";
@@ -698,7 +699,44 @@ ${sparkText}`;
         }
     }
 
-public async generateCultivationSystemMap(worldDesc: string): Promise<Record<string, number>> {
+public async generateTechniqueDefinitionSuggestions(
+        seeds: TechniqueDefinitionSuggestionSeed[],
+    ): Promise<unknown> {
+        if (!Array.isArray(seeds) || seeds.length < 1 || seeds.length > 20) {
+            throw new AIError('AI 功法完善每批仅支持 1–20 个模板候选。');
+        }
+        const prompt = `你是功法定义库的文字完善器，不是数值设计器。
+只生成每个候选的名称与完整说明。严禁输出或修改数值 Profile、倍率、潜力、品质、等阶、资格、性别限制、双修标记、模式、作用域或模板身份。
+女性专属但非双修仍是普通类别；双修只描述双修场景用途，不得描述战斗或对敌用途。
+带双修标记的主修心法必须区分普通修炼用途与双修场景增益。
+说明须具体覆盖效果含义、适用条件、玩法场景和叙事用途；不得虚构输入未声明的机制。
+每个 index 必须且只能返回一次，只返回 { "suggestions": [{ "index": 0, "name": "...", "description": "..." }] }。
+输入：${JSON.stringify({ templates: seeds })}`;
+        const { data } = await this.generateValidatedJson(prompt, {
+            responseMimeType: 'application/json',
+            responseSchema: {
+                type: Type.OBJECT,
+                properties: {
+                    suggestions: {
+                        type: Type.ARRAY,
+                        items: {
+                            type: Type.OBJECT,
+                            properties: {
+                                index: { type: Type.INTEGER },
+                                name: { type: Type.STRING },
+                                description: { type: Type.STRING },
+                            },
+                            required: ['index', 'name', 'description'],
+                        },
+                    },
+                },
+                required: ['suggestions'],
+            },
+        });
+        return data?.suggestions;
+    }
+
+    public async generateCultivationSystemMap(worldDesc: string): Promise<Record<string, number>> {
         const prompt = `**背景:**\n你是一个游戏数据提取引擎。你的唯一任务是从给定的世界背景描述中，识别出修炼体系的境界名称，并将它们映射到1到12的数字等级上。\n\n**世界背景描述:**\n"${worldDesc}"\n\n**任务:**\n1.  仔细阅读世界背景，找出所有代表修炼等级的专有名词（例如：“练气”、“筑基”、“金丹”）。\n2.  按照从低到高的顺序，将这些境界名称映射到一个1到12的数字等级。第一个境界对应1，第二个对应2，以此类推，最多12个。\n3.  返回一个JSON对象，其中键是境界名称（字符串），值是对应的数字等级（整数）。\n\n**示例输出:**\n如果背景是“修炼分为练气、筑基、金丹、元婴四大境界”，你应该返回：\n{"练气": 1, "筑基": 2, "金丹": 3, "元婴": 4}\n\n**重要规则:**\n*   只返回JSON对象，不要包含任何额外的解释或markdown格式。\n*   如果描述中没有明确的修炼体系，或者无法识别，则返回一个空JSON对象 {}。`;
 
         try {
