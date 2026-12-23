@@ -385,7 +385,8 @@ export function buildTechniqueDefinitionBook(input: {
     ...(definition.elementalAffinity?.length ? { elementalAffinity: [...definition.elementalAffinity] } : {}),
     ...(definition.requiredProfessionCategory ? { requiredProfessionCategory: definition.requiredProfessionCategory } : {}),
     ...(definition.minimumProfessionTier !== undefined ? { minimumProfessionTier: definition.minimumProfessionTier } : {}),
-    ...(definition.damageMode ? { damageMode: definition.damageMode } : {}),
+    ...(definition.damageMode && definition.damageMode !== 'mental'
+      ? { damageMode: definition.damageMode === 'hybrid' ? 'dual' : definition.damageMode } : {}),
     ...(definition.combatChannel ? { combatChannel: definition.combatChannel } : {}),
     ...(definition.physicalRatio !== undefined ? { physicalRatio: definition.physicalRatio } : {}),
     ...(definition.energyRatio !== undefined ? { energyRatio: definition.energyRatio } : {}),
@@ -397,7 +398,7 @@ export function buildTechniqueDefinitionBook(input: {
     category: ItemCategory.BOOK,
     type: bookTypeForTechniqueCategory(definition.category),
     grade: {
-      name: `${definition.potentialTier}阶品质${definition.qualityTier}`,
+      name: `${definition.potentialTier}阶${(['白','蓝','黄','紫','红'][definition.qualityTier - 1])}`,
       tier: definition.potentialTier,
       rarityTier: definition.qualityTier,
     },
