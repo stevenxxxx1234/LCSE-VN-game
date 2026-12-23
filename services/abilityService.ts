@@ -46,9 +46,16 @@ function normalizedSkills(character: Character): AbilityRecord[] {
 }
 
 function assertDualCultivationAccess(character: Character, ability: AbilityRecord): void {
-  const isDual = ability.subCategory === '双修' || ability.effectProfile?.techniqueEffectKind === 'dualCultivation';
-  if (isDual && (character.characterId === useCharacterStore.getState().protagonistId || !isFemaleGenderLabel(character.gender))) {
-    throw new Error('双修功法仅限女性 NPC 学习、装备和修行。');
+  const isDual = ability.dualCultivation === true || ability.subCategory === '双修'
+    || ability.effectProfile?.techniqueEffectKind === 'dualCultivation';
+  const femaleOnly = ability.femaleOnly === true || isDual;
+  const femaleNpcOnly = ability.femaleNpcOnly === true || isDual;
+  if (femaleOnly && !isFemaleGenderLabel(character.gender)) {
+    throw new Error('该功法为女性专属，男性角色不能学习、装备或修炼。');
+  }
+  if (femaleNpcOnly && (character.characterId === useCharacterStore.getState().protagonistId
+    || !isFemaleGenderLabel(character.gender))) {
+    throw new Error('该功法仅限女性 NPC 学习、装备和修行。');
   }
 }
 
