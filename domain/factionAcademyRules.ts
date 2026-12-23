@@ -49,7 +49,8 @@ export function createFactionOfferFromTechniqueDefinition(input: {
     ...(definition.minimumProfessionTier !== undefined ? { minimumProfessionTier: definition.minimumProfessionTier } : {}),
     ...(definition.minimumAptitudeTier !== undefined ? { minimumAptitudeTier: definition.minimumAptitudeTier } : {}),
     ...(definition.elementalAffinity ? { elementalAffinity: [...definition.elementalAffinity] } : {}),
-    ...(definition.damageMode ? { damageMode: definition.damageMode === 'hybrid' ? 'dual' : definition.damageMode } : {}),
+    ...(definition.damageMode && definition.damageMode !== 'mental'
+      ? { damageMode: definition.damageMode === 'hybrid' ? 'dual' : definition.damageMode } : {}),
     effectProfile: { ...definition.effectProfile },
     prerequisiteAbilityIds: [],
     templateId: definition.templateId,
