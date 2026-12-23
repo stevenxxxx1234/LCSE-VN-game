@@ -44,6 +44,7 @@ on:
       - tests/v389-technique-template-contract.test.mjs
       - tests/v390-technique-library-rules.test.mjs
       - tests/v391-technique-library-cross-path-integration.test.mjs
+      - tests/v392-technique-library-bulk.test.mjs
       - package.json
   workflow_dispatch:
 
@@ -114,6 +115,9 @@ jobs:
 
       - name: Run V391 library acquisition cross-path integration
         run: npm run test:v391-technique-library-integration
+
+      - name: Run V392 atomic bulk library creation
+        run: npm run test:v392-technique-library-bulk
 
       - name: Run existing technique, NPC, mode and persistence regression gates
         shell: bash
