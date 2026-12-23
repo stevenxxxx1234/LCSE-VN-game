@@ -59,13 +59,17 @@ const TechniqueLibraryPanel: React.FC<TechniqueLibraryPanelProps> = ({
     `${row.definitionId}@${row.definitionVersion}` === selectedKey) || null, [definitions, selectedKey]);
   const categoryDefinition = ABILITY_CATEGORY_CATALOG.find(row => row.id === category);
   const subCategories = categoryDefinition?.subCategories || [];
-  const selectedTemplate = resolveTechniqueTemplateRule(category, subCategory, effectKind);
   const effectKinds = category === 'technique' && subCategory === '辅助功法'
     ? ['amplification', 'escape', 'longevity', 'dualCultivation', 'enlightenment']
     : category === 'secret_art' ? ({
       '增幅秘术': ['amplification'], '遁法秘术': ['escape'], '延寿': ['longevity'],
       '双修': ['dualCultivation'], '悟性秘术': ['enlightenment'], '增强资质': ['aptitude'], '爆发绝招': ['burst'],
     } as Record<string, string[]>)[subCategory] || [] : [];
+  const activeEffectKind = effectKinds.includes(effectKind) ? effectKind : effectKinds[0];
+  const selectedTemplate = resolveTechniqueTemplateRule(category, subCategory, activeEffectKind);
+  const requiresCombatChannel = category === 'technique' && subCategory === '杀法'
+    || category === 'spirit_technique' && subCategory === '精神攻击'
+    || category === 'secret_art' && subCategory === '爆发绝招' && effectMode === 'active';
   const rows = useMemo(() => definitions.filter(row => {
     const term = search.trim().toLowerCase();
     return (!term || `${row.name} ${row.description} ${row.category} ${row.subCategory} ${row.definitionId}`.toLowerCase().includes(term))
@@ -112,7 +116,7 @@ const TechniqueLibraryPanel: React.FC<TechniqueLibraryPanelProps> = ({
       const input: CreateTechniqueDefinitionInput = {
         definitionId: selected?.definitionId || makeDefinitionId(),
         name: name.trim(), description: description.trim(), category, subCategory,
-        potentialTier, qualityTier, effectKind: effectKinds.length ? effectKind as CreateTechniqueDefinitionInput['effectKind'] : undefined,
+        potentialTier, qualityTier, effectKind: activeEffectKind as CreateTechniqueDefinitionInput['effectKind'],
         effectMode: template.allowedModes.includes(effectMode) ? effectMode : template.defaultMode,
         effectScope: template.defaultScope,
         femaleOnly: femaleOnly || isDual,
@@ -122,12 +126,13 @@ const TechniqueLibraryPanel: React.FC<TechniqueLibraryPanelProps> = ({
         minimumEnlightenmentTier: minimumEnlightenmentTier ? Number(minimumEnlightenmentTier) : undefined,
         minimumAptitudeTier: minimumAptitudeTier ? Number(minimumAptitudeTier) : undefined,
         elementalAffinity,
-        damageMode: damageMode || undefined,
-        combatChannel: damageMode === 'physical' ? 'physical'
-          : damageMode === 'energy' ? 'elemental_energy'
-            : damageMode === 'mental' ? 'mental' : damageMode === 'hybrid' ? 'hybrid' : undefined,
-        physicalRatio: damageMode === 'hybrid' ? physicalRatio : undefined,
-        energyRatio: damageMode === 'hybrid' ? energyRatio : undefined,
+        damageMode: requiresCombatChannel ? (damageMode || undefined) : undefined,
+        combatChannel: requiresCombatChannel && damageMode === 'physical' ? 'physical'
+          : requiresCombatChannel && damageMode === 'energy' ? 'elemental_energy'
+            : requiresCombatChannel && damageMode === 'mental' ? 'mental'
+              : requiresCombatChannel && damageMode === 'hybrid' ? 'hybrid' : undefined,
+        physicalRatio: requiresCombatChannel && damageMode === 'hybrid' ? physicalRatio : undefined,
+        energyRatio: requiresCombatChannel && damageMode === 'hybrid' ? energyRatio : undefined,
         source: 'manual' as TechniqueDefinitionSource,
         createdAtWorldHours: now,
         updatedAtWorldHours: now,
@@ -215,6 +220,18 @@ const TechniqueLibraryPanel: React.FC<TechniqueLibraryPanelProps> = ({
             <label className="text-xs text-slate-300">最低修为（可空）<input type="number" min={1} max={12} value={minimumCultivationTier} onChange={event => setMinimumCultivationTier(event.target.value)} className="mt-1 w-full rounded border border-slate-700 bg-slate-900 p-2 text-sm" /></label>
             <label className="text-xs text-slate-300">最低悟性（可空）<input type="number" min={1} max={12} value={minimumEnlightenmentTier} onChange={event => setMinimumEnlightenmentTier(event.target.value)} className="mt-1 w-full rounded border border-slate-700 bg-slate-900 p-2 text-sm" /></label>
             <label className="text-xs text-slate-300">最低资质（可空，1–5）<input type="number" min={1} max={5} value={minimumAptitudeTier} onChange={event => setMinimumAptitudeTier(event.target.value)} className="mt-1 w-full rounded border border-slate-700 bg-slate-900 p-2 text-sm" /></label>
+            {requiresCombatChannel && <label className="text-xs text-slate-300">攻击伤害模式
+              <select value={category === 'spirit_technique' && subCategory === '精神攻击' ? 'mental' : damageMode} onChange={event => setDamageMode(event.target.value as typeof damageMode)} className="mt-1 w-full rounded border border-slate-700 bg-slate-900 p-2 text-sm">
+                {category === 'spirit_technique' && subCategory === '精神攻击'
+                  ? <option value="mental">精神伤害</option>
+                  : <><option value="">请选择</option><option value="physical">物理伤害</option><option value="energy">元素能量伤害</option><option value="hybrid">混合伤害</option></>}
+              </select>
+            </label>}
+            {requiresCombatChannel && damageMode === 'hybrid' && <div className="col-span-full grid grid-cols-2 gap-2">
+              <label className="text-xs text-slate-300">物理比例<input type="number" min={0} max={1} step={0.05} value={physicalRatio} onChange={event => setPhysicalRatio(Number(event.target.value))} className="mt-1 w-full rounded border border-slate-700 bg-slate-900 p-2 text-sm" /></label>
+              <label className="text-xs text-slate-300">能量比例<input type="number" min={0} max={1} step={0.05} value={energyRatio} onChange={event => setEnergyRatio(Number(event.target.value))} className="mt-1 w-full rounded border border-slate-700 bg-slate-900 p-2 text-sm" /></label>
+            </div>}
+            {requiresCombatChannel && damageMode === 'energy' && <div className="col-span-full flex flex-wrap gap-3 text-xs">{ELEMENTAL_AFFINITIES.map(element => <label key={element} className="flex items-center gap-1"><input type="checkbox" checked={elementalAffinity.includes(element)} onChange={event => setElementalAffinity(previous => event.target.checked ? [...previous, element] : previous.filter(value => value !== element))} />{element}</label>)}</div>}
             <label className="col-span-full text-xs text-slate-300">说明<textarea rows={3} value={description} onChange={event => setDescription(event.target.value)} className="mt-1 w-full rounded border border-slate-700 bg-slate-900 p-2 text-sm" /></label>
           </div>
           <div className="flex flex-wrap gap-4 rounded border border-slate-800 p-3 text-xs">
@@ -223,7 +240,7 @@ const TechniqueLibraryPanel: React.FC<TechniqueLibraryPanelProps> = ({
           </div>
           <div className="flex flex-wrap gap-2">
             {selectionMode && selected && <button type="button" onClick={() => onSelectDefinition?.(selected)} className="rounded bg-emerald-700 px-3 py-2 text-sm">选择此定义</button>}
-            <button type="button" disabled={busy || !name.trim() || !description.trim()} onClick={() => void saveDefinition()} className="rounded bg-indigo-700 px-3 py-2 text-sm disabled:opacity-40">{editing ? '保存为新版本' : '创建定义'}</button>
+            <button type="button" disabled={busy || !name.trim() || !description.trim() || requiresCombatChannel && !damageMode || damageMode === 'hybrid' && Math.abs(physicalRatio + energyRatio - 1) > 0.000001} onClick={() => void saveDefinition()} className="rounded bg-indigo-700 px-3 py-2 text-sm disabled:opacity-40">{editing ? '保存为新版本' : '创建定义'}</button>
             {selected && !selectionMode && <>
               <button type="button" disabled={busy || selected.status !== 'active'} onClick={() => void duplicate()} className="rounded bg-slate-700 px-3 py-2 text-sm disabled:opacity-40">复制</button>
               <button type="button" disabled={busy || selected.status !== 'active'} onClick={() => void retire()} className="rounded bg-amber-800 px-3 py-2 text-sm disabled:opacity-40">退役</button>
