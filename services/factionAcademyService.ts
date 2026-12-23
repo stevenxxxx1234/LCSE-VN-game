@@ -253,12 +253,16 @@ function toFactionAbilityRecord(
     requiredProfessionCategory: upgrade ? offer.requiredProfessionCategory ?? existing?.requiredProfessionCategory : existing?.requiredProfessionCategory ?? offer.requiredProfessionCategory,
     minimumProfessionTier: upgrade ? offer.minimumProfessionTier ?? existing?.minimumProfessionTier : existing?.minimumProfessionTier ?? offer.minimumProfessionTier,
     minimumEnlightenmentTier: upgrade ? offer.minimumEnlightenmentTier ?? existing?.minimumEnlightenmentTier : existing?.minimumEnlightenmentTier ?? offer.minimumEnlightenmentTier,
-    ...(technique ? resolveTechniqueDefinitionMetadata({
+    ...(technique ? {
+      definitionId: offer.definitionId ?? existing?.definitionId,
+      definitionVersion: offer.definitionVersion ?? existing?.definitionVersion,
+      ...resolveTechniqueDefinitionMetadata({
       category, subCategory: offer.subCategory, effectKind: techniqueEffectSource.techniqueEffectKind,
       templateId: offer.templateId, templateVersion: offer.templateVersion,
       effectMode: offer.effectMode, effectScope: offer.effectScope,
       femaleOnly: offer.femaleOnly, dualCultivation: offer.dualCultivation, femaleNpcOnly: offer.femaleNpcOnly,
-    }) : {}),
+      }),
+    } : {}),
   };
 }
 
