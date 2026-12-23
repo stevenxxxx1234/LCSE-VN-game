@@ -90,6 +90,9 @@ export interface AbilityRecord extends Skill {
   /** Successful active uses already credited to progression; never inferred from historic uses on read. */
   creditedUseCount?: number;
   minimumEnlightenmentTier?: number;
+  /** Immutable reference to the canonical technique definition used when this ability was acquired. */
+  definitionId?: string;
+  definitionVersion?: number;
   /** Versioned category/mode/scope contract; absent legacy data is resolved by its canonical template. */
   templateId?: string;
   templateVersion?: number;
@@ -122,6 +125,8 @@ export interface ResolvedBookAbility {
   requiredProfessionCategory?: AbilityCategory;
   minimumProfessionTier?: number;
   minimumEnlightenmentTier?: number;
+  definitionId?: string;
+  definitionVersion?: number;
   templateId?: string;
   templateVersion?: number;
   effectMode?: TechniqueEffectMode;
@@ -245,6 +250,14 @@ export function resolveBookAbility(item: Item): ResolvedBookAbility {
   }
   const rawMinimumProfessionTier = supplied.minimumProfessionTier ?? effects.minimumProfessionTier;
   const rawMinimumEnlightenmentTier = supplied.minimumEnlightenmentTier ?? effects.minimumEnlightenmentTier;
+  const rawDefinitionId = supplied.definitionId ?? effects.definitionId;
+  const rawDefinitionVersion = supplied.definitionVersion ?? effects.definitionVersion;
+  if ((rawDefinitionId === undefined) !== (rawDefinitionVersion === undefined)
+    || rawDefinitionId !== undefined && (typeof rawDefinitionId !== 'string'
+      || !/^[a-zA-Z0-9:_-]{8,180}$/.test(rawDefinitionId))
+    || rawDefinitionVersion !== undefined && (!Number.isSafeInteger(rawDefinitionVersion) || Number(rawDefinitionVersion) < 1)) {
+    throw new Error('功法定义引用 ID/版本必须同时存在且格式有效。');
+  }
   if (rawMinimumEnlightenmentTier !== undefined && (!Number.isInteger(rawMinimumEnlightenmentTier)
     || Number(rawMinimumEnlightenmentTier) < MIN_PROGRESSION_TIER || Number(rawMinimumEnlightenmentTier) > MAX_CULTIVATION_TIER)) {
     throw new Error('书籍最低悟性门槛必须为一至十二阶。');
@@ -316,6 +329,7 @@ export function resolveBookAbility(item: Item): ResolvedBookAbility {
     ...(rawRequiredProfessionCategory !== undefined ? { requiredProfessionCategory: rawRequiredProfessionCategory as AbilityCategory } : {}),
     ...(rawMinimumProfessionTier !== undefined ? { minimumProfessionTier: Number(rawMinimumProfessionTier) } : {}),
     ...(rawMinimumEnlightenmentTier !== undefined ? { minimumEnlightenmentTier: Number(rawMinimumEnlightenmentTier) } : {}),
+    ...(typeof rawDefinitionId === 'string' ? { definitionId: rawDefinitionId, definitionVersion: Number(rawDefinitionVersion) } : {}),
     ...(techniqueMetadata ? techniqueMetadata : {}),
   };
 }
