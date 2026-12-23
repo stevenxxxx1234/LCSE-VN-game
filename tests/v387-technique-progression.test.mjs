@@ -85,7 +85,8 @@ assert.throws(() => rules.calculateTechniqueProgression({
 assert.throws(() => rules.calculateTechniqueProgression({ ability: bookLearned, context, hours: 25 }),
   /TECHNIQUE_TRAINING_HOURS_INVALID/);
 assert.throws(() => rules.migrateLegacyTechniqueForExplicitWrite({
-  ability: legacy, context: { cultivationTier: 3, enlightenmentTier: 1 },
+  ability: { ...legacy, category: 'spirit_technique' },
+  context: { cultivationTier: 3, enlightenmentTier: 1 },
 }), /TECHNIQUE_LEGACY_MIGRATION_CONTEXT_INVALID/);
 
 console.log('V387 technique potential/runtime/mastery progression contracts — PASS');
