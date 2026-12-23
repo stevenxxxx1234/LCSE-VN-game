@@ -16,6 +16,13 @@ import {
     type TechniqueDefinitionRecord, type TechniqueDefinitionReference,
 } from '../domain/techniqueLibraryRules';
 import {
+    createTechniqueTemplateExampleRecord, duplicateTechniqueTemplateExampleRecord,
+    reviseTechniqueTemplateExampleRecord, retireTechniqueTemplateExampleRecord,
+    validateTechniqueTemplateExampleRecord, versionTechniqueTemplateExampleLock,
+    type CreateTechniqueTemplateExampleInput, type TechniqueTemplateExample,
+    type TechniqueTemplateExamplePatch, type TechniqueTemplateExampleRecord,
+} from '../domain/techniqueTemplateExamples';
+import {
     cancelWorldScheduledTask, createEmptyWorldTickRuntimeState, enqueueWorldScheduledTask,
     processWorldTickRuntime, transitionReadyWorldScheduledTask, validateWorldTickRuntimeState, type CreateWorldScheduledTaskInput, type WorldTickProcessSummary,
     type WorldRuntimeEvent, type WorldTickRuntimeState,
@@ -27,6 +34,15 @@ interface WorldState {
     worldEvents: WorldEvent[];
     /** Canonical versioned technique definitions; learned abilities and faction offers store definitionId/version snapshots. */
     techniqueLibrary: TechniqueDefinitionRecord[];
+    /** Editable, lockable, versioned examples; system seeds remain immutable defaults. */
+    techniqueTemplateExamples: TechniqueTemplateExampleRecord[];
+    createTechniqueTemplateExample: (input: Omit<CreateTechniqueTemplateExampleInput, 'exampleId'> & { exampleId?: string }) => Promise<TechniqueTemplateExampleRecord>;
+    updateTechniqueTemplateExample: (exampleId: string, expectedVersion: number, patch: TechniqueTemplateExamplePatch, updatedAtWorldHours: number) => Promise<TechniqueTemplateExampleRecord>;
+    duplicateTechniqueTemplateExample: (example: TechniqueTemplateExample, newExampleId?: string, createdAtWorldHours?: number) => Promise<TechniqueTemplateExampleRecord>;
+    setTechniqueTemplateExampleLocked: (exampleId: string, expectedVersion: number, locked: boolean, updatedAtWorldHours: number) => Promise<TechniqueTemplateExampleRecord>;
+    retireTechniqueTemplateExample: (exampleId: string, expectedVersion: number, updatedAtWorldHours: number) => Promise<TechniqueTemplateExampleRecord>;
+    deleteTechniqueTemplateExample: (exampleId: string) => Promise<void>;
+    getTechniqueTemplateExampleReferences: (exampleId: string) => Promise<TechniqueDefinitionReference[]>;
     createTechniqueDefinition: (input: Omit<CreateTechniqueDefinitionInput, 'definitionId'> & { definitionId?: string }) => Promise<TechniqueDefinitionRecord>;
     createTechniqueDefinitionsBulk: (inputs: readonly (Omit<CreateTechniqueDefinitionInput, 'definitionId'> & { definitionId?: string })[]) => Promise<TechniqueDefinitionRecord[]>;
     updateTechniqueDefinition: (definitionId: string, expectedVersion: number, patch: Partial<Omit<CreateTechniqueDefinitionInput, 'definitionId' | 'definitionVersion' | 'createdAtWorldHours' | 'updatedAtWorldHours' | 'createdBy' | 'source'>>, updatedAtWorldHours: number) => Promise<TechniqueDefinitionRecord>;
@@ -59,6 +75,7 @@ interface WorldState {
 const initialState = {
     worldEvents: [] as WorldEvent[],
     techniqueLibrary: [] as TechniqueDefinitionRecord[],
+    techniqueTemplateExamples: [] as TechniqueTemplateExampleRecord[],
     countries: [] as Country[],
     cultivationSystemMap: {} as Record<string, number>,
     cultivationWorldEnabled: undefined as boolean | undefined,
@@ -360,6 +377,129 @@ export const useWorldStore = create<WorldState>()(
                     if (!unique.has(key)) unique.set(key, reference);
                 }
                 return [...unique.values()];
+            },
+
+            createTechniqueTemplateExample: async input => {
+                const exampleId = input.exampleId || newId('tech-example');
+                const existing = get().techniqueTemplateExamples || [];
+                if (existing.some(row => row.exampleId === exampleId)) {
+                    throw new Error('TECHNIQUE_TEMPLATE_EXAMPLE_ID_ALREADY_EXISTS');
+                }
+                const record = createTechniqueTemplateExampleRecord({ ...input, exampleId });
+                await commitWorldCommand('world.technique-example.create', 'world:technique-example:create', {
+                    exampleId, exampleVersion: record.exampleVersion, kind: record.kind,
+                    expectedTemplateId: record.expectedTemplateId,
+                }, () => {
+                    set(state => ({ techniqueTemplateExamples: [...(state.techniqueTemplateExamples || []), record] }));
+                });
+                return record;
+            },
+
+            updateTechniqueTemplateExample: async (exampleId, expectedVersion, patch, updatedAtWorldHours) => {
+                const rows = get().techniqueTemplateExamples || [];
+                const current = rows.filter(row => row.exampleId === exampleId && row.status === 'active')
+                    .sort((a, b) => b.exampleVersion - a.exampleVersion)[0];
+                if (!current || current.exampleVersion !== expectedVersion) {
+                    throw new Error('TECHNIQUE_TEMPLATE_EXAMPLE_VERSION_CONFLICT');
+                }
+                const next = reviseTechniqueTemplateExampleRecord(current, patch, updatedAtWorldHours);
+                await commitWorldCommand('world.technique-example.update', 'world:technique-example:update', {
+                    exampleId, expectedVersion, nextVersion: next.exampleVersion,
+                }, () => {
+                    set(state => ({
+                        techniqueTemplateExamples: (state.techniqueTemplateExamples || [])
+                            .map(row => row.exampleId === exampleId && row.exampleVersion === expectedVersion
+                                ? { ...row, status: 'superseded' as const } : row)
+                            .concat(next),
+                    }));
+                });
+                return next;
+            },
+
+            duplicateTechniqueTemplateExample: async (example, newExampleId, createdAtWorldHours) => {
+                const id = newExampleId || newId('tech-example');
+                const rows = get().techniqueTemplateExamples || [];
+                if (rows.some(row => row.exampleId === id)) throw new Error('TECHNIQUE_TEMPLATE_EXAMPLE_ID_ALREADY_EXISTS');
+                const now = Number.isFinite(createdAtWorldHours) ? Number(createdAtWorldHours) : 0;
+                const record = duplicateTechniqueTemplateExampleRecord(example, id, now);
+                await commitWorldCommand('world.technique-example.duplicate', 'world:technique-example:duplicate', {
+                    sourceExampleId: example.exampleId, sourceVersion: example.exampleVersion,
+                    exampleId: id, exampleVersion: record.exampleVersion,
+                }, () => {
+                    set(state => ({ techniqueTemplateExamples: [...(state.techniqueTemplateExamples || []), record] }));
+                });
+                return record;
+            },
+
+            setTechniqueTemplateExampleLocked: async (exampleId, expectedVersion, locked, updatedAtWorldHours) => {
+                const rows = get().techniqueTemplateExamples || [];
+                const current = rows.filter(row => row.exampleId === exampleId && row.status === 'active')
+                    .sort((a, b) => b.exampleVersion - a.exampleVersion)[0];
+                if (!current || current.exampleVersion !== expectedVersion) {
+                    throw new Error('TECHNIQUE_TEMPLATE_EXAMPLE_VERSION_CONFLICT');
+                }
+                const next = versionTechniqueTemplateExampleLock(current, locked, updatedAtWorldHours);
+                if (next === current) return current;
+                await commitWorldCommand('world.technique-example.lock', 'world:technique-example:lock', {
+                    exampleId, expectedVersion, nextVersion: next.exampleVersion, locked,
+                }, () => {
+                    set(state => ({
+                        techniqueTemplateExamples: (state.techniqueTemplateExamples || [])
+                            .map(row => row.exampleId === exampleId && row.exampleVersion === expectedVersion
+                                ? { ...row, status: 'superseded' as const } : row)
+                            .concat(next),
+                    }));
+                });
+                return next;
+            },
+
+            retireTechniqueTemplateExample: async (exampleId, expectedVersion, updatedAtWorldHours) => {
+                const rows = get().techniqueTemplateExamples || [];
+                const current = rows.filter(row => row.exampleId === exampleId && row.status === 'active')
+                    .sort((a, b) => b.exampleVersion - a.exampleVersion)[0];
+                if (!current || current.exampleVersion !== expectedVersion) {
+                    throw new Error('TECHNIQUE_TEMPLATE_EXAMPLE_VERSION_CONFLICT');
+                }
+                const retired = retireTechniqueTemplateExampleRecord(current, updatedAtWorldHours);
+                await commitWorldCommand('world.technique-example.retire', 'world:technique-example:retire', {
+                    exampleId, expectedVersion, retiredVersion: retired.exampleVersion,
+                }, () => {
+                    set(state => ({
+                        techniqueTemplateExamples: (state.techniqueTemplateExamples || [])
+                            .map(row => row.exampleId === exampleId && row.exampleVersion === expectedVersion
+                                ? { ...row, status: 'superseded' as const } : row)
+                            .concat(retired),
+                    }));
+                });
+                return retired;
+            },
+
+            getTechniqueTemplateExampleReferences: async exampleId => {
+                const prefix = `template-example:${exampleId}@`;
+                return (get().techniqueLibrary || []).filter(definition => definition.createdBy?.startsWith(prefix))
+                    .map(definition => ({
+                        ownerType: 'character-ability' as const,
+                        ownerId: definition.definitionId,
+                        definitionId: definition.definitionId,
+                        definitionVersion: definition.definitionVersion,
+                        description: `由范例 ${exampleId} 生成的功法定义`,
+                    }));
+            },
+
+            deleteTechniqueTemplateExample: async exampleId => {
+                const rows = get().techniqueTemplateExamples || [];
+                if (!rows.some(row => row.exampleId === exampleId)) throw new Error('TECHNIQUE_TEMPLATE_EXAMPLE_NOT_FOUND');
+                const references = await get().getTechniqueTemplateExampleReferences(exampleId);
+                if (references.length) {
+                    throw new Error(`TECHNIQUE_TEMPLATE_EXAMPLE_REFERENCED:${references.map(row => row.ownerId).join(',')}`);
+                }
+                await commitWorldCommand('world.technique-example.delete', 'world:technique-example:delete', {
+                    exampleId, deletedVersions: rows.filter(row => row.exampleId === exampleId).map(row => row.exampleVersion),
+                }, () => {
+                    set(state => ({
+                        techniqueTemplateExamples: (state.techniqueTemplateExamples || []).filter(row => row.exampleId !== exampleId),
+                    }));
+                });
             },
 
             createTechniqueDefinition: async input => {
