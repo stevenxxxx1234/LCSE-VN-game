@@ -30,6 +30,9 @@ on:
       - domain/combatSnapshot.ts
       - services/combatCalculator.ts
       - components/CharacterScreen.tsx
+      - components/FactionOrganizationEditor.tsx
+      - components/TechniqueLibraryPanel.tsx
+      - components/GameScreen.tsx
       - tests/v335-technique-runtime.test.mjs
       - tests/v336-npc-practice-rules.test.mjs
       - tests/v338-npc-insight-rules.test.mjs
