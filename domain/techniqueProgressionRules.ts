@@ -9,7 +9,6 @@ export const TECHNIQUE_PROGRESSION_RULESET_V2 = Object.freeze({
   enlightenmentBonusBpsPerTier: 1_000,
   rankGapBonusBpsPerTier: 2_000,
   successfulActiveUseCredit: 1,
-  supernalEffectMultiplierBps: 12_500,
 } as const);
 
 export type TechniqueMasteryRealm = 1 | 2 | 3 | 4 | 5;
