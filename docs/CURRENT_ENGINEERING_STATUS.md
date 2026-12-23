@@ -269,3 +269,12 @@ This section supersedes earlier branch-head and local-worktree snapshots where t
 - Corrected only test fixtures/guards and added version-axis errata; production world-content policy, VERSION and APP_VERSION remain unchanged.
 - Clean v3 replay plus v4 delta matched the final candidate byte-for-byte across all five changed files. test:v212, v216 source audit, v217 contracts and v220 write-boundary passed on that replay.
 - The aggregate `npm test` is being rerun from the beginning against the v4 final candidate. It is not yet marked PASS.
+
+
+## 22. Full-suite V20.28 save-import guard reconciliation
+
+- The v4 aggregate run reached V20.28 and exposed a stale source guard that searched for the low-level IndexedDB writer inside importFullSave, although the actual write is encapsulated by commitStoryArchiveActivation.
+- Read-only inspection confirmed validateSaveBundle(parsed) executes before commitStoryArchiveActivation(activation, ..., writes); the production transaction order is already correct.
+- Added v5 test-only delta `R1-PRE-V20.72-Selective-Candidate-v5-save-preflight-guard.patch.gz` (commit `f030164d0d3a0131f4bc4674c30d0908b906c834caf47b54e385e8db76e0bd64`; blob `2e555ef4c408b42682441d579e66519ee100c44df9bcf328896c7d87df772731`).
+- Confirmed the stale guard also fails on untouched R1; corrected it to assert the actual authoritative commit boundary. test:v228-p1a-save-preflight now passes on the final candidate and clean v4+v5 replay.
+- No production save/import code was modified. The aggregate npm test is being rerun from the beginning after this correction.
