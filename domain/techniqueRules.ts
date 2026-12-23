@@ -475,16 +475,11 @@ export function resolveDualCultivationSceneBonusBps(
   eligibleFemaleNpc: boolean,
   context?: TechniqueCapabilityContext,
 ): number {
-  if (!eligibleFemaleNpc) return 0;
+  if (!eligibleFemaleNpc || !context) return 0;
   let total = 0;
   for (const raw of abilities) {
     const ability = record(raw);
-    const savedProfile = record(ability.effectProfile);
-    let profile = savedProfile;
-    if (ability.progressionModelVersion === 2) {
-      if (!context) continue;
-      profile = record(resolveTechniqueEffectProfileAtRuntime(ability, context));
-    }
+    const profile = record(resolveTechniqueEffectProfileAtRuntime(ability, context));
     if (profile.techniqueRulesetVersion !== undefined
       && profile.techniqueRulesetVersion !== TECHNIQUE_RULESET_V1.version) continue;
     const isDualAuxiliary = ability.category === 'technique'
