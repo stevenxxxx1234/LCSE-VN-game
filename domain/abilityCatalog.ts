@@ -3,7 +3,7 @@ import { ItemType, SkillType, type Item, type Skill } from '../types';
 import { assertWorldTextAllowed } from './worldContentPolicy';
 import { createTechniqueEffectProfile, validateTechniqueEffectProfile } from './techniqueRules';
 import { appendLearningSource, compareAbilityMastery, createLearningSourceRecord, normalizeLearningSources, type LearningSourceRecord } from './learningSourceRules';
-import { migrateLegacyTechniqueForExplicitWrite, isTechniqueProgressionCategory, type TechniqueCapabilityContext } from './techniqueProgressionRules';
+import { migrateLegacyTechniqueForExplicitWrite, isTechniqueProgressionCategory, resolveTechniqueRuntimeState, type TechniqueCapabilityContext } from './techniqueProgressionRules';
 
 export type AbilityCategory =
   | 'life_profession'
@@ -316,10 +316,17 @@ export function toAbilityRecord(input: {
     ? (existing?.progressionModelVersion === 2 ? existing.masteryRealm
       : migratedLegacy?.masteryRealm ?? 1)
     : undefined;
+  const effectRuntimeTier = technique && capabilityContext
+    ? resolveTechniqueRuntimeState({
+      category: definition.category, tier: runtimeTier, potentialTier,
+      progressionModelVersion: 2, proficiency: existing?.proficiency ?? 0,
+      masteryRealm: runtimeMasteryRealm,
+    }, capabilityContext).effectiveRuntimeTier
+    : runtimeTier;
   const hasExistingEffects = !!existing && Object.keys(existing.effectProfile || {}).length > 0;
   const generatedRuntimeEffects = technique
     ? createTechniqueEffectProfile({
-      category: definition.category, subCategory: definition.subCategory, tier: runtimeTier,
+      category: definition.category, subCategory: definition.subCategory, tier: effectRuntimeTier,
       qualityTier: Math.max(existing?.qualityTier || 0, definition.qualityTier),
       proficiency: existing?.proficiency || 0,
       combatChannel: typeof definition.effectProfile.combatChannel === 'string' ? definition.effectProfile.combatChannel : undefined,
