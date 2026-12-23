@@ -90,10 +90,11 @@ export function validateAbilityLearning(
   context: AbilityLearningContext,
 ): { ok: boolean; error?: string } {
   const isTechniqueV2 = isTechniqueProgressionCategory(ability.category) && ability.progressionModelVersion === 2;
-  // Book potential remains the eligibility threshold inherited from V1.
-  // It is not the rank/effect the character has already mastered at runtime.
+  // Technique potential is not a minimum learning requirement. V2 definitions
+  // use only an explicitly authored enlightenment gate; legacy V1 records retain
+  // their historical tier-based gate through the compatibility adapter.
   const requiredEnlightenmentTier = ability.minimumEnlightenmentTier
-    ?? (isTechniqueV2 ? (ability.potentialTier ?? ability.tier) : ability.tier);
+    ?? (isTechniqueV2 ? 0 : ability.tier);
   if (!Number.isInteger(context.enlightenmentTier) || context.enlightenmentTier < requiredEnlightenmentTier) {
     return { ok: false, error: `悟性不足：学习该能力至少需要${requiredEnlightenmentTier}阶悟性。` };
   }
@@ -127,7 +128,7 @@ export function validateAbilityLearning(
   }
   const minimumCultivationTier = Math.max(
     categoryDefinition.requiresCultivation || ability.requiresCultivation
-      ? (isTechniqueV2 ? (ability.minimumCultivationTier ?? ability.potentialTier ?? ability.tier) : ability.tier) : 0,
+      ? (isTechniqueV2 ? 1 : ability.tier) : 0,
     ability.minimumCultivationTier || 0,
   );
   if (minimumCultivationTier > 0 && (!Number.isInteger(context.cultivationTier) || context.cultivationTier < minimumCultivationTier)) {
