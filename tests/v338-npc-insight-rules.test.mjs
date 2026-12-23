@@ -77,6 +77,22 @@ const reactivated = npc.ensureNpcAgentProfile({ ...base, npcAgent: abandonedInsi
 assert.ok(reactivated.goals.some(row => row.id === goal.id && row.type === 'insight' && row.status === 'active'), 'an eligible insight goal can be safely reactivated after a prior stale/abandoned attempt');
 
 const afterHeart = { ...base, skills: [heart] };
+const spiritInsightProfile = npc.ensureNpcAgentProfile(afterHeart, 6);
+const spiritInsightGoal = spiritInsightProfile.goals.find(row => row.type === 'insight');
+const spiritInsightActor = { ...afterHeart, npcAgent: spiritInsightProfile };
+const spiritInsightContract = insight.createNpcInsightGoalContract(spiritInsightActor, spiritInsightGoal.id, 6);
+assert.ok(spiritInsightContract);
+assert.equal(spiritInsightContract.category, 'spirit_technique');
+assert.equal(spiritInsightContract.spiritTierAtPlanning, 2,
+  'spirit-method insight contracts snapshot the distinct spirit rank');
+assert.equal(insight.validateNpcInsightGoalContract(spiritInsightActor, spiritInsightContract, spiritInsightContract.dueAtWorldHours).ok, true);
+const spiritRankChanged = {
+  ...spiritInsightActor,
+  combatStats: { ...spiritInsightActor.combatStats, spirit: { tier: 1, subTier: 1 } },
+};
+assert.equal(insight.validateNpcInsightGoalContract(spiritRankChanged, spiritInsightContract, spiritInsightContract.dueAtWorldHours).state, 'CONFLICT',
+  'a pending spirit-method insight is stale when the spirit capability changes');
+
 const afterHeartProfile = npc.ensureNpcAgentProfile(afterHeart, 6);
 assert.ok(afterHeartProfile.goals.some(row => row.type === 'insight' && row.targetId === 'spirit_technique:精神修炼'));
 const withBoth = npc.ensureNpcAgentProfile({ ...base, skills: [heart, spirit], npcAgent: profile }, 12);
