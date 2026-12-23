@@ -41,10 +41,16 @@ export function buildAbilityLearningContext(character: Character, skills: readon
 }
 
 export function buildTechniqueCapabilityContext(character: Character): TechniqueCapabilityContext {
+  const stats = character.combatStats;
+  // Older R1 saves and NPC fixtures may omit the separately persisted
+  // enlightenment rank. The defined baseline rank is one; do not infer it
+  // from enlightenment aptitude.
+  const rawEnlightenmentTier = stats.enlightenment?.tier;
   return {
-    cultivationTier: character.combatStats.cultivationLevel.tier,
-    spiritTier: character.combatStats.spirit.tier,
-    enlightenmentTier: character.combatStats.enlightenment.tier,
+    cultivationTier: stats.cultivationLevel.tier,
+    spiritTier: stats.spirit?.tier ?? 0,
+    enlightenmentTier: Number.isInteger(rawEnlightenmentTier) && Number(rawEnlightenmentTier) >= 0
+      ? Number(rawEnlightenmentTier) : 1,
   };
 }
 
