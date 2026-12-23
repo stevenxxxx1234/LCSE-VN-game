@@ -129,6 +129,10 @@ export function calculateCombatStats(character: Character): CombatStats {
   const baseInternalHealth = rules.internalHealth.base + spiritEP * rules.internalHealth.spiritEP + constitutionEP * rules.internalHealth.constitutionEP;
   const baseExternalDamageReduction = rules.externalDamageReduction.base + constitutionEP * rules.externalDamageReduction.constitutionEP;
   const baseInternalDamageReduction = rules.internalDamageReduction.base + spiritEP * rules.internalDamageReduction.spiritEP;
+  // Compatibility baseline: before the elemental channel existed, energy damage
+  // used internal resistance. Keep that exact baseline when no explicit
+  // 元素能量防御 technique contributes a dedicated bonus.
+  const baseEnergyDamageReduction = baseInternalDamageReduction;
 
   let equipPhysicalDamage = 0, equipEnergyDamage = 0, equipMentalDamage = 0,
     equipDodgeRate = 0, equipHitRate = 0,
@@ -160,6 +164,8 @@ export function calculateCombatStats(character: Character): CombatStats {
     + baseExternalDamageReduction * techniqueBonuses.externalDefenseBonusBps / 10_000;
   const totalInternalDamageReduction = baseInternalDamageReduction + equipInternalDR
     + baseInternalDamageReduction * techniqueBonuses.internalDefenseBonusBps / 10_000;
+  const totalEnergyDamageReduction = baseEnergyDamageReduction + equipInternalDR
+    + baseEnergyDamageReduction * techniqueBonuses.elementalDefenseBonusBps / 10_000;
   const totalExternalHealth = baseExternalHealth * (10_000 + techniqueBonuses.externalHealthBonusBps) / 10_000;
   const totalInternalHealth = baseInternalHealth * (10_000 + techniqueBonuses.internalHealthBonusBps) / 10_000;
 
@@ -168,11 +174,11 @@ export function calculateCombatStats(character: Character): CombatStats {
     cultivationEP, spiritEP, enlightenmentEP, strengthEP, agilityEP, constitutionEP,
     basePhysicalDamage, baseEnergyDamage, baseMentalDamage,
     baseDodgeRate, baseHitRate,
-    baseExternalDamageReduction, baseInternalDamageReduction,
+    baseExternalDamageReduction, baseInternalDamageReduction, baseEnergyDamageReduction,
     baseExternalHealth, baseInternalHealth,
     totalPhysicalDamage, totalEnergyDamage, totalMentalDamage,
     totalDodgeRate, totalHitRate,
-    totalExternalDamageReduction, totalInternalDamageReduction,
+    totalExternalDamageReduction, totalInternalDamageReduction, totalEnergyDamageReduction,
     totalExternalHealth, totalInternalHealth,
   };
 }
