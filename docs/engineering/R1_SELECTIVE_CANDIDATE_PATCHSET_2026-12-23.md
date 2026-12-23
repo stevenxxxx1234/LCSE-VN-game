@@ -161,3 +161,40 @@ Applied after v1–v4:
 The R1 source guard incorrectly searched for idbWriteManyAtomic(writes) inside importFullSave, although the actual authoritative write is encapsulated by commitStoryArchiveActivation. The production path already performs validateSaveBundle(parsed) before commitStoryArchiveActivation(activation, ..., writes). The guard now checks that actual boundary. No production source was changed.
 
 Evidence: the stale guard failed on untouched R1 and the final candidate; after correction, test:v228-p1a-save-preflight passed on the final candidate and on a clean v4 replay with v5 applied.
+
+
+## Final candidate changed-path manifest (R1 baseline → v1–v5)
+
+The complete final source diff contains 24 paths:
+
+**Production/domain and runtime (12):**
+- `types.ts`
+- `domain/npcInsightRules.ts`
+- `domain/v213ModelExtensions.ts`
+- `domain/techniqueRules.ts`
+- `domain/numericCalculationRules.ts`
+- `domain/factionAcademyRules.ts`
+- `domain/worldContentPolicy.ts`
+- `services/abilityService.ts`
+- `services/factionAcademyService.ts`
+- `services/combatCalculator.ts`
+- `components/CharacterScreen.tsx` — terminology label only; no panel structure, selection or interaction changes
+- `package.json` — test-script registration only; no dependency or package-version change
+
+**Tests and evidence (11):**
+- `tests/v212-domain.test.mjs`
+- `tests/v213-domain.test.mjs`
+- `tests/v216-source-audit.test.mjs`
+- `tests/v217-mode-dialog.test.mjs`
+- `tests/v220-p1-write-boundary.test.mjs`
+- `tests/v228-save-preflight-source-guards.test.mjs`
+- `tests/v235-global-world-content-policy.test.mjs`
+- `tests/v239-faction-admission.test.mjs`
+- `tests/v335-technique-runtime.test.mjs`
+- `tests/v338-npc-insight-rules.test.mjs`
+- `tests/v385-technique-insight-faction-regressions.test.mjs`
+
+**Historical audit note (1):**
+- `V20.73.72.1-BASELINE-AUDIT.md` — adds an R1 version-axis errata; does not rewrite prior historical findings.
+
+No relationship store/projection, mode dispatcher, actionHandler, scene routing, combat UI, startup recovery implementation or save schema version was changed.
