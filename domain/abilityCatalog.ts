@@ -324,19 +324,22 @@ export function toAbilityRecord(input: {
     }, capabilityContext).effectiveRuntimeTier
     : runtimeTier;
   const hasExistingEffects = !!existing && Object.keys(existing.effectProfile || {}).length > 0;
+  const techniqueEffectSource = upgrade || !hasExistingEffects ? definition.effectProfile : existing!.effectProfile;
   const generatedRuntimeEffects = technique
     ? createTechniqueEffectProfile({
       category: definition.category, subCategory: definition.subCategory, tier: effectRuntimeTier,
       qualityTier: Math.max(existing?.qualityTier || 0, definition.qualityTier),
       proficiency: existing?.proficiency || 0,
-      combatChannel: typeof definition.effectProfile.combatChannel === 'string' ? definition.effectProfile.combatChannel : undefined,
-      techniqueEffectKind: typeof definition.effectProfile.techniqueEffectKind === 'string'
-        ? definition.effectProfile.techniqueEffectKind as import('./techniqueRules').TechniqueEffectKind : undefined,
+      combatChannel: typeof techniqueEffectSource.combatChannel === 'string' ? techniqueEffectSource.combatChannel : undefined,
+      physicalRatio: typeof techniqueEffectSource.physicalRatio === 'number' ? techniqueEffectSource.physicalRatio : undefined,
+      energyRatio: typeof techniqueEffectSource.energyRatio === 'number' ? techniqueEffectSource.energyRatio : undefined,
+      techniqueEffectKind: typeof techniqueEffectSource.techniqueEffectKind === 'string'
+        ? techniqueEffectSource.techniqueEffectKind as import('./techniqueRules').TechniqueEffectKind : undefined,
     })
     : {};
-  const candidateEffects = upgrade || !hasExistingEffects
-    ? { ...definition.effectProfile, ...generatedRuntimeEffects }
-    : existing!.effectProfile;
+  const candidateEffects = technique
+    ? { ...techniqueEffectSource, ...generatedRuntimeEffects }
+    : (upgrade || !hasExistingEffects ? { ...definition.effectProfile } : existing!.effectProfile);
   const learnedAtHours = existing?.learnedAtHours ?? gameTimeInHours;
   const factionLibrary = asRecord(asRecord(book.effects).factionLibrary);
   const sourceFactionId = typeof factionLibrary.factionId === 'string' && factionLibrary.factionId.trim() ? factionLibrary.factionId : existing?.sourceFactionId;
