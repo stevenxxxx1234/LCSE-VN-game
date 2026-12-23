@@ -319,8 +319,11 @@ export function collectTechniqueDefinitionReferences(
       seen.add(value as object);
       if (!Array.isArray(value)) {
         const row = value as Record<string, unknown>;
-        if (typeof row.definitionId === 'string' && row.definitionId.trim()) {
-          if (!Number.isSafeInteger(row.definitionVersion) || Number(row.definitionVersion) < 1) {
+        const hasDefinitionIdentity = Object.prototype.hasOwnProperty.call(row, 'definitionId')
+          || Object.prototype.hasOwnProperty.call(row, 'definitionVersion');
+        if (hasDefinitionIdentity) {
+          if (typeof row.definitionId !== 'string' || !row.definitionId.trim()
+            || !Number.isSafeInteger(row.definitionVersion) || Number(row.definitionVersion) < 1) {
             throw new Error(`TECHNIQUE_DEFINITION_REFERENCE_INVALID:${input.ownerType}:${input.ownerId}:${path}`);
           }
           const lowerPath = path.toLowerCase();
