@@ -313,6 +313,13 @@ const SkillPanel: React.FC<{ character: Character }> = ({ character }) => {
     const abilities = useMemo(() => normalizeAbilityList(character.skills as unknown[]), [character.skills]);
     const isProtagonist = character.characterId === protagonistId;
     const canCreateDualCultivation = !isProtagonist && isFemaleSex(character.gender);
+    const techniqueIsDualMarked = (ability: AbilityRecord): boolean => ability.dualCultivation === true
+        || ability.subCategory === '双修' || ability.effectProfile?.techniqueEffectKind === 'dualCultivation';
+    const techniqueIsFemaleOnly = (ability: AbilityRecord): boolean => ability.femaleOnly === true || techniqueIsDualMarked(ability);
+    const techniqueIsFemaleNpcOnly = (ability: AbilityRecord): boolean => ability.femaleNpcOnly === true || techniqueIsDualMarked(ability);
+    const canCharacterUseAbility = (ability: AbilityRecord): boolean =>
+        (!techniqueIsFemaleOnly(ability) || isFemaleSex(character.gender))
+        && (!techniqueIsFemaleNpcOnly(ability) || (!isProtagonist && isFemaleSex(character.gender)));
     const techniqueLoadout = normalizeTechniqueLoadout(character.activeTechniqueLoadout, abilities, {
         activeCultivationMethodId: character.activeCultivationMethodId,
         activeDefenseTechniqueId: character.activeDefenseTechniqueId,
@@ -415,7 +422,7 @@ const SkillPanel: React.FC<{ character: Character }> = ({ character }) => {
                         <span className="text-xs text-gray-400">元素要求：</span>
                         {ELEMENTAL_AFFINITIES.map(element => <label key={element} className="text-xs text-gray-300 flex items-center gap-1"><input type="checkbox" checked={insightElements.includes(element)} onChange={event => setInsightElements(current => event.target.checked ? [...current, element] : current.filter(value => value !== element))} />{element}</label>)}
                     </div>}
-                    <button type="button" disabled={!!busyKey || insightUnsupported || (!canAutoGenerateInsight && (!insightName.trim() || !insightDescription.trim()))} onClick={() => run('insight', () => actionHandler.createAbilityThroughInsight(character.characterId || character.name, { name: insightName, description: insightDescription, category: insightCategory, subCategory: effectiveInsightSubCategory, tier: insightTier, qualityTier: insightQuality, damageMode: needsDamageMode ? insightDamageMode : undefined, elementalAffinity: insightElements, minimumAptitudeTier: insightMinAptitude, techniqueEffectKind: insightCategory === 'technique' && effectiveInsightSubCategory === '辅助功法' ? insightEffectKind : undefined, effectProfile: insightCategory === 'secret_art' && effectiveInsightSubCategory === '延寿' ? { lifespanBonusDays: insightLifespanYears * 365 } : insightCategory === 'secret_art' && effectiveInsightSubCategory === '爆发绝招' ? { combatChannel: insightCombatChannel } : undefined, combatChannel: insightCategory === 'secret_art' && effectiveInsightSubCategory === '爆发绝招' ? insightCombatChannel : undefined }), '悟道创造完成；能力已登记在当前角色技能目录。')} className="px-3 py-2 rounded bg-indigo-700 text-white text-sm disabled:opacity-40">{busyKey === 'insight' ? '悟道中…' : '开始悟道创造'}</button>
+                    <button type="button" disabled={!!busyKey || insightUnsupported || (!canAutoGenerateInsight && (!insightName.trim() || !insightDescription.trim()))} onClick={() => run('insight', () => actionHandler.createAbilityThroughInsight(character.characterId || character.name, { name: insightName, description: insightDescription, category: insightCategory, subCategory: effectiveInsightSubCategory, tier: insightTier, qualityTier: insightQuality, damageMode: needsDamageMode ? insightDamageMode : undefined, elementalAffinity: insightElements, minimumAptitudeTier: insightMinAptitude, techniqueEffectKind: insightCategory === 'technique' && effectiveInsightSubCategory === '辅助功法' ? insightEffectKind : undefined, effectProfile: insightCategory === 'secret_art' && effectiveInsightSubCategory === '延寿' ? { lifespanBonusDays: insightLifespanYears * 365 } : insightCategory === 'secret_art' && effectiveInsightSubCategory === '爆发绝招' ? { combatChannel: insightCombatChannel } : undefined, combatChannel: insightCategory === 'secret_art' && effectiveInsightSubCategory === '爆发绝招' ? insightCombatChannel : undefined, ...(canCreateDualCultivation && insightCategory === 'technique' && effectiveInsightSubCategory === '主修心法' ? { femaleOnly: true, dualCultivation: true, femaleNpcOnly: true, effectMode: 'state' as const, effectScope: 'cultivation' as const } : {}) }), '悟道创造完成；能力已登记在当前角色技能目录。')} className="px-3 py-2 rounded bg-indigo-700 text-white text-sm disabled:opacity-40">{busyKey === 'insight' ? '悟道中…' : '开始悟道创造'}</button>
                 </div>
                 <div className="rounded border border-gray-700 p-3 space-y-2">
                     <h4 className="font-semibold text-indigo-300">书籍研修 / 学习新能力</h4>
@@ -426,7 +433,7 @@ const SkillPanel: React.FC<{ character: Character }> = ({ character }) => {
                         </select>
                         <button type="button" disabled={!selectedBookId || !!busyKey} onClick={() => run('study', () => actionHandler.studyAbilityBook(character.characterId || character.name, selectedBookId), '研修完成；书籍保留在原容器中，记录已写入技能目录。')} className="px-4 py-2 rounded bg-indigo-600 text-white disabled:opacity-40">{busyKey === 'study' ? '研修中…' : '研修学习'}</button>
                     </div>
-                    <p className="text-xs text-gray-400">书籍等阶不得高于悟性等阶；研修用时等于书籍阶数天。书籍暂不消耗，但同一物品实例不能重复领取学习收益。旧存档中仍放在技能/功法装备槽的书籍也可研修，不会被静默删除。</p>
+                    <p className="text-xs text-gray-400">功法书等阶定义潜力上限，不自动构成悟性或修为门槛；新功法从一阶运行，受当前修为封顶，精神功法还受精神等阶封顶。仅当书籍明确声明最低悟性、修为、资质或前置能力要求时才按该条件校验。研修用时等于书籍潜力阶数天。书籍暂不消耗，但同一物品实例不能重复领取学习收益；旧存档中仍放在技能/功法装备槽的书籍也可研修，不会被静默删除。</p>
                 </div>
 
                 {character.characterId !== protagonistId && <div className="rounded border border-gray-700 p-3 space-y-2">
@@ -489,10 +496,11 @@ const SkillPanel: React.FC<{ character: Character }> = ({ character }) => {
                         {rows.length ? rows.map(row => {
                             const equipped = techniqueLoadout[slot as TechniqueLoadoutSlot].includes(row.id);
                             const canEquipExtra = equipped || techniqueLoadout[slot as TechniqueLoadoutSlot].length === 0 || extraTechniqueSlotsUsed < extraTechniqueSlotsCapacity;
-                            const isDualOnly = row.subCategory === '双修' || row.effectProfile?.techniqueEffectKind === 'dualCultivation';
-                            const canEquipByGender = !isDualOnly || (!isProtagonist && isFemaleSex(character.gender));
+                            const isDualOnly = techniqueIsDualMarked(row);
+                            const isFemaleOnly = techniqueIsFemaleOnly(row);
+                            const canEquipByGender = canCharacterUseAbility(row);
                             return <div key={row.id} className="flex flex-wrap items-center justify-between gap-2 rounded bg-gray-900/80 px-2 py-1.5">
-                                <span className="text-xs text-gray-300">{row.name} · {abilitySubcategoryDisplay(row)} · {abilityProgressDisplay(row, character)} / 品质{row.qualityTier}{(row.category === 'secret_art' && row.subCategory === '双修' || row.category === 'technique' && row.subCategory === '辅助功法' && row.effectProfile?.techniqueEffectKind === 'dualCultivation') ? ' · 女性专属' : ''}</span>
+                                <span className="text-xs text-gray-300">{row.name} · {abilitySubcategoryDisplay(row)} · {abilityProgressDisplay(row, character)} / 品质{row.qualityTier}{isFemaleOnly ? ' · 女性专属' : ''}{isDualOnly ? ' · 双修场景专用' : ''}</span>
                                 <button type="button" disabled={!!busyKey || (!equipped && (!canEquipExtra || !canEquipByGender))} onClick={() => run(`loadout:${row.id}`, () => actionHandler.setTechniqueLoadoutEquipped(character.characterId || character.name, row.id, !equipped), equipped ? '已卸下该功法。' : '已装备该功法。')} className={`rounded px-2 py-1 text-[11px] disabled:opacity-40 ${equipped ? 'bg-amber-800 text-amber-100' : 'bg-emerald-800 text-emerald-100'}`}>{equipped ? '卸下' : !canEquipByGender ? '女性NPC专属' : canEquipExtra ? '装备' : '悟性槽已满'}</button>
                             </div>;
                         }) : <p className="text-[11px] text-gray-600">尚未掌握此类功法。</p>}
@@ -504,11 +512,15 @@ const SkillPanel: React.FC<{ character: Character }> = ({ character }) => {
                     if (!rows.length) return null;
                     return <div key={group} className="space-y-2">
                         <h4 className="font-semibold text-gray-300 border-b border-gray-700 pb-1">{ABILITY_GROUP_LABELS[group]}</h4>
-                        {rows.map(ability => <div key={ability.id} className="p-3 rounded bg-gray-800/80 border border-gray-700 space-y-2">
+                        {rows.map(ability => {
+                            const isDualOnly = techniqueIsDualMarked(ability);
+                            const isFemaleOnly = techniqueIsFemaleOnly(ability);
+                            const abilityAllowedByGender = canCharacterUseAbility(ability);
+                            return <div key={ability.id} className="p-3 rounded bg-gray-800/80 border border-gray-700 space-y-2">
                             <div className="flex flex-wrap justify-between gap-2">
                                 <div>
                                     <p className="font-semibold text-white">{ability.name} <span className="text-xs text-gray-400">{abilityProgressDisplay(ability, character)} · 品质{ability.qualityTier}</span></p>
-                                    <p className="text-xs text-gray-400">{abilitySubcategoryDisplay(ability)}{(ability.category === 'secret_art' && ability.subCategory === '双修' || ability.category === 'technique' && ability.subCategory === '辅助功法' && ability.effectProfile?.techniqueEffectKind === 'dualCultivation') ? ' · 女性专属' : ''} · {ability.source} · 已施展 {ability.uses} 次</p>
+                                    <p className="text-xs text-gray-400">{abilitySubcategoryDisplay(ability)}{isFemaleOnly ? ' · 女性专属' : ''}{isDualOnly ? ' · 双修场景专用' : ''} · {ability.source} · 已施展 {ability.uses} 次</p>
                                 </div>
                                 <span className="text-xs text-indigo-300">熟练度 {ability.proficiency}/100</span>
                             </div>
@@ -518,16 +530,19 @@ const SkillPanel: React.FC<{ character: Character }> = ({ character }) => {
                             <div className="flex flex-wrap items-center gap-2">
                                 {resolveCombatAbilityProfile(ability).isAttack && <>
                                     <label className="text-xs text-gray-400">战斗技能栏</label>
-                                    <select value={ability.slotIndex ?? ''} disabled={!!busyKey} onChange={event => run(`slot:${ability.id}`, () => actionHandler.setCombatSkillSlot(character.characterId || character.name, ability.id, event.target.value ? Number(event.target.value) : null), '技能栏配置已更新。')} className="bg-gray-900 border border-gray-600 rounded px-2 py-1 text-xs text-white">
+                                    <select value={ability.slotIndex ?? ''} disabled={!!busyKey || !abilityAllowedByGender} onChange={event => run(`slot:${ability.id}`, () => actionHandler.setCombatSkillSlot(character.characterId || character.name, ability.id, event.target.value ? Number(event.target.value) : null), '技能栏配置已更新。')} className="bg-gray-900 border border-gray-600 rounded px-2 py-1 text-xs text-white">
                                         <option value="">未激活</option>{[1, 2, 3, 4, 5].map(slot => <option key={slot} value={slot}>技能栏 {slot}</option>)}
                                     </select>
                                 </>}
-                                <button type="button" disabled={!!busyKey} onClick={() => run(`train:${ability.id}`, () => actionHandler.trainAbility(character.characterId || character.name, ability.id, trainingHours), `训练完成：消耗 ${trainingHours} 小时。`)} className="px-2 py-1 rounded bg-blue-700 text-xs text-white disabled:opacity-40">训练</button>
-                                <button type="button" disabled={!!busyKey} onClick={() => run(`use:${ability.id}`, () => actionHandler.useAbility(character.characterId || character.name, ability.id), '施展记录已写入，灵能已按技能消耗结算。')} className="px-2 py-1 rounded bg-purple-700 text-xs text-white disabled:opacity-40">施展/执行</button>
-                                <button type="button" disabled={!!busyKey || !teachingTargetId} onClick={() => run(`teach:${ability.id}`, () => actionHandler.teachAbility(character.characterId || character.name, teachingTargetId, ability.id), '传授完成；原掌握者仍保留该技能。')} className="px-2 py-1 rounded bg-teal-700 text-xs text-white disabled:opacity-40">传授</button>
+                                <button type="button" disabled={!!busyKey || !abilityAllowedByGender} onClick={() => run(`train:${ability.id}`, () => actionHandler.trainAbility(character.characterId || character.name, ability.id, trainingHours), `训练完成：消耗 ${trainingHours} 小时。`)} className="px-2 py-1 rounded bg-blue-700 text-xs text-white disabled:opacity-40">训练</button>
+                                {isDualOnly
+                                    ? <span className="text-[11px] text-amber-300">仅双修场景可用</span>
+                                    : <button type="button" disabled={!!busyKey || !abilityAllowedByGender} onClick={() => run(`use:${ability.id}`, () => actionHandler.useAbility(character.characterId || character.name, ability.id), '施展记录已写入，灵能已按技能消耗结算。')} className="px-2 py-1 rounded bg-purple-700 text-xs text-white disabled:opacity-40">施展/执行</button>}
+                                <button type="button" disabled={!!busyKey || !teachingTargetId || !abilityAllowedByGender} onClick={() => run(`teach:${ability.id}`, () => actionHandler.teachAbility(character.characterId || character.name, teachingTargetId, ability.id), '传授完成；原掌握者仍保留该技能。')} className="px-2 py-1 rounded bg-teal-700 text-xs text-white disabled:opacity-40">传授</button>
                                 <button type="button" disabled={!!busyKey} onClick={() => { if (window.confirm(`确定遗忘“${ability.name}”？技能栏占用会一并解除。`)) void run(`forget:${ability.id}`, () => actionHandler.forgetAbility(character.characterId || character.name, ability.id), '技能已遗忘。'); }} className="px-2 py-1 rounded bg-red-800 text-xs text-white disabled:opacity-40">遗忘</button>
                             </div>
-                        </div>)}
+                        </div>;
+                        })}
                     </div>;
                 })}
                 {message && <p className="text-xs text-amber-200" role="status">{message}</p>}
