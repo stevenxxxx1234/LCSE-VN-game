@@ -24,6 +24,7 @@ export interface InsightTechniqueDefinitionContext {
 export interface BookTechniqueDefinitionContext {
   ability: AbilityRecord;
   learnedAtWorldHours: number;
+  definitionVersion?: number;
 }
 
 /**
@@ -133,7 +134,7 @@ export function buildBookTechniqueDefinition(
     ability: context.ability,
     characterId: 'canonical-book',
     definitionId: `techdef:book:${hash.toString(16).padStart(16, '0')}`,
-    definitionVersion: 1,
+    definitionVersion: context.definitionVersion ?? 1,
     source: 'book',
     createdBy: 'book:canonical-ability-catalog',
     learnedAtWorldHours: context.learnedAtWorldHours,
