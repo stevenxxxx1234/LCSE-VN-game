@@ -1,7 +1,8 @@
 import { DamageType } from '../types';
 import type { AbilityRecord } from './abilityCatalog';
 import { assertCombatAbilityConfigured, resolveCombatAbilityProfile } from './combatAbilityRules';
-import { calculateAbilityAttackMultiplierBps } from './techniqueRules';
+import { calculateAbilityAttackMultiplierBps, resolveTechniqueEffectProfileAtRuntime } from './techniqueRules';
+import { isTechniqueProgressionCategory, resolveTechniqueRuntimeState, type TechniqueProgressionRecord } from './techniqueProgressionRules';
 import type { CombatantSnapshot } from './combatSnapshot';
 import { resolveBasicAttack, type CombatAttackResult, type CombatResources } from '../services/combatCalculator';
 
@@ -27,11 +28,24 @@ function scaledAttacker(attacker: CombatantSnapshot, physicalRatio: number, ener
   };
 }
 
-function abilityScaledAttacker(attacker: CombatantSnapshot, ability: Pick<AbilityRecord, 'id' | 'name' | 'category' | 'subCategory' | 'damageMode' | 'elementalAffinity' | 'effectProfile'> & Partial<Pick<AbilityRecord, 'tier' | 'qualityTier'>>, channel: ReturnType<typeof resolveCombatAbilityProfile>['channel']): CombatantSnapshot {
+function abilityScaledAttacker(attacker: CombatantSnapshot, ability: Pick<AbilityRecord, 'id' | 'name' | 'category' | 'subCategory' | 'damageMode' | 'elementalAffinity' | 'effectProfile'> & Partial<Pick<AbilityRecord, 'tier' | 'potentialTier' | 'progressionModelVersion' | 'masteryRealm' | 'proficiency' | 'uses' | 'creditedUseCount' | 'qualityTier'>>, channel: ReturnType<typeof resolveCombatAbilityProfile>['channel']): CombatantSnapshot {
   // Legacy combat-category skills retain exact V20.68 damage parity. New cultivation/spirit techniques
   // use their own tier/quality progression without changing the base combat calculator.
   if (ability.category === 'combat') return attacker;
-  const abilityMultiplier = calculateAbilityAttackMultiplierBps({ tier: Number(ability.tier), qualityTier: Number(ability.qualityTier) }) / 10_000;
+  const context = {
+    cultivationTier: Number(attacker.combatStats.cultivationLevel?.tier),
+    spiritTier: Number(attacker.combatStats.spirit?.tier ?? 0),
+    enlightenmentTier: Number(attacker.combatStats.enlightenment?.tier ?? 1),
+  };
+  let effectiveTier = Number(ability.tier);
+  let effectiveProfile: Record<string, unknown> = ability.effectProfile || {};
+  if (isTechniqueProgressionCategory(ability.category)) {
+    const state = resolveTechniqueRuntimeState(ability as unknown as TechniqueProgressionRecord, context);
+    if (state.effectiveRuntimeTier < 1) throw new Error('该功法当前没有可运行的修为/精神等阶。');
+    effectiveTier = state.effectiveRuntimeTier;
+    effectiveProfile = resolveTechniqueEffectProfileAtRuntime(ability as unknown as Record<string, unknown>, context);
+  }
+  const abilityMultiplier = calculateAbilityAttackMultiplierBps({ tier: effectiveTier, qualityTier: Number(ability.qualityTier) }) / 10_000;
   let elementalMultiplier = 1;
   if (['technique', 'secret_art'].includes(ability.category) && (channel === 'elemental_energy' || channel === 'hybrid')) {
     const keys: Record<string, keyof CombatantSnapshot['combatStats']> = {
@@ -42,7 +56,7 @@ function abilityScaledAttacker(attacker: CombatantSnapshot, ability: Pick<Abilit
     const bestTier = Math.max(1, ...tiers);
     elementalMultiplier = 1 + (bestTier - 1) * 0.05;
   }
-  const profile = ability.effectProfile || {};
+  const profile = effectiveProfile;
   // A killing method is an active attack. Its mastery modifier belongs to
   // this AbilityRecord's execution, never to the Character-wide passive combat
   // projection. This preserves per-skill identity and prevents equipped methods
@@ -72,7 +86,7 @@ function abilityScaledAttacker(attacker: CombatantSnapshot, ability: Pick<Abilit
  */
 export function resolveCombatAbilityAttack(input: {
   commandId: string;
-  ability: Pick<AbilityRecord, 'id' | 'name' | 'category' | 'subCategory' | 'damageMode' | 'elementalAffinity' | 'effectProfile'> & Partial<Pick<AbilityRecord, 'tier' | 'qualityTier'>>;
+  ability: Pick<AbilityRecord, 'id' | 'name' | 'category' | 'subCategory' | 'damageMode' | 'elementalAffinity' | 'effectProfile'> & Partial<Pick<AbilityRecord, 'tier' | 'potentialTier' | 'progressionModelVersion' | 'masteryRealm' | 'proficiency' | 'uses' | 'creditedUseCount' | 'qualityTier'>>;
   attacker: CombatantSnapshot;
   defender: CombatantSnapshot;
   defenderResources?: CombatResources;
