@@ -136,9 +136,24 @@ jobs:
           import gzip, hashlib, pathlib, subprocess
           asset = pathlib.Path("docs/engineering/patches/R1-PRE-V20.72-Selective-Candidate.patch.gz")
           expected = "880ec272fc33c628fc087b0560d3ac0a586b253a66bf9b7ddf582463c520417e"
-          history = subprocess.check_output(["git", "log", "--all", "--format=%H", "--", str(asset)], text=True).splitlines()
+          registered_commit = "124b6d5e831cc921284911842fd68b1dfba70e55835ab9021cc66057ed0470d4"
+          # The checkpoint's original patch commit is not necessarily an ancestor of the
+          # current governance branch. Fetch that exact immutable commit explicitly.
+          subprocess.run(["git", "fetch", "--no-tags", "origin", registered_commit], check=True)
           recovered = False
-          for commit in history:
+          try:
+              registered_data = subprocess.check_output(["git", "show", f"{registered_commit}:{asset.as_posix()}"])
+              registered_digest = hashlib.sha256(registered_data).hexdigest()
+              registered_expanded = gzip.decompress(registered_data)
+              print(f"REGISTERED_PATCH_COMMIT {registered_commit} sha256={registered_digest} expanded={len(registered_expanded)}", flush=True)
+              if registered_digest == expected and registered_expanded:
+                  asset.write_bytes(registered_data)
+                  print("RESTORED_REGISTERED_BASE_PATCH_FROM_EXACT_REGISTERED_COMMIT", flush=True)
+                  recovered = True
+          except Exception as exc:
+              print(f"REGISTERED_PATCH_COMMIT_UNAVAILABLE {registered_commit}: {exc!r}", flush=True)
+          history = subprocess.check_output(["git", "log", "--all", "--format=%H", "--", str(asset)], text=True).splitlines()
+          for commit in ([] if recovered else history):
               try:
                   data = subprocess.check_output(["git", "show", f"{commit}:{asset.as_posix()}"])
                   digest = hashlib.sha256(data).hexdigest()
