@@ -206,8 +206,10 @@ function buildInsightAbilityCandidate(
     throw new Error('爆发绝学必须明确选择物理、元素能量、纯能量、精神、混合或非攻击通道。');
   }
   if (input.combatChannel === 'elemental_energy' && elementalAffinity.length === 0) throw new Error('元素能量绝学必须至少指定一种元素亲和。');
-  const effectProfile: Record<string, number | string | boolean> = ['technique', 'spirit_technique', 'secret_art'].includes(input.category)
-    ? createTechniqueEffectProfile({ category: input.category, subCategory: input.subCategory, tier: input.tier, qualityTier: input.qualityTier, combatChannel: input.combatChannel, techniqueEffectKind: input.techniqueEffectKind })
+  const isTechniqueRecord = ['technique', 'spirit_technique', 'secret_art'].includes(input.category);
+  const runtimeTier = isTechniqueRecord ? 1 : input.tier;
+  const effectProfile: Record<string, number | string | boolean> = isTechniqueRecord
+    ? createTechniqueEffectProfile({ category: input.category, subCategory: input.subCategory, tier: runtimeTier, qualityTier: input.qualityTier, combatChannel: input.combatChannel, techniqueEffectKind: input.techniqueEffectKind })
     : {};
   if (input.effectProfile && typeof input.effectProfile === 'object') {
     for (const [key, value] of Object.entries(input.effectProfile)) {
@@ -234,7 +236,8 @@ function buildInsightAbilityCandidate(
   const requiresCultivation = input.requiresCultivation ?? category.requiresCultivation;
   const placeholder: AbilityRecord = {
     id: abilityId, name, description, type: input.category === 'life_profession' ? SkillType.LIFE : SkillType.CULTIVATION,
-    tier: input.tier, subTier: 1, currentEP: 0, category: input.category, subCategory: input.subCategory,
+    tier: runtimeTier, subTier: 1, currentEP: 0, category: input.category, subCategory: input.subCategory,
+    ...(isTechniqueRecord ? { progressionModelVersion: 2 as const, potentialTier: input.tier, masteryRealm: 1 as const, creditedUseCount: 0 } : {}),
     qualityTier: input.qualityTier, proficiency: 0, source: '悟道', sourceBookIds: [], learnedAtHours,
     cooldownHours: Number.isFinite(input.cooldownHours) ? Math.max(0, input.cooldownHours!) : 0,
     resourceCost: Number.isFinite(input.resourceCost) ? Math.max(0, input.resourceCost!) : Math.max(1, input.tier + input.qualityTier - 1),
@@ -328,7 +331,7 @@ export async function executeNpcInsightDuringWorldTick(input: {
       const readbackAbility = normalizedSkills(skillReadback).find(skill => skill.id === contract.abilityId);
       const source = readbackAbility?.learningSources?.find(row => row.kind === 'enlightenment' && row.sourceId === contract.abilityId);
       if (!readbackAbility || !source || readbackAbility.category !== contract.category
-        || readbackAbility.subCategory !== contract.subCategory || readbackAbility.tier !== contract.tier
+        || readbackAbility.subCategory !== contract.subCategory || readbackAbility.potentialTier !== contract.tier
         || readbackAbility.qualityTier !== contract.qualityTier || readbackAbility.source !== '悟道'
         || skillReadback.combatStats.cultivationEP !== epBefore.cultivation
         || skillReadback.combatStats.spiritEP !== epBefore.spirit
@@ -348,7 +351,7 @@ export async function executeNpcInsightDuringWorldTick(input: {
       const memory = finalReadback.npcAgent?.memories?.find(row => row.id === `memory:npc-insight:${input.taskId}`);
       if (!finalAbility || !finalSource || !memory || finalAbility.name !== readbackAbility.name
         || finalAbility.category !== contract.category || finalAbility.subCategory !== contract.subCategory
-        || finalAbility.tier !== contract.tier || finalAbility.qualityTier !== contract.qualityTier
+        || finalAbility.potentialTier !== contract.tier || finalAbility.qualityTier !== contract.qualityTier
         || finalReadback.combatStats.cultivationEP !== epBefore.cultivation
         || finalReadback.combatStats.spiritEP !== epBefore.spirit
         || finalReadback.combatStats.enlightenmentEP !== epBefore.enlightenment) {
