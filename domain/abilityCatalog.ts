@@ -78,6 +78,13 @@ export interface AbilityRecord extends Skill {
   minimumProfessionTier?: number;
   /** Full provenance; `source` remains as a legacy display projection. */
   learningSources?: LearningSourceRecord[];
+  /** V2 separates the book/manual potential from the rank actually attained through practice. */
+  progressionModelVersion?: 2;
+  potentialTier?: number;
+  masteryRealm?: 1 | 2 | 3 | 4 | 5;
+  /** Successful active uses already credited to progression; never inferred from historic uses on read. */
+  creditedUseCount?: number;
+  minimumEnlightenmentTier?: number;
 }
 
 export interface ResolvedBookAbility {
@@ -99,6 +106,7 @@ export interface ResolvedBookAbility {
   minimumCultivationTier?: number;
   requiredProfessionCategory?: AbilityCategory;
   minimumProfessionTier?: number;
+  minimumEnlightenmentTier?: number;
 }
 
 const DEFAULT_CATEGORY_BY_BOOK: Readonly<Partial<Record<ItemType, AbilityCategory>>> = Object.freeze({
@@ -214,6 +222,11 @@ export function resolveBookAbility(item: Item): ResolvedBookAbility {
     throw new Error('书籍前置职业类别无效。');
   }
   const rawMinimumProfessionTier = supplied.minimumProfessionTier ?? effects.minimumProfessionTier;
+  const rawMinimumEnlightenmentTier = supplied.minimumEnlightenmentTier ?? effects.minimumEnlightenmentTier;
+  if (rawMinimumEnlightenmentTier !== undefined && (!Number.isInteger(rawMinimumEnlightenmentTier)
+    || Number(rawMinimumEnlightenmentTier) < MIN_PROGRESSION_TIER || Number(rawMinimumEnlightenmentTier) > MAX_CULTIVATION_TIER)) {
+    throw new Error('书籍最低悟性门槛必须为一至十二阶。');
+  }
   if (rawMinimumProfessionTier !== undefined && (!Number.isInteger(rawMinimumProfessionTier)
     || Number(rawMinimumProfessionTier) < MIN_PROGRESSION_TIER || Number(rawMinimumProfessionTier) > MAX_CULTIVATION_TIER)) {
     throw new Error('书籍前置职业等阶必须为一至十二阶。');
@@ -265,6 +278,7 @@ export function resolveBookAbility(item: Item): ResolvedBookAbility {
     ...(rawMinimumCultivationTier !== undefined ? { minimumCultivationTier: Number(rawMinimumCultivationTier) } : {}),
     ...(rawRequiredProfessionCategory !== undefined ? { requiredProfessionCategory: rawRequiredProfessionCategory as AbilityCategory } : {}),
     ...(rawMinimumProfessionTier !== undefined ? { minimumProfessionTier: Number(rawMinimumProfessionTier) } : {}),
+    ...(rawMinimumEnlightenmentTier !== undefined ? { minimumEnlightenmentTier: Number(rawMinimumEnlightenmentTier) } : {}),
   };
 }
 
@@ -401,6 +415,15 @@ export function normalizeAbilityList(values: readonly unknown[], nowHours = 0): 
       ...(Number.isInteger(raw.minimumCultivationTier) && Number(raw.minimumCultivationTier) >= MIN_PROGRESSION_TIER && Number(raw.minimumCultivationTier) <= MAX_CULTIVATION_TIER ? { minimumCultivationTier: Number(raw.minimumCultivationTier) } : {}),
       ...(typeof raw.requiredProfessionCategory === 'string' && ABILITY_CATEGORY_CATALOG.some(entry => entry.id === raw.requiredProfessionCategory) ? { requiredProfessionCategory: raw.requiredProfessionCategory as AbilityCategory } : {}),
       ...(Number.isInteger(raw.minimumProfessionTier) && Number(raw.minimumProfessionTier) >= MIN_PROGRESSION_TIER && Number(raw.minimumProfessionTier) <= MAX_CULTIVATION_TIER ? { minimumProfessionTier: Number(raw.minimumProfessionTier) } : {}),
+      ...(raw.progressionModelVersion === 2 && Number.isInteger(raw.potentialTier) && Number(raw.potentialTier) >= MIN_PROGRESSION_TIER && Number(raw.potentialTier) <= MAX_CULTIVATION_TIER
+        ? { progressionModelVersion: 2 as const, potentialTier: Number(raw.potentialTier) } : {}),
+      ...(raw.progressionModelVersion === 2 && Number.isInteger(raw.masteryRealm) && Number(raw.masteryRealm) >= 1 && Number(raw.masteryRealm) <= 5
+        ? { masteryRealm: Number(raw.masteryRealm) as AbilityRecord['masteryRealm'] } : {}),
+      ...(raw.progressionModelVersion === 2
+        ? { creditedUseCount: Number.isInteger(raw.creditedUseCount) && Number(raw.creditedUseCount) >= 0 && Number(raw.creditedUseCount) <= safeNonNegative(raw.uses, 0, Number.MAX_SAFE_INTEGER)
+          ? Number(raw.creditedUseCount) : safeNonNegative(raw.uses, 0, Number.MAX_SAFE_INTEGER) } : {}),
+      ...(Number.isInteger(raw.minimumEnlightenmentTier) && Number(raw.minimumEnlightenmentTier) >= MIN_PROGRESSION_TIER && Number(raw.minimumEnlightenmentTier) <= MAX_CULTIVATION_TIER
+        ? { minimumEnlightenmentTier: Number(raw.minimumEnlightenmentTier) } : {}),
       learningSources: normalizeLearningSources(raw.learningSources),
     });
   }
