@@ -1,0 +1,30 @@
+name: Verify candidate patch artifacts
+
+on:
+  push:
+    branches:
+      - work/pre-v20.72.0-preparatory-r1
+    paths:
+      - "docs/engineering/patches/*.patch.gz"
+      - "scripts/verify_patch_artifacts.py"
+      - ".github/workflows/verify-patch-artifacts.yml"
+  pull_request:
+    paths:
+      - "docs/engineering/patches/*.patch.gz"
+      - "scripts/verify_patch_artifacts.py"
+      - ".github/workflows/verify-patch-artifacts.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Verify gzip integrity and unified-diff payloads
+        run: python scripts/verify_patch_artifacts.py
