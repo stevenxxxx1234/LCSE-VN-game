@@ -1,0 +1,79 @@
+name: Import exact R1 source baseline
+
+on:
+  workflow_dispatch:
+    inputs:
+      archive_path:
+        description: "Repository-relative path of the uploaded R1 ZIP (must be under incoming/)"
+        required: true
+        default: "incoming/VN-Simulator-V20.73.72.4-R1-Root-Cause-Fixes-Candidate.zip"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: import-r1-source-baseline
+  cancel-in-progress: false
+
+jobs:
+  import-r1:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout current governance branch
+        uses: actions/checkout@v4
+        with:
+          ref: work/pre-v20.72.0-preparatory-r1
+          fetch-depth: 0
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Validate archive path and existence
+        id: archive
+        shell: bash
+        env:
+          ARCHIVE_PATH: ${{ inputs.archive_path }}
+        run: |
+          case "$ARCHIVE_PATH" in
+            incoming/*.zip) ;;
+            *) echo "Archive must be placed under incoming/ and end in .zip"; exit 2 ;;
+          esac
+          test -f "$ARCHIVE_PATH"
+          echo "path=$ARCHIVE_PATH" >> "$GITHUB_OUTPUT"
+
+      - name: Verify and import the exact R1 archive
+        run: |
+          python scripts/import_r1_baseline.py \
+            --archive "${{ steps.archive.outputs.path }}" \
+            --destination .
+
+      - name: Verify generated source manifest and whitespace
+        run: |
+          python - <<'PY'
+          import hashlib, json
+          from pathlib import Path
+          manifest_path = Path("docs/engineering/baseline/R1_SOURCE_MANIFEST.json")
+          manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+          assert manifest["source_archive_sha256"] == "ca012c5fc0012f5bcd605c119699377d1f90e8642aa2f7ff5ac2fc7e6130ee31"
+          for row in manifest["files"]:
+              path = Path(row["destination_path"])
+              assert path.is_file(), row["destination_path"]
+              assert hashlib.sha256(path.read_bytes()).hexdigest() == row["sha256"], row["destination_path"]
+          print(f"Verified {len(manifest['files'])} imported files.")
+          PY
+          git diff --check
+
+      - name: Remove uploaded archive from source commit
+        run: rm -f "${{ steps.archive.outputs.path }}"
+
+      - name: Create dedicated immutable source-baseline branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c source/r1-v20.73.72.4
+          git add -A
+          git diff --cached --check
+          git commit -m "baseline: import verified VN Simulator R1 source tree"
+          git push origin HEAD:refs/heads/source/r1-v20.73.72.4
