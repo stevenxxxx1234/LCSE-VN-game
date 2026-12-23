@@ -62,6 +62,8 @@ jobs:
               "domain/lcse/professionHireShadowRuntime.ts",
               "audit/turnLog.ts",
               "services/actionHandler.ts",
+              "services/combatDispositionService.ts",
+              "services/itemTransactionService.ts",
               "services/templateApplier.ts",
               ".github/workflows/verify-pre-v20-72-candidate.yml",
           }
