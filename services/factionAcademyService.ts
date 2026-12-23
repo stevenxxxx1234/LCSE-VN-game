@@ -209,6 +209,7 @@ function toFactionAbilityRecord(
       energyRatio: typeof techniqueEffectSource.energyRatio === 'number' ? techniqueEffectSource.energyRatio : undefined,
       techniqueEffectKind: typeof techniqueEffectSource.techniqueEffectKind === 'string'
         ? techniqueEffectSource.techniqueEffectKind as import('../domain/techniqueRules').TechniqueEffectKind : undefined,
+      dualCultivation: offer.dualCultivation === true || existing?.dualCultivation === true,
     })
     : {};
   const effectProfile = technique
