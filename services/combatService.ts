@@ -189,8 +189,9 @@ export async function executeCombatRound(input: {
           tier: runtime.effectiveRuntimeTier,
           proficiency: runtime.proficiency,
           masteryRealm: runtime.masteryRealm,
-          effectProfile: resolveTechniqueEffectProfileAtRuntime(usedAbility as unknown as Record<string, unknown>, context)
-            as AbilityRecord['effectProfile'],
+          effectProfile: (resolveTechniqueEffectProfileAtRuntime(
+            usedAbility as unknown as Record<string, unknown>, context,
+          ) as AbilityRecord['effectProfile']),
         };
       })() : usedAbility;
       let result = resolveCombatRound({
