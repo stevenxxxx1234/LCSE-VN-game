@@ -205,3 +205,17 @@ This section supersedes earlier branch-head and local-worktree snapshots where t
 - The earlier local selective-root-fix and 59-path candidate worktrees/patches are not present in this fresh runtime. Their historical review records remain useful evidence but are not active source changes and must not be described as restored or committed.
 - Detailed evidence: `docs/engineering/R1_SOURCE_RECOVERY_CHECKPOINT_2026-12-23.md`.
 - Current engineering state: **R1 recovered locally; GitHub source import still blocked; PRE-V20.72.0; PRE-01..PRE-12 not RELEASE_ACCEPTED; no phase release.**
+
+
+## 17. Selective R1 candidate patchset committed as a GitHub artifact — 2026-12-23
+
+- Added the compressed patchset at `docs/engineering/patches/R1-PRE-V20.72-Selective-Candidate.patch.gz`; GitHub commit `124b6d5e831cc921284911842fd68b1dfba70e55835ab9021cc66057ed0470d4`, blob SHA `67060a6790b6ee93e2ee86d9f5088817cfbaa9cf4db3d3841fcb9ef0ee4ccbb9`.
+- Added its application and verification manifest at `docs/engineering/R1_SELECTIVE_CANDIDATE_PATCHSET_2026-12-23.md`.
+- The raw patch SHA-256 is `d283f209115db430110c706de09ef647c46d7b30080021b6f094ce34d07b1619`; compressed SHA-256 is `880ec272fc33c628fc087b0560d3ac0a586b253a66bf9b7ddf582463c520417e`. It is bound to the exact R1 archive SHA in section 16.
+- The patch contains selective R2 NPC-insight/faction-course root fixes, dual-scene passive-effect isolation, correction of stale V213 test expectations, and closure of missing global content-policy terms plus the visible old-road wording.
+- It deliberately excludes R2 CharacterScreen/FactionScreen/FactionOrganizationEditor UI refactors, actionHandler/mode dispatch, relationship stores, Character identity, combat/scene entry flow and save migration.
+- Replayed on a second clean R1 extraction. 17 focused tests and 14 protected regressions passed (31 distinct scripts total); V372 passed after an environment-only link to the already installed global TypeScript package. Six changed TypeScript modules passed transpile diagnostics.
+- Full `npm test` (188 test scripts) was not run. Full typecheck and Vite build remain blocked by missing dependencies; no browser/Windows runtime release verification is claimed.
+- PRE-01..PRE-12 remain NOT_ACCEPTED. The dual-scene resolver still has no verified production settlement caller; female dual main-heart authoring remains blocked pending full end-to-end gates. PRE-02 potential/runtime/mastery code is not implemented in the recovered R1 tree.
+- Added `docs/REPOSITORY_STRUCTURE_AND_SOURCE_IMPORT_PLAN.md` to govern source import, branch policy, code layout, engine-independent architecture, review and release evidence.
+- Current status: **CANDIDATE PATCHSET COMMITTED TO GITHUB / FULL SOURCE IMPORT STILL BLOCKED / PRE-V20.72.0 / NO RELEASE ACCEPTED**.
