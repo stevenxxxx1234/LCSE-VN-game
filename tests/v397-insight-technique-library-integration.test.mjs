@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 const require = createRequire(import.meta.url);
 const rules = require('../.test-build/domain/techniqueInsightDefinitionRules.js');
 const library = require('../.test-build/domain/techniqueLibraryRules.js');
+const techniqueRules = require('../.test-build/domain/techniqueRules.js');
 
 const ability = (patch = {}) => ({
   id: 'technique:insight-v397-0001',
@@ -36,8 +37,9 @@ assert.equal(definition.definitionVersion, 1);
 assert.ok(definition.definitionId.startsWith('techdef:insight:'));
 assert.equal(definition.potentialTier, 9);
 assert.equal(definition.qualityTier, 4);
-assert.ok(definition.effectProfile.cultivationGrowthBonusBps > runtime.effectProfile.cultivationGrowthBonusBps,
-  'library potential profile is not used as the learner current runtime profile');
+assert.deepEqual(definition.effectProfile, techniqueRules.createTechniqueEffectProfile({
+  category: 'technique', subCategory: '主修心法', tier: 9, qualityTier: 4,
+}), 'the library profile is deterministically derived from potential tier and quality by the canonical rules');
 
 const linked = rules.linkInsightAbilityToDefinition(runtime, definition);
 assert.equal(linked.definitionId, definition.definitionId);
