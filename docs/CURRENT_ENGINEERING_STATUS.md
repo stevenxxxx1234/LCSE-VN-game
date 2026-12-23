@@ -219,3 +219,12 @@ This section supersedes earlier branch-head and local-worktree snapshots where t
 - PRE-01..PRE-12 remain NOT_ACCEPTED. The dual-scene resolver still has no verified production settlement caller; female dual main-heart authoring remains blocked pending full end-to-end gates. PRE-02 potential/runtime/mastery code is not implemented in the recovered R1 tree.
 - Added `docs/REPOSITORY_STRUCTURE_AND_SOURCE_IMPORT_PLAN.md` to govern source import, branch policy, code layout, engine-independent architecture, review and release evidence.
 - Current status: **CANDIDATE PATCHSET COMMITTED TO GITHUB / FULL SOURCE IMPORT STILL BLOCKED / PRE-V20.72.0 / NO RELEASE ACCEPTED**.
+
+
+### 17.1 Candidate revision 2 delta and final transaction checks
+
+- Added incremental patch asset `docs/engineering/patches/R1-PRE-V20.72-Selective-Candidate-v2-delta.patch.gz` (commit `a93e18b4f88180d3b9d7d16462a6fc0ef5f8e1e03197a3d57c978cc838de6c06`, blob `eb8bdceb1d479da13d085c2efeb525163230f95b4630f7343f9d1c1e7db4e8e4`).
+- The delta closes player/NPC insight identity readback for effect-kind and killing damage/affinity, adds faction-course ability/source/enrollment/quota/currency/ledger readback before transaction success, replaces an unsafe any-cast with the canonical effect-kind resolver, and safely migrates only the deprecated 道路 label to 街道.
+- Delta replayed on the v1-patched R1 worktree; all 15 touched source/test/config files match the final candidate byte-for-byte.
+- After these final changes, all 17 focused scripts and 14 protected regression scripts passed again. Seven changed TypeScript modules passed transpile diagnostics. Selected strict service diagnostics are identical to baseline (653 existing diagnostics; zero new diagnostic keys).
+- Full npm typecheck/build remain blocked by missing Vite dependencies; no release claim is made.
