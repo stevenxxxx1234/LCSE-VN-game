@@ -180,6 +180,15 @@ assert.equal(abilityRules.validateAbilityLearning({ ...lowRareSecretBook, tier: 
   'book-study learning gate rejects rare aptitude secret arts below seven tiers and purple quality');
 assert.equal(technique.isTechniqueRuntimeSupported('spirit_technique', '探查与屏蔽探查'), false,
   'unsupported perception subcategories must not be emitted as fake executable techniques');
+assert.equal(abilityRules.validateAbilityLearning({
+  id: 'unsupported-perception-method', category: 'spirit_technique', subCategory: '探查与屏蔽探查',
+  tier: 1, requiresCultivation: true, prerequisiteAbilityIds: [],
+}, {
+  enlightenmentTier: 12, cultivationTier: 12, spiritTier: 12,
+  learnedAbilityIds: [], aptitudeTiers: [5], elementalAffinities: [],
+  professionQualifications: [], isNpc: false,
+}).ok, false,
+  'book/learning paths cannot create a perception technique without a deterministic runtime consumer');
 
 const baseCharacter = {
   characterId: 'char_technique_test_001', name: '测试修行者', skills: [],
