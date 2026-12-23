@@ -11,8 +11,8 @@ interface SystemInventoryState {
 }
 
 export const useSystemInventoryStore = create<SystemInventoryState>()(
-  persist(
-    () => ({ inventory: [] }),
+  persist<SystemInventoryState>(
+    () => ({ inventory: [] as Item[] }),
     {
       name: SYSTEM_INVENTORY_STORAGE_KEY,
       storage: createJSONStorage(() => idbStorage),
