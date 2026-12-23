@@ -133,6 +133,35 @@ jobs:
           set -euo pipefail
           git switch -c candidate/pre-v20.72-r1-selective
           python - <<'PY'
+          import gzip, hashlib, pathlib, subprocess
+          asset = pathlib.Path("docs/engineering/patches/R1-PRE-V20.72-Selective-Candidate.patch.gz")
+          expected = "880ec272fc33c628fc087b0560d3ac0a586b253a66bf9b7ddf582463c520417e"
+          history = subprocess.check_output(["git", "log", "--all", "--format=%H", "--", str(asset)], text=True).splitlines()
+          recovered = False
+          for commit in history:
+              try:
+                  data = subprocess.check_output(["git", "show", f"{commit}:{asset.as_posix()}"])
+                  digest = hashlib.sha256(data).hexdigest()
+                  try:
+                      expanded = gzip.decompress(data)
+                      integrity = "GZIP_OK"
+                  except Exception as exc:
+                      expanded = b""
+                      integrity = f"GZIP_INVALID:{exc!r}"
+                  print(f"PATCH_HISTORY {commit} sha256={digest} status={integrity} compressed={len(data)} expanded={len(expanded)}", flush=True)
+                  if digest == expected and expanded:
+                      asset.write_bytes(data)
+                      print("RESTORED_REGISTERED_BASE_PATCH_FROM_GIT_HISTORY", flush=True)
+                      recovered = True
+                      break
+              except subprocess.CalledProcessError:
+                  continue
+          if not recovered:
+              current = asset.read_bytes()
+              digest = hashlib.sha256(current).hexdigest()
+              raise SystemExit(f"Registered base patch SHA {expected} not found as a valid historical object; current={digest}")
+          PY
+          python - <<'PY'
           import gzip, hashlib, pathlib, sys
           root = pathlib.Path("docs/engineering/patches")
           names = [
