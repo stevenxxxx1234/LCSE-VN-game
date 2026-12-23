@@ -9,7 +9,8 @@ export const TECHNIQUE_TEMPLATE_EXAMPLE_RULESET_V1 = Object.freeze({
 
 export type TechniqueTemplateExampleKind = 'standard' | 'female-exclusive' | 'dual-cultivation';
 type ExampleInput = Omit<CreateTechniqueDefinitionInput,
-  'definitionId' | 'definitionVersion' | 'createdAtWorldHours' | 'updatedAtWorldHours' | 'source' | 'status' | 'createdBy'>;
+  'definitionId' | 'definitionVersion' | 'createdAtWorldHours' | 'updatedAtWorldHours' | 'source' | 'status' | 'createdBy' | 'potentialTier' | 'qualityTier'>
+  & Partial<Pick<CreateTechniqueDefinitionInput, 'potentialTier' | 'qualityTier'>>;
 
 export interface TechniqueTemplateExample {
   exampleId: string;
@@ -36,7 +37,7 @@ const make = (
   title,
   expectedTemplateId,
   expectedTemplateVersion: 1,
-  input: Object.freeze(input),
+  input: Object.freeze({ potentialTier: 4, qualityTier: 3, ...input }),
 });
 
 /**
@@ -233,6 +234,8 @@ export function buildTechniqueExampleCreateInput(
   }
   return {
     ...example.input,
+    potentialTier: example.input.potentialTier ?? 4,
+    qualityTier: example.input.qualityTier ?? 3,
     definitionId,
     definitionVersion: 1,
     createdAtWorldHours: nowWorldHours,
