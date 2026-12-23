@@ -99,6 +99,33 @@ assert.equal(legacyLongevity.effectProfile.lifespanBonusDays, 8 * 365);
 const heartProfile = technique.createTechniqueEffectProfile({ category: 'technique', subCategory: '主修心法', tier: 1, qualityTier: 1 });
 const spiritProfile = technique.createTechniqueEffectProfile({ category: 'spirit_technique', subCategory: '精神修炼', tier: 1, qualityTier: 1 });
 assert.equal(heartProfile.techniqueRulesetVersion, 1);
+assert.equal(heartProfile.techniqueEffectSchemaVersion, 2,
+  'the typed effect schema has its own version independent of numeric balance version');
+const elementalDefenseProfile = technique.createTechniqueEffectProfile({
+  category: 'spirit_technique', subCategory: '元素能量防御', tier: 3, qualityTier: 3,
+});
+assert.ok(elementalDefenseProfile.elementalDefenseBonusBps > 0);
+assert.equal(elementalDefenseProfile.externalDefenseBonusBps, undefined,
+  'energy-specific defense must not enter the physical/external defense channel');
+assert.deepEqual(technique.validateTechniqueEffectProfile('spirit_technique', '元素能量防御', elementalDefenseProfile), []);
+assert.ok(technique.validateTechniqueEffectProfile('technique', '主修心法', {
+  ...elementalDefenseProfile,
+}).some(error => error.includes('只允许出现在精神元素能量防御')),
+'elemental defense cannot be attached to an unrelated technique category');
+
+const legacyElementalDefense = {
+  id: 'legacy-element-defense', category: 'spirit_technique', subCategory: '元素能量防御',
+  tier: 3, qualityTier: 3, proficiency: 0,
+  effectProfile: { techniqueRulesetVersion: 1, externalDefenseBonusBps: 450 },
+};
+const projectedLegacyElemental = technique.resolveTechniqueEffectProfileAtRuntime(legacyElementalDefense, v2Context);
+assert.equal(projectedLegacyElemental.externalDefenseBonusBps, undefined,
+  'legacy V1 element-defense field is not retained as physical defense');
+assert.equal(projectedLegacyElemental.elementalDefenseBonusBps, 450,
+  'legacy V1 element-defense value is mapped into the energy channel and capped at runtime rank');
+assert.equal(legacyElementalDefense.effectProfile.externalDefenseBonusBps, 450,
+  'legacy save remains immutable after effect projection');
+
 assert.ok(heartProfile.cultivationGrowthBonusBps > 0);
 assert.ok(spiritProfile.spiritGrowthBonusBps > 0);
 assert.equal(technique.validateTechniqueEffectProfile('technique', '主修心法', { ...heartProfile, cultivationGrowthBonusBps: 5001 }).length > 0, true);
