@@ -27,7 +27,8 @@ import PortraitLibraryModal from './PortraitLibraryModal';
 import { useCharacterStore } from '../stores/useCharacterStore';
 import { useInventoryStore } from '../stores/useInventoryStore';
 import { useCharacterInventoryStore } from '../stores/useCharacterInventoryStore';
-import { ABILITY_CATEGORY_CATALOG, ELEMENTAL_AFFINITIES, isAbilityBook, normalizeAbilityList, type AbilityCategory, type AbilityDamageMode, type ElementalAffinity } from '../domain/abilityCatalog';
+import { ABILITY_CATEGORY_CATALOG, ELEMENTAL_AFFINITIES, isAbilityBook, normalizeAbilityList, type AbilityCategory, type AbilityDamageMode, type AbilityRecord, type ElementalAffinity } from '../domain/abilityCatalog';
+import { resolveTechniqueRuntimeState, type TechniqueProgressionRecord } from '../domain/techniqueProgressionRules';
 import { formatCombatChannel, resolveCombatAbilityProfile } from '../domain/combatAbilityRules';
 import * as actionHandler from '../services/actionHandler';
 import { executeCombatEscape } from '../services/combatService';
@@ -262,6 +263,22 @@ function abilitySubcategoryDisplay(ability: { category: string; subCategory: str
     return ability.subCategory;
 }
 
+function abilityProgressDisplay(ability: AbilityRecord, character: Character): string {
+    const isTechnique = ['technique', 'spirit_technique', 'secret_art'].includes(ability.category);
+    if (!isTechnique || ability.progressionModelVersion !== 2) return `${ability.tier}阶`;
+    try {
+        const state = resolveTechniqueRuntimeState(ability as unknown as TechniqueProgressionRecord, {
+            cultivationTier: character.combatStats.cultivationLevel.tier,
+            spiritTier: character.combatStats.spirit.tier,
+            enlightenmentTier: character.combatStats.enlightenment.tier,
+        });
+        const realms = ['未定', '初境', '小成', '大成', '圆满', '超然境'];
+        return `运行 ${state.effectiveRuntimeTier}阶 / 潜力 ${state.potentialTier}阶 · ${realms[state.masteryRealm] || '未定'}`;
+    } catch {
+        return `运行数据待校验 / 潜力 ${ability.potentialTier ?? ability.tier}阶`;
+    }
+}
+
 const SkillPanel: React.FC<{ character: Character }> = ({ character }) => {
     const [selectedBookId, setSelectedBookId] = useState('');
     const [teachingTargetId, setTeachingTargetId] = useState('');
@@ -474,7 +491,7 @@ const SkillPanel: React.FC<{ character: Character }> = ({ character }) => {
                             const isDualOnly = row.subCategory === '双修' || row.effectProfile?.techniqueEffectKind === 'dualCultivation';
                             const canEquipByGender = !isDualOnly || (!isProtagonist && isFemaleSex(character.gender));
                             return <div key={row.id} className="flex flex-wrap items-center justify-between gap-2 rounded bg-gray-900/80 px-2 py-1.5">
-                                <span className="text-xs text-gray-300">{row.name} · {abilitySubcategoryDisplay(row)} · {row.tier}阶 / 品质{row.qualityTier}{(row.category === 'secret_art' && row.subCategory === '双修' || row.category === 'technique' && row.subCategory === '辅助功法' && row.effectProfile?.techniqueEffectKind === 'dualCultivation') ? ' · 女性专属' : ''}</span>
+                                <span className="text-xs text-gray-300">{row.name} · {abilitySubcategoryDisplay(row)} · {abilityProgressDisplay(row, character)} / 品质{row.qualityTier}{(row.category === 'secret_art' && row.subCategory === '双修' || row.category === 'technique' && row.subCategory === '辅助功法' && row.effectProfile?.techniqueEffectKind === 'dualCultivation') ? ' · 女性专属' : ''}</span>
                                 <button type="button" disabled={!!busyKey || (!equipped && (!canEquipExtra || !canEquipByGender))} onClick={() => run(`loadout:${row.id}`, () => actionHandler.setTechniqueLoadoutEquipped(character.characterId || character.name, row.id, !equipped), equipped ? '已卸下该功法。' : '已装备该功法。')} className={`rounded px-2 py-1 text-[11px] disabled:opacity-40 ${equipped ? 'bg-amber-800 text-amber-100' : 'bg-emerald-800 text-emerald-100'}`}>{equipped ? '卸下' : !canEquipByGender ? '女性NPC专属' : canEquipExtra ? '装备' : '悟性槽已满'}</button>
                             </div>;
                         }) : <p className="text-[11px] text-gray-600">尚未掌握此类功法。</p>}
@@ -489,7 +506,7 @@ const SkillPanel: React.FC<{ character: Character }> = ({ character }) => {
                         {rows.map(ability => <div key={ability.id} className="p-3 rounded bg-gray-800/80 border border-gray-700 space-y-2">
                             <div className="flex flex-wrap justify-between gap-2">
                                 <div>
-                                    <p className="font-semibold text-white">{ability.name} <span className="text-xs text-gray-400">{ability.tier}阶 · 品质{ability.qualityTier}</span></p>
+                                    <p className="font-semibold text-white">{ability.name} <span className="text-xs text-gray-400">{abilityProgressDisplay(ability, character)} · 品质{ability.qualityTier}</span></p>
                                     <p className="text-xs text-gray-400">{abilitySubcategoryDisplay(ability)}{(ability.category === 'secret_art' && ability.subCategory === '双修' || ability.category === 'technique' && ability.subCategory === '辅助功法' && ability.effectProfile?.techniqueEffectKind === 'dualCultivation') ? ' · 女性专属' : ''} · {ability.source} · 已施展 {ability.uses} 次</p>
                                 </div>
                                 <span className="text-xs text-indigo-300">熟练度 {ability.proficiency}/100</span>
