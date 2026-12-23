@@ -309,9 +309,12 @@ export const useWorldStore = create<WorldState>()(
             },
 
             getTechniqueDefinitionReferences: async definitionId => {
-                const { useCharacterStore } = await import('./useCharacterStore');
+                const [{ useCharacterStore }, { useGameStore }, { useInventoryStore }, { useCharacterInventoryStore }] = await Promise.all([
+                    import('./useCharacterStore'), import('./useGameStore'), import('./useInventoryStore'), import('./useCharacterInventoryStore'),
+                ]);
                 const characters = useCharacterStore.getState().getAllCharacters();
-                const game = (await import('./useGameStore')).useGameStore.getState();
+                const game = useGameStore.getState();
+                const protagonistId = useCharacterStore.getState().protagonistId;
                 const roots = [
                     ...characters.map(character => ({
                         ownerType: 'character-ability' as const,
@@ -324,6 +327,18 @@ export const useWorldStore = create<WorldState>()(
                         ownerId: country.id,
                         value: country,
                         description: `世界地域 ${country.name}`,
+                    })),
+                    {
+                        ownerType: 'owned-book' as const,
+                        ownerId: protagonistId || 'protagonist:inventory',
+                        value: { inventory: useInventoryStore.getState().inventory || [] },
+                        description: '主角背包中的典籍',
+                    },
+                    ...Object.entries(useCharacterInventoryStore.getState().inventories || {}).map(([characterId, items]) => ({
+                        ownerType: 'owned-book' as const,
+                        ownerId: characterId,
+                        value: { inventory: items || [] },
+                        description: `NPC ${characterId} 背包中的典籍`,
                     })),
                     {
                         ownerType: 'story-archive' as const,
