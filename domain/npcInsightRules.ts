@@ -62,8 +62,12 @@ function candidateIdentitySuffix(candidate: Partial<NpcInsightCandidate>): strin
   const hasExtension = !!candidate.techniqueEffectKind || !!candidate.damageMode || !!candidate.elementalAffinity?.length;
   return hasExtension ? `|${candidate.techniqueEffectKind || ''}|${candidate.damageMode || ''}|${(candidate.elementalAffinity || []).join(',')}` : '';
 }
-function identityForContract(value: Pick<NpcInsightGoalContract, 'actorCharacterId' | 'goalId' | 'createdAtWorldHours' | 'category' | 'subCategory' | 'tier' | 'qualityTier'> & Partial<NpcInsightCandidate>): string {
-  return `${value.actorCharacterId}|${value.goalId}|${value.createdAtWorldHours}|${value.category}|${value.subCategory}|${value.tier}|${value.qualityTier}${candidateIdentitySuffix(value)}`;
+function identityForContract(
+  value: Pick<NpcInsightGoalContract, 'actorCharacterId' | 'goalId' | 'createdAtWorldHours' | 'category' | 'subCategory' | 'tier' | 'qualityTier'>
+    & Partial<Pick<NpcInsightGoalContract, 'spiritTierAtPlanning'>> & Partial<NpcInsightCandidate>,
+): string {
+  const spiritSnapshot = value.spiritTierAtPlanning === undefined ? '' : `|spirit:${value.spiritTierAtPlanning}`;
+  return `${value.actorCharacterId}|${value.goalId}|${value.createdAtWorldHours}|${value.category}|${value.subCategory}|${value.tier}|${value.qualityTier}${candidateIdentitySuffix(value)}${spiritSnapshot}`;
 }
 
 export function npcInsightGoalId(actorCharacterId: string, candidate: Pick<NpcInsightCandidate, 'category' | 'subCategory'> & Partial<NpcInsightCandidate>): string {
