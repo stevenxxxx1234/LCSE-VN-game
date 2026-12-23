@@ -2,6 +2,9 @@ import { isFemaleGenderLabel } from './genderRules';
 import { isTechniqueProgressionCategory, resolveTechniqueCapabilityCeiling, resolveTechniqueRuntimeState, type TechniqueCapabilityContext, type TechniqueProgressionRecord } from './techniqueProgressionRules';
 
 /** Versioned, deterministic rules for technique loadout and runtime effects. */
+/** Version of the typed technique effect payload; separate from numeric balance. */
+export const TECHNIQUE_EFFECT_SCHEMA_VERSION = 2 as const;
+
 export const TECHNIQUE_RULESET_V1 = Object.freeze({
   id: 'technique-runtime-v1',
   version: 1,
@@ -36,6 +39,7 @@ export interface TechniqueLoadoutV1 {
 
 export interface TechniqueRuntimeBonuses {
   cultivationGrowthBonusBps: number;
+  elementalDefenseBonusBps: number;
   spiritGrowthBonusBps: number;
   externalDefenseBonusBps: number;
   internalDefenseBonusBps: number;
@@ -209,14 +213,17 @@ export function createTechniqueEffectProfile(input: {
   category: string; subCategory: string; tier: number; qualityTier: number; proficiency?: number;
   combatChannel?: string; physicalRatio?: number; energyRatio?: number; techniqueEffectKind?: TechniqueEffectKind;
 }): Record<string, number | string | boolean> {
-  const profile: Record<string, number | string | boolean> = { techniqueRulesetVersion: TECHNIQUE_RULESET_V1.version };
+  const profile: Record<string, number | string | boolean> = {
+    techniqueRulesetVersion: TECHNIQUE_RULESET_V1.version,
+    techniqueEffectSchemaVersion: TECHNIQUE_EFFECT_SCHEMA_VERSION,
+  };
   const growth = calculateTechniqueMasteryBonusBps({ tier: input.tier, qualityTier: input.qualityTier, proficiency: input.proficiency, kind: 'growth' });
   const combat = calculateTechniqueMasteryBonusBps({ tier: input.tier, qualityTier: input.qualityTier, proficiency: input.proficiency, kind: 'combat' });
   if (input.category === 'technique' && input.subCategory === '主修心法') profile.cultivationGrowthBonusBps = growth;
   if (input.category === 'spirit_technique' && input.subCategory === '精神修炼') profile.spiritGrowthBonusBps = growth;
   if ((input.category === 'technique' || input.category === 'combat') && input.subCategory === '防御') profile.externalDefenseBonusBps = combat;
   if (input.category === 'spirit_technique' && input.subCategory === '精神防御') profile.internalDefenseBonusBps = combat;
-  if (input.category === 'spirit_technique' && input.subCategory === '元素能量防御') profile.externalDefenseBonusBps = combat;
+  if (input.category === 'spirit_technique' && input.subCategory === '元素能量防御') profile.elementalDefenseBonusBps = combat;
   if ((input.category === 'technique' || input.category === 'combat') && input.subCategory === '身法') {
     profile.dodgeBonusBps = combat;
     profile.movementSpeedBonusBps = combat;
@@ -281,7 +288,7 @@ function safeProfileNumber(profile: Record<string, unknown>, key: string, max: n
 
 const DERIVED_TECHNIQUE_EFFECT_KEYS = [
   'cultivationGrowthBonusBps', 'spiritGrowthBonusBps',
-  'externalDefenseBonusBps', 'internalDefenseBonusBps', 'dodgeBonusBps',
+  'externalDefenseBonusBps', 'internalDefenseBonusBps', 'elementalDefenseBonusBps', 'dodgeBonusBps',
   'physicalDamageBonusBps', 'energyDamageBonusBps', 'mentalDamageBonusBps',
   'hitBonusBps', 'externalHealthBonusBps', 'internalHealthBonusBps',
   'escapeSpeedBonusBps', 'movementSpeedBonusBps', 'flightSpeedBonusBps',
@@ -306,6 +313,8 @@ export function resolveTechniqueEffectProfileAtRuntime(
     && ability.progressionModelVersion !== 2) return {};
   if (saved.techniqueRulesetVersion !== undefined
     && saved.techniqueRulesetVersion !== TECHNIQUE_RULESET_V1.version) return {};
+  if (saved.techniqueEffectSchemaVersion !== undefined
+    && saved.techniqueEffectSchemaVersion !== TECHNIQUE_EFFECT_SCHEMA_VERSION) return {};
 
   let effectiveRuntimeTier: number;
   let effectiveProficiency: number;
@@ -329,6 +338,17 @@ export function resolveTechniqueEffectProfileAtRuntime(
       ? Math.max(0, Math.min(100, rawProficiency)) : 0;
   }
 
+  // V1 incorrectly stored 元素能量防御 in the physical/external field.
+  // Project that legacy value to its own energy channel before recalculation;
+  // the old stored profile remains untouched and the external field is removed
+  // by the derived-field allowlist below.
+  const legacySaved = { ...saved };
+  if (ability.category === 'spirit_technique' && ability.subCategory === '元素能量防御'
+    && typeof legacySaved.elementalDefenseBonusBps !== 'number'
+    && typeof legacySaved.externalDefenseBonusBps === 'number') {
+    legacySaved.elementalDefenseBonusBps = legacySaved.externalDefenseBonusBps;
+    delete legacySaved.externalDefenseBonusBps;
+  }
   const generated = createTechniqueEffectProfile({
     category: String(ability.category),
     subCategory: String(ability.subCategory),
@@ -340,14 +360,14 @@ export function resolveTechniqueEffectProfileAtRuntime(
     physicalRatio: typeof saved.physicalRatio === 'number' ? saved.physicalRatio : undefined,
     energyRatio: typeof saved.energyRatio === 'number' ? saved.energyRatio : undefined,
   });
-  const result: Record<string, unknown> = { ...saved, ...generated };
+  const result: Record<string, unknown> = { ...legacySaved, ...generated };
   for (const key of DERIVED_TECHNIQUE_EFFECT_KEYS) {
     const generatedValue = generated[key];
     if (typeof generatedValue !== 'number' || !Number.isFinite(generatedValue)) {
       delete result[key];
       continue;
     }
-    const savedValue = saved[key];
+    const savedValue = legacySaved[key];
     result[key] = typeof savedValue === 'number' && Number.isFinite(savedValue)
       ? Math.max(0, Math.min(savedValue, generatedValue))
       : generatedValue;
@@ -392,6 +412,7 @@ export function resolveTechniqueRuntimeBonuses(character: Record<string, unknown
     spiritGrowthBonusBps: resolveSelectedBonus(skills, character.activeSpiritMethodId, 'spirit', 'spiritGrowthBonusBps', context),
     externalDefenseBonusBps: 0,
     internalDefenseBonusBps: 0,
+    elementalDefenseBonusBps: 0,
     dodgeBonusBps: 0,
     physicalDamageBonusBps: 0, energyDamageBonusBps: 0, mentalDamageBonusBps: 0, hitBonusBps: 0,
     externalHealthBonusBps: 0, internalHealthBonusBps: 0, escapeSpeedBonusBps: 0, movementSpeedBonusBps: 0,
