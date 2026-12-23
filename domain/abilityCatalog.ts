@@ -98,6 +98,8 @@ export interface AbilityRecord extends Skill {
   templateVersion?: number;
   effectMode?: TechniqueEffectMode;
   effectScope?: TechniqueEffectScope;
+  /** Distinguishes explicit template mode from a compatibility projection for pre-template saves. */
+  techniqueModeOrigin?: 'explicit-template' | 'legacy-default';
   femaleOnly?: boolean;
   dualCultivation?: boolean;
   femaleNpcOnly?: boolean;
@@ -439,6 +441,7 @@ export function toAbilityRecord(input: {
       templateVersion: definition.templateVersion ?? existing?.templateVersion,
       effectMode: definition.effectMode ?? existing?.effectMode,
       effectScope: definition.effectScope ?? existing?.effectScope,
+      techniqueModeOrigin: definition.templateId || definition.effectMode ? 'explicit-template' : existing?.techniqueModeOrigin ?? 'legacy-default',
       femaleOnly: definition.femaleOnly ?? existing?.femaleOnly ?? false,
       dualCultivation: definition.dualCultivation ?? existing?.dualCultivation ?? false,
       femaleNpcOnly: definition.femaleNpcOnly ?? existing?.femaleNpcOnly ?? false,
@@ -491,6 +494,8 @@ export function normalizeAbilityList(values: readonly unknown[], nowHours = 0): 
     const proficiency = safeNonNegative(raw.proficiency, safeNonNegative(raw.currentEP, 0, 100), 100);
     const effectProfile = sanitizeEffectProfile(raw.effectProfile);
     const techniqueCategory = isTechniqueProgressionCategory(category);
+    const hasExplicitTechniqueMode = raw.effectMode !== undefined
+      || raw.templateId !== undefined || raw.templateVersion !== undefined;
     const hasDefinitionRef = raw.definitionId !== undefined || raw.definitionVersion !== undefined;
     const definitionRefValid = !hasDefinitionRef
       || typeof raw.definitionId === 'string' && /^[a-zA-Z0-9:_-]{8,180}$/.test(raw.definitionId)
@@ -560,6 +565,7 @@ export function normalizeAbilityList(values: readonly unknown[], nowHours = 0): 
         definitionId: raw.definitionId, definitionVersion: Number(raw.definitionVersion),
       } : {}),
       ...(techniqueMetadata ? techniqueMetadata : {}),
+      ...(techniqueCategory ? { techniqueModeOrigin: hasExplicitTechniqueMode ? 'explicit-template' as const : 'legacy-default' as const } : {}),
       ...(techniqueMetadataInvalid ? { techniqueMetadataInvalid: true } : {}),
     });
   }
