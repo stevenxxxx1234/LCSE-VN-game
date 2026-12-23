@@ -15,6 +15,48 @@ const abilityCatalog = require('../.test-build/domain/abilityCatalog.js');
 const { ItemType } = require('../.test-build/types.js');
 const snapshots = require('../.test-build/domain/factionSnapshotRules.js');
 
+const v2Context = { cultivationTier: 3, spiritTier: 2, enlightenmentTier: 1 };
+const v2Heart = {
+  id: 'v2-heart', name: '高潜力心法', category: 'technique', subCategory: '主修心法',
+  tier: 1, potentialTier: 7, progressionModelVersion: 2, masteryRealm: 1,
+  proficiency: 20, qualityTier: 3,
+  effectProfile: technique.createTechniqueEffectProfile({ category: 'technique', subCategory: '主修心法', tier: 1, qualityTier: 3, proficiency: 20 }),
+};
+const v2RuntimeProfile = technique.resolveTechniqueEffectProfileAtRuntime(v2Heart, v2Context);
+const v2RankOneProfile = technique.createTechniqueEffectProfile({
+  category: 'technique', subCategory: '主修心法', tier: 1, qualityTier: 3, proficiency: 20,
+});
+assert.deepEqual(v2RuntimeProfile, v2RankOneProfile,
+  'a Tier-7 potential manual at runtime rank one must not gain Tier-7 effects');
+const v2HeartCharacter = {
+  combatStats: {
+    cultivationLevel: { tier: 3 }, spirit: { tier: 2 }, enlightenment: { tier: 1 },
+  },
+  skills: [v2Heart], activeCultivationMethodId: 'v2-heart',
+};
+assert.equal(
+  technique.resolveTechniqueRuntimeBonuses(v2HeartCharacter).cultivationGrowthBonusBps,
+  v2RankOneProfile.cultivationGrowthBonusBps,
+  'selected V2 passive methods project their bonuses from runtime rank, not book potential',
+);
+const v2Spirit = {
+  ...v2Heart, id: 'v2-spirit', category: 'spirit_technique', subCategory: '精神修炼',
+  tier: 4, potentialTier: 7,
+  effectProfile: technique.createTechniqueEffectProfile({ category: 'spirit_technique', subCategory: '精神修炼', tier: 4, qualityTier: 3 }),
+};
+const v2SpiritProfile = technique.resolveTechniqueEffectProfileAtRuntime(v2Spirit, {
+  cultivationTier: 6, spiritTier: 2, enlightenmentTier: 3,
+});
+const spiritAtTwo = technique.createTechniqueEffectProfile({
+  category: 'spirit_technique', subCategory: '精神修炼', tier: 2, qualityTier: 3,
+});
+assert.deepEqual(v2SpiritProfile, spiritAtTwo,
+  'spirit techniques are capped by the lower of cultivation tier and spirit tier');
+const malformedV2 = technique.resolveTechniqueEffectProfileAtRuntime(
+  { ...v2Heart, tier: 0 }, v2Context,
+);
+assert.deepEqual(malformedV2, {}, 'invalid V2 records fail closed instead of falling back to saved potential effects');
+
 const heartProfile = technique.createTechniqueEffectProfile({ category: 'technique', subCategory: '主修心法', tier: 1, qualityTier: 1 });
 const spiritProfile = technique.createTechniqueEffectProfile({ category: 'spirit_technique', subCategory: '精神修炼', tier: 1, qualityTier: 1 });
 assert.equal(heartProfile.techniqueRulesetVersion, 1);
