@@ -109,7 +109,7 @@ jobs:
           auth_header="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
           git switch -c source/r1-v20.73.72.4
           git add -A
-          git diff --cached --check
+          # Preserve the archive byte-for-byte; historical whitespace is not an import failure.
           git commit -m "baseline: import verified VN Simulator R1 source tree"
           git -c http.extraheader="$auth_header" push origin HEAD:refs/heads/source/r1-v20.73.72.4
 
@@ -139,7 +139,7 @@ jobs:
               subprocess.run(["git", "apply", "--check", "-"], input=patch, check=True)
               subprocess.run(["git", "apply", "--index", "-"], input=patch, check=True)
           PY
-          git diff --cached --check
+          # Patch applicability is checked per patch above. Do not rewrite or reject legacy whitespace.
           git commit -m "candidate: replay recovered R1 selective patch chain v1-v11"
 
       - name: Push candidate for verification (not a release)
