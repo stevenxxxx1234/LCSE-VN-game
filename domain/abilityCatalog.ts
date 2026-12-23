@@ -395,6 +395,11 @@ export function toAbilityRecord(input: {
     ? { ...techniqueEffectSource, ...generatedRuntimeEffects }
     : (upgrade || !hasExistingEffects ? { ...definition.effectProfile } : existing!.effectProfile);
   const learnedAtHours = existing?.learnedAtHours ?? gameTimeInHours;
+  // When a book does not improve the existing ability's potential/quality,
+  // retain its already-earned immutable definition reference. A lower/equal
+  // book must not silently replace a more advanced canonical definition.
+  const preferExistingTechniqueDefinition = technique && !!existing && !upgrade
+    && !!existing.definitionId && Number.isInteger(existing.definitionVersion);
   const factionLibrary = asRecord(asRecord(book.effects).factionLibrary);
   const sourceFactionId = typeof factionLibrary.factionId === 'string' && factionLibrary.factionId.trim() ? factionLibrary.factionId : existing?.sourceFactionId;
   const learningSource = createLearningSourceRecord({ kind: 'book', sourceId: book.id, acquiredAtHours: gameTimeInHours,
@@ -435,16 +440,16 @@ export function toAbilityRecord(input: {
     minimumProfessionTier: upgrade ? definition.minimumProfessionTier ?? existing?.minimumProfessionTier : existing?.minimumProfessionTier ?? definition.minimumProfessionTier,
     minimumEnlightenmentTier: upgrade ? definition.minimumEnlightenmentTier ?? existing?.minimumEnlightenmentTier : existing?.minimumEnlightenmentTier ?? definition.minimumEnlightenmentTier,
     ...(technique ? {
-      definitionId: definition.definitionId ?? existing?.definitionId,
-      definitionVersion: definition.definitionVersion ?? existing?.definitionVersion,
-      templateId: definition.templateId ?? existing?.templateId,
-      templateVersion: definition.templateVersion ?? existing?.templateVersion,
-      effectMode: definition.effectMode ?? existing?.effectMode,
-      effectScope: definition.effectScope ?? existing?.effectScope,
-      techniqueModeOrigin: definition.templateId || definition.effectMode ? 'explicit-template' : existing?.techniqueModeOrigin ?? 'legacy-default',
-      femaleOnly: definition.femaleOnly ?? existing?.femaleOnly ?? false,
-      dualCultivation: definition.dualCultivation ?? existing?.dualCultivation ?? false,
-      femaleNpcOnly: definition.femaleNpcOnly ?? existing?.femaleNpcOnly ?? false,
+      definitionId: preferExistingTechniqueDefinition ? existing!.definitionId : definition.definitionId ?? existing?.definitionId,
+      definitionVersion: preferExistingTechniqueDefinition ? existing!.definitionVersion : definition.definitionVersion ?? existing?.definitionVersion,
+      templateId: preferExistingTechniqueDefinition ? existing!.templateId : definition.templateId ?? existing?.templateId,
+      templateVersion: preferExistingTechniqueDefinition ? existing!.templateVersion : definition.templateVersion ?? existing?.templateVersion,
+      effectMode: preferExistingTechniqueDefinition ? existing!.effectMode : definition.effectMode ?? existing?.effectMode,
+      effectScope: preferExistingTechniqueDefinition ? existing!.effectScope : definition.effectScope ?? existing?.effectScope,
+      techniqueModeOrigin: preferExistingTechniqueDefinition ? existing!.techniqueModeOrigin : definition.templateId || definition.effectMode ? 'explicit-template' : existing?.techniqueModeOrigin ?? 'legacy-default',
+      femaleOnly: preferExistingTechniqueDefinition ? existing!.femaleOnly : definition.femaleOnly ?? existing?.femaleOnly ?? false,
+      dualCultivation: preferExistingTechniqueDefinition ? existing!.dualCultivation : definition.dualCultivation ?? existing?.dualCultivation ?? false,
+      femaleNpcOnly: preferExistingTechniqueDefinition ? existing!.femaleNpcOnly : definition.femaleNpcOnly ?? existing?.femaleNpcOnly ?? false,
     } : {}),
   };
 }
