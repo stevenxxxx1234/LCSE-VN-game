@@ -1,4 +1,5 @@
-import type { CreateTechniqueDefinitionInput } from './techniqueLibraryRules';
+import { buildTechniqueDefinition, type CreateTechniqueDefinitionInput } from './techniqueLibraryRules';
+import { assertWorldTextAllowed } from './worldContentPolicy';
 import { resolveTechniqueTemplateRule } from './techniqueTemplateRules';
 
 export const TECHNIQUE_TEMPLATE_EXAMPLE_RULESET_V1 = Object.freeze({
@@ -8,9 +9,10 @@ export const TECHNIQUE_TEMPLATE_EXAMPLE_RULESET_V1 = Object.freeze({
 } as const);
 
 export type TechniqueTemplateExampleKind = 'standard' | 'female-exclusive' | 'dual-cultivation';
-type ExampleInput = Omit<CreateTechniqueDefinitionInput,
+export type TechniqueTemplateExampleInput = Omit<CreateTechniqueDefinitionInput,
   'definitionId' | 'definitionVersion' | 'createdAtWorldHours' | 'updatedAtWorldHours' | 'source' | 'status' | 'createdBy' | 'potentialTier' | 'qualityTier'>
   & Partial<Pick<CreateTechniqueDefinitionInput, 'potentialTier' | 'qualityTier'>>;
+type ExampleInput = TechniqueTemplateExampleInput;
 
 export interface TechniqueTemplateExample {
   exampleId: string;
@@ -21,7 +23,33 @@ export interface TechniqueTemplateExample {
   expectedTemplateId: string;
   expectedTemplateVersion: 1;
   input: Readonly<ExampleInput>;
+  locked?: boolean;
+  status?: 'active' | 'superseded' | 'retired';
+  createdAtWorldHours?: number;
+  updatedAtWorldHours?: number;
+  createdBy?: string;
 }
+
+export interface TechniqueTemplateExampleRecord extends TechniqueTemplateExample {
+  locked: boolean;
+  status: 'active' | 'superseded' | 'retired';
+  createdAtWorldHours: number;
+  updatedAtWorldHours: number;
+  createdBy: string;
+}
+
+export interface CreateTechniqueTemplateExampleInput {
+  exampleId: string;
+  kind: TechniqueTemplateExampleKind;
+  title: string;
+  input: TechniqueTemplateExampleInput;
+  locked?: boolean;
+  createdAtWorldHours: number;
+  createdBy?: string;
+}
+
+export type TechniqueTemplateExamplePatch = Partial<Pick<TechniqueTemplateExample,
+  'kind' | 'title' | 'expectedTemplateId' | 'input'>>;
 
 const make = (
   exampleId: string,
@@ -38,6 +66,11 @@ const make = (
   expectedTemplateId,
   expectedTemplateVersion: 1,
   input: Object.freeze({ potentialTier: 4, qualityTier: 3, ...input }),
+  locked: true,
+  status: 'active',
+  createdAtWorldHours: 0,
+  updatedAtWorldHours: 0,
+  createdBy: 'system:seed',
 });
 
 /**
@@ -205,16 +238,193 @@ export const TECHNIQUE_TEMPLATE_EXAMPLES_V1: readonly TechniqueTemplateExample[]
   }),
 ]);
 
-export function listTechniqueTemplateExamples(input?: {
-  category?: string;
-  subCategory?: string;
-  kind?: TechniqueTemplateExampleKind;
-}): TechniqueTemplateExample[] {
-  return TECHNIQUE_TEMPLATE_EXAMPLES_V1.filter(example =>
-    (!input?.category || example.input.category === input.category)
-    && (!input?.subCategory || example.input.subCategory === input.subCategory)
-    && (!input?.kind || example.kind === input.kind)
+export function listTechniqueTemplateExamples(
+  filter?: { category?: string; subCategory?: string; kind?: TechniqueTemplateExampleKind },
+  persisted: readonly TechniqueTemplateExampleRecord[] = [],
+): TechniqueTemplateExample[] {
+  const latestById = new Map<string, TechniqueTemplateExampleRecord>();
+  for (const row of persisted) {
+    const prior = latestById.get(row.exampleId);
+    if (!prior || row.exampleVersion > prior.exampleVersion) latestById.set(row.exampleId, row);
+  }
+  const activeCustom = [...latestById.values()].filter(row => row.status === 'active');
+  const merged: TechniqueTemplateExample[] = [
+    ...TECHNIQUE_TEMPLATE_EXAMPLES_V1,
+    ...activeCustom,
+  ];
+  return merged.filter(example =>
+    (!filter?.category || example.input.category === filter.category)
+    && (!filter?.subCategory || example.input.subCategory === filter.subCategory)
+    && (!filter?.kind || example.kind === filter.kind)
   );
+}
+
+function normalizeExampleInput(
+  kind: TechniqueTemplateExampleKind,
+  input: TechniqueTemplateExampleInput,
+  expectedTemplateId: string | undefined,
+  title: string,
+  nowWorldHours: number,
+): { input: ExampleInput; expectedTemplateId: string; title: string } {
+  if (!input || typeof input !== 'object') throw new Error('TECHNIQUE_TEMPLATE_EXAMPLE_INPUT_INVALID');
+  const safeTitle = assertWorldTextAllowed(String(title || '').trim(), '功法范例标题');
+  const safeName = assertWorldTextAllowed(String(input.name || '').trim(), '功法范例名称');
+  const safeDescription = assertWorldTextAllowed(String(input.description || '').trim(), '功法范例说明');
+  if (!safeTitle || !safeName || !safeDescription) throw new Error('TECHNIQUE_TEMPLATE_EXAMPLE_TEXT_REQUIRED');
+  const potentialTier = input.potentialTier ?? 4;
+  const qualityTier = input.qualityTier ?? 3;
+  const normalized: ExampleInput = {
+    ...input,
+    name: safeName,
+    description: safeDescription,
+    potentialTier,
+    qualityTier,
+    elementalAffinity: input.elementalAffinity ? [...input.elementalAffinity] : undefined,
+  };
+  const rule = resolveTechniqueTemplateRule(
+    normalized.category,
+    normalized.subCategory,
+    normalized.effectKind,
+  );
+  if (!rule || expectedTemplateId !== undefined && rule.templateId !== expectedTemplateId) {
+    throw new Error('TECHNIQUE_TEMPLATE_EXAMPLE_TEMPLATE_MISMATCH');
+  }
+  if (kind === 'female-exclusive'
+    && (normalized.femaleOnly !== true || normalized.dualCultivation === true || normalized.femaleNpcOnly === true)) {
+    throw new Error('TECHNIQUE_TEMPLATE_EXAMPLE_FEMALE_EXCLUSIVE_FLAGS_INVALID');
+  }
+  if (kind === 'dual-cultivation'
+    && (normalized.femaleOnly !== true || normalized.dualCultivation !== true || normalized.femaleNpcOnly !== true)) {
+    throw new Error('TECHNIQUE_TEMPLATE_EXAMPLE_DUAL_FLAGS_INVALID');
+  }
+  if (kind === 'standard'
+    && (normalized.femaleOnly === true || normalized.dualCultivation === true || normalized.femaleNpcOnly === true)) {
+    throw new Error('TECHNIQUE_TEMPLATE_EXAMPLE_STANDARD_FLAGS_INVALID');
+  }
+  const validated = buildTechniqueDefinition({
+    ...normalized,
+    definitionId: 'techdef:template-example-validation',
+    definitionVersion: 1,
+    createdAtWorldHours: nowWorldHours,
+    updatedAtWorldHours: nowWorldHours,
+    source: 'manual',
+    createdBy: 'template-example:validation',
+  });
+  if (validated.templateId !== rule.templateId) throw new Error('TECHNIQUE_TEMPLATE_EXAMPLE_TEMPLATE_MISMATCH');
+  return { input: normalized, expectedTemplateId: rule.templateId, title: safeTitle };
+}
+
+export function createTechniqueTemplateExampleRecord(
+  input: CreateTechniqueTemplateExampleInput,
+): TechniqueTemplateExampleRecord {
+  if (!/^[a-zA-Z0-9:_-]{8,180}$/.test(input.exampleId)
+    || !Number.isFinite(input.createdAtWorldHours) || input.createdAtWorldHours < 0) {
+    throw new Error('TECHNIQUE_TEMPLATE_EXAMPLE_ID_OR_TIME_INVALID');
+  }
+  const normalized = normalizeExampleInput(
+    input.kind, input.input, undefined, input.title, input.createdAtWorldHours,
+  );
+  return {
+    exampleId: input.exampleId,
+    exampleVersion: 1,
+    rulesetId: TECHNIQUE_TEMPLATE_EXAMPLE_RULESET_V1.id,
+    kind: input.kind,
+    title: normalized.title,
+    expectedTemplateId: normalized.expectedTemplateId,
+    expectedTemplateVersion: 1,
+    input: normalized.input,
+    locked: input.locked === true,
+    status: 'active',
+    createdAtWorldHours: input.createdAtWorldHours,
+    updatedAtWorldHours: input.createdAtWorldHours,
+    createdBy: input.createdBy || 'manual',
+  };
+}
+
+export function reviseTechniqueTemplateExampleRecord(
+  current: TechniqueTemplateExampleRecord,
+  patch: TechniqueTemplateExamplePatch,
+  updatedAtWorldHours: number,
+): TechniqueTemplateExampleRecord {
+  if (!current || current.status !== 'active' || current.locked) {
+    throw new Error('TECHNIQUE_TEMPLATE_EXAMPLE_LOCKED_OR_INACTIVE');
+  }
+  if (!Number.isFinite(updatedAtWorldHours) || updatedAtWorldHours < current.createdAtWorldHours) {
+    throw new Error('TECHNIQUE_TEMPLATE_EXAMPLE_TIME_INVALID');
+  }
+  const kind = patch.kind ?? current.kind;
+  const input = patch.input ? { ...current.input, ...patch.input } : current.input;
+  const normalized = normalizeExampleInput(
+    kind,
+    input,
+    patch.expectedTemplateId ?? (patch.input ? undefined : current.expectedTemplateId),
+    patch.title ?? current.title,
+    updatedAtWorldHours,
+  );
+  return {
+    ...current,
+    exampleVersion: current.exampleVersion + 1,
+    kind,
+    title: normalized.title,
+    expectedTemplateId: normalized.expectedTemplateId,
+    input: normalized.input,
+    status: 'active',
+    updatedAtWorldHours,
+  };
+}
+
+export function versionTechniqueTemplateExampleLock(
+  current: TechniqueTemplateExampleRecord,
+  locked: boolean,
+  updatedAtWorldHours: number,
+): TechniqueTemplateExampleRecord {
+  if (!current || current.status !== 'active') throw new Error('TECHNIQUE_TEMPLATE_EXAMPLE_INACTIVE');
+  if (current.locked === locked) return current;
+  if (!Number.isFinite(updatedAtWorldHours) || updatedAtWorldHours < current.createdAtWorldHours) {
+    throw new Error('TECHNIQUE_TEMPLATE_EXAMPLE_TIME_INVALID');
+  }
+  return {
+    ...current,
+    exampleVersion: current.exampleVersion + 1,
+    locked,
+    updatedAtWorldHours,
+  };
+}
+
+export function retireTechniqueTemplateExampleRecord(
+  current: TechniqueTemplateExampleRecord,
+  updatedAtWorldHours: number,
+): TechniqueTemplateExampleRecord {
+  if (!current || current.status !== 'active') throw new Error('TECHNIQUE_TEMPLATE_EXAMPLE_INACTIVE');
+  if (!Number.isFinite(updatedAtWorldHours) || updatedAtWorldHours < current.createdAtWorldHours) {
+    throw new Error('TECHNIQUE_TEMPLATE_EXAMPLE_TIME_INVALID');
+  }
+  return {
+    ...current,
+    exampleVersion: current.exampleVersion + 1,
+    status: 'retired',
+    updatedAtWorldHours,
+  };
+}
+
+export function duplicateTechniqueTemplateExampleRecord(
+  current: TechniqueTemplateExample,
+  newExampleId: string,
+  createdAtWorldHours: number,
+): TechniqueTemplateExampleRecord {
+  if (!current || !/^[a-zA-Z0-9:_-]{8,180}$/.test(newExampleId)
+    || !Number.isFinite(createdAtWorldHours) || createdAtWorldHours < 0) {
+    throw new Error('TECHNIQUE_TEMPLATE_EXAMPLE_DUPLICATE_INPUT_INVALID');
+  }
+  return createTechniqueTemplateExampleRecord({
+    exampleId: newExampleId,
+    kind: current.kind,
+    title: `${current.title}（可编辑副本）`,
+    input: { ...current.input },
+    locked: false,
+    createdAtWorldHours,
+    createdBy: `duplicate:${current.exampleId}@${current.exampleVersion}`,
+  });
 }
 
 export function buildTechniqueExampleCreateInput(
