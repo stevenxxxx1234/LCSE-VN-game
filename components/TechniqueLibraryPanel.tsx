@@ -142,7 +142,8 @@ const TechniqueLibraryPanel: React.FC<TechniqueLibraryPanelProps> = ({
         combatChannel: requiresCombatChannel && damageMode === 'physical' ? 'physical'
           : requiresCombatChannel && damageMode === 'energy' ? 'elemental_energy'
             : requiresCombatChannel && damageMode === 'mental' ? 'mental'
-              : requiresCombatChannel && damageMode === 'hybrid' ? 'hybrid' : undefined,
+              : requiresCombatChannel && damageMode === 'hybrid' ? 'hybrid'
+            : requiresCombatChannel && damageMode === 'utility' ? 'utility' : undefined,
         physicalRatio: requiresCombatChannel && damageMode === 'hybrid' ? physicalRatio : undefined,
         energyRatio: requiresCombatChannel && damageMode === 'hybrid' ? energyRatio : undefined,
         source: 'manual' as TechniqueDefinitionSource,
@@ -333,7 +334,7 @@ const TechniqueLibraryPanel: React.FC<TechniqueLibraryPanelProps> = ({
                 {category === 'spirit_technique' && subCategory === '精神攻击'
                   ? <option value="mental">精神伤害</option>
                   : <><option value="">请选择</option><option value="physical">物理伤害</option><option value="energy">元素能量伤害</option><option value="hybrid">混合伤害</option></>}
-                  : <><option value="">请选择</option><option value="physical">物理伤害</option><option value="energy">元素能量伤害</option><option value="utility">功能型伤害</option></>}
+                  : <><option value="">请选择</option><option value="physical">物理伤害</option><option value="energy">元素能量伤害</option><option value="utility">功能通道（非伤害）</option></>}
               </select>
             </label>}
             {requiresCombatChannel && damageMode === 'hybrid' && <div className="col-span-full grid grid-cols-2 gap-2">
