@@ -15,6 +15,7 @@ import { buildNpcPracticeResultContract, validateNpcPracticeGoalContract, type N
 import { isTechniqueProgressionCategory, resolveTechniqueRuntimeState, type TechniqueProgressionRecord } from '../domain/techniqueProgressionRules';
 import { validateNpcInsightGoalContract, type NpcInsightGoalContract } from '../domain/npcInsightRules';
 import { resolveTechniqueDefinitionMetadata, type TechniqueEffectMode, type TechniqueEffectScope } from '../domain/techniqueTemplateRules';
+import { resolveAndValidateTechniqueDefinitionReference } from '../domain/techniqueLibraryRules';
 import { validateNpcBookStudyGoalContract, type NpcBookStudyGoalContract } from '../domain/npcBookStudyRules';
 import { createNpcWorkShiftCommandIdentity, validateNpcWorkShiftContract, type NpcWorkShiftContract } from '../domain/npcWorkRules';
 import { appendRecordedCharacterEvent, ensureCharacterActivityTimeline } from '../domain/characterTimelineRules';
@@ -434,6 +435,11 @@ export async function executeNpcInsightDuringWorldTick(input: {
   return { ...result, ability: finalAbility };
 }
 
+function assertCanonicalTechniqueBookReference(definition: ReturnType<typeof resolveBookAbility>): void {
+  if (definition.definitionId === undefined && definition.definitionVersion === undefined) return;
+  resolveAndValidateTechniqueDefinitionReference(useWorldStore.getState().techniqueLibrary || [], definition);
+}
+
 function assertOwnedBook(bookId: string, characterId: string): Item {
   const isProtagonist = useCharacterStore.getState().protagonistId === characterId;
   const inventory = isProtagonist ? useInventoryStore.getState().inventory
@@ -533,6 +539,7 @@ export async function executeNpcBookStudyDuringWorldTick(input: {
       if (currentValidation.book.id !== currentBook.id) throw new Error('NPC_BOOK_STUDY_OWNERSHIP_READBACK_MISMATCH');
       const currentSkills = normalizedSkills(current);
       const definition = resolveBookAbility(currentBook);
+      assertCanonicalTechniqueBookReference(definition);
       if (definition.id !== contract.abilityId || definition.category !== contract.abilityCategory
         || definition.subCategory !== contract.abilitySubCategory || definition.bookTier !== contract.bookTier
         || definition.qualityTier !== contract.qualityTier) throw new Error('NPC_BOOK_STUDY_BOOK_DEFINITION_STALE');
@@ -843,6 +850,7 @@ export async function studyAbilityBook(characterIdentifier: string, bookId: stri
       const current = findCharacter(character.characterId!);
       const currentBook = assertOwnedBook(bookId, current.characterId!);
       const currentDefinition = resolveBookAbility(currentBook);
+      assertCanonicalTechniqueBookReference(currentDefinition);
       if (currentDefinition.id !== definition.id || currentDefinition.category !== definition.category
         || currentDefinition.subCategory !== definition.subCategory || currentDefinition.bookTier !== definition.bookTier
         || currentDefinition.qualityTier !== definition.qualityTier) {
