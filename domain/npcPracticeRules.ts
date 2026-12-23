@@ -222,7 +222,7 @@ export function validateNpcPracticeGoalContract(
     || typeof value.activationRequired !== 'boolean'
     || value.practiceHours !== 1 || !Number.isFinite(value.createdAtWorldHours) || Number(value.createdAtWorldHours) < 0
     || !Number.isInteger(value.cultivationTierAtPlanning) || Number(value.cultivationTierAtPlanning) < 0
-    || (v2 && value.slot === 'spirit' && !Number.isInteger(value.spiritTierAtPlanning))
+    || (value.slot === 'spirit' && !Number.isInteger(value.spiritTierAtPlanning))
     || (value.spiritTierAtPlanning !== undefined && (!Number.isInteger(value.spiritTierAtPlanning) || Number(value.spiritTierAtPlanning) < 0))
     || !Array.isArray(value.sourceBookIds) || !Array.isArray(value.learningSourceIds)
     || !Number.isFinite(nowWorldHours) || nowWorldHours < Number(value.createdAtWorldHours)) {
