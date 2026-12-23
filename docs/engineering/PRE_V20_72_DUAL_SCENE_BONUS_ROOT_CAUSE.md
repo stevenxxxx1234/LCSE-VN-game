@@ -48,3 +48,18 @@ R1 production storage uses `vn_simulator_persist_v10` as the current authoritati
 ## Status / release limitation
 
 These are candidate source patches applied to an isolated local R1 audit copy. The GitHub working branch still has documentation and patch records only; the full R1 source tree has not yet been imported, and no runnable version is being released or represented as completed. The original R1 archive and `main` branch remain unchanged. Continue with the full dual-scene lifecycle design only after source import and complete participant/transaction/readback tracing.
+
+
+## 5. Fresh R1 replay and current patchset reconciliation — 2026-12-23
+
+The fresh candidate was reconstructed from the exact R1 archive and replayed on a second clean extraction. The current GitHub artifact is documented in `docs/engineering/R1_SELECTIVE_CANDIDATE_PATCHSET_2026-12-23.md` and stored at `docs/engineering/patches/R1-PRE-V20.72-Selective-Candidate.patch.gz`.
+
+The current candidate includes the original R3 auxiliary/secret-art scene-scope isolation, strengthened fail-closed resolver validation, and regression tests. It intentionally does **not** implement dual-tag main-heart creation. The R1 learning/insight/service pipeline does not yet consistently author, identify, gate, preserve and read back that marker; enabling only a profile flag would create a bypass. That category stays blocked until the complete end-to-end path is implemented in one reviewed change.
+
+The resolver is not called by any verified production dual-scene settlement in R1. Therefore:
+- the candidate fixes the incorrect ordinary passive leakage;
+- the scene-only resolver is a validated domain building block;
+- it does not yet grant the scene-specific bonus during actual dual-cultivation settlement;
+- it does not complete PRE-04 and must not be marked implemented/accepted.
+
+The candidate replay passed V335 plus the protected V239 dual-mode preservation, V338/V336/V339/V340/V341/V342 NPC learning/practice paths, V360 spirit progression, V384 service-store API and the global content-policy regression set. Full browser scene settlement, multi-participant calculation, transaction rollback and readback remain unverified and open.
