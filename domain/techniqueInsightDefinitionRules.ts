@@ -113,10 +113,16 @@ export function linkInsightAbilityToDefinition(
   ability: AbilityRecord,
   definition: TechniqueDefinitionRecord,
 ): AbilityRecord {
-  if (definition.category !== ability.category || definition.subCategory !== ability.subCategory
-    || definition.potentialTier !== ability.potentialTier || definition.qualityTier !== ability.qualityTier
-    || definition.name !== ability.name || definition.description !== ability.description) {
-    throw new Error('INSIGHT_TECHNIQUE_DEFINITION_SNAPSHOT_MISMATCH');
+  const mismatches = [
+    definition.category !== ability.category ? 'category' : '',
+    definition.subCategory !== ability.subCategory ? 'subCategory' : '',
+    definition.potentialTier !== ability.potentialTier ? 'potentialTier' : '',
+    definition.qualityTier !== ability.qualityTier ? 'qualityTier' : '',
+    definition.name !== ability.name ? 'name' : '',
+    definition.description !== ability.description ? 'description' : '',
+  ].filter(Boolean);
+  if (mismatches.length) {
+    throw new Error(`INSIGHT_TECHNIQUE_DEFINITION_SNAPSHOT_MISMATCH:${mismatches.join(',')}`);
   }
   return {
     ...ability,
