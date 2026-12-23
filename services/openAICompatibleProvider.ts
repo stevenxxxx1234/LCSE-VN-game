@@ -188,7 +188,9 @@ export class OpenAICompatibleProvider implements IAIProvider {
         const messages = [ { role: 'system', content: getSystemPromptForGameData(storyInteractionRules, webSearchEnabled, false) }, { role: 'user', content: prompt } ];
         const gameData = await this.makeRequest(messages, { type: 'json_object' }, true);
         if (!gameData.storySegment || !gameData.protagonist || !gameData.protagonist.combatStats) { throw new AIError("API未能返回有效的故事数据结构。", gameData); }
-        return createInitialGamePayload(gameData) as { storySegment: Omit<StorySegment, 'id'>; protagonist: Character };
+        return createInitialGamePayload<Omit<StorySegment, 'id'>, Character>(
+            gameData as { storySegment?: Omit<StorySegment, 'id'> | null; protagonist?: Character | null },
+        );
     }
 
     public async generateNextGameData( storyHistory: string, playerChoice: string, protagonist: Character, followedNPCs: Character[], storyDirectives: string, _isNsfw: boolean, webSearchEnabled: boolean, interactionTargets: Character[], isInteraction: boolean, trackedGoal: Goal | null, hoursToAdvance: number, storyInteractionTargets: Character[], protocolPrefix = '' ): Promise<{ storySegment: Omit<StorySegment, "id">; protagonist: Character; }> {
