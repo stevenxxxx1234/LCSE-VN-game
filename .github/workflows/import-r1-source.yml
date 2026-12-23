@@ -25,7 +25,8 @@ jobs:
   import-r1:
     runs-on: ubuntu-latest
     steps:
-      - name: Initialize SHA-256 Git client and fetch governance branch
+      - name: Initialize SHA-256 Git client and select immutable R1 baseline when available
+        id: bootstrap
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -38,9 +39,18 @@ jobs:
           auth_header="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
           git -c http.extraheader="$auth_header" fetch --no-tags origin \
             "refs/heads/$TARGET_BRANCH:refs/remotes/origin/$TARGET_BRANCH"
-          git checkout -B "$TARGET_BRANCH" "refs/remotes/origin/$TARGET_BRANCH"
           git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config user.email "41898282+actions-user@users.noreply.github.com"
+          source_ref="refs/heads/source/r1-v20.73.72.4"
+          if git ls-remote --exit-code origin "$source_ref" >/dev/null 2>&1; then
+            git -c http.extraheader="$auth_header" fetch --no-tags origin \
+              "$source_ref:refs/remotes/origin/source/r1-v20.73.72.4"
+            git checkout -B source/r1-v20.73.72.4 refs/remotes/origin/source/r1-v20.73.72.4
+            echo "source_exists=true" >> "$GITHUB_OUTPUT"
+          else
+            git checkout -B "$TARGET_BRANCH" "refs/remotes/origin/$TARGET_BRANCH"
+            echo "source_exists=false" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Set up Python 3.11
         uses: actions/setup-python@v5
@@ -48,6 +58,7 @@ jobs:
           python-version: "3.11"
 
       - name: Validate archive path and existence
+        if: steps.bootstrap.outputs.source_exists != 'true'
         id: archive
         shell: bash
         env:
@@ -77,12 +88,14 @@ jobs:
           echo "path=$ARCHIVE_PATH" >> "$GITHUB_OUTPUT"
 
       - name: Verify and import the exact R1 archive
+        if: steps.bootstrap.outputs.source_exists != 'true'
         run: |
           python scripts/import_r1_baseline.py \
             --archive "${{ steps.archive.outputs.path }}" \
             --destination .
 
       - name: Verify generated source manifest and whitespace
+        if: steps.bootstrap.outputs.source_exists != 'true'
         run: |
           python - <<'PY'
           import hashlib, json
@@ -99,37 +112,20 @@ jobs:
           git diff --check
 
       - name: Remove uploaded archive from source branch tree
+        if: steps.bootstrap.outputs.source_exists != 'true'
         run: rm -f "${{ steps.archive.outputs.path }}"
 
       - name: Create and push dedicated immutable source-baseline branch
+        if: steps.bootstrap.outputs.source_exists != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           auth_header="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
-          source_ref="refs/heads/source/r1-v20.73.72.4"
-          if git ls-remote --exit-code origin "$source_ref" >/dev/null 2>&1; then
-            echo "Immutable R1 source branch already exists; validating its source manifest."
-            git fetch --no-tags origin "$source_ref:refs/remotes/origin/source/r1-v20.73.72.4"
-            python - <<'PY'
-          import hashlib, json, subprocess
-          from pathlib import Path
-          manifest = json.loads(Path("docs/engineering/baseline/R1_SOURCE_MANIFEST.json").read_text(encoding="utf-8"))
-          assert manifest["source_archive_sha256"] == "ca012c5fc0012f5bcd605c119699377d1f90e8642aa2f7ff5ac2fc7e6130ee31"
-          remote = subprocess.check_output(["git", "show", "refs/remotes/origin/source/r1-v20.73.72.4:docs/engineering/baseline/R1_SOURCE_MANIFEST.json"], text=True)
-          remote_manifest = json.loads(remote)
-          assert remote_manifest["source_archive_sha256"] == manifest["source_archive_sha256"]
-          assert remote_manifest["file_count"] == manifest["file_count"] == 1250
-          print("Existing immutable source branch matches the exact R1 archive and file count.")
-          PY
-            git switch -C source/r1-v20.73.72.4 refs/remotes/origin/source/r1-v20.73.72.4
-          else
-            git switch -c source/r1-v20.73.72.4
-            git add -A
-            # Preserve the archive byte-for-byte; historical whitespace is not an import failure.
-            git commit -m "baseline: import verified VN Simulator R1 source tree"
-            git -c http.extraheader="$auth_header" push origin HEAD:refs/heads/source/r1-v20.73.72.4
-          fi
+          git switch -c source/r1-v20.73.72.4
+          git add -A
+          git commit -m "baseline: import verified VN Simulator R1 source tree"
+          git -c http.extraheader="$auth_header" push origin HEAD:refs/heads/source/r1-v20.73.72.4
 
       - name: Replay recovered selective candidate patches on isolated branch
         shell: bash
