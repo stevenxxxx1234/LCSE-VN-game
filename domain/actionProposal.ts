@@ -43,7 +43,12 @@ export function createNarrativeActionProposal(input: {
   intent: string;
   narrativeDraft: string;
   targetCharacterId: string;
-  legacyCharacterUpdate?: Record<string, unknown> | null;
+  /** Narrow legacy input projection: only these profile fields can become a proposal. */
+  legacyCharacterUpdate?: {
+    description?: unknown;
+    personalityTraitsText?: unknown;
+    motivation?: unknown;
+  } | null;
   createdAt?: number;
   proposalId?: string;
 }): ActionProposal {
