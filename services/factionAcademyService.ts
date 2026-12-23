@@ -6,6 +6,8 @@ import { normalizeAbilityList } from '../domain/abilityCatalog';
 import { resolveFactionAdmission, resolveFactionStudy, isFactionTechniqueOffer } from '../domain/factionAcademyRules';
 import { assertWorldTextAllowed } from '../domain/worldContentPolicy';
 import { createTechniqueEffectProfile } from '../domain/techniqueRules';
+import { buildTechniqueCapabilityContext } from '../domain/abilityRules';
+import { migrateLegacyTechniqueForExplicitWrite, isTechniqueProgressionCategory, type TechniqueProgressionRecord } from '../domain/techniqueProgressionRules';
 import { appendLearningSource, compareAbilityMastery, createLearningSourceRecord } from '../domain/learningSourceRules';
 import { appendEconomyLedger } from '../domain/economy';
 import { beginTurnTransaction, commitTurnTransaction, rollbackTurnTransaction, hasActiveTurnTransaction } from './turnTransaction';
@@ -157,24 +159,57 @@ export async function applyToFaction(characterIdentifier: string, factionId: str
   });
 }
 
-function toFactionAbilityRecord(offer: FactionLearningOffer, existing: AbilityRecord | undefined, factionId: string, learnedAtHours: number): AbilityRecord {
+function toFactionAbilityRecord(
+  offer: FactionLearningOffer, existing: AbilityRecord | undefined,
+  factionId: string, learnedAtHours: number, character: Character,
+): AbilityRecord {
   const category = offer.category as AbilityCategory;
   if (existing && (existing.category !== category || existing.subCategory !== offer.subCategory)) {
     throw new Error('组织课程能力 ID 与角色现有能力分类不一致，拒绝覆盖。');
   }
-  const upgrade = compareAbilityMastery(existing, { tier: offer.tier, qualityTier: offer.qualityTier }) > 0;
+  const technique = isTechniqueProgressionCategory(category);
+  const context = technique ? buildTechniqueCapabilityContext(character) : undefined;
+  const migratedLegacy = technique && existing && existing.progressionModelVersion !== 2
+    ? migrateLegacyTechniqueForExplicitWrite({ ability: existing as TechniqueProgressionRecord, context: context! })
+    : undefined;
+  const existingPotentialTier = existing ? (existing.potentialTier ?? existing.tier) : 0;
+  const upgrade = compareAbilityMastery(
+    existing ? { tier: existingPotentialTier, potentialTier: existingPotentialTier, qualityTier: existing.qualityTier } : undefined,
+    { tier: offer.tier, potentialTier: offer.tier, qualityTier: offer.qualityTier },
+  ) > 0;
   const hasEffects = !!existing && Object.keys(existing.effectProfile || {}).length > 0;
   const source = createLearningSourceRecord({ kind: isFactionTechniqueOffer(offer) ? 'faction_technique' : 'faction_course', sourceId: offer.id,
     acquiredAtHours: learnedAtHours, organizationId: factionId });
-  const generatedEffects = ['technique', 'spirit_technique'].includes(category)
-    ? createTechniqueEffectProfile({ category, subCategory: offer.subCategory, tier: offer.tier, qualityTier: offer.qualityTier, combatChannel: offer.category === 'spirit_technique' && offer.subCategory === '精神攻击' ? 'mental' : undefined })
+  const runtimeTier = technique
+    ? (existing?.progressionModelVersion === 2 ? existing.tier : migratedLegacy?.tier ?? 1)
+    : (existing?.tier ?? offer.tier);
+  const potentialTier = technique
+    ? Math.max(offer.tier, migratedLegacy?.potentialTier ?? existingPotentialTier)
+    : undefined;
+  const generatedEffects = technique
+    ? createTechniqueEffectProfile({
+      category, subCategory: offer.subCategory, tier: runtimeTier,
+      qualityTier: Math.max(existing?.qualityTier || 0, offer.qualityTier),
+      combatChannel: offer.category === 'spirit_technique' && offer.subCategory === '精神攻击' ? 'mental' : undefined,
+      techniqueEffectKind: typeof offer.effectProfile?.techniqueEffectKind === 'string'
+        ? offer.effectProfile.techniqueEffectKind as import('../domain/techniqueRules').TechniqueEffectKind : undefined,
+    })
     : {};
+  const effectProfile = technique
+    ? { ...generatedEffects, ...(Number.isInteger(offer.effectProfile?.lifespanBonusDays)
+      ? { lifespanBonusDays: offer.effectProfile!.lifespanBonusDays } : {}) }
+    : (upgrade || !hasEffects ? { ...generatedEffects, ...(offer.effectProfile || {}) } : existing!.effectProfile);
   return {
     id: offer.abilityId,
     name: upgrade || !existing ? assertWorldTextAllowed(offer.name, '课程能力名称') : existing.name,
     description: upgrade || !existing ? assertWorldTextAllowed(offer.description, '课程能力说明') : existing.description,
     type: category === 'life_profession' ? SkillType.LIFE : SkillType.CULTIVATION,
-    tier: Math.max(existing?.tier || 0, offer.tier),
+    tier: technique ? runtimeTier : Math.max(existing?.tier || 0, offer.tier),
+    ...(technique ? {
+      progressionModelVersion: 2 as const, potentialTier,
+      masteryRealm: existing?.progressionModelVersion === 2 ? existing.masteryRealm ?? 1 : migratedLegacy?.masteryRealm ?? 1,
+      creditedUseCount: existing?.progressionModelVersion === 2 ? existing.creditedUseCount ?? existing.uses ?? 0 : migratedLegacy?.creditedUseCount ?? 0,
+    } : {}),
     subTier: existing?.subTier || 1,
     currentEP: existing?.currentEP || 0,
     category,
@@ -192,7 +227,7 @@ function toFactionAbilityRecord(offer: FactionLearningOffer, existing: AbilityRe
     uses: existing?.uses || 0,
     requiresCultivation: upgrade || !existing ? (!!ABILITY_CATEGORY_CATALOG.find(row => row.id === category)?.requiresCultivation || offer.requiresCultivation) : existing!.requiresCultivation,
     prerequisiteAbilityIds: upgrade || !existing ? offer.prerequisiteAbilityIds || [] : existing!.prerequisiteAbilityIds,
-    effectProfile: upgrade || !hasEffects ? { ...generatedEffects, ...(offer.effectProfile || {}) } : existing!.effectProfile,
+    effectProfile,
     sourceFactionId: existing?.sourceFactionId || factionId,
     taughtByCharacterId: existing?.taughtByCharacterId,
     damageMode: upgrade ? offer.damageMode ?? existing?.damageMode : existing?.damageMode ?? offer.damageMode,
@@ -201,6 +236,7 @@ function toFactionAbilityRecord(offer: FactionLearningOffer, existing: AbilityRe
     minimumCultivationTier: upgrade ? offer.minimumCultivationTier ?? existing?.minimumCultivationTier : existing?.minimumCultivationTier ?? offer.minimumCultivationTier,
     requiredProfessionCategory: upgrade ? offer.requiredProfessionCategory ?? existing?.requiredProfessionCategory : existing?.requiredProfessionCategory ?? offer.requiredProfessionCategory,
     minimumProfessionTier: upgrade ? offer.minimumProfessionTier ?? existing?.minimumProfessionTier : existing?.minimumProfessionTier ?? offer.minimumProfessionTier,
+    minimumEnlightenmentTier: upgrade ? offer.minimumEnlightenmentTier ?? existing?.minimumEnlightenmentTier : existing?.minimumEnlightenmentTier ?? offer.minimumEnlightenmentTier,
   };
 }
 
@@ -259,7 +295,7 @@ export async function studyFactionOffer(characterIdentifier: string, factionId: 
     if (!Number.isSafeInteger(character.assets.currency) || character.assets.currency < offer.tuition) throw new Error('学习期间资金不足，学费无法扣除。');
     const factionBalance = requireWalletBalance(faction.assets?.currency ?? 0, '课程组织');
     if (!Number.isSafeInteger(factionBalance + offer.tuition)) throw new Error('课程学费入账后超出组织资金安全整数范围。');
-    const learned = toFactionAbilityRecord(offer, existing, factionId, now);
+    const learned = toFactionAbilityRecord(offer, existing, factionId, now, character);
     const skillsAfter = existing
       ? skills.map(skill => skill.id === learned.id ? learned : skill)
       : [...skills, learned];
