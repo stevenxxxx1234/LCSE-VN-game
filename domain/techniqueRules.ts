@@ -390,12 +390,17 @@ export function resolveTechniqueEffectProfileAtRuntime(
 
 function resolveSelectedBonus(
   skills: readonly unknown[], selectedId: unknown, expectedSlot: TechniqueRuntimeSlot, key: string,
-  context: TechniqueCapabilityContext,
+  context: TechniqueCapabilityContext, gender: unknown,
 ): number {
   if (!safeId(selectedId)) return 0;
   const matches = skills.filter(raw => record(raw).id === selectedId);
   if (matches.length !== 1) return 0;
   const ability = record(matches[0]);
+  const dualMarked = ability.dualCultivation === true || ability.subCategory === '双修'
+    || record(ability.effectProfile).techniqueEffectKind === 'dualCultivation';
+  const femaleOnly = ability.femaleOnly === true || dualMarked;
+  if (femaleOnly && !isFemaleGenderLabel(gender)) return 0;
+  if ((ability.femaleNpcOnly === true || dualMarked) && !isFemaleGenderLabel(gender)) return 0;
   if (techniqueRuntimeSlotForAbility(ability) !== expectedSlot) return 0;
   const profile = resolveTechniqueEffectProfileAtRuntime(ability, context);
   if (profile.techniqueRulesetVersion !== TECHNIQUE_RULESET_V1.version) return 0;
@@ -422,8 +427,8 @@ export function resolveTechniqueRuntimeBonuses(character: Record<string, unknown
       ? Number(rawEnlightenmentTier) : 1,
   };
   const result: TechniqueRuntimeBonuses = {
-    cultivationGrowthBonusBps: resolveSelectedBonus(skills, character.activeCultivationMethodId, 'cultivation', 'cultivationGrowthBonusBps', context),
-    spiritGrowthBonusBps: resolveSelectedBonus(skills, character.activeSpiritMethodId, 'spirit', 'spiritGrowthBonusBps', context),
+    cultivationGrowthBonusBps: resolveSelectedBonus(skills, character.activeCultivationMethodId, 'cultivation', 'cultivationGrowthBonusBps', context, character.gender),
+    spiritGrowthBonusBps: resolveSelectedBonus(skills, character.activeSpiritMethodId, 'spirit', 'spiritGrowthBonusBps', context, character.gender),
     externalDefenseBonusBps: 0,
     internalDefenseBonusBps: 0,
     elementalDefenseBonusBps: 0,
