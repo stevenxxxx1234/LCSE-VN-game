@@ -95,6 +95,10 @@ const staleSpiritPracticeCharacter = {
 assert.equal(practice.validateNpcPracticeGoalContract(staleSpiritPracticeCharacter, spiritPracticeContract, 12).reason,
   'NPC_PRACTICE_SPIRIT_CAPABILITY_SNAPSHOT_STALE',
   'spirit practice cannot commit against a stale capability snapshot');
+const legacySpiritContract = { ...spiritPracticeContract, schemaVersion: 1, ruleId: 'npc-practice-v1', spiritTierAtPlanning: undefined };
+legacySpiritContract.contractId = `npc.practice.goal:${spiritPracticeCharacter.characterId}:goal_spirit_practice:12`;
+assert.equal(practice.validateNpcPracticeGoalContract(spiritPracticeCharacter, legacySpiritContract, 12).ok, false,
+  'legacy pending spirit practice without an independent spirit snapshot is rejected and must be replanned');
 
 const auxiliary = { id: 'aux_method_01', name: '青木辅助篇', category: 'technique', subCategory: '辅助功法', tier: 1, qualityTier: 1, proficiency: 0, requiresCultivation: true, effectProfile: technique.createTechniqueEffectProfile({ category: 'technique', subCategory: '辅助功法', tier: 1, qualityTier: 1, proficiency: 0 }) };
 const cappedHeart = { ...base, activeCultivationMethodId: undefined, skills: [{ ...heart, proficiency: 100 }, auxiliary, spirit] };
