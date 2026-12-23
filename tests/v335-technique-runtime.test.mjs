@@ -288,6 +288,34 @@ assert.ok(Math.abs(activeGain.spiritEP - (baseCharacter.combatStats.spiritEP + 2
 const inactiveGain = numeric.calculatePassiveEpGains({ ...baseCharacter, skills: [heart, spirit] }, 24);
 assert.equal(inactiveGain.cultivationEP, baseGain.cultivationEP, 'unselected techniques do not apply passive bonuses');
 assert.equal(inactiveGain.spiritEP, undefined, 'unselected spirit techniques do not enable independent spirit growth');
+const femaleHeartRuntimeBonuses = technique.resolveTechniqueRuntimeBonuses({
+  ...baseCharacter, gender: '女性',
+  skills: [femaleDualHeartRecord],
+  activeCultivationMethodId: femaleDualHeartRecord.id,
+});
+assert.ok(femaleHeartRuntimeBonuses.cultivationGrowthBonusBps > 0,
+  'a female dual-marked main heart retains ordinary self-cultivation growth');
+assert.equal(femaleHeartRuntimeBonuses.dualCultivationGrowthBonusBps, 0,
+  'the female dual-heart scene bonus never enters general passive EP or combat-stat projection');
+assert.equal(technique.resolveDualCultivationSceneBonusBps(
+  [femaleDualHeartRecord], true,
+  { cultivationTier: 3, spiritTier: 3, enlightenmentTier: 2 },
+), femaleDualHeartRecord.effectProfile.dualCultivationGrowthBonusBps,
+'female dual-marked main hearts contribute the separate growth multiplier only in the dual-scene resolver');
+assert.equal(technique.resolveDualCultivationSceneBonusBps(
+  [femaleDualHeartRecord], false,
+  { cultivationTier: 3, spiritTier: 3, enlightenmentTier: 2 },
+), 0, 'female dual-heart scene effect fails closed when female-NPC participation is not established');
+assert.equal(technique.techniqueLoadoutSlotForAbility(femaleDualHeartRecord), null,
+  'a dual-marked main heart is a cultivation state method, never a general combat/passive loadout skill');
+const maleFemaleHeartBonuses = technique.resolveTechniqueRuntimeBonuses({
+  ...baseCharacter, gender: '男性',
+  skills: [femaleDualHeartRecord],
+  activeCultivationMethodId: femaleDualHeartRecord.id,
+});
+assert.equal(maleFemaleHeartBonuses.cultivationGrowthBonusBps, 0,
+  'female-only dual-heart state cannot be used as a male character passive');
+
 const dualGrowthProfile = technique.createTechniqueEffectProfile({ category: 'technique', subCategory: '辅助功法', tier: 3, qualityTier: 3, techniqueEffectKind: 'dualCultivation' });
 const dualGrowthAbility = { id: 'aux_dual_growth', category: 'technique', subCategory: '辅助功法', tier: 3, qualityTier: 3, proficiency: 0, effectProfile: dualGrowthProfile };
 const dualGrowthGain = numeric.calculatePassiveEpGains({ ...baseCharacter, gender: '女性', skills: [dualGrowthAbility],
