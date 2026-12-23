@@ -5,7 +5,6 @@ import type { GameCommandType } from '../domain/gameCommand';
 import { executeAuthoritativeMutation } from './authoritativeMutation';
 import {
   ABILITY_CATEGORY_CATALOG, ELEMENTAL_AFFINITIES, normalizeAbilityList, resolveBookAbility, toAbilityRecord,
-  isTechniqueProgressionCategory,
   type AbilityCategory, type AbilityRecord, type AbilityDamageMode, type ElementalAffinity,
 } from '../domain/abilityCatalog';
 import { assertWorldTextAllowed } from '../domain/worldContentPolicy';
@@ -13,7 +12,7 @@ import { createTechniqueEffectProfile, techniqueRuntimeSlotForAbility, technique
 import '../domain/v217ModelExtensions';
 import { addNpcMemory, ensureNpcAgentProfile } from '../domain/npcAgentRules';
 import { buildNpcPracticeResultContract, validateNpcPracticeGoalContract, type NpcPracticeGoalContract, type NpcPracticeResultContract } from '../domain/npcPracticeRules';
-import { resolveTechniqueRuntimeState, type TechniqueProgressionRecord } from '../domain/techniqueProgressionRules';
+import { isTechniqueProgressionCategory, resolveTechniqueRuntimeState, type TechniqueProgressionRecord } from '../domain/techniqueProgressionRules';
 import { validateNpcInsightGoalContract, type NpcInsightGoalContract } from '../domain/npcInsightRules';
 import { validateNpcBookStudyGoalContract, type NpcBookStudyGoalContract } from '../domain/npcBookStudyRules';
 import { createNpcWorkShiftCommandIdentity, validateNpcWorkShiftContract, type NpcWorkShiftContract } from '../domain/npcWorkRules';
