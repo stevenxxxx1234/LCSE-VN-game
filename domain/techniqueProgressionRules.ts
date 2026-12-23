@@ -197,6 +197,7 @@ export function calculateTechniqueProgression(input: {
   if (state.effectiveCeiling <= 0 || ability.tier > state.effectiveCeiling) {
     throw new Error('TECHNIQUE_RUNTIME_CEILING_NOT_REACHED');
   }
+  if (!state.canTrain) throw new Error('TECHNIQUE_RUNTIME_CEILING_MASTERED');
   const isActiveTechnique = (ability.category === 'technique' && ability.subCategory === '杀法')
     || (ability.category === 'spirit_technique' && ability.subCategory === '精神攻击')
     || (ability.category === 'secret_art' && ability.subCategory === '爆发绝招');
