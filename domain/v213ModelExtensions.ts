@@ -65,6 +65,7 @@ export interface FactionLearningOffer {
   tuition: number;
   requiresCultivation: boolean;
   minimumCultivationTier?: number;
+  minimumEnlightenmentTier?: number;
   requiredProfessionCategory?: AbilityCategory;
   minimumProfessionTier?: number;
   resourceCost?: number;
