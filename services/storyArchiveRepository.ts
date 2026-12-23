@@ -1,4 +1,5 @@
 import type { StorySegment } from '../types';
+import { collectTechniqueDefinitionReferences, type TechniqueDefinitionReference } from '../domain/techniqueLibraryRules';
 import { idbStorage, idbWriteManyAtomic, idbDeleteManyUnmirrored, idbCompareAndWriteManyAtomic, idbListKeysWithPrefix, idbListKeysInRange, idbGetMany } from './persistentStorage';
 import {
   STORY_ARCHIVE_CACHE_SEGMENTS,
@@ -964,6 +965,43 @@ export async function switchStoryArchiveGeneration(worldId?: string): Promise<St
     [STORY_ARCHIVE_MANIFEST_KEY]: serializeManifest(nextManifest),
   });
   return nextManifest;
+}
+
+/**
+ * History is append-only and may be the only remaining owner of an old
+ * technique-definition version. Hard-delete checks scan the active generation's
+ * complete visible cursor (including inherited generation prefixes), not only
+ * the recent in-memory story window.
+ *
+ * This is intentionally a rare delete-path scan. Ordinary reads and world ticks
+ * do not pay this cost. Any archive integrity/read failure propagates so a
+ * definition cannot be deleted while historical references are unknown.
+ */
+export async function getStoryArchiveTechniqueDefinitionReferences(
+  definitionId: string,
+): Promise<TechniqueDefinitionReference[]> {
+  if (typeof definitionId !== 'string' || !definitionId.trim()) {
+    throw new Error('TECHNIQUE_DEFINITION_REFERENCE_ID_INVALID');
+  }
+  const manifest = await getActiveStoryArchiveManifest();
+  const references: TechniqueDefinitionReference[] = [];
+  const pageSize = 128;
+  for (let offset = 0; offset < manifest.cursor; offset += pageSize) {
+    const entries = await getStoryArchivePageEntries(
+      manifest.activeGenerationId,
+      offset,
+      Math.min(pageSize, manifest.cursor - offset),
+    );
+    for (const entry of entries) {
+      references.push(...collectTechniqueDefinitionReferences([{
+        ownerType: 'story-archive',
+        ownerId: entry.segment.id,
+        value: entry.segment,
+        description: `历史场景 ${entry.segment.id}`,
+      }]).filter(reference => reference.definitionId === definitionId));
+    }
+  }
+  return references;
 }
 
 export async function getActiveStoryArchiveManifest(): Promise<StoryArchiveManifest> {
