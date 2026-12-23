@@ -4,6 +4,9 @@ import type { FactionAdmissionPolicy, FactionLearningOffer } from '../domain/v21
 import type { FactionJobOpening } from '../domain/v215ModelExtensions';
 import { ABILITY_CATEGORY_CATALOG, ELEMENTAL_AFFINITIES, type ElementalAffinity } from '../domain/abilityCatalog';
 import { createTechniqueEffectProfile, isTechniqueRuntimeSupported, type TechniqueEffectKind } from '../domain/techniqueRules';
+import { createFactionOfferFromTechniqueDefinition } from '../domain/factionAcademyRules';
+import type { TechniqueDefinitionRecord } from '../domain/techniqueLibraryRules';
+import TechniqueLibraryPanel from './TechniqueLibraryPanel';
 import { createDefaultFactionAdmissionPolicy, splitLegacyFactionCatalogs } from '../domain/factionAcademyRules';
 import { deriveFactionRoster, type FactionRoleKind } from '../domain/factionIdentityRules';
 import { saveFactionOrganization, assignExistingCharacterRole, removeFactionRoleAssignment, generateFactionMember, expelFactionMember } from '../services/factionIdentityService';
@@ -46,6 +49,7 @@ const FactionOrganizationEditor: React.FC<{
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [expelTarget, setExpelTarget] = useState<{ id: string; name: string } | null>(null);
+  const [isTechniqueLibraryVisible, setIsTechniqueLibraryVisible] = useState(false);
   const characterVersion = useCharacterStore(state => state.version);
   const countries = useWorldStore(state => state.countries);
   const characters = useMemo(() => useCharacterStore.getState().getAllCharacters(), [characterVersion]);
@@ -112,9 +116,22 @@ const FactionOrganizationEditor: React.FC<{
       category, subCategory: definition.subCategories[0], tier: 1, qualityTier: 1, tuition: 0,
       requiresCultivation: definition.requiresCultivation, resourceCost: 1, cooldownHours: 0 }]);
   };
-  const addTechnique = () => {
-    const id = `faction-technique:${faction.id}:${globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`}`;
-    setTechniques(rows => [...rows, { id, abilityId: id, name: '新建修行功法', description: `依据${faction.name}的传承背景设定。`, category: 'technique', subCategory: '主修心法', tier: 1, qualityTier: 1, tuition: 0, requiresCultivation: true, resourceCost: 1, cooldownHours: 0, effectProfile: createTechniqueEffectProfile({ category: 'technique', subCategory: '主修心法', tier: 1, qualityTier: 1 }) }]);
+  const addTechnique = () => setIsTechniqueLibraryVisible(true);
+  const addTechniqueDefinition = (definition: TechniqueDefinitionRecord) => {
+    try {
+      if (techniques.some(row => row.definitionId === definition.definitionId
+        && row.definitionVersion === definition.definitionVersion)) {
+        throw new Error('该功法定义版本已在此势力目录中。');
+      }
+      const offer = createFactionOfferFromTechniqueDefinition({
+        definition, factionId: faction.id, tuition: 0,
+      });
+      setTechniques(rows => [...rows, offer]);
+      setMessage(`已从统一功法库添加 ${definition.name} v${definition.definitionVersion}。`);
+      setIsTechniqueLibraryVisible(false);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : String(error));
+    }
   };
   const updateTechnique = (offerId: string, patch: Partial<FactionLearningOffer>) => setTechniques(rows => rows.map(row => {
     if (row.id !== offerId) return row;
@@ -261,13 +278,15 @@ const FactionOrganizationEditor: React.FC<{
       </section>
 
       <section className="space-y-2 border-t border-gray-700 pt-3">
-        <div className="flex flex-wrap items-center justify-between gap-2"><div><h4 className="font-semibold text-amber-300">修行功法传承目录</h4><p className="text-xs text-gray-500">独立于职业培训课程；可建立多部主修心法、辅助功法、身法、防御、杀法与秘术。</p></div><button type="button" disabled={busy || techniques.length >= 100} onClick={addTechnique} className="rounded bg-amber-700 px-3 py-1.5 text-xs text-white disabled:opacity-40">新增功法</button></div>
-        {techniques.map(offer => <div key={offer.id} className="grid grid-cols-1 md:grid-cols-5 gap-2 rounded border border-gray-800 bg-gray-950/70 p-2">
-          <label className="text-xs text-gray-500">功法类别<select className={fieldClass} value={offer.category} onChange={event => { const category = event.target.value as FactionLearningOffer['category']; const definition = ABILITY_CATEGORY_CATALOG.find(row => row.id === category)!; updateTechnique(offer.id, { category, subCategory: definition.subCategories[0], requiresCultivation: true }); }}><option value="technique">功法</option><option value="spirit_technique">精神功法</option><option value="secret_art">绝学 / 密术</option></select></label><label className="text-xs text-gray-500">功法分支<select className={fieldClass} value={offer.subCategory} onChange={event => updateTechnique(offer.id, { subCategory: event.target.value })}>{(ABILITY_CATEGORY_CATALOG.find(row => row.id === offer.category)?.subCategories || []).filter(value => isTechniqueRuntimeSupported(offer.category, value)).map(value => <option key={value}>{value}</option>)}</select></label><label className="md:col-span-2 text-xs text-gray-500">功法名称<input className={fieldClass} value={offer.name} onChange={event => updateTechnique(offer.id, { name: event.target.value })} /></label>
-          <label className="text-xs text-gray-500">等阶<input className={fieldClass} type="number" min="1" max="12" value={offer.tier} onChange={event => updateTechnique(offer.id, { tier: Number(event.target.value) })} /></label>
-          <label className="text-xs text-gray-500">品质<input className={fieldClass} type="number" min="1" max="5" value={offer.qualityTier} onChange={event => updateTechnique(offer.id, { qualityTier: Number(event.target.value) })} /></label>
+        <div className="flex flex-wrap items-center justify-between gap-2"><div><h4 className="font-semibold text-amber-300">修行功法传承目录</h4><p className="text-xs text-gray-500">仅从统一功法库引用定义版本；名称、类别、潜力和数值效果需在功法库中建立新版本修改。</p></div><button type="button" disabled={busy || techniques.length >= 100} onClick={addTechnique} className="rounded bg-amber-700 px-3 py-1.5 text-xs text-white disabled:opacity-40">从功法库添加</button></div>
+        {techniques.map(offer => {
+          const canonicalDefinition = !!offer.definitionId && Number.isInteger(offer.definitionVersion);
+          return <div key={offer.id} className="grid grid-cols-1 md:grid-cols-5 gap-2 rounded border border-gray-800 bg-gray-950/70 p-2">
+          <label className="text-xs text-gray-500">功法类别<select className={fieldClass} value={offer.category} disabled={canonicalDefinition} onChange={event => { const category = event.target.value as FactionLearningOffer['category']; const definition = ABILITY_CATEGORY_CATALOG.find(row => row.id === category)!; updateTechnique(offer.id, { category, subCategory: definition.subCategories[0], requiresCultivation: true }); }}><option value="technique">功法</option><option value="spirit_technique">精神功法</option><option value="secret_art">绝学 / 密术</option></select></label><label className="text-xs text-gray-500">功法分支<select className={fieldClass} value={offer.subCategory} disabled={canonicalDefinition} onChange={event => updateTechnique(offer.id, { subCategory: event.target.value })}>{(ABILITY_CATEGORY_CATALOG.find(row => row.id === offer.category)?.subCategories || []).filter(value => isTechniqueRuntimeSupported(offer.category, value)).map(value => <option key={value}>{value}</option>)}</select></label><label className="md:col-span-2 text-xs text-gray-500">功法名称<input className={fieldClass} value={offer.name} disabled={canonicalDefinition} onChange={event => updateTechnique(offer.id, { name: event.target.value })} /></label>
+          <label className="text-xs text-gray-500">等阶<input className={fieldClass} type="number" min="1" max="12" value={offer.tier} disabled={canonicalDefinition} onChange={event => updateTechnique(offer.id, { tier: Number(event.target.value) })} /></label>
+          <label className="text-xs text-gray-500">品质<input className={fieldClass} type="number" min="1" max="5" value={offer.qualityTier} disabled={canonicalDefinition} onChange={event => updateTechnique(offer.id, { qualityTier: Number(event.target.value) })} /></label>
           <label className="text-xs text-gray-500">学费<input className={fieldClass} type="number" min="0" step="1" value={offer.tuition} onChange={event => updateTechnique(offer.id, { tuition: Number(event.target.value) })} /></label>
-          <label className="md:col-span-4 text-xs text-gray-500">功法说明<textarea className={fieldClass} rows={2} value={offer.description} onChange={event => updateTechnique(offer.id, { description: event.target.value })} /></label>
+          <label className="md:col-span-4 text-xs text-gray-500">功法说明<textarea className={fieldClass} rows={2} value={offer.description} disabled={canonicalDefinition} onChange={event => updateTechnique(offer.id, { description: event.target.value })} /></label>
           {offer.category === 'technique' && offer.subCategory === '杀法' && <>
             <label className="text-xs text-gray-500">攻击模式<select className={fieldClass} value={offer.damageMode || 'energy'} onChange={event => updateTechnique(offer.id, { damageMode: event.target.value as FactionLearningOffer['damageMode'] })}><option value="physical">物理</option><option value="energy">元素能量</option><option value="dual">双重</option></select></label>
             <label className="md:col-span-4 text-xs text-gray-500">元素亲和<select multiple className={`${fieldClass} min-h-20`} value={offer.elementalAffinity || []} onChange={event => updateTechnique(offer.id, { elementalAffinity: Array.from(event.target.selectedOptions)
@@ -288,7 +307,8 @@ const FactionOrganizationEditor: React.FC<{
           </>}
           {offer.category === 'secret_art' && offer.subCategory === '延寿' && <label className="text-xs text-gray-500">延寿天数<input className={fieldClass} type="number" min="1" max="36500" value={Number(offer.effectProfile?.lifespanBonusDays || 0)} onChange={event => updateTechnique(offer.id, { effectProfile: { ...offer.effectProfile, lifespanBonusDays: Number(event.target.value) } })} /></label>}
           <div className="flex items-end"><button type="button" disabled={busy || (liveFaction.libraryOffers || []).some(book => book.abilityId === offer.abilityId)} onClick={() => removeTechnique(offer.id)} className="w-full rounded bg-red-800 px-2 py-2 text-xs text-white disabled:opacity-40">删除功法</button></div>
-        </div>)}
+        </div>;
+        })}
         {!techniques.length && <p className="text-xs text-gray-500">该势力当前没有修行功法传承条目。</p>}
       </section>
 
@@ -356,6 +376,11 @@ const FactionOrganizationEditor: React.FC<{
 
       {expelTarget && <div className="fixed inset-0 z-[95] flex items-center justify-center bg-black/75 p-4" role="dialog" aria-modal="true" aria-label="逐出成员确认"><div className="w-full max-w-md space-y-3 rounded-lg border border-red-800 bg-gray-900 p-5 shadow-2xl"><h4 className="text-lg font-semibold text-red-200">确认逐出成员</h4><p className="text-sm text-gray-300">确认将「{expelTarget.name}」逐出「{faction.name}」？当前规则会移除其成员登记、研修资格和可解除的组织身份；不会删除人物或关系。所有者、掌控人及在职合同不能通过此操作绕过处理。</p><div className="flex justify-end gap-2"><button type="button" disabled={busy} onClick={() => setExpelTarget(null)} className="rounded bg-gray-700 px-3 py-2 text-sm">取消</button><button type="button" disabled={busy} onClick={() => { const target = expelTarget; setExpelTarget(null); if (target) void run('逐出成员', () => expelFactionMember({ factionId: faction.id, characterId: target.id })); }} className="rounded bg-red-700 px-3 py-2 text-sm text-white disabled:opacity-40">确认逐出</button></div></div></div>}
       {message && <p role="status" className="rounded border border-gray-700 bg-gray-950 p-2 text-sm text-cyan-200">{message}</p>}
+      {isTechniqueLibraryVisible && <TechniqueLibraryPanel
+        selectionMode
+        onClose={() => setIsTechniqueLibraryVisible(false)}
+        onSelectDefinition={addTechniqueDefinition}
+      />}
       <div className="flex justify-end gap-2 border-t border-gray-700 pt-3">
         <button type="button" onClick={onClose} className="rounded bg-gray-700 px-4 py-2 text-sm text-white">关闭</button>
         <button type="button" onClick={() => void save()} disabled={busy} className="rounded bg-indigo-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-40">保存势力资料与管理层设置</button>
