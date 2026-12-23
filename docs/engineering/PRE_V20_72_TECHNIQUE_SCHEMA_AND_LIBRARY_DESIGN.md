@@ -99,3 +99,36 @@ Two reusable reference collections are required: `ordinary-female-exclusive-tech
 - Every rarity/category formula stays within its configured interval and unit cap.
 - Library edit/retire operations preserve referenced historical definitions and provenance.
 - AI completion cannot modify locked numerical or eligibility fields and all generated strings pass the global content policy.
+
+
+## H. PRE-01 root-cause correction: elemental-energy defense is a distinct channel
+
+### H.1 R1 source defect
+
+The R1 category taxonomy already distinguishes 精神防御 and 元素能量防御, but the implementation did not:
+- createTechniqueEffectProfile wrote 元素能量防御 into externalDefenseBonusBps;
+- numericCalculationRules projected externalDefenseBonusBps into totalExternalDamageReduction;
+- combatCalculator selected external reduction for physical damage and internal reduction for both energy and mental damage.
+
+Consequently an elemental-energy defense method incorrectly increased physical external defense, while the combat resolver had no distinct energy-resistance field. This is a real category-to-consumer mismatch, not a request to rebalance the existing general combat formula.
+
+### H.2 Bounded correction
+
+The R1 candidate adds:
+- elementalDefenseBonusBps as a distinct technique runtime effect;
+- TECHNIQUE_EFFECT_SCHEMA_VERSION=2, separate from TECHNIQUE_RULESET_V1, so the existing growth/combat coefficients remain unchanged;
+- baseEnergyDamageReduction and totalEnergyDamageReduction on the calculated CombatStats projection;
+- an energy-specific resistance branch in combatCalculator. When no explicit elemental-defense technique is equipped, energy resistance defaults to the old internal resistance, preserving existing baseline behavior;
+- a legacy adapter: a V1 spirit_technique/元素能量防御 profile that stored externalDefenseBonusBps is projected to elemental energy resistance and excluded from physical external resistance. The saved profile itself is not rewritten.
+
+The general amplification profile is deliberately unchanged; it does not gain an unrequested new elemental-defense bonus. Unknown effect-schema versions fail closed. The new field is allowed only on spirit_technique/元素能量防御.
+
+### H.3 Evidence
+
+- tests/v335-technique-runtime.test.mjs now verifies new V2 profile shape, legacy V1 value preservation, no leakage into physical/internal defense, distinct energy resistance, and combat damage resolution across physical/energy/mental channels.
+- test:v335-technique-runtime passed on the final candidate and on a clean R1 replay with the incremental patch applied.
+- test:v239-dual-mode-preservation, test:v336-npc-practice, test:v337-npc-practice-worldtick, test:v338-npc-insight-rules, test:v339-npc-insight-worldtick, test:v340-npc-book-study-rules, test:v341-npc-learning-transaction-integration, test:v342-npc-book-study-worldtick, test:v360-spirit-progression, test:v239-faction-admission and test:v385-technique-insight-faction-regressions also passed after this change.
+- Ten changed TypeScript files passed transpile diagnostics. The selected strict service check retains exactly the 653 pre-existing R1 diagnostics and introduces zero new diagnostic keys.
+- Full project typecheck/build and browser/Windows runtime remain blocked by missing Vite dependencies and are not claimed.
+
+This closes one PRE-01 sub-requirement only. It does not complete the full technique taxonomy, effect-mode registry, numeric rarity templates, unified library or PRE-01 acceptance.
