@@ -65,8 +65,8 @@ export interface NpcPracticeGoalContract {
 }
 
 export interface NpcPracticeResultContract {
-  schemaVersion: 1;
-  ruleId: typeof NPC_PRACTICE_RULESET_V1.id;
+  schemaVersion: 1 | 2;
+  ruleId: typeof NPC_PRACTICE_RULESET_V1.id | typeof NPC_PRACTICE_RULESET_V2.id;
   taskId: string;
   actorCharacterId: string;
   abilityId: string;
@@ -81,6 +81,13 @@ export interface NpcPracticeResultContract {
   spiritEPBefore: number;
   spiritEPAfter: number;
   worldTimeHours: number;
+  progressionModelVersion?: number;
+  potentialTierBefore?: number;
+  potentialTierAfter?: number;
+  masteryRealmBefore?: number;
+  masteryRealmAfter?: number;
+  creditedUseCountBefore?: number;
+  creditedUseCountAfter?: number;
 }
 
 export interface NpcPracticeCandidate {
@@ -278,13 +285,25 @@ export function buildNpcPracticeResultContract(input: {
   const cultivationEPBefore = finiteNonNegative(input.character.combatStats?.cultivationEP);
   const spiritEPBefore = finiteNonNegative(input.character.combatStats?.spiritEP);
   if (cultivationEPBefore === null || spiritEPBefore === null) throw new Error('NPC_PRACTICE_EP_READBACK_UNKNOWN');
+  const v2 = input.after.progressionModelVersion === 2;
   return {
-    schemaVersion: 1, ruleId: NPC_PRACTICE_RULESET_V1.id, taskId: input.taskId,
+    schemaVersion: v2 ? 2 : 1,
+    ruleId: v2 ? NPC_PRACTICE_RULESET_V2.id : NPC_PRACTICE_RULESET_V1.id,
+    taskId: input.taskId,
     actorCharacterId: input.character.characterId!, abilityId: input.after.id, slot: input.slot,
     practiceHours: 1, tierBefore: input.before.tier, proficiencyBefore: input.before.proficiency,
     tierAfter: input.after.tier, proficiencyAfter: input.after.proficiency,
     cultivationEPBefore, cultivationEPAfter: cultivationEPBefore,
     spiritEPBefore, spiritEPAfter: spiritEPBefore,
     worldTimeHours: input.worldTimeHours,
+    ...(v2 ? {
+      progressionModelVersion: 2,
+      potentialTierBefore: input.before.potentialTier,
+      potentialTierAfter: input.after.potentialTier,
+      masteryRealmBefore: input.before.masteryRealm,
+      masteryRealmAfter: input.after.masteryRealm,
+      creditedUseCountBefore: input.before.creditedUseCount,
+      creditedUseCountAfter: input.after.creditedUseCount,
+    } : {}),
   };
 }
