@@ -155,9 +155,16 @@ assert.ok(library.validateTechniqueDefinitionRecord({
   'a library record cannot carry arbitrary effect multipliers after initial construction');
 assert.ok(library.validateTechniqueDefinitionRecord({
   ...normalHeart,
-  femaleOnly: true,
-}).some(error => error.includes('femaleOnly')),
-  'the immutable definition validator checks the entire typed identity snapshot');
+  templateId: 'technique.killing.v1',
+}).some(error => error.includes('templateId')),
+  'the immutable definition validator checks the template identity as well as the generated payload');
+assert.ok(library.validateTechniqueDefinitionRecord({
+  ...normalHeart,
+  dualCultivation: true,
+  femaleOnly: false,
+  femaleNpcOnly: true,
+}).length > 0,
+  'invalid female/dual flags cannot be smuggled into a canonical definition');
 const updatedDefinition = library.buildTechniqueDefinition({
   ...normalHeart,
   definitionVersion: 2,
