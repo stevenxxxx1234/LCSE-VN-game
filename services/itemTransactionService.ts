@@ -59,6 +59,7 @@ function applyPlan(plan: ItemContainerState, characterPatch?: { characterId: str
   useCharacterInventoryStore.setState({ inventories: plan.characterInventories });
   useSystemInventoryStore.setState({ inventory: plan.systemInventory || [] });
   if (characterPatch) {
+    const store = useCharacterStore.getState();
     const current = ecsManager.getComponent<Character>(characterPatch.characterId, 'character');
     if (!current) throw new Error('角色在事务提交前已不存在，操作已取消。');
     const normalized = store.sanitizeAndCalculateStats({ ...current, equipment: characterPatch.equipment }, current);
