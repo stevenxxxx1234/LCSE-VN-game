@@ -155,6 +155,53 @@ assert.ok(technique.validateTechniqueEffectProfile('secret_art', '悟性秘术',
   'secret-art effect kind cannot contradict the formal subcategory');
 assert.ok(technique.validateTechniqueEffectProfile('secret_art', '爆发绝招', { techniqueEffectKind: 'burst', combatChannel: 'hybrid' }).length > 0,
   'hybrid secret arts require a complete physical/energy ratio contract');
+const femaleDualHeartBookItem = {
+  id: 'book_female_dual_heart_v1', name: '九转合元女心经', description: '女性 NPC 专属的主修心法，兼有双修特性。',
+  category: '书籍', type: ItemType.TECHNIQUE_BOOK,
+  grade: { name: '七阶紫色', tier: 7, rarityTier: 4 }, stats: {}, value: 100,
+  effects: { abilityDefinition: {
+    id: 'technique:female-dual-heart', category: 'technique', subCategory: '主修心法',
+    femaleOnly: true, dualCultivation: true, femaleNpcOnly: true,
+    effectMode: 'state', effectScope: 'cultivation',
+  } },
+};
+const femaleDualHeartDefinition = abilityCatalog.resolveBookAbility(femaleDualHeartBookItem);
+assert.equal(femaleDualHeartDefinition.femaleOnly, true);
+assert.equal(femaleDualHeartDefinition.dualCultivation, true);
+assert.equal(femaleDualHeartDefinition.femaleNpcOnly, true);
+assert.equal(femaleDualHeartDefinition.effectMode, 'state');
+assert.equal(femaleDualHeartDefinition.effectScope, 'cultivation');
+const femaleDualHeartRecord = abilityCatalog.toAbilityRecord({
+  book: femaleDualHeartBookItem,
+  definition: femaleDualHeartDefinition,
+  gameTimeInHours: 10,
+  capabilityContext: { cultivationTier: 3, spiritTier: 3, enlightenmentTier: 2 },
+});
+assert.equal(femaleDualHeartRecord.tier, 1);
+assert.equal(femaleDualHeartRecord.potentialTier, 7);
+assert.equal(femaleDualHeartRecord.dualCultivation, true);
+assert.equal(femaleDualHeartRecord.femaleOnly, true);
+assert.equal(femaleDualHeartRecord.femaleNpcOnly, true);
+assert.equal(femaleDualHeartRecord.effectMode, 'state');
+assert.equal(femaleDualHeartRecord.effectProfile.dualCultivationGrowthBonusBps,
+  femaleDualHeartRecord.effectProfile.cultivationGrowthBonusBps,
+  'female dual-heart records retain ordinary self-cultivation and a separate scene-only modifier generated from the same frozen growth rule');
+assert.equal(abilityRules.validateAbilityLearning(femaleDualHeartRecord, {
+  enlightenmentTier: 2, cultivationTier: 3, spiritTier: 3, learnedAbilityIds: [],
+  aptitudeTiers: [5], elementalAffinities: [], professionQualifications: [],
+  isNpc: true, gender: '女性',
+}).ok, true, 'female NPCs may learn the dual-marked main heart');
+assert.equal(abilityRules.validateAbilityLearning(femaleDualHeartRecord, {
+  enlightenmentTier: 2, cultivationTier: 3, spiritTier: 3, learnedAbilityIds: [],
+  aptitudeTiers: [5], elementalAffinities: [], professionQualifications: [],
+  isNpc: false, gender: '女性',
+}).ok, false, 'a female protagonist cannot acquire a female-NPC-only dual heart');
+assert.equal(abilityRules.validateAbilityLearning(femaleDualHeartRecord, {
+  enlightenmentTier: 2, cultivationTier: 3, spiritTier: 3, learnedAbilityIds: [],
+  aptitudeTiers: [5], elementalAffinities: [], professionQualifications: [],
+  isNpc: true, gender: '男性',
+}).ok, false, 'male NPCs cannot acquire a female-only dual heart');
+
 const auxiliaryBook = (effectKind) => abilityCatalog.resolveBookAbility({
   id: `book_aux_${effectKind}`, name: `${effectKind}辅修功法书`, description: '测试用', category: '书籍', type: ItemType.TECHNIQUE_BOOK,
   grade: { name: '三阶紫色', tier: 3, rarityTier: 4 }, stats: {}, value: 10,
