@@ -80,9 +80,9 @@ export interface CreateTechniqueDefinitionInput {
   status?: TechniqueDefinitionStatus;
 }
 
-function assertOptionalTier(value: unknown, label: string): void {
+function assertOptionalTier(value: unknown, label: string, max = 12): void {
   if (value === undefined) return;
-  if (!Number.isInteger(value) || Number(value) < 1 || Number(value) > 12) {
+  if (!Number.isInteger(value) || Number(value) < 1 || Number(value) > max) {
     throw new Error(`TECHNIQUE_LIBRARY_${label.toUpperCase()}_INVALID`);
   }
 }
@@ -107,8 +107,33 @@ function validateInput(input: CreateTechniqueDefinitionInput): void {
   }
   assertOptionalTier(input.minimumCultivationTier, 'minimum_cultivation');
   assertOptionalTier(input.minimumEnlightenmentTier, 'minimum_enlightenment');
-  assertOptionalTier(input.minimumAptitudeTier, 'minimum_aptitude');
+  assertOptionalTier(input.minimumAptitudeTier, 'minimum_aptitude', 5);
   assertOptionalTier(input.minimumProfessionTier, 'minimum_profession');
+  if (input.status !== undefined && input.status !== 'active' && input.status !== 'retired') {
+    throw new Error('TECHNIQUE_DEFINITION_STATUS_INVALID');
+  }
+  if (input.damageMode !== undefined && !['physical', 'energy', 'mental', 'hybrid'].includes(input.damageMode)) {
+    throw new Error('TECHNIQUE_DAMAGE_MODE_INVALID');
+  }
+  if (input.elementalAffinity?.some(value => !['金', '木', '水', '火', '土', '风', '雷'].includes(value))) {
+    throw new Error('TECHNIQUE_ELEMENTAL_AFFINITY_INVALID');
+  }
+  const activeCombatTemplate = input.category === 'technique' && input.subCategory === '杀法'
+    || input.category === 'spirit_technique' && input.subCategory === '精神攻击'
+    || input.category === 'secret_art' && input.subCategory === '爆发绝招' && (input.effectMode ?? 'active') === 'active';
+  if (activeCombatTemplate && (!input.damageMode || !input.combatChannel)) {
+    throw new Error('TECHNIQUE_ACTIVE_COMBAT_CHANNEL_REQUIRED');
+  }
+  if (input.category === 'spirit_technique' && input.subCategory === '精神攻击'
+    && input.damageMode !== 'mental') {
+    throw new Error('TECHNIQUE_SPIRIT_ATTACK_MUST_BE_MENTAL');
+  }
+  if (input.damageMode === 'physical' && input.combatChannel !== 'physical'
+    || input.damageMode === 'mental' && input.combatChannel !== 'mental'
+    || input.damageMode === 'hybrid' && input.combatChannel !== 'hybrid'
+    || input.damageMode === 'energy' as never) {
+    throw new Error('TECHNIQUE_DAMAGE_CHANNEL_MISMATCH');
+  }
   if (input.physicalRatio !== undefined && (!Number.isFinite(input.physicalRatio) || input.physicalRatio < 0 || input.physicalRatio > 1)) {
     throw new Error('TECHNIQUE_PHYSICAL_RATIO_INVALID');
   }
