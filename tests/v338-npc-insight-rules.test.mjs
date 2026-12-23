@@ -80,6 +80,16 @@ const afterHeart = { ...base, skills: [heart] };
 const spiritInsightProfile = npc.ensureNpcAgentProfile(afterHeart, 6);
 const spiritInsightGoal = spiritInsightProfile.goals.find(row => row.type === 'insight');
 const spiritInsightActor = { ...afterHeart, npcAgent: spiritInsightProfile };
+const spiritCandidate = insight.resolveNpcInsightCandidate(afterHeart);
+assert.equal(spiritCandidate.category, 'spirit_technique');
+assert.equal(spiritCandidate.tier, 2,
+  'NPC insight spirit potential is bounded by the lower of cultivation, spirit and enlightenment ranks');
+const spiritOneActor = {
+  ...afterHeart,
+  combatStats: { ...afterHeart.combatStats, spirit: { tier: 1, subTier: 1 } },
+};
+assert.equal(insight.resolveNpcInsightCandidate(spiritOneActor).tier, 1,
+  'low spirit rank cannot generate a spirit method above the separate spirit capability');
 const spiritInsightContract = insight.createNpcInsightGoalContract(spiritInsightActor, spiritInsightGoal.id, 6);
 assert.ok(spiritInsightContract);
 assert.equal(spiritInsightContract.category, 'spirit_technique');
