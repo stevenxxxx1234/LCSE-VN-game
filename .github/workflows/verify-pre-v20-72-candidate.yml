@@ -6,6 +6,8 @@ on:
       - candidate/pre-v20.72.0-r1
     paths:
       - .github/workflows/verify-pre-v20-72-candidate.yml
+      - tests/*.test.mjs
+      - tests/*.test.ts
   workflow_dispatch:
 
 permissions:
