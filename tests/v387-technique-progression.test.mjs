@@ -75,18 +75,22 @@ const migrated = rules.migrateLegacyTechniqueForExplicitWrite({
 });
 assert.equal(migrated.progressionModelVersion, 2);
 assert.equal(migrated.potentialTier, 7);
-assert.equal(migrated.tier, 7,
-  'explicit migration preserves historical stored mastery and never downgrades the save');
+assert.equal(migrated.tier, 3,
+  'the first explicit migration writes the current capability-capped attained rank');
+assert.equal(migrated.potentialTier, 7,
+  'the former legacy tier remains preserved as technique potential');
 assert.equal(rules.resolveTechniqueRuntimeState(migrated, {
   cultivationTier: 3, spiritTier: 2, enlightenmentTier: 1,
-}).effectiveRuntimeTier, 3,
-  'runtime effects remain capability-capped without rewriting stored mastery');
-assert.throws(() => rules.calculateTechniqueProgression({
+}).effectiveRuntimeTier, 3);
+const migratedTraining = rules.calculateTechniqueProgression({
   ability: migrated,
   context: { cultivationTier: 3, spiritTier: 2, enlightenmentTier: 1 },
   hours: 1,
-}), /TECHNIQUE_RUNTIME_CEILING_NOT_REACHED/,
-  'training above current capability must be rejected until the character catches up');
+});
+assert.equal(migratedTraining.tier, 3,
+  'a legacy high-rank save can train at the bounded current runtime rank after migration');
+assert.equal(migratedTraining.proficiency, 66,
+  'legacy proficiency is retained and continues from the capability-capped attained rank');
 assert.equal(migrated.proficiency, 65);
 assert.equal(migrated.creditedUseCount, 9, 'legacy uses are watermarked on explicit migration, not retroactively credited');
 
