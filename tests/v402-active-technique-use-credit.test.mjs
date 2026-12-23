@@ -47,12 +47,12 @@ assert.equal(passive.usesCredited, 0);
 assert.equal(passive.creditedUseCount, 0);
 
 const legacyBurst = rules.calculateTechniqueProgression({
-  ability: { ...base, progressionModelVersion: 2, effectMode: undefined },
+  ability: { ...base, effectMode: undefined, techniqueModeOrigin: 'legacy-default' },
   context,
   hours: 1,
 });
 assert.equal(legacyBurst.usesCredited, 2,
-  'only legacy-shaped V2 fixtures without an authored mode use the historical active-burst compatibility default');
+  'records explicitly marked with legacy-default mode provenance keep the original active burst compatibility rule');
 
 const killing = rules.calculateTechniqueProgression({
   ability: { ...base, category: 'technique', subCategory: '杀法', effectMode: 'active' },
