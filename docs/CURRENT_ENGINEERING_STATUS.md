@@ -228,3 +228,13 @@ This section supersedes earlier branch-head and local-worktree snapshots where t
 - Delta replayed on the v1-patched R1 worktree; all 15 touched source/test/config files match the final candidate byte-for-byte.
 - After these final changes, all 17 focused scripts and 14 protected regression scripts passed again. Seven changed TypeScript modules passed transpile diagnostics. Selected strict service diagnostics are identical to baseline (653 existing diagnostics; zero new diagnostic keys).
 - Full npm typecheck/build remain blocked by missing Vite dependencies; no release claim is made.
+
+
+## 18. Reproducible R1 source import path established — 2026-12-23
+
+- Added scripts/import_r1_baseline.py. It validates the exact archive SHA, package version 20.73.72+4 and VERSION 20.73.72.1; safely reads GBK ZIP filenames; imports all 1,250 archive entries; preserves the current project README; stores the archive README as legacy evidence; maps only filesystem-unsafe long filename components to deterministic paths; and emits a per-file SHA-256 manifest plus report.
+- Tested the importer against the actual R1 ZIP in isolated temporary destinations. Dry-run passed; full import wrote 1,250 entries; all 1,250 file hashes matched the manifest; three path mappings were documented (archive README plus two oversized/legacy path cases). Existing project README preservation was verified.
+- Added .github/workflows/import-r1-source.yml and incoming/README.md. After the user uploads the exact ZIP to incoming/, the workflow verifies it and creates a dedicated source/r1-v20.73.72.4 branch. It does not alter main or the active governance branch and does not claim build/runtime acceptance.
+- This solves the bulk source-import handoff without pretending the source tree is already present in GitHub. The archive itself is not stored in the resulting source branch.
+- Before any import workflow run, the uploaded archive must remain the exact hash and must not contain secrets, saves or personal configuration. A source scan of the current R1 archive found no credential-like value; the only bearer-looking string was the intentional test placeholder test-key-never-used-for-network.
+- Current state remains PRE-V20.72.0 preparation; no V20.72 stage release exists.
