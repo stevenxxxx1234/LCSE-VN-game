@@ -85,7 +85,7 @@ for (const forbidden of ['御兽', '占卜', '傀儡']) {
   assert.equal(catalog.ABILITY_CATEGORY_CATALOG.some(category => category.subCategories.includes(forbidden)), false);
 }
 assert.deepEqual(techniqueCategory.subCategories, ['主修心法', '辅助功法', '身法', '防御', '杀法']);
-assert.deepEqual(spiritCategory.subCategories, ['精神修炼', '精神攻击', '精神防御', '探查与屏蔽探查']);
+assert.deepEqual(spiritCategory.subCategories, ['精神修炼', '精神攻击', '精神防御', '元素能量防御', '探查与屏蔽探查']);
 assert.deepEqual(secretCategory.subCategories, ['爆发绝招', '增强资质', '延寿', '双修']);
 assert.ok(lifeCategory.maxTier === 9);
 
