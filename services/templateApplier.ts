@@ -151,17 +151,36 @@ export function templateToCountries(template: InitialWorldTemplate): Country[] {
     // descendant is retained as a City projection with a stable parent link;
     // no synthetic centre is allowed to replace the root itself.
     const hasMapRegions = Array.isArray(template.mapRegions) && template.mapRegions.length > 0;
-    const sourceRows: Array<{ id?: string; name: string; parentId?: string; parentName?: string; level?: string; description?: string }> = (hasMapRegions
-        ? (template.mapRegions || [])
-        : (template.cities || []).map(city => ({ name: city.name, parentName: (city.region || '').trim(), level: city.region ? '城市' : '地区', description: city.description || '' })))
-        .map((row, index) => ({
-            id: String(row.id || `tpl-region-${index}-${crypto.randomUUID()}`),
-            name: String(row.name || '').trim(),
-            parentId: String(row.parentId || '').trim(),
-            parentName: String(row.parentName || '').trim(),
-            level: String(row.level || '地区'),
-            description: String(row.description || ''),
-        })).filter(row => row.name);
+    type RawRegionRow = {
+        id?: string;
+        name?: string;
+        parentId?: string;
+        parentName?: string;
+        level?: string;
+        description?: string;
+    };
+    // Normalize the two legacy/new input shapes before traversing the graph.
+    // This keeps parent references optional only at the boundary; the graph
+    // builder below operates exclusively on complete, stable region rows.
+    const rawRows: RawRegionRow[] = hasMapRegions
+        ? (template.mapRegions || []).map(row => ({
+            id: row.id, name: row.name, parentId: row.parentId,
+            parentName: row.parentName, level: row.level, description: row.description,
+        }))
+        : (template.cities || []).map(city => ({
+            name: city.name, parentName: (city.region || '').trim(),
+            level: city.region ? '城市' : '地区', description: city.description || '',
+        }));
+    const sourceRows = rawRows.map((row, index) => ({
+        id: String(row.id || `tpl-region-${index}-${crypto.randomUUID()}`),
+        name: String(row.name || '').trim(),
+        parentId: String(row.parentId || '').trim(),
+        parentName: String(row.parentName || '').trim(),
+        level: String(row.level || '地区'),
+        description: String(row.description || ''),
+    })).filter((row): row is {
+        id: string; name: string; parentId: string; parentName: string; level: string; description: string;
+    } => !!row.name);
 
     const factionsFromTpl = (template.factions || []).filter(row => row?.name?.trim());
     const cultivationWorld = isCultivationWorldContext({ powerSystemName: template.powerSystemName, worldRules: template.worldRules });
