@@ -112,6 +112,7 @@ async function captureSnapshot(mode: GameTurnMode): Promise<GameTurnSnapshot> {
             cultivationSystemMap: world.cultivationSystemMap,
             worldTickRuntime: world.worldTickRuntime,
             techniqueLibrary: cloneSerializable(world.techniqueLibrary || [], 'technique-library'),
+            techniqueTemplateExamples: cloneSerializable(world.techniqueTemplateExamples || [], 'technique-template-examples'),
         },
         relations: { edges: relations.edges },
         journal: {
@@ -216,6 +217,7 @@ async function applySnapshot(snapshot: GameTurnSnapshot, reloadPortraits = true)
         cultivationSystemMap: cloneSerializable(snapshot.world.cultivationSystemMap, 'cultivation-map'),
         worldTickRuntime: cloneSerializable(snapshot.world.worldTickRuntime || (await import('../domain/worldTickRuntime')).createEmptyWorldTickRuntimeState(), 'world-tick-runtime'),
         techniqueLibrary: cloneSerializable(snapshot.world.techniqueLibrary || [], 'technique-library'),
+        techniqueTemplateExamples: cloneSerializable(snapshot.world.techniqueTemplateExamples || [], 'technique-template-examples'),
     });
     useRelationStore.setState({ edges: cloneSerializable(persistentGraph.relationEdges, 'relations') });
     useJournalStore.setState({
