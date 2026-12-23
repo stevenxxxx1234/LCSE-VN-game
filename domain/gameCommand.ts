@@ -149,7 +149,7 @@ export const GAME_COMMAND_TYPES: readonly GameCommandType[] = [
   'world.scheduled-task.enqueue', 'world.scheduled-task.cancel',
   'world.events.add', 'world.events.remove', 'world.events.confirm', 'world.events.confirm-all',
   'world.countries.set',
-  'world.technique-library.create', 'world.technique-library.update', 'world.technique-library.duplicate',
+  'world.technique-library.create', 'world.technique-library.bulk-create', 'world.technique-library.update', 'world.technique-library.duplicate',
   'world.technique-library.retire', 'world.technique-library.delete',
   'world.cultivation-map.set', 'world.reset',
   'journal.goals.replace', 'journal.goal.toggle-track', 'journal.reset',

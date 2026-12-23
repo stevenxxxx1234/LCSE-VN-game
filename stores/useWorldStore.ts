@@ -11,7 +11,7 @@ import { sanitizeFactionWorldContent } from '../domain/factionAcademyRules';
 import { mergeWorldGraphAdditions, normalizeWorldGraphIds } from '../domain/worldGraphRules';
 import '../domain/v213ModelExtensions';
 import {
-    buildTechniqueDefinition, collectTechniqueDefinitionReferences,
+    buildTechniqueDefinition, buildTechniqueDefinitionBatch, collectTechniqueDefinitionReferences,
     resolveCurrentTechniqueDefinition, type CreateTechniqueDefinitionInput,
     type TechniqueDefinitionRecord, type TechniqueDefinitionReference,
 } from '../domain/techniqueLibraryRules';
@@ -27,7 +27,7 @@ interface WorldState {
     worldEvents: WorldEvent[];
     /** Canonical versioned technique definitions; learned abilities and faction offers store definitionId/version snapshots. */
     techniqueLibrary: TechniqueDefinitionRecord[];
-    createTechniqueDefinition: (input: Omit<CreateTechniqueDefinitionInput, 'definitionId'> & { definitionId?: string }) => Promise<TechniqueDefinitionRecord>;
+    createTechniqueDefinition: (input: Omit<CreateTechniqueDefinitionInput, 'definitionId'> & { definitionId?: string }) => Promise<TechniqueDefinitionRecord>;\n    createTechniqueDefinitionsBulk: (inputs: readonly (Omit<CreateTechniqueDefinitionInput, 'definitionId'> & { definitionId?: string })[]) => Promise<TechniqueDefinitionRecord[]>;
     updateTechniqueDefinition: (definitionId: string, expectedVersion: number, patch: Partial<Omit<CreateTechniqueDefinitionInput, 'definitionId' | 'definitionVersion' | 'createdAtWorldHours' | 'updatedAtWorldHours' | 'createdBy' | 'source'>>, updatedAtWorldHours: number) => Promise<TechniqueDefinitionRecord>;
     duplicateTechniqueDefinition: (definitionId: string, newDefinitionId?: string, createdAtWorldHours?: number) => Promise<TechniqueDefinitionRecord>;
     retireTechniqueDefinition: (definitionId: string, expectedVersion: number, updatedAtWorldHours: number) => Promise<TechniqueDefinitionRecord>;
@@ -342,6 +342,48 @@ export const useWorldStore = create<WorldState>()(
                     set(state => ({ techniqueLibrary: [...(state.techniqueLibrary || []), record] }));
                 });
                 return record;
+            },
+
+            createTechniqueDefinitionsBulk: async inputs => {
+                if (!Array.isArray(inputs) || inputs.length < 1 || inputs.length > 100) {
+                    throw new Error('TECHNIQUE_LIBRARY_BATCH_SIZE_INVALID');
+                }
+                const currentRows = get().techniqueLibrary || [];
+                const preparedInputs = inputs.map(input => ({
+                    ...input,
+                    definitionId: input.definitionId || newId('techdef'),
+                    definitionVersion: 1,
+                }));
+                const records = buildTechniqueDefinitionBatch(preparedInputs);
+                const existingIds = new Set(currentRows.map(row => row.definitionId));
+                const conflicts = records.filter(row => existingIds.has(row.definitionId)).map(row => row.definitionId);
+                if (conflicts.length) {
+                    throw new Error(`TECHNIQUE_DEFINITION_ID_ALREADY_EXISTS:${conflicts.join(',')}`);
+                }
+                return await commitWorldCommand(
+                    'world.technique-library.bulk-create',
+                    'world:technique-library:bulk-create',
+                    {
+                        definitionIds: records.map(row => row.definitionId),
+                        definitionVersions: records.map(row => row.definitionVersion),
+                        count: records.length,
+                        sourceKinds: [...new Set(records.map(row => row.source))],
+                    },
+                    () => {
+                        // Recheck against the latest snapshot inside the authoritative
+                        // mutation. The single set is the only write for the whole batch.
+                        const latestRows = get().techniqueLibrary || [];
+                        const latestIds = new Set(latestRows.map(row => row.definitionId));
+                        const latestConflicts = records.filter(row => latestIds.has(row.definitionId)).map(row => row.definitionId);
+                        if (latestConflicts.length) {
+                            throw new Error(`TECHNIQUE_DEFINITION_ID_ALREADY_EXISTS:${latestConflicts.join(',')}`);
+                        }
+                        set(state => ({
+                            techniqueLibrary: [...(state.techniqueLibrary || []), ...records],
+                        }));
+                        return records;
+                    },
+                );
             },
 
             updateTechniqueDefinition: async (definitionId, expectedVersion, patch, updatedAtWorldHours) => {

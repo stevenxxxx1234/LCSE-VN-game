@@ -289,6 +289,40 @@ export function validateTechniqueDefinitionRecord(value: unknown): string[] {
   }
   return errors;
 }
+/**
+ * Validates and materializes an entire technique-library batch before any caller
+ * performs a write. This gives manual/AI-assisted bulk creation one deterministic
+ * validation boundary: one invalid row rejects the whole batch.
+ */
+export const MAX_TECHNIQUE_DEFINITION_BATCH_SIZE = 100;
+
+export function buildTechniqueDefinitionBatch(
+  inputs: readonly CreateTechniqueDefinitionInput[],
+): TechniqueDefinitionRecord[] {
+  if (!Array.isArray(inputs) || inputs.length < 1 || inputs.length > MAX_TECHNIQUE_DEFINITION_BATCH_SIZE) {
+    throw new Error('TECHNIQUE_LIBRARY_BATCH_SIZE_INVALID');
+  }
+  const records: TechniqueDefinitionRecord[] = [];
+  const seen = new Set<string>();
+  for (let index = 0; index < inputs.length; index += 1) {
+    try {
+      const input = inputs[index];
+      if (!input || typeof input !== 'object') throw new Error('TECHNIQUE_DEFINITION_INPUT_INVALID');
+      const record = buildTechniqueDefinition(input);
+      if (seen.has(record.definitionId)) {
+        throw new Error(`TECHNIQUE_LIBRARY_BATCH_DUPLICATE_ID:${record.definitionId}`);
+      }
+      seen.add(record.definitionId);
+      records.push(record);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      if (message.startsWith('TECHNIQUE_LIBRARY_BATCH_DUPLICATE_ID:')) throw error;
+      throw new Error(`TECHNIQUE_LIBRARY_BATCH_ITEM_INVALID:${index}:${message}`);
+    }
+  }
+  return records;
+}
+
 export function resolveTechniqueDefinitionVersion(
   definitions: readonly TechniqueDefinitionRecord[],
   definitionId: string,
