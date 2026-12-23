@@ -37,6 +37,9 @@ assert.equal(book.grade.rarityTier, 4);
 assert.equal(book.effects.abilityDefinition.definitionId, definition.definitionId);
 assert.equal(book.effects.abilityDefinition.definitionVersion, 1);
 assert.equal(book.effects.abilityDefinition.dualCultivation, true);
+assert.equal(library.resolveAndValidateTechniqueDefinitionReference(
+  [definition], book.effects.abilityDefinition,
+).definitionVersion, 1, 'new books must prove their embedded snapshot against the exact library version');
 assert.equal(book.effects.abilityDefinition.effectProfile.cultivationGrowthBonusBps,
   book.effects.abilityDefinition.effectProfile.dualCultivationGrowthBonusBps);
 
@@ -50,6 +53,8 @@ assert.equal(offer.femaleOnly, true);
 assert.equal(offer.dualCultivation, true);
 assert.equal(offer.femaleNpcOnly, true);
 assert.deepEqual(academy.validateFactionLearningOffer(offer), []);
+assert.equal(library.resolveAndValidateTechniqueDefinitionReference([definition], offer).definitionId,
+  definition.definitionId, 'faction courses are exact immutable library references');
 
 const libraryOffers = factionBooks.createDefaultFactionLibraryOffers({
   idPrefix: 'faction-library-001',
@@ -71,6 +76,16 @@ assert.equal(purchasedBook.effects.abilityDefinition.dualCultivation, true);
 assert.equal(purchasedBook.effects.abilityDefinition.femaleNpcOnly, true);
 assert.equal(purchasedBook.effects.abilityDefinition.effectMode, 'state');
 assert.equal(purchasedBook.effects.abilityDefinition.effectScope, 'cultivation');
+assert.equal(library.resolveAndValidateTechniqueDefinitionReference(
+  [definition], purchasedBook.effects.abilityDefinition,
+).definitionId, definition.definitionId,
+'books purchased from the faction library preserve the exact source definition version');
+assert.throws(() => library.resolveAndValidateTechniqueDefinitionReference(
+  [definition], { ...purchasedBook.effects.abilityDefinition, name: '伪造的心法' },
+), /TECHNIQUE_DEFINITION_REFERENCE_SNAPSHOT_MISMATCH/);
+assert.throws(() => library.resolveAndValidateTechniqueDefinitionReference(
+  [definition], { ...book.effects.abilityDefinition, definitionVersion: 99 },
+), /TECHNIQUE_DEFINITION_REFERENCE_NOT_FOUND_OR_AMBIGUOUS/);
 
 const renamedVersion = library.buildTechniqueDefinition({
   ...definition,
