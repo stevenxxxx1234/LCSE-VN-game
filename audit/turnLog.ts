@@ -3,6 +3,20 @@ export type TurnAuditEntry = {
   mode: string;
   intent: string;
   dualMode?: { ok: boolean; step: string; message: string };
+  /** Read-only trace of the normalized command request; does not grant authority. */
+  actionRequest?: {
+    requestId: string;
+    source: string;
+    schemaVersion: number;
+    actionKind: string;
+  };
+  /** Summary of a validated narrative proposal; the audit record is not a commit receipt. */
+  actionProposal?: {
+    proposalId: string;
+    accepted: boolean;
+    changes: number;
+  };
+  actionKind?: string;
   strippedFields?: string[];
   notes?: string[];
 };
