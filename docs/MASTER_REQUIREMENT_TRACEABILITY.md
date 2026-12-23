@@ -6,6 +6,8 @@ This is the master cross-reference between the authoritative stage specification
 **Current roadmap state:** PRE-V20.72.0 / 前置预备工程  
 **Current release state:** No roadmap stage accepted yet.
 
+**Frozen R1 version crosswalk:** archive label `V20.73.72.4-R1`; npm package `20.73.72+4`; app-visible `VERSION`/`APP_VERSION` `20.73.72.1`; baseline SHA-256 `ca012c5fc0012f5bcd605c119699377d1f90e8642aa2f7ff5ac2fc7e6130ee31`. These identifiers are tracked separately; see `R1_BASELINE_VERSION_CROSSWALK.md`.
+
 ## 1. How this matrix is used
 
 - Every requirement is assigned a stable ID.
