@@ -503,13 +503,25 @@ const runtimeRankOneAttack = combatExecutor.resolveCombatAbilityAttack({
 });
 assert.equal(v2HighPotentialAttack.components[0].rawDamage, runtimeRankOneAttack.components[0].rawDamage,
   'a potential-rank-seven V2 killing method deals only runtime-rank-one damage before progression');
-const equippedAttack = combatExecutor.resolveCombatAbilityAttack({ commandId: 'v335-technique-attack-equipped',
-  ability: { id: 'kill_1', name: '火元攻式', category: 'technique', subCategory: '杀法', tier: 3, qualityTier: 3, damageMode: 'energy', elementalAffinity: ['火'], effectProfile: { combatChannel: 'elemental_energy', combatDamageBonusBps: 500 } },
-  attacker: { ...attacker, activeTechniqueLoadout: { schemaVersion: 1, killing: ['kill_1'], movement: [], defense: [], auxiliary: [], secretArt: [] } }, defender });
+const masteredKillingAbility = {
+  id: 'kill_1', name: '火元攻式', category: 'technique', subCategory: '杀法',
+  tier: 3, potentialTier: 3, progressionModelVersion: 2, masteryRealm: 4,
+  proficiency: 100, uses: 0, creditedUseCount: 0,
+  qualityTier: 3, damageMode: 'energy', elementalAffinity: ['火'],
+  effectProfile: technique.createTechniqueEffectProfile({
+    category: 'technique', subCategory: '杀法', tier: 3, qualityTier: 3,
+    proficiency: 100, combatChannel: 'elemental_energy',
+  }),
+};
+const equippedAttack = combatExecutor.resolveCombatAbilityAttack({
+  commandId: 'v335-technique-attack-equipped', ability: masteredKillingAbility,
+  attacker: { ...attacker, activeTechniqueLoadout: { schemaVersion: 1, killing: ['kill_1'], movement: [], defense: [], auxiliary: [], secretArt: [] } }, defender,
+});
 assert.ok(equippedAttack.components[0].rawDamage > techniqueAttack.components[0].rawDamage,
-  'the active killing technique applies its own mastery bonus when executed, independent of passive loadout-stat projection');
-const unequippedMasteredAttack = combatExecutor.resolveCombatAbilityAttack({ commandId: 'v335-technique-attack-unequipped-mastered',
-  ability: { id: 'kill_1', name: '火元攻式', category: 'technique', subCategory: '杀法', tier: 3, qualityTier: 3, damageMode: 'energy', elementalAffinity: ['火'], effectProfile: { combatChannel: 'elemental_energy', combatDamageBonusBps: 500 } }, attacker, defender });
+  'the active killing technique applies its attained proficiency bonus when executed, independent of passive loadout-stat projection');
+const unequippedMasteredAttack = combatExecutor.resolveCombatAbilityAttack({
+  commandId: 'v335-technique-attack-unequipped-mastered', ability: masteredKillingAbility, attacker, defender,
+});
 assert.equal(equippedAttack.components[0].rawDamage, unequippedMasteredAttack.components[0].rawDamage,
   'equipping a killing technique does not duplicate or alter its per-skill mastery multiplier');
 const legacyCombatAttack = combatExecutor.resolveCombatAbilityAttack({ commandId: 'v335-legacy-combat',
