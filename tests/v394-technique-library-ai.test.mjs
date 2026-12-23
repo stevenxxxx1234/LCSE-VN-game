@@ -29,7 +29,7 @@ assert.throws(() => rules.validateTechniqueDefinitionTextSuggestions(seeds, [
 ]), /EXTRA_FIELDS_REJECTED/);
 assert.throws(() => rules.validateTechniqueDefinitionTextSuggestions(seeds, [
   { ...candidates[0], description: '动物主题功法说明' }, candidates[1],
-]), /WORLD_CONTENT_POLICY/);
+]), error => error?.name === 'WorldContentPolicyError');
 assert.throws(() => rules.validateTechniqueDefinitionTextSuggestions(seeds, candidates.slice(0, 1)),
   /BATCH_SIZE_INVALID/);
 assert.throws(() => rules.validateTechniqueDefinitionTextSuggestions([], []), /BATCH_SIZE_INVALID/);
