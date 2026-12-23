@@ -58,6 +58,7 @@ jobs:
               "components/FactionScreen.tsx",
               "domain/v213ModelExtensions.ts",
               "domain/actionProposal.ts",
+              "domain/characterSaveMigration.ts",
               "domain/lcse/professionHireShadowRuntime.ts",
               "audit/turnLog.ts",
               "services/actionHandler.ts",
