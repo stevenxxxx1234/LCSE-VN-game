@@ -121,3 +121,27 @@ Verification:
 - Ten changed TypeScript files passed transpile diagnostics; the selected strict service diagnostic set remained identical to untouched R1 (653 pre-existing diagnostics, zero new diagnostic keys).
 
 This is one PRE-01 category/consumer correction, not completion of the full category/mode/template system. Full npm test, typecheck, build and browser/Windows runtime remain outstanding.
+
+
+## Revision 4 incremental delta — aggregate-test fixture and version-axis corrections
+
+Applied after v1 base + v2 readback + v3 elemental-defense deltas:
+
+- Asset: docs/engineering/patches/R1-PRE-V20.72-Selective-Candidate-v4-test-and-version-delta.patch.gz
+- Commit: 2bb16dd8093de8abb9f7b8e133ad148d9d9a0525ead92e77bdfa642eb9305e09
+- Git blob SHA: 4fb2229859697991677cf87e66de568439b0c31e0b2d445052aa7332bad5d746
+- Raw patch SHA-256: 414a206c6ba3811ecd8ebb8946b96375bb809e6b91605e32336b80d25d204aa9
+- Gzip SHA-256: 97e19f2159ab462e21a4e1fac8e88c531279e003c51b5a2ab33fc77ed054c0ed
+- Raw size: 8,458 bytes; gzip size: 3,501 bytes; five files changed.
+
+Changes:
+1. Replaces the prohibited cooking positive fixture with a non-animal textile profession; production content rules are unchanged.
+2. Adds an explicit, narrowly scoped V20.73.72.4-R1 approved hash exception for the two optional CombatStats energy-resistance fields in types.ts.
+3. Updates the protected-file hash assertion for that same additive type change.
+4. Corrects the V20.20 source-audit version invariant: VERSION must equal APP_VERSION; package SemVer base must match the first three game-version components; numeric package build metadata is tracked separately.
+5. Adds an errata note to the older baseline audit explaining the later R1 archive's distinct package/app version crosswalk.
+
+Replay evidence:
+- Applied to a clean v3-patched R1 tree; all five files matched the final candidate byte-for-byte.
+- test:v212-domain, test:v216-source-audit, test:v217-contracts and test:v220-p1-write-boundary all passed on the replay.
+- These corrections do not alter production runtime behavior, version files or save schema.
