@@ -50,6 +50,9 @@ on:
       - tests/v394-technique-library-ai.test.mjs
       - domain/techniqueTemplateExamples.ts
       - tests/v395-technique-template-examples.test.mjs
+      - services/turnSnapshotContract.ts
+      - services/turnTransaction.ts
+      - tests/v396-technique-library-turn-snapshot.test.mjs
       - services/IAiProvider.ts
       - services/openAICompatibleProvider.ts
       - services/geminiProvider.ts
@@ -137,6 +140,9 @@ jobs:
 
       - name: Run V395 versioned technique template examples
         run: npm run test:v395-technique-template-examples
+
+      - name: Run V396 technique library rollback snapshot contract
+        run: npm run test:v396-technique-library-snapshot
 
       - name: Run existing technique, NPC, mode and persistence regression gates
         shell: bash
