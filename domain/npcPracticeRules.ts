@@ -1,16 +1,17 @@
 import type { Character } from '../types';
 import './v217ModelExtensions';
 import { normalizeAbilityList, type AbilityRecord } from './abilityCatalog';
-import { addTrainingProficiency } from './abilityRules';
+import { addTrainingProficiency, calculateAbilityTrainingProgression } from './abilityRules';
 import { isTechniqueRuntimeSupported, techniqueRuntimeSlotForAbility } from './techniqueRules';
 
 export const NPC_PRACTICE_TASK_TYPE = 'npc.practice.execute' as const;
 
 export const NPC_PRACTICE_RULESET_V1 = Object.freeze({
-  id: 'npc-practice-v1',
-  version: 1,
-  practiceHoursPerAction: 1,
-  maxActionsPerTick: 32,
+  id: 'npc-practice-v1', version: 1, practiceHoursPerAction: 1, maxActionsPerTick: 32,
+} as const);
+
+export const NPC_PRACTICE_RULESET_V2 = Object.freeze({
+  id: 'npc-practice-v2', version: 2, practiceHoursPerAction: 1, maxActionsPerTick: 32,
 } as const);
 
 export type NpcPracticeSlot = 'cultivation' | 'spirit';
@@ -31,8 +32,8 @@ export function createNpcPracticeTaskIdentity(actorCharacterId: string, goalId: 
 }
 
 export interface NpcPracticeGoalContract {
-  schemaVersion: 1;
-  ruleId: typeof NPC_PRACTICE_RULESET_V1.id;
+  schemaVersion: 1 | 2;
+  ruleId: typeof NPC_PRACTICE_RULESET_V1.id | typeof NPC_PRACTICE_RULESET_V2.id;
   contractId: string;
   actorCharacterId: string;
   goalId: string;
@@ -53,6 +54,14 @@ export interface NpcPracticeGoalContract {
   createdAtWorldHours: number;
   expectedTierAfter: number;
   expectedProficiencyAfter: number;
+  /** V2 snapshot keeps manual potential separate from learned runtime state. */
+  progressionModelVersionBefore?: number;
+  potentialTierBefore?: number;
+  masteryRealmBefore?: number;
+  creditedUseCountBefore?: number;
+  expectedPotentialTierAfter?: number;
+  expectedMasteryRealmAfter?: number;
+  expectedCreditedUseCountAfter?: number;
 }
 
 export interface NpcPracticeResultContract {
@@ -111,8 +120,9 @@ export function resolveNpcPracticeCandidate(character: Character): NpcPracticeCa
         if (slot === 'cultivation' && !(ability.category === 'technique' && ability.subCategory === '主修心法')) continue;
         if (slot === 'spirit' && !(ability.category === 'spirit_technique' && ability.subCategory === '精神修炼')) continue;
         try {
-          const next = addTrainingProficiency(ability, NPC_PRACTICE_RULESET_V1.practiceHoursPerAction, cultivationTier);
-          if (next.tier === ability.tier && next.proficiency === ability.proficiency) continue;
+          const next = calculateAbilityTrainingProgression(ability, character, NPC_PRACTICE_RULESET_V2.practiceHoursPerAction);
+          if (next.tier === ability.tier && next.proficiency === ability.proficiency
+            && (!next.techniqueResult || next.techniqueResult.creditedUseCount === (ability.creditedUseCount ?? ability.uses ?? 0))) continue;
         } catch { continue; }
         candidates.push({ ability, slot, activationRequired });
         break;
@@ -125,9 +135,10 @@ export function resolveNpcPracticeCandidate(character: Character): NpcPracticeCa
   // Practice the less-mastered selected/available method first; ties go to the
   // mandatory heart method. A known but inactive method is activated atomically
   // with its first NPC practice, never fabricated or learned by the executor.
-  return candidates.sort((a, b) => (a.ability.tier * 101 + a.ability.proficiency)
-    - (b.ability.tier * 101 + b.ability.proficiency)
-    || (a.slot === 'cultivation' ? -1 : 1))[0] || null;
+  return candidates.sort((a, b) => {
+    const mastery = (ability: AbilityRecord) => (ability.tier * 101 + ability.proficiency);
+    return mastery(a.ability) - mastery(b.ability) || (a.slot === 'cultivation' ? -1 : 1);
+  })[0] || null;
 }
 
 export function createNpcPracticeGoalContract(
@@ -142,13 +153,13 @@ export function createNpcPracticeGoalContract(
   if (!candidate || (expectedAbilityId && candidate.ability.id !== expectedAbilityId)) return null;
   const cultivationTier = character.combatStats?.cultivationLevel?.tier;
   if (!Number.isInteger(cultivationTier) || cultivationTier < 0) return null;
-  let plan: ReturnType<typeof addTrainingProficiency>;
-  try { plan = addTrainingProficiency(candidate.ability, NPC_PRACTICE_RULESET_V1.practiceHoursPerAction, cultivationTier); }
+  let plan: ReturnType<typeof calculateAbilityTrainingProgression>;
+  try { plan = calculateAbilityTrainingProgression(candidate.ability, character, NPC_PRACTICE_RULESET_V2.practiceHoursPerAction); }
   catch { return null; }
   if (plan.tier === candidate.ability.tier && plan.proficiency === candidate.ability.proficiency) return null;
   return {
-    schemaVersion: 1,
-    ruleId: NPC_PRACTICE_RULESET_V1.id,
+    schemaVersion: 2,
+    ruleId: NPC_PRACTICE_RULESET_V2.id,
     contractId: `npc.practice.goal:${character.characterId}:${goalId}:${worldTimeHours}`,
     actorCharacterId: character.characterId,
     goalId,
@@ -165,10 +176,17 @@ export function createNpcPracticeGoalContract(
     abilityProficiencyBefore: candidate.ability.proficiency,
     qualityTier: candidate.ability.qualityTier,
     cultivationTierAtPlanning: cultivationTier,
-    practiceHours: NPC_PRACTICE_RULESET_V1.practiceHoursPerAction,
+    practiceHours: NPC_PRACTICE_RULESET_V2.practiceHoursPerAction,
     createdAtWorldHours: worldTimeHours,
     expectedTierAfter: plan.tier,
     expectedProficiencyAfter: plan.proficiency,
+    progressionModelVersionBefore: candidate.ability.progressionModelVersion,
+    potentialTierBefore: candidate.ability.potentialTier,
+    masteryRealmBefore: candidate.ability.masteryRealm,
+    creditedUseCountBefore: candidate.ability.creditedUseCount,
+    expectedPotentialTierAfter: plan.techniqueResult?.potentialTier,
+    expectedMasteryRealmAfter: plan.techniqueResult?.masteryRealm,
+    expectedCreditedUseCountAfter: plan.techniqueResult?.creditedUseCount,
   };
 }
 
@@ -181,7 +199,9 @@ export function validateNpcPracticeGoalContract(
   if (!character) return { ok: false, reason: 'NPC_PRACTICE_ACTOR_UNKNOWN' };
   if (!contract || typeof contract !== 'object' || Array.isArray(contract)) return { ok: false, reason: 'NPC_PRACTICE_CONTRACT_INVALID' };
   const value = contract as Partial<NpcPracticeGoalContract>;
-  if (value.schemaVersion !== 1 || value.ruleId !== NPC_PRACTICE_RULESET_V1.id
+  const v1 = value.schemaVersion === 1 && value.ruleId === NPC_PRACTICE_RULESET_V1.id;
+  const v2 = value.schemaVersion === 2 && value.ruleId === NPC_PRACTICE_RULESET_V2.id;
+  if ((!v1 && !v2)
     || value.actorCharacterId !== character.characterId || typeof value.goalId !== 'string' || !value.goalId.trim()
     || typeof value.abilityId !== 'string' || !value.abilityId.trim()
     || typeof value.contractId !== 'string' || value.contractId !== `npc.practice.goal:${character.characterId}:${value.goalId}:${value.createdAtWorldHours}`
@@ -215,21 +235,33 @@ export function validateNpcPracticeGoalContract(
     || JSON.stringify([...ability.sourceBookIds].sort()) !== JSON.stringify(value.sourceBookIds)
     || JSON.stringify([...(ability.learningSources || [])].map(row => row.id).sort()) !== JSON.stringify(value.learningSourceIds)
     || ability.tier !== value.abilityTierBefore || ability.proficiency !== value.abilityProficiencyBefore
-    || ability.qualityTier !== value.qualityTier) {
+    || ability.qualityTier !== value.qualityTier
+    || (v2 && (ability.progressionModelVersion !== value.progressionModelVersionBefore
+      || ability.potentialTier !== value.potentialTierBefore
+      || ability.masteryRealm !== value.masteryRealmBefore
+      || ability.creditedUseCount !== value.creditedUseCountBefore))) {
     return { ok: false, reason: 'NPC_PRACTICE_ABILITY_SNAPSHOT_STALE' };
   }
   const remainingHours = (character.lifespanDays - character.ageInDays) * 24;
   if (Number.isFinite(remainingHours) && remainingHours <= 1) return { ok: false, reason: 'NPC_PRACTICE_REMAINING_LIFESPAN_INSUFFICIENT' };
   const cultivationTier = character.combatStats?.cultivationLevel?.tier;
-  if (!Number.isInteger(cultivationTier) || cultivationTier < ability.tier) {
+  if (!Number.isInteger(cultivationTier) || cultivationTier < 0) {
     return { ok: false, reason: 'NPC_PRACTICE_CULTIVATION_GATE_NOT_MET' };
   }
-  let plan: ReturnType<typeof addTrainingProficiency>;
-  try { plan = addTrainingProficiency(ability, 1, cultivationTier); }
-  catch { return { ok: false, reason: 'NPC_PRACTICE_PROGRESSION_RULE_REJECTED' };
-  }
+  if (v1 && cultivationTier < ability.tier) return { ok: false, reason: 'NPC_PRACTICE_CULTIVATION_GATE_NOT_MET' };
+  let plan: ReturnType<typeof calculateAbilityTrainingProgression> | ReturnType<typeof addTrainingProficiency>;
+  try {
+    plan = v2
+      ? calculateAbilityTrainingProgression(ability, character, 1)
+      : addTrainingProficiency(ability, 1, cultivationTier);
+  } catch { return { ok: false, reason: 'NPC_PRACTICE_PROGRESSION_RULE_REJECTED' }; }
   if (plan.tier !== value.expectedTierAfter || plan.proficiency !== value.expectedProficiencyAfter
-    || (plan.tier === ability.tier && plan.proficiency === ability.proficiency)) {
+    || (plan.tier === ability.tier && plan.proficiency === ability.proficiency)
+    || (v2 && 'techniqueResult' in plan && (
+      plan.techniqueResult?.potentialTier !== value.expectedPotentialTierAfter
+      || plan.techniqueResult?.masteryRealm !== value.expectedMasteryRealmAfter
+      || plan.techniqueResult?.creditedUseCount !== value.expectedCreditedUseCountAfter
+    ))) {
     return { ok: false, reason: 'NPC_PRACTICE_RESULT_CONTRACT_MISMATCH' };
   }
   return { ok: true, contract: value as NpcPracticeGoalContract, ability };
