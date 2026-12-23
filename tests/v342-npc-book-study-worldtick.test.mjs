@@ -31,6 +31,10 @@ assert.match(executor, /sourceBookConsumed: false/);
 assert.match(executor, /isBookStudyAbilityReadbackValid/,
   'book study readback must compare V2 potential and capability-capped runtime rank separately');
 assert.match(executor, /isTechniquePotentialReadbackValid/,
+  'book study and insight share the same potential/runtime boundary validator');
+assert.match(rules, /spiritTierAtPlanning/,
+  'spirit-book tasks bind the spirit ceiling at task creation and revalidate it before commit');
+assert.match(executor, /isTechniquePotentialReadbackValid/,
   'book and insight acquisition share one technique potential/runtime readback contract');
 assert.match(rules, /spiritTierAtPlanning/,
   'NPC spirit-book study contracts snapshot and revalidate the spirit rank');
