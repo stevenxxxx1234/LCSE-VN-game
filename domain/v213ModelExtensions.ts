@@ -75,6 +75,8 @@ export interface FactionLearningOffer {
   minimumAptitudeTier?: number;
   effectProfile?: Record<string, number | string | boolean>;
   prerequisiteAbilityIds?: string[];
+  definitionId?: string;
+  definitionVersion?: number;
   templateId?: string;
   templateVersion?: number;
   effectMode?: import('./techniqueTemplateRules').TechniqueEffectMode;
