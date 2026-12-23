@@ -2,7 +2,7 @@ import type { Character, Item } from '../types';
 import { BOOK_READING_RULES_V1 } from './numericRulePack';
 import { isAbilityBook, normalizeAbilityList, resolveBookAbility, toAbilityRecord, type AbilityRecord } from './abilityCatalog';
 import { compareAbilityMastery } from './learningSourceRules';
-import { buildAbilityLearningContext, validateAbilityLearning } from './abilityRules';
+import { buildAbilityLearningContext, buildTechniqueCapabilityContext, validateAbilityLearning } from './abilityRules';
 import type { NpcAgentProfile, NpcGoalRecord } from './v214ModelExtensions';
 
 export const NPC_BOOK_STUDY_TASK_TYPE = 'npc.book-study.execute' as const;
@@ -80,6 +80,7 @@ function definitionFingerprint(book: Item): string {
       minimumCultivationTier: definition.minimumCultivationTier,
       requiredProfessionCategory: definition.requiredProfessionCategory,
       minimumProfessionTier: definition.minimumProfessionTier,
+      minimumEnlightenmentTier: definition.minimumEnlightenmentTier,
     },
   }));
 }
@@ -110,8 +111,8 @@ export function resolveNpcBookStudyCandidate(
       if (existing?.sourceBookIds.includes(book.id)
         || existing?.learningSources?.some(row => row.kind === 'book' && row.sourceId === book.id)) continue;
       if (existing && (existing.category !== definition.category || existing.subCategory !== definition.subCategory)) continue;
-      if (existing && compareAbilityMastery(existing, { tier: definition.bookTier, qualityTier: definition.qualityTier }) <= 0) continue;
-      const ability = toAbilityRecord({ book, definition, existing, gameTimeInHours: nowWorldHours });
+      if (existing && compareAbilityMastery(existing, { tier: definition.bookTier, potentialTier: definition.bookTier, qualityTier: definition.qualityTier }) <= 0) continue;
+      const ability = toAbilityRecord({ book, definition, existing, gameTimeInHours: nowWorldHours, capabilityContext: buildTechniqueCapabilityContext(character) });
       const validation = validateAbilityLearning(ability, buildAbilityLearningContext(character, skills, true));
       if (!validation.ok) continue;
       const durationHours = definition.bookTier * BOOK_READING_RULES_V1.daysPerBookTier * 24;
