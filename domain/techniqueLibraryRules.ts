@@ -485,6 +485,8 @@ export function buildTechniqueDefinitionBook(input: {
     description: assertWorldTextAllowed(definition.description, '功法书籍说明'),
     category: definition.category,
     subCategory: definition.subCategory,
+    potentialTier: definition.potentialTier,
+    qualityTier: definition.qualityTier,
     templateId: definition.templateId,
     templateVersion: definition.templateVersion,
     effectMode: definition.effectMode,
