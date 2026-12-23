@@ -1,0 +1,138 @@
+name: Verify PRE-V20.72 R1 candidate
+
+on:
+  push:
+    branches:
+      - candidate/pre-v20.72.0-r1
+    paths:
+      - .github/workflows/verify-pre-v20-72-candidate.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-pre-v20-72-r1-candidate
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout exact candidate branch
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git init --object-format=sha256 "$GITHUB_WORKSPACE"
+          cd "$GITHUB_WORKSPACE"
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          auth_header="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git -c http.extraheader="$auth_header" fetch --no-tags origin \
+            refs/heads/candidate/pre-v20.72.0-r1:refs/remotes/origin/candidate/pre-v20.72.0-r1
+          git checkout -B candidate/pre-v20.72.0-r1 refs/remotes/origin/candidate/pre-v20.72.0-r1
+          python - <<'PY'
+          import hashlib, json
+          from pathlib import Path
+          manifest = json.loads(Path("docs/engineering/baseline/R1_SOURCE_MANIFEST.json").read_text(encoding="utf-8"))
+          assert manifest["source_archive_sha256"] == "ca012c5fc0012f5bcd605c119699377d1f90e8642aa2f7ff5ac2fc7e6130ee31"
+          for row in manifest["files"]:
+              path = Path(row["destination_path"])
+              assert path.is_file(), row["destination_path"]
+              assert hashlib.sha256(path.read_bytes()).hexdigest() == row["sha256"], row["destination_path"]
+          print(f"R1 source manifest verified: {len(manifest['files'])} files; candidate-only changes are tracked separately.")
+          PY
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install dependencies without creating an unreviewed lockfile
+        run: npm install --no-audit --no-fund --package-lock=false
+
+      - name: Run full project typecheck
+        id: typecheck
+        continue-on-error: true
+        run: npm run typecheck
+
+      - name: Run Vite production build
+        id: build
+        continue-on-error: true
+        run: npm run build
+
+      - name: Run focused baseline and protection contracts
+        id: tests
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -uo pipefail
+          scripts=(
+            test:v212-domain
+            test:v213-domain
+            test:v235-global-content-policy
+            test:v236-single-relationship
+            test:v238-relationship-semantics
+            test:v239-faction-admission
+            test:v239-dual-mode-preservation
+            test:v335-technique-runtime
+            test:v336-npc-practice
+            test:v337-npc-practice-worldtick
+            test:v338-npc-insight-rules
+            test:v339-npc-insight-worldtick
+            test:v340-npc-book-study-rules
+            test:v341-npc-learning-transaction-integration
+            test:v342-npc-book-study-worldtick
+            test:v360-spirit-progression
+            test:v371-faction-membership-confirmation-ui
+            test:v375-story-archive-generations
+            test:v376-lcse-l0-authoritative-boundary
+            test:v382-legacy-idb-archive-object-compatibility
+            test:v383-persistent-storage-legacy-object-runtime
+            test:v384-ability-service-store-api
+          )
+          failed=0
+          : > /tmp/candidate-test-results.txt
+          for script in "${scripts[@]}"; do
+            echo "===== $script =====" | tee -a /tmp/candidate-test-results.txt
+            if npm run "$script" >> /tmp/candidate-test-results.txt 2>&1; then
+              echo "PASS $script"
+              echo "PASS $script" >> /tmp/candidate-test-results.txt
+            else
+              code=$?
+              echo "FAIL($code) $script"
+              echo "FAIL($code) $script" >> /tmp/candidate-test-results.txt
+              failed=1
+            fi
+          done
+          cat /tmp/candidate-test-results.txt
+          exit "$failed"
+
+      - name: Write verification summary
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo "# PRE-V20.72 R1 candidate verification"
+            echo
+            echo "- Commit: ${GITHUB_SHA}"
+            echo "- Source baseline archive: ca012c5fc0012f5bcd605c119699377d1f90e8642aa2f7ff5ac2fc7e6130ee31"
+            echo "- Typecheck step outcome: ${{ steps.typecheck.outcome }}"
+            echo "- Build step outcome: ${{ steps.build.outcome }}"
+            echo "- Focused tests step outcome: ${{ steps.tests.outcome }}"
+            echo
+            echo "No browser/Windows/save-migration or full aggregate suite certification is implied by this workflow."
+          } > /tmp/candidate-verification-summary.md
+
+      - name: Upload verification records
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pre-v20-72-r1-candidate-verification
+          path: |
+            /tmp/candidate-test-results.txt
+            /tmp/candidate-verification-summary.md
+          if-no-files-found: ignore
+          retention-days: 30
