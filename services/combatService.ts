@@ -5,7 +5,7 @@ import { beginTurnTransaction, commitTurnTransaction, rollbackTurnTransaction } 
 import { resolveBasicAttack, type CombatAttackResult } from './combatCalculator';
 import { resolveTechniqueEffectProfileAtRuntime, resolveTechniqueRuntimeBonuses } from '../domain/techniqueRules';
 import { buildTechniqueCapabilityContext } from '../domain/abilityRules';
-import { resolveTechniqueRuntimeState, type TechniqueProgressionRecord } from '../domain/techniqueProgressionRules';
+import { isTechniqueProgressionCategory, resolveTechniqueRuntimeState, type TechniqueProgressionRecord } from '../domain/techniqueProgressionRules';
 
 function resolveCharacter(identifier: string): Character | undefined {
   if (!identifier || typeof identifier !== 'string') return undefined;
@@ -118,12 +118,38 @@ export async function executeCombatRound(input: {
       let remainingSkillEnergy: number | undefined;
       let skillEnergyMax: number | undefined;
       let updatedAttackerSkills: AbilityRecord[] | undefined;
+      let runtimeAbility: AbilityRecord | undefined;
       if (input.abilityId) {
         if (attacker.lifeStatus === 'deceased' || defender.lifeStatus === 'deceased') throw new Error('已故角色不能参与战斗。');
         const nowHours = useGameStore.getState().gameTimeInHours;
         const latestSkills = normalizeAbilityList(attacker.skills as unknown[], nowHours);
         usedAbility = latestSkills.find(skill => skill.id === input.abilityId);
         if (!usedAbility) throw new Error('攻击方未掌握该能力，或 AbilityId 不属于当前角色。');
+        runtimeAbility = usedAbility;
+        let learningAbility = usedAbility;
+        if (isTechniqueProgressionCategory(usedAbility.category)) {
+          const capabilityContext = buildTechniqueCapabilityContext(attacker);
+          const runtime = resolveTechniqueRuntimeState(usedAbility as TechniqueProgressionRecord, capabilityContext);
+          if (runtime.effectiveRuntimeTier < 1) throw new Error('该功法当前没有可运行的修为/精神等阶。');
+          runtimeAbility = {
+            ...usedAbility,
+            tier: runtime.effectiveRuntimeTier,
+            potentialTier: runtime.potentialTier,
+            proficiency: runtime.proficiency,
+            masteryRealm: runtime.masteryRealm,
+            effectProfile: resolveTechniqueEffectProfileAtRuntime(
+              usedAbility as unknown as Record<string, unknown>, capabilityContext,
+            ) as AbilityRecord['effectProfile'],
+          };
+          // Already-learned legacy techniques have no V2 marker. Validate their
+          // current use against a read-only V2-shaped eligibility projection so
+          // old book-tier values do not become hidden current-stat use gates.
+          learningAbility = {
+            ...runtimeAbility,
+            progressionModelVersion: 2,
+            creditedUseCount: usedAbility.creditedUseCount ?? usedAbility.uses ?? 0,
+          };
+        }
         const aptitudeTiers = [attacker.combatStats.cultivationAptitude.tier, attacker.combatStats.spiritAptitude.tier, attacker.combatStats.enlightenmentAptitude.tier,
           attacker.combatStats.strengthAptitude.tier, attacker.combatStats.agilityAptitude.tier, attacker.combatStats.constitutionAptitude.tier,
           attacker.combatStats.goldAffinityAptitude.tier, attacker.combatStats.woodAffinityAptitude.tier, attacker.combatStats.waterAffinityAptitude.tier,
@@ -131,9 +157,10 @@ export async function executeCombatRound(input: {
         const elementalAffinities = [['金', attacker.combatStats.goldAffinityAptitude], ['木', attacker.combatStats.woodAffinityAptitude], ['水', attacker.combatStats.waterAffinityAptitude],
           ['火', attacker.combatStats.fireAffinityAptitude], ['土', attacker.combatStats.earthAffinityAptitude], ['风', attacker.combatStats.windAffinityAptitude], ['雷', attacker.combatStats.thunderAffinityAptitude]]
           .filter(([, aptitude]) => (aptitude as { tier: number }).tier >= 2).map(([element]) => element as string);
-        const learning = validateAbilityLearning(usedAbility, { enlightenmentTier: attacker.combatStats.enlightenment.tier, cultivationTier: attacker.combatStats.cultivationLevel.tier,
+        const learning = validateAbilityLearning(learningAbility, { enlightenmentTier: attacker.combatStats.enlightenment.tier, cultivationTier: attacker.combatStats.cultivationLevel.tier,
           learnedAbilityIds: latestSkills.map(skill => skill.id), aptitudeTiers, elementalAffinities,
-          professionQualifications: latestSkills.map(skill => ({ category: skill.category, tier: skill.tier, type: skill.type })) });
+          professionQualifications: latestSkills.map(skill => ({ category: skill.category, tier: skill.tier, type: skill.type })),
+          gender: attacker.gender, isNpc: attacker.characterId !== useCharacterStore.getState().protagonistId });
         if (!learning.ok) throw new Error(learning.error || '能力前置条件不满足。');
         const resources = (attacker.combatResources || {}) as NonNullable<Character['combatResources']> & { currentSkillEnergy?: number; skillEnergyMax?: number };
         skillEnergyMax = Number.isFinite(resources.skillEnergyMax) ? resources.skillEnergyMax! : 10;
@@ -142,7 +169,7 @@ export async function executeCombatRound(input: {
         if (!slotValidation.ok) throw new Error(slotValidation.error || '技能栏位状态无效。');
         const useValidation = validateAbilityUse({ ability: usedAbility, currentEnergy, nowHours });
         if (!useValidation.ok) throw new Error(useValidation.error || '技能当前不可施展。');
-        const profile = assertCombatAbilityConfigured(usedAbility);
+        const profile = assertCombatAbilityConfigured(runtimeAbility || usedAbility);
         if (!profile.isAttack) throw new Error('该能力属于非攻击用途；位移、治疗、防御、控制等效果须待独立效果契约完成后才能进入战斗回合。');
         remainingSkillEnergy = currentEnergy - usedAbility.resourceCost;
         updatedAttackerSkills = latestSkills.map(skill => skill.id === usedAbility!.id ? { ...skill, lastUsedAtHours: nowHours, uses: skill.uses + 1 } : skill);
@@ -178,19 +205,6 @@ export async function executeCombatRound(input: {
         defender: continuingEncounter ? defender : { ...defender, combatSession: undefined },
         attackerEffects: attacker.combatEffects || [], defenderEffects: defender.combatEffects || [],
       });
-      const runtimeAbility = usedAbility?.progressionModelVersion === 2 ? (() => {
-        const context = buildTechniqueCapabilityContext(attacker);
-        const runtime = resolveTechniqueRuntimeState(usedAbility as TechniqueProgressionRecord, context);
-        return {
-          ...usedAbility,
-          tier: runtime.effectiveRuntimeTier,
-          proficiency: runtime.proficiency,
-          masteryRealm: runtime.masteryRealm,
-          effectProfile: (resolveTechniqueEffectProfileAtRuntime(
-            usedAbility as unknown as Record<string, unknown>, context,
-          ) as AbilityRecord['effectProfile']),
-        };
-      })() : usedAbility;
       let result = resolveCombatRound({
         commandId: input.commandId, attacker: snapshot.attacker, defender: snapshot.defender,
         attackerEffects: snapshot.attackerEffects, defenderEffects: snapshot.defenderEffects,
