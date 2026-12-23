@@ -1,0 +1,273 @@
+import { assertWorldTextAllowed } from './worldContentPolicy';
+import { createTechniqueEffectProfile, validateTechniqueEffectProfile, type TechniqueEffectKind } from './techniqueRules';
+import {
+  resolveTechniqueDefinitionMetadata,
+  validateTechniqueDefinitionMetadata,
+  type TechniqueDefinitionMetadata,
+  type TechniqueEffectMode,
+  type TechniqueEffectScope,
+} from './techniqueTemplateRules';
+
+export const TECHNIQUE_LIBRARY_RULESET_V1 = Object.freeze({
+  id: 'technique-library-v1',
+  version: 1,
+  minPotentialTier: 1,
+  maxPotentialTier: 12,
+  minQualityTier: 1,
+  maxQualityTier: 5,
+} as const);
+
+export type TechniqueDefinitionStatus = 'active' | 'retired';
+export type TechniqueDefinitionSource = 'manual' | 'ai-assisted' | 'faction' | 'world';
+
+export interface TechniqueDefinitionRecord extends TechniqueDefinitionMetadata {
+  definitionId: string;
+  definitionVersion: number;
+  libraryRulesetId: typeof TECHNIQUE_LIBRARY_RULESET_V1.id;
+  name: string;
+  description: string;
+  category: string;
+  subCategory: string;
+  potentialTier: number;
+  qualityTier: number;
+  minimumCultivationTier?: number;
+  minimumEnlightenmentTier?: number;
+  minimumAptitudeTier?: number;
+  elementalAffinity?: string[];
+  requiredProfessionCategory?: string;
+  minimumProfessionTier?: number;
+  damageMode?: 'physical' | 'energy' | 'mental' | 'hybrid';
+  combatChannel?: 'physical' | 'elemental_energy' | 'pure_energy' | 'mental' | 'hybrid' | 'utility';
+  physicalRatio?: number;
+  energyRatio?: number;
+  techniqueEffectKind?: TechniqueEffectKind;
+  effectProfile: Record<string, number | string | boolean>;
+  status: TechniqueDefinitionStatus;
+  source: TechniqueDefinitionSource;
+  createdAtWorldHours: number;
+  updatedAtWorldHours: number;
+  createdBy?: string;
+}
+
+export interface CreateTechniqueDefinitionInput {
+  definitionId: string;
+  definitionVersion?: number;
+  name: string;
+  description: string;
+  category: string;
+  subCategory: string;
+  potentialTier: number;
+  qualityTier: number;
+  effectKind?: TechniqueEffectKind;
+  effectMode?: TechniqueEffectMode;
+  effectScope?: TechniqueEffectScope;
+  femaleOnly?: boolean;
+  dualCultivation?: boolean;
+  femaleNpcOnly?: boolean;
+  minimumCultivationTier?: number;
+  minimumEnlightenmentTier?: number;
+  minimumAptitudeTier?: number;
+  elementalAffinity?: string[];
+  requiredProfessionCategory?: string;
+  minimumProfessionTier?: number;
+  damageMode?: TechniqueDefinitionRecord['damageMode'];
+  combatChannel?: TechniqueDefinitionRecord['combatChannel'];
+  physicalRatio?: number;
+  energyRatio?: number;
+  source?: TechniqueDefinitionSource;
+  createdAtWorldHours: number;
+  createdBy?: string;
+  status?: TechniqueDefinitionStatus;
+}
+
+function assertOptionalTier(value: unknown, label: string): void {
+  if (value === undefined) return;
+  if (!Number.isInteger(value) || Number(value) < 1 || Number(value) > 12) {
+    throw new Error(`TECHNIQUE_LIBRARY_${label.toUpperCase()}_INVALID`);
+  }
+}
+
+function assertSafeId(value: unknown, code: string): asserts value is string {
+  if (typeof value !== 'string' || !/^[a-zA-Z0-9:_-]{8,180}$/.test(value)) throw new Error(code);
+}
+
+function validateInput(input: CreateTechniqueDefinitionInput): void {
+  assertSafeId(input.definitionId, 'TECHNIQUE_DEFINITION_ID_INVALID');
+  if (!Number.isSafeInteger(input.definitionVersion ?? 1) || (input.definitionVersion ?? 1) < 1) {
+    throw new Error('TECHNIQUE_DEFINITION_VERSION_INVALID');
+  }
+  if (!Number.isInteger(input.potentialTier) || input.potentialTier < 1 || input.potentialTier > 12) {
+    throw new Error('TECHNIQUE_POTENTIAL_TIER_INVALID');
+  }
+  if (!Number.isInteger(input.qualityTier) || input.qualityTier < 1 || input.qualityTier > 5) {
+    throw new Error('TECHNIQUE_QUALITY_TIER_INVALID');
+  }
+  if (!Number.isFinite(input.createdAtWorldHours) || input.createdAtWorldHours < 0) {
+    throw new Error('TECHNIQUE_DEFINITION_TIME_INVALID');
+  }
+  assertOptionalTier(input.minimumCultivationTier, 'minimum_cultivation');
+  assertOptionalTier(input.minimumEnlightenmentTier, 'minimum_enlightenment');
+  assertOptionalTier(input.minimumAptitudeTier, 'minimum_aptitude');
+  assertOptionalTier(input.minimumProfessionTier, 'minimum_profession');
+  if (input.physicalRatio !== undefined && (!Number.isFinite(input.physicalRatio) || input.physicalRatio < 0 || input.physicalRatio > 1)) {
+    throw new Error('TECHNIQUE_PHYSICAL_RATIO_INVALID');
+  }
+  if (input.energyRatio !== undefined && (!Number.isFinite(input.energyRatio) || input.energyRatio < 0 || input.energyRatio > 1)) {
+    throw new Error('TECHNIQUE_ENERGY_RATIO_INVALID');
+  }
+  if (input.damageMode === 'hybrid'
+    && (typeof input.physicalRatio !== 'number' || typeof input.energyRatio !== 'number'
+      || Math.abs(input.physicalRatio + input.energyRatio - 1) > 1e-6)) {
+    throw new Error('TECHNIQUE_HYBRID_RATIO_REQUIRED');
+  }
+  if (!['manual', 'ai-assisted', 'faction', 'world'].includes(input.source ?? 'manual')) {
+    throw new Error('TECHNIQUE_DEFINITION_SOURCE_INVALID');
+  }
+}
+
+export function buildTechniqueDefinition(input: CreateTechniqueDefinitionInput): TechniqueDefinitionRecord {
+  validateInput(input);
+  const name = assertWorldTextAllowed(String(input.name || ''), '功法名称');
+  const description = assertWorldTextAllowed(String(input.description || ''), '功法说明');
+  if (!name || !description) throw new Error('TECHNIQUE_DEFINITION_TEXT_REQUIRED');
+  const metadata = resolveTechniqueDefinitionMetadata({
+    category: input.category,
+    subCategory: input.subCategory,
+    effectKind: input.effectKind,
+    effectMode: input.effectMode,
+    effectScope: input.effectScope,
+    femaleOnly: input.femaleOnly,
+    dualCultivation: input.dualCultivation,
+    femaleNpcOnly: input.femaleNpcOnly,
+  });
+  const effectProfile = createTechniqueEffectProfile({
+    category: input.category,
+    subCategory: input.subCategory,
+    tier: input.potentialTier,
+    qualityTier: input.qualityTier,
+    techniqueEffectKind: input.effectKind,
+    dualCultivation: metadata.dualCultivation,
+    combatChannel: input.combatChannel,
+    physicalRatio: input.physicalRatio,
+    energyRatio: input.energyRatio,
+  });
+  const effectErrors = validateTechniqueEffectProfile(input.category, input.subCategory, effectProfile);
+  if (effectErrors.length) throw new Error(`TECHNIQUE_EFFECT_PROFILE_INVALID:${effectErrors.join('|')}`);
+  const modeErrors = validateTechniqueDefinitionMetadata({
+    category: input.category, subCategory: input.subCategory,
+    effectKind: input.effectKind,
+    ...metadata,
+  });
+  if (modeErrors.length) throw new Error(`TECHNIQUE_TEMPLATE_INVALID:${modeErrors.join('|')}`);
+  const record: TechniqueDefinitionRecord = {
+    ...metadata,
+    definitionId: input.definitionId,
+    definitionVersion: input.definitionVersion ?? 1,
+    libraryRulesetId: TECHNIQUE_LIBRARY_RULESET_V1.id,
+    name,
+    description,
+    category: input.category,
+    subCategory: input.subCategory,
+    potentialTier: input.potentialTier,
+    qualityTier: input.qualityTier,
+    ...(input.minimumCultivationTier !== undefined ? { minimumCultivationTier: input.minimumCultivationTier } : {}),
+    ...(input.minimumEnlightenmentTier !== undefined ? { minimumEnlightenmentTier: input.minimumEnlightenmentTier } : {}),
+    ...(input.minimumAptitudeTier !== undefined ? { minimumAptitudeTier: input.minimumAptitudeTier } : {}),
+    ...(input.elementalAffinity?.length ? { elementalAffinity: [...new Set(input.elementalAffinity)] } : {}),
+    ...(input.requiredProfessionCategory ? { requiredProfessionCategory: input.requiredProfessionCategory } : {}),
+    ...(input.minimumProfessionTier !== undefined ? { minimumProfessionTier: input.minimumProfessionTier } : {}),
+    ...(input.damageMode ? { damageMode: input.damageMode } : {}),
+    ...(input.combatChannel ? { combatChannel: input.combatChannel } : {}),
+    ...(input.physicalRatio !== undefined ? { physicalRatio: input.physicalRatio } : {}),
+    ...(input.energyRatio !== undefined ? { energyRatio: input.energyRatio } : {}),
+    ...(input.effectKind ? { techniqueEffectKind: input.effectKind } : {}),
+    effectProfile,
+    status: input.status ?? 'active',
+    source: input.source ?? 'manual',
+    createdAtWorldHours: input.createdAtWorldHours,
+    updatedAtWorldHours: input.createdAtWorldHours,
+    ...(input.createdBy ? { createdBy: input.createdBy } : {}),
+  };
+  return record;
+}
+
+export function validateTechniqueDefinitionRecord(value: unknown): string[] {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return ['功法定义记录必须是对象。'];
+  const row = value as Partial<TechniqueDefinitionRecord>;
+  const errors: string[] = [];
+  if (typeof row.definitionId !== 'string' || !/^[a-zA-Z0-9:_-]{8,180}$/.test(row.definitionId)) errors.push('功法定义 ID 无效。');
+  if (!Number.isSafeInteger(row.definitionVersion) || Number(row.definitionVersion) < 1) errors.push('功法定义版本无效。');
+  if (row.libraryRulesetId !== TECHNIQUE_LIBRARY_RULESET_V1.id) errors.push('功法库规则版本无效。');
+  try {
+    buildTechniqueDefinition({
+      definitionId: row.definitionId || '',
+      definitionVersion: row.definitionVersion || 0,
+      name: row.name || '',
+      description: row.description || '',
+      category: row.category || '',
+      subCategory: row.subCategory || '',
+      potentialTier: row.potentialTier || 0,
+      qualityTier: row.qualityTier || 0,
+      effectKind: row.techniqueEffectKind,
+      effectMode: row.effectMode,
+      effectScope: row.effectScope,
+      femaleOnly: row.femaleOnly,
+      dualCultivation: row.dualCultivation,
+      femaleNpcOnly: row.femaleNpcOnly,
+      minimumCultivationTier: row.minimumCultivationTier,
+      minimumEnlightenmentTier: row.minimumEnlightenmentTier,
+      minimumAptitudeTier: row.minimumAptitudeTier,
+      elementalAffinity: row.elementalAffinity,
+      requiredProfessionCategory: row.requiredProfessionCategory,
+      minimumProfessionTier: row.minimumProfessionTier,
+      damageMode: row.damageMode,
+      combatChannel: row.combatChannel,
+      physicalRatio: row.physicalRatio,
+      energyRatio: row.energyRatio,
+      source: row.source,
+      createdAtWorldHours: row.createdAtWorldHours ?? 0,
+      createdBy: row.createdBy,
+      status: row.status,
+    });
+  } catch (error) {
+    errors.push(error instanceof Error ? error.message : String(error));
+  }
+  return errors;
+}
+
+export function resolveTechniqueDefinitionVersion(
+  definitions: readonly TechniqueDefinitionRecord[],
+  definitionId: string,
+  definitionVersion?: number,
+): TechniqueDefinitionRecord | null {
+  const matches = definitions.filter(row => row.definitionId === definitionId
+    && (definitionVersion === undefined || row.definitionVersion === definitionVersion));
+  if (matches.length !== 1) return null;
+  return matches[0];
+}
+
+export interface TechniqueDefinitionReference {
+  ownerType: 'character-ability' | 'owned-book' | 'faction-course' | 'faction-library' | 'npc-memory';
+  ownerId: string;
+  definitionId: string;
+  definitionVersion: number;
+  description: string;
+}
+
+export function collectTechniqueDefinitionReferences(
+  inputs: readonly { ownerType: TechniqueDefinitionReference['ownerType']; ownerId: string; value: unknown; description: string }[],
+): TechniqueDefinitionReference[] {
+  const references: TechniqueDefinitionReference[] = [];
+  for (const input of inputs) {
+    if (!input.value || typeof input.value !== 'object' || Array.isArray(input.value)) continue;
+    const row = input.value as Record<string, unknown>;
+    const id = row.definitionId;
+    const version = row.definitionVersion;
+    if (typeof id !== 'string' || !Number.isSafeInteger(version)) continue;
+    references.push({
+      ownerType: input.ownerType, ownerId: input.ownerId,
+      definitionId: id, definitionVersion: Number(version), description: input.description,
+    });
+  }
+  return references;
+}
