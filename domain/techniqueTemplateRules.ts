@@ -114,6 +114,8 @@ export function resolveTechniqueDefinitionMetadata(input: {
   category: string;
   subCategory: string;
   effectKind?: unknown;
+  templateId?: unknown;
+  templateVersion?: unknown;
   effectMode?: unknown;
   effectScope?: unknown;
   femaleOnly?: unknown;
@@ -122,12 +124,24 @@ export function resolveTechniqueDefinitionMetadata(input: {
 }): TechniqueDefinitionMetadata {
   const rule = resolveTechniqueTemplateRule(input.category, input.subCategory, input.effectKind);
   if (!rule) throw new Error('TECHNIQUE_TEMPLATE_NOT_REGISTERED');
+  if (input.templateId !== undefined && input.templateId !== rule.templateId) {
+    throw new Error('功法模板身份与类别/分支不一致。');
+  }
+  if (input.templateVersion !== undefined && input.templateVersion !== TECHNIQUE_TEMPLATE_SCHEMA_VERSION) {
+    throw new Error('功法模板结构版本不受支持。');
+  }
   const effectMode = input.effectMode === undefined ? rule.defaultMode : input.effectMode;
   const effectScope = input.effectScope === undefined ? rule.defaultScope : input.effectScope;
   const femaleOnly = input.femaleOnly === true;
   const inferredDual = input.dualCultivation === true
     || input.effectKind === 'dualCultivation'
     || rule.defaultScope === 'dual_scene' && input.dualCultivation === undefined;
+  if (inferredDual && input.femaleOnly === false) {
+    throw new Error('双修标记必须显式同时声明女性专属。');
+  }
+  if (inferredDual && input.femaleNpcOnly === false) {
+    throw new Error('双修标记必须显式同时声明女性 NPC 专属。');
+  }
   const dualCultivation = inferredDual;
   const femaleNpcOnly = input.femaleNpcOnly === true
     || dualCultivation && input.femaleNpcOnly === undefined;
