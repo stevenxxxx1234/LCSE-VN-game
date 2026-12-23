@@ -311,6 +311,7 @@ export const useWorldStore = create<WorldState>()(
             getTechniqueDefinitionReferences: async definitionId => {
                 const { useCharacterStore } = await import('./useCharacterStore');
                 const characters = useCharacterStore.getState().getAllCharacters();
+                const game = (await import('./useGameStore')).useGameStore.getState();
                 const roots = [
                     ...characters.map(character => ({
                         ownerType: 'character-ability' as const,
@@ -324,9 +325,26 @@ export const useWorldStore = create<WorldState>()(
                         value: country,
                         description: `世界地域 ${country.name}`,
                     })),
+                    {
+                        ownerType: 'story-archive' as const,
+                        ownerId: 'active-world:recent-story-window',
+                        value: game.storyHistory || [],
+                        description: '当前世界最近剧情窗口',
+                    },
                 ];
-                return collectTechniqueDefinitionReferences(roots)
+                const liveReferences = collectTechniqueDefinitionReferences(roots)
                     .filter(reference => reference.definitionId === definitionId);
+                // The archive repository verifies page hashes/metadata while scanning
+                // every visible segment, including inherited prefixes after a fork.
+                // Errors propagate: unknown historical references must block hard delete.
+                const archiveRepository = await import('../services/storyArchiveRepository');
+                const archivedReferences = await archiveRepository.getStoryArchiveTechniqueDefinitionReferences(definitionId);
+                const unique = new Map<string, typeof liveReferences[number]>();
+                for (const reference of [...liveReferences, ...archivedReferences]) {
+                    const key = `${reference.ownerType}|${reference.ownerId}|${reference.definitionId}|${reference.definitionVersion}`;
+                    if (!unique.has(key)) unique.set(key, reference);
+                }
+                return [...unique.values()];
             },
 
             createTechniqueDefinition: async input => {
