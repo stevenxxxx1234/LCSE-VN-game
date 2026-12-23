@@ -86,7 +86,11 @@ export function resolveBasicAttack(request: CombatAttackRequest): CombatAttackRe
   const isPhysical = damageType === DamageType.PHYSICAL;
   const isMental = damageType === DamageType.MENTAL;
   const rawDamage = Math.max(0, finiteStat(isPhysical ? statsA.totalPhysicalDamage : isMental ? statsA.totalMentalDamage : statsA.totalEnergyDamage, 'attacker.damage'));
-  const resistance = Math.max(0, finiteStat(isPhysical ? statsD.totalExternalDamageReduction : statsD.totalInternalDamageReduction, 'defender.damageReduction'));
+  const energyResistance = statsD.totalEnergyDamageReduction ?? statsD.totalInternalDamageReduction;
+  const resistance = Math.max(0, finiteStat(
+    isPhysical ? statsD.totalExternalDamageReduction : isMental ? statsD.totalInternalDamageReduction : energyResistance,
+    'defender.damageReduction',
+  ));
   const damage = hit && rawDamage > 0 ? Math.max(1, Math.round(rawDamage * 100 / (100 + resistance))) : 0;
 
   const next = { ...resources };
