@@ -929,6 +929,7 @@ export async function trainAbility(characterIdentifier: string, abilityId: strin
             energyRatio: typeof currentAbility.effectProfile?.energyRatio === 'number' ? currentAbility.effectProfile.energyRatio : undefined,
             techniqueEffectKind: typeof currentAbility.effectProfile?.techniqueEffectKind === 'string'
               ? currentAbility.effectProfile.techniqueEffectKind as TechniqueEffectKind : undefined,
+              dualCultivation: currentAbility.dualCultivation === true,
           }),
           ...(currentAbility.category === 'secret_art' && currentAbility.subCategory === '延寿'
             && Number.isInteger(currentAbility.effectProfile?.lifespanBonusDays)
@@ -1029,6 +1030,7 @@ export async function executeNpcPracticeDuringWorldTick(input: {
             energyRatio: typeof currentAbility.effectProfile?.energyRatio === 'number' ? currentAbility.effectProfile.energyRatio : undefined,
             techniqueEffectKind: typeof currentAbility.effectProfile?.techniqueEffectKind === 'string'
               ? currentAbility.effectProfile.techniqueEffectKind as TechniqueEffectKind : undefined,
+              dualCultivation: currentAbility.dualCultivation === true,
           }),
         },
       } : {
@@ -1044,6 +1046,7 @@ export async function executeNpcPracticeDuringWorldTick(input: {
             energyRatio: typeof currentAbility.effectProfile?.energyRatio === 'number' ? currentAbility.effectProfile.energyRatio : undefined,
             techniqueEffectKind: typeof currentAbility.effectProfile?.techniqueEffectKind === 'string'
               ? currentAbility.effectProfile.techniqueEffectKind as TechniqueEffectKind : undefined,
+              dualCultivation: currentAbility.dualCultivation === true,
           }),
         },
       };
@@ -1134,7 +1137,7 @@ export async function setTechniqueLoadoutEquipped(
   const ability = skills.find(row => row.id === abilityId);
   const slot = ability ? techniqueLoadoutSlotForAbility(ability as unknown as Record<string, unknown>) : null;
   if (!ability || !slot) throw new Error('该能力不属于可装备的杀法、身法、防御、辅修功法或秘术类别。');
-  assertDualCultivationAccess(character, ability);
+  if (equipped) assertDualCultivationAccess(character, ability);
   const commandType: GameCommandType = 'ability.skill.activate';
   await runAbilityCommand({
     commandType, actorId: character.characterId!, targetId: character.characterId,
@@ -1171,6 +1174,8 @@ export async function setCombatSkillSlot(characterIdentifier: string, abilityId:
   const skills = normalizedSkills(character);
   const validation = validateAbilitySlot(skills, abilityId, slotIndex);
   if (!validation.ok) throw new Error(validation.error || '技能栏位配置无效。');
+  const ability = skills.find(skill => skill.id === abilityId);
+  if (slotIndex !== null && ability) assertDualCultivationAccess(character, ability);
   await runAbilityCommand({
     commandType: 'ability.skill.activate', actorId: character.characterId!, targetId: character.characterId,
     origin: 'ability:skill-slot', parameters: { characterId: character.characterId, abilityId, slotIndex },
@@ -1179,6 +1184,8 @@ export async function setCombatSkillSlot(characterIdentifier: string, abilityId:
       const latestSkills = normalizedSkills(current);
       const latestValidation = validateAbilitySlot(latestSkills, abilityId, slotIndex);
       if (!latestValidation.ok) throw new Error(latestValidation.error || '提交时技能栏位条件已变化。');
+      const latestAbility = latestSkills.find(skill => skill.id === abilityId);
+      if (slotIndex !== null && latestAbility) assertDualCultivationAccess(current, latestAbility);
       updateCharacterSkills(current.characterId!, latestSkills.map(skill => skill.id === abilityId ? { ...skill, slotIndex } : skill));
     },
   });
