@@ -37,6 +37,7 @@ export type GameCommandType =
   | 'world.events.confirm-all'
   | 'world.countries.set'
   | 'world.technique-library.create'
+  | 'world.technique-library.bulk-create'
   | 'world.technique-library.update'
   | 'world.technique-library.duplicate'
   | 'world.technique-library.retire'
