@@ -145,3 +145,19 @@ Replay evidence:
 - Applied to a clean v3-patched R1 tree; all five files matched the final candidate byte-for-byte.
 - test:v212-domain, test:v216-source-audit, test:v217-contracts and test:v220-p1-write-boundary all passed on the replay.
 - These corrections do not alter production runtime behavior, version files or save schema.
+
+
+## Revision 5 incremental delta — save-import source guard aligned to transaction boundary
+
+Applied after v1–v4:
+
+- Asset: docs/engineering/patches/R1-PRE-V20.72-Selective-Candidate-v5-save-preflight-guard.patch.gz
+- Commit: f030164d0d3a0131f4bc4674c30d0908b906c834caf47b54e385e8db76e0bd64
+- Git blob SHA: 2e555ef4c408b42682441d579e66519ee100c44df9bcf328896c7d87df772731
+- Raw patch SHA-256: 939bbdb080c40420cced8a7f4a2483e2eded733f9a78c7dade153c17db7b30c4
+- Gzip SHA-256: 63777691642a34f76e00ec78bbf76acfa11f01e27da420b9322ca8157976035b
+- Raw size: 901 bytes; gzip size: 492 bytes; one test file changed.
+
+The R1 source guard incorrectly searched for idbWriteManyAtomic(writes) inside importFullSave, although the actual authoritative write is encapsulated by commitStoryArchiveActivation. The production path already performs validateSaveBundle(parsed) before commitStoryArchiveActivation(activation, ..., writes). The guard now checks that actual boundary. No production source was changed.
+
+Evidence: the stale guard failed on untouched R1 and the final candidate; after correction, test:v228-p1a-save-preflight passed on the final candidate and on a clean v4 replay with v5 applied.
