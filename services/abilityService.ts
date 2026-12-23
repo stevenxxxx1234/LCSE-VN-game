@@ -973,9 +973,11 @@ export async function studyAbilityBook(characterIdentifier: string, bookId: stri
       updateCharacterSkills(current.characterId!, skillsAfter);
       const characterReadback = findCharacter(current.characterId!);
       const abilityReadback = normalizedSkills(characterReadback).find(skill => skill.id === learnedAbility.id);
-      if (!abilityReadback || (isTechniqueProgressionCategory(abilityReadback.category) && (!abilityReadback.definitionId || !abilityReadback.definitionVersion
-        || !useWorldStore.getState().techniqueLibrary.some(row => row.definitionId === abilityReadback.definitionId && row.definitionVersion === abilityReadback.definitionVersion)))) {
+      if (!abilityReadback || (isTechniqueProgressionCategory(abilityReadback.category) && !abilityReadback.definitionId)) {
         throw new Error('BOOK_TECHNIQUE_ABILITY_LIBRARY_READBACK_MISMATCH');
+      }
+      if (isTechniqueProgressionCategory(abilityReadback.category)) {
+        resolveAndValidateTechniqueAbilityReference(useWorldStore.getState().techniqueLibrary || [], abilityReadback);
       }
       return abilityReadback;
     },
