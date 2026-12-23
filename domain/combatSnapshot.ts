@@ -9,6 +9,7 @@ import type { TechniqueLoadoutV1 } from './techniqueRules';
 export interface CombatantSnapshot {
   characterId: string;
   name: string;
+  gender?: Character['gender'];
   lifeStatus?: Character['lifeStatus'];
   combatStatus?: Character['combatStatus'];
   combatStats: Character['combatStats'];
@@ -50,6 +51,7 @@ function copyCombatant(character: Character): CombatantSnapshot {
   return {
     characterId: character.characterId,
     name: character.name,
+    gender: character.gender,
     lifeStatus: character.lifeStatus,
     combatStatus: character.combatStatus,
     combatStats: { ...character.combatStats },
