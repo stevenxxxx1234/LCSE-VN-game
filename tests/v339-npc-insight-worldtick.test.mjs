@@ -20,6 +20,20 @@ assert.match(insightExecutor, /outer readback also runs when the command gateway
 assert.match(insightExecutor, /NPC_INSIGHT_POST_COMMAND_READBACK_MISMATCH/);
 assert.match(insightExecutor, /kind === 'enlightenment'[\s\S]*?sourceId === contract\.abilityId/);
 assert.match(insightExecutor, /readbackAbility\.source !== '悟道'/);
+assert.match(insightExecutor, /femaleOnly: contract\.femaleOnly[\s\S]*?dualCultivation: contract\.dualCultivation[\s\S]*?femaleNpcOnly: contract\.femaleNpcOnly/,
+  'female dual-heart flags are copied from the frozen NPC insight contract into the authoritative ability candidate');
+assert.match(insightExecutor, /readbackAbility\.dualCultivation !== contract\.dualCultivation/,
+  'the first authoritative Readback verifies the main-heart dual marker');
+assert.match(insightExecutor, /dualCultivationGrowthBonusBps !== readbackAbility\.effectProfile\?\.cultivationGrowthBonusBps/,
+  'dual-heart scene growth is persisted as a separate modifier while ordinary self-cultivation remains active');
+assert.match(abilityService, /dualCultivation: input\.dualCultivation === true/,
+  'insight-generated effect profiles are generated with the contract dual marker');
+assert.match(abilityService, /resolveTechniqueDefinitionMetadata/,
+  'insight-generated records share the canonical category/mode/scope registry');
+assert.match(insightRules, /const mainHeartCandidate: NpcInsightCandidate = femaleNpc/,
+  'female NPC main-heart insight uses the dual-heart template while male insight stays ordinary');
+assert.match(insightRules, /currentCandidate\.dualCultivation !== value\.dualCultivation/,
+  'pending insight contracts conflict when the candidate gender/scope metadata changes');
 assert.match(insightExecutor, /finalAbility\.potentialTier !== contract\.tier/,
   'cached NPC insight readback compares book potential instead of the attained runtime tier');
 assert.match(insightExecutor, /isTechniquePotentialReadbackValid/,
