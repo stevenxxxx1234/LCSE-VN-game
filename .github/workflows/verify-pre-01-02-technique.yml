@@ -60,6 +60,8 @@ on:
       - tests/v399-book-potential-version-transition.test.mjs
       - tests/v400-technique-immutable-vs-runtime-profile.test.mjs
       - tests/v401-technique-reference-coverage.test.mjs
+      - tests/v402-active-technique-use-credit.test.mjs
+      - domain/techniqueProgressionRules.ts
       - stores/useWorldStore.ts
       - domain/techniqueLibraryRules.ts
       - services/abilityService.ts
@@ -168,6 +170,9 @@ jobs:
 
       - name: Run V401 player/NPC/archive technique reference coverage
         run: npm run test:v401-technique-reference-coverage
+
+      - name: Run V402 active technique use-credit contract
+        run: npm run test:v402-active-technique-use-credit
 
       - name: Run existing technique, NPC, mode and persistence regression gates
         shell: bash
