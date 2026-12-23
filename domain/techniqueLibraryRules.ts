@@ -344,7 +344,7 @@ function stableReferenceValue(value: unknown): string {
     const row = value as Record<string, unknown>;
     return `{${Object.keys(row).sort().map(key => `${JSON.stringify(key)}:${stableReferenceValue(row[key])}`).join(',')}}`;
   }
-  return JSON.stringify(value);
+  return JSON.stringify(value) ?? 'undefined';
 }
 
 /**
