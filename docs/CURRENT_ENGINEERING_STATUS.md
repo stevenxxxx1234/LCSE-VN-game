@@ -353,3 +353,39 @@ A full `npm test` attempt reached the V20.13 test entry and exceeded the 300-sec
 - Do not start V20.72.0 or label PRE accepted. PRE-01 remains open; PRE-02 and PRE-03 still require a full consumer migration and unified library; PRE-04 dual-scene settlement still has no verified production caller; PRE-05 through PRE-12 remain unaccepted.
 - Do not port the older 59-path candidate from memory. It is not present in this session and has no recovered, hash-verified artifact.
 - The next source-dependent engineering action is to synchronize the exact R1 source tree into the GitHub repository's dedicated `source/r1-v20.73.72.4` branch, then apply/replay the v1–v7 patch chain in a clean candidate branch and run the full verification batches. The current connector exposes text/blob writes but no direct local-file/binary ZIP upload action; therefore this session has not yet transferred the 2.9 MB Library archive to GitHub. Do not pretend that source import has completed.
+
+
+## 27. R1 test inventory execution and V8 provenance fixture correction
+
+### Current R1 test inventory
+
+- `package.json` contains 187 scripts whose names start with `test:`, while the aggregate `npm test` command references 107 of them. The remaining 80 scripts are not part of the aggregate command; they require a separate inventory before claiming full project coverage.
+- All 107 scripts referenced by `npm test` were executed individually in their aggregate order against the recovered R1 source tree, with the test-only baseline corrections documented in v4–v8. All 107 completed successfully.
+- The v365 runtime test initially failed because the source archive has no installed local TypeScript package. It passed after an environment-only symlink to the already-installed global TypeScript package; no tracked source or package manifest was changed.
+- A single `npm test` aggregate invocation previously exceeded the 300-second tool limit after the early V20.13 entry. It is not reported as a completed aggregate PASS. The individual script evidence is complete for the 107 commands in the aggregate definition.
+- Project-wide `npm run typecheck` remains blocked by missing `vite/client` type definitions; `npm run build` remains blocked because the Vite executable is not installed. No browser/IndexedDB UI, Windows packaging/startup, or long-horizon runtime acceptance is claimed.
+
+### Test-only baseline correction chain
+
+- V4-equivalent local corrections: the V20.12 positive fixture now uses non-animal textile craft; V20.13 expected taxonomy matches the actual R1 technique/spirit/secret-art catalog; V20.20 validates the separate app-version/npm-SemVer crosswalk.
+- V5-equivalent local correction: V20.28 checks the real `validateSaveBundle(parsed)` → `commitStoryArchiveActivation(...)` preflight/commit boundary rather than searching for an encapsulated low-level IndexedDB writer in the wrong function.
+- V6/V7 test-only corrections are represented by their committed patch artifacts.
+- V8 aligns the V306/V308 read-only provenance fixtures with the current v10 IndexedDB authority; v9 remains the explicit legacy source, not the current database.
+
+### V8 artifact and evidence
+
+- Asset: `docs/engineering/patches/R1-PRE-V20.72-Selective-Candidate-v8-persisted-db-test-guards.patch.gz`
+- Git commit: `5f669d7de71d073a74a83f6a9e48dcd4c86f0f621ffbe9590ff13d91b486a999`
+- Blob SHA: `8a9025b0562cce1a67acb6df5bfdd2c30db4142164d08a081d1b295135319b3e`
+- Raw patch SHA-256: `4ca251d3cee9793c164c405bb67da9e80ff13f8e5d09150cc3bb2aa5a8813b73`
+- Gzip SHA-256: `7ffbe2db5f953c6ac6d0c544e54679ff08a7c27f662c5db190963d993ec4e267`
+- Raw size 1,380 bytes; gzip size 473 bytes; two test files only.
+- `test:v306-persisted-provenance-resolver` and `test:v308-profession-hire-runtime-isolation` both passed after the fixture-only v10 correction.
+
+### Next engineering gate
+
+Before any PRE-01 acceptance or V20.72.0 work:
+1. Transfer/import the exact R1 source tree into the dedicated source branch and replay v1–v8 on a clean extraction.
+2. Audit the 80 non-aggregate test scripts and classify each as current regression, superseded historical test, manual/browser integration, or broken/stale; do not silently omit them.
+3. Restore the full candidate source patch locally and run the same 107-script aggregate coverage against the candidate, plus the relevant non-aggregate PRE tests.
+4. Complete the missing PRE-01 category/mode/rarity/template registry and only then PRE-02/03. Do not treat test-harness cleanup as feature completion.
