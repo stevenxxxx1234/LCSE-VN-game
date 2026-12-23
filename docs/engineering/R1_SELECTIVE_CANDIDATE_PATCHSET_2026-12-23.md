@@ -97,3 +97,27 @@ Final candidate verification after the delta:
 - Seven changed TypeScript modules passed transpile diagnostics.
 - A selected strict TypeScript check of abilityService and factionAcademyService produced the same 653 pre-existing diagnostics as untouched R1; no new diagnostic keys were introduced by this candidate.
 - Full npm typecheck still stops at missing vite/client types; Vite build still stops because Vite is not installed. Full 188-script npm test, browser, Windows and production runtime checks remain outstanding.
+
+
+## Revision 3 incremental delta — elemental-energy defense root fix
+
+Applied after the v1 base patch and v2 readback delta:
+
+- Asset: docs/engineering/patches/R1-PRE-V20.72-Selective-Candidate-v3-energy-defense.patch.gz
+- Commit: 9422708e77f5bc1d7ab77d23754f5152f71e81e22c447d776c916b21b4f15e74
+- Git blob SHA: 438ff6b0ad6ddc23acb7d1e6ee2383c6b793ad80673ac2bbd27dbec4534ea7a3
+- Raw patch SHA-256: 22bc861604e7d0df68e3da1e2372f33bb42ece8f0a2ad1bc8215cadf03b12d63
+- Gzip SHA-256: 984e49e2953247df52c72077b966396d6390614b900244ad32254f3f3de053a1
+- Raw size: 23,183 bytes; gzip size: 5,569 bytes; five files changed.
+
+Root cause: R1's 元素能量防御 profile wrote its value into externalDefenseBonusBps, which the stat projector applied to physical external defense. The combat resolver had no separate energy-resistance field and used internal resistance for both energy and mental damage.
+
+The delta adds an additive elementalDefenseBonusBps channel and TECHNIQUE_EFFECT_SCHEMA_VERSION=2, while leaving TECHNIQUE_RULESET_V1 coefficients unchanged. CombatStats gains optional baseEnergyDamageReduction/totalEnergyDamageReduction; absent explicit energy defense, the energy baseline equals the previous internal resistance. combatCalculator uses the energy-specific value for ENERGY damage and retains old fallback for legacy CombatStats. Legacy V1 elemental-defense profiles are mapped from externalDefenseBonusBps into the energy channel without rewriting the saved profile. General amplification does not gain a new energy-defense bonus.
+
+Verification:
+- Applied the delta to a clean v2-patched R1 replay; the five changed files matched the final candidate byte-for-byte.
+- test:v335-technique-runtime and test:v239-dual-mode-preservation passed on the clean replay.
+- On the final candidate, test:v336, v337, v338, v339, v340, v341, v342, v360, v239-faction-admission and v385 all passed after the energy-defense change, in addition to v335.
+- Ten changed TypeScript files passed transpile diagnostics; the selected strict service diagnostic set remained identical to untouched R1 (653 pre-existing diagnostics, zero new diagnostic keys).
+
+This is one PRE-01 category/consumer correction, not completion of the full category/mode/template system. Full npm test, typecheck, build and browser/Windows runtime remain outstanding.
