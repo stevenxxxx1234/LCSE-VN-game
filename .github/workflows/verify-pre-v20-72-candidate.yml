@@ -64,6 +64,7 @@ jobs:
               "audit/turnLog.ts",
               "stores/useLcseRuntimeStore.ts",
               "stores/useSystemInventoryStore.ts",
+              "stores/useCharacterStore.ts",
               "services/actionHandler.ts",
               "services/combatDispositionService.ts",
               "services/itemTransactionService.ts",
