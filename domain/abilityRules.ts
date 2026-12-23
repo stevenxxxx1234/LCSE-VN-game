@@ -3,6 +3,7 @@ import { SkillType, type Character } from '../types';
 import { ABILITY_CATEGORY_CATALOG, type AbilityCategory, type AbilityRecord } from './abilityCatalog';
 import { isTechniqueAttackCategory, isTechniqueRuntimeSupported } from './techniqueRules';
 import { isFemaleGenderLabel } from './genderRules';
+import { validateTechniqueDefinitionMetadata } from './techniqueTemplateRules';
 import { calculateTechniqueProgression, isTechniqueProgressionCategory, migrateLegacyTechniqueForExplicitWrite, type TechniqueCapabilityContext, type TechniqueProgressionResult, type TechniqueProgressionRecord } from './techniqueProgressionRules';
 
 export interface AbilityLearningContext {
@@ -86,7 +87,8 @@ export function getAbilityTierCap(category: AbilityCategory): number {
 }
 
 export function validateAbilityLearning(
-  ability: Pick<AbilityRecord, 'id' | 'category' | 'tier' | 'requiresCultivation' | 'prerequisiteAbilityIds'> & Partial<Pick<AbilityRecord, 'minimumAptitudeTier' | 'elementalAffinity' | 'minimumCultivationTier' | 'requiredProfessionCategory' | 'minimumProfessionTier' | 'minimumEnlightenmentTier' | 'subCategory' | 'qualityTier' | 'effectProfile' | 'progressionModelVersion' | 'potentialTier' | 'masteryRealm' | 'creditedUseCount' | 'uses'>>,
+  ability: Pick<AbilityRecord, 'id' | 'category' | 'tier' | 'requiresCultivation' | 'prerequisiteAbilityIds'> & Partial<Pick<AbilityRecord, 'minimumAptitudeTier' | 'elementalAffinity' | 'minimumCultivationTier' | 'requiredProfessionCategory' | 'minimumProfessionTier' | 'minimumEnlightenmentTier' | 'subCategory' | 'qualityTier' | 'effectProfile' | 'progressionModelVersion' | 'potentialTier' | 'masteryRealm' | 'creditedUseCount' | 'uses' | 'templateId' | 'templateVersion' | 'effectMode' | 'effectScope'
+    | 'femaleOnly' | 'dualCultivation' | 'femaleNpcOnly' | 'techniqueMetadataInvalid'>>,
   context: AbilityLearningContext,
 ): { ok: boolean; error?: string } {
   const isTechniqueV2 = isTechniqueProgressionCategory(ability.category) && ability.progressionModelVersion === 2;
@@ -117,14 +119,30 @@ export function validateAbilityLearning(
   }
   const categoryDefinition = ABILITY_CATEGORY_CATALOG.find(entry => entry.id === ability.category);
   if (!categoryDefinition) return { ok: false, error: '能力类别不存在。' };
-  if (isTechniqueProgressionCategory(ability.category)
-    && !isTechniqueRuntimeSupported(ability.category, String(ability.subCategory || ''), ability.effectProfile?.techniqueEffectKind)) {
-    return { ok: false, error: '该功法子类别尚无完整的确定性运行效果，不可学习或装备。' };
-  }
-  const dualCultivation = (ability.category === 'secret_art' && ability.subCategory === '双修')
-    || (ability.category === 'technique' && ability.subCategory === '辅助功法' && ability.effectProfile?.techniqueEffectKind === 'dualCultivation');
-  if (dualCultivation && !(context.isNpc === true && isFemaleGenderLabel(context.gender))) {
-    return { ok: false, error: '双修功法仅限女性 NPC 学习和修行。' };
+  if (isTechniqueProgressionCategory(ability.category)) {
+    if (ability.techniqueMetadataInvalid === true
+      || !isTechniqueRuntimeSupported(ability.category, String(ability.subCategory || ''), ability.effectProfile?.techniqueEffectKind)) {
+      return { ok: false, error: '该功法子类别或模板结构尚无完整的确定性运行规则，不可学习或装备。' };
+    }
+    const isDualTechnique = ability.dualCultivation === true
+      || ability.subCategory === '双修'
+      || ability.effectProfile?.techniqueEffectKind === 'dualCultivation';
+    const femaleOnly = ability.femaleOnly === true || isDualTechnique;
+    const femaleNpcOnly = ability.femaleNpcOnly === true || isDualTechnique;
+    const templateErrors = validateTechniqueDefinitionMetadata({
+      category: ability.category, subCategory: String(ability.subCategory || ''),
+      effectKind: ability.effectProfile?.techniqueEffectKind,
+      templateId: ability.templateId, templateVersion: ability.templateVersion,
+      effectMode: ability.effectMode, effectScope: ability.effectScope,
+      femaleOnly, dualCultivation: isDualTechnique, femaleNpcOnly,
+    });
+    if (templateErrors.length) return { ok: false, error: templateErrors.join('；') };
+    if (femaleOnly && !isFemaleGenderLabel(context.gender)) {
+      return { ok: false, error: '该功法为女性专属，男性角色不能学习或修炼。' };
+    }
+    if (femaleNpcOnly && (context.isNpc !== true || !isFemaleGenderLabel(context.gender))) {
+      return { ok: false, error: '该功法仅限女性 NPC 学习和修炼。' };
+    }
   }
   if (ability.category === 'secret_art' && ['增强资质', '爆发绝招'].includes(String(ability.subCategory))
     && (!(Number.isInteger(definitionTier) && Number(definitionTier) >= 7) || !(Number.isInteger(ability.qualityTier) && Number(ability.qualityTier) >= 4))) {
