@@ -2793,7 +2793,7 @@ async function processNarrativeAction(prompt: string, isInteraction: boolean, op
         if (proposedDescription || proposedPersonality) approvedPatch.profileMemory = { ...profileMemory, current: currentProfile };
         if (approvedCharacter.motivation !== protagonist.motivation) approvedPatch.motivation = approvedCharacter.motivation;
         if (Object.keys(approvedPatch).length) _internal_updateCharacter(protagonist.characterId || protagonist.name, approvedPatch);
-        try { auditAppend({ ts: Date.now(), mode: 'story', actionProposal: { proposalId: proposal.proposalId, accepted: true, changes: proposal.changes.length } }); } catch {}
+        try { auditAppend({ ts: Date.now(), mode: 'story', intent: prompt.slice(0, 2000), actionProposal: { proposalId: proposal.proposalId, accepted: true, changes: proposal.changes.length } }); } catch {}
     }
     
     if (nextSegment.itemsInScene && nextSegment.itemsInScene.length > 0) {
@@ -3124,7 +3124,7 @@ export async function handleStoryCruiseAction(
         if (proposedDescription || proposedPersonality) approvedPatch.profileMemory = { ...profileMemory, current: currentProfile };
         if (approvedCharacter.motivation !== protagonist.motivation) approvedPatch.motivation = approvedCharacter.motivation;
         if (Object.keys(approvedPatch).length) _internal_updateCharacter(protagonist.characterId || protagonist.name, approvedPatch);
-        try { auditAppend({ ts: Date.now(), mode: 'story', actionProposal: { proposalId: proposal.proposalId, accepted: true, changes: proposal.changes.length } }); } catch {}
+        try { auditAppend({ ts: Date.now(), mode: 'story', intent: prompt.slice(0, 2000), actionProposal: { proposalId: proposal.proposalId, accepted: true, changes: proposal.changes.length } }); } catch {}
 
         const allAffinityChanges: StorySegment['affinityChanges'] = [];
         const committedCruiseSegments: StorySegment[] = [];
