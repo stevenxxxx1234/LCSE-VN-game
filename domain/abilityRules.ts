@@ -1,7 +1,7 @@
 import { MAX_APTITUDE_TIER, MAX_CULTIVATION_TIER, MIN_APTITUDE_TIER, MIN_PROGRESSION_TIER } from './numericRulePack';
 import { SkillType, type Character } from '../types';
 import { ABILITY_CATEGORY_CATALOG, type AbilityCategory, type AbilityRecord } from './abilityCatalog';
-import { isTechniqueAttackCategory } from './techniqueRules';
+import { isTechniqueAttackCategory, isTechniqueRuntimeSupported } from './techniqueRules';
 import { isFemaleGenderLabel } from './genderRules';
 import { calculateTechniqueProgression, isTechniqueProgressionCategory, migrateLegacyTechniqueForExplicitWrite, type TechniqueCapabilityContext, type TechniqueProgressionResult, type TechniqueProgressionRecord } from './techniqueProgressionRules';
 
@@ -117,6 +117,10 @@ export function validateAbilityLearning(
   }
   const categoryDefinition = ABILITY_CATEGORY_CATALOG.find(entry => entry.id === ability.category);
   if (!categoryDefinition) return { ok: false, error: '能力类别不存在。' };
+  if (isTechniqueProgressionCategory(ability.category)
+    && !isTechniqueRuntimeSupported(ability.category, String(ability.subCategory || ''), ability.effectProfile?.techniqueEffectKind)) {
+    return { ok: false, error: '该功法子类别尚无完整的确定性运行效果，不可学习或装备。' };
+  }
   const dualCultivation = (ability.category === 'secret_art' && ability.subCategory === '双修')
     || (ability.category === 'technique' && ability.subCategory === '辅助功法' && ability.effectProfile?.techniqueEffectKind === 'dualCultivation');
   if (dualCultivation && !(context.isNpc === true && isFemaleGenderLabel(context.gender))) {
