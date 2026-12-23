@@ -12,7 +12,8 @@ const combat = require('../.test-build/domain/combatAbilityRules.js');
 const combatExecutor = require('../.test-build/domain/combatAbilityExecutor.js');
 const abilityRules = require('../.test-build/domain/abilityRules.js');
 const abilityCatalog = require('../.test-build/domain/abilityCatalog.js');
-const { ItemType } = require('../.test-build/types.js');
+const { ItemType, DamageType } = require('../.test-build/types.js');
+const basicCombat = require('../.test-build/services/combatCalculator.js');
 const snapshots = require('../.test-build/domain/factionSnapshotRules.js');
 
 const v2Context = { cultivationTier: 3, spiritTier: 2, enlightenmentTier: 1 };
@@ -312,6 +313,27 @@ const trainedCombatStats = numeric.calculateCombatStats({ ...baseCharacter, comb
 assert.ok(trainedCombatStats.totalExternalDamageReduction > untrainedCombatStats.totalExternalDamageReduction);
 assert.ok(trainedCombatStats.totalInternalDamageReduction > untrainedCombatStats.totalInternalDamageReduction);
 assert.ok(trainedCombatStats.totalDodgeRate > untrainedCombatStats.totalDodgeRate);
+const energyDefenseSkill = {
+  id: 'elemental-defense-1', category: 'spirit_technique', subCategory: '元素能量防御',
+  tier: 3, qualityTier: 3, proficiency: 50,
+  effectProfile: technique.createTechniqueEffectProfile({
+    category: 'spirit_technique', subCategory: '元素能量防御', tier: 3, qualityTier: 3, proficiency: 50,
+  }),
+};
+const noElementalDefenseStats = numeric.calculateCombatStats({
+  ...baseCharacter, combatStats: fullCombatStats, skills: [],
+});
+const elementalDefenseStats = numeric.calculateCombatStats({
+  ...baseCharacter, combatStats: fullCombatStats, skills: [energyDefenseSkill],
+  activeTechniqueLoadout: { schemaVersion: 1, killing: [], movement: [], defense: ['elemental-defense-1'], auxiliary: [], secretArt: [] },
+});
+assert.ok(elementalDefenseStats.totalEnergyDamageReduction > noElementalDefenseStats.totalEnergyDamageReduction,
+  '元素能量防御 contributes to the distinct total energy-resistance channel');
+assert.equal(elementalDefenseStats.totalExternalDamageReduction, noElementalDefenseStats.totalExternalDamageReduction,
+  '元素能量防御 does not increase physical/external resistance');
+assert.ok(elementalDefenseStats.totalInternalDamageReduction === noElementalDefenseStats.totalInternalDamageReduction,
+  '元素能量防御 does not alter mental/internal resistance');
+
 
 const amplifiedLoadout = numeric.calculateCombatStats({ ...baseCharacter, combatStats: fullCombatStats, skills: [aux], activeTechniqueLoadout: { schemaVersion: 1, killing: [], movement: [], defense: [], auxiliary: ['aux_1'], secretArt: [] } });
 const unamplifiedLoadout = numeric.calculateCombatStats({ ...baseCharacter, combatStats: fullCombatStats, skills: [aux] });
@@ -402,6 +424,33 @@ const combatStats = { totalExternalHealth: 1000, totalInternalHealth: 1000, tota
   earthAffinityAptitude: { tier: 1 }, windAffinityAptitude: { tier: 1 }, thunderAffinityAptitude: { tier: 1 } };
 const attacker = { characterId: 'char_attack_0001', name: '攻击者', lifeStatus: 'alive', combatStats };
 const defender = { characterId: 'char_attack_0002', name: '防御者', lifeStatus: 'alive', combatStats: { ...combatStats, totalDodgeRate: 0 }, combatResources: { currentExternalHealth: 1000, currentInternalHealth: 1000 } };
+const defenseChannelAttacker = {
+  characterId: 'energy-attacker', name: '能量攻击者', combatStatus: 'active',
+  combatStats: { totalHitRate: 100, totalPhysicalDamage: 100, totalEnergyDamage: 100, totalMentalDamage: 100 },
+};
+const defenseChannelDefender = {
+  characterId: 'energy-defender', name: '多通道防御者', combatStatus: 'active',
+  combatStats: {
+    totalHitRate: 100, totalDodgeRate: 0,
+    totalPhysicalDamage: 0, totalEnergyDamage: 0, totalMentalDamage: 0,
+    totalExternalDamageReduction: 0, totalInternalDamageReduction: 0,
+    totalEnergyDamageReduction: 100,
+    totalExternalHealth: 1000, totalInternalHealth: 1000,
+  },
+  combatResources: { currentExternalHealth: 1000, currentInternalHealth: 1000 },
+};
+const energyReduced = basicCombat.resolveBasicAttack({
+  commandId: 'v335-energy-resistance-test', attacker: defenseChannelAttacker,
+  defender: defenseChannelDefender, damageType: DamageType.ENERGY,
+});
+const physicalUnreduced = basicCombat.resolveBasicAttack({
+  commandId: 'v335-energy-resistance-physical-test', attacker: defenseChannelAttacker,
+  defender: defenseChannelDefender, damageType: DamageType.PHYSICAL,
+});
+assert.equal(energyReduced.damage, 50,
+  'energy attacks use the explicit energy resistance channel');
+assert.equal(physicalUnreduced.damage, 100,
+  'the same elemental-energy defense cannot reduce physical damage');
 const techniqueAttack = combatExecutor.resolveCombatAbilityAttack({ commandId: 'v335-technique-attack',
   ability: { id: 'kill_1', name: '火元攻式', category: 'technique', subCategory: '杀法', tier: 3, qualityTier: 3, damageMode: 'energy', elementalAffinity: ['火'], effectProfile: { combatChannel: 'elemental_energy' } }, attacker, defender });
 assert.ok(techniqueAttack.components[0].rawDamage > 140, 'technique attack damage scales by ability tier, quality and matching elemental aptitude');
