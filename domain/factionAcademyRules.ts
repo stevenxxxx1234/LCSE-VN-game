@@ -15,6 +15,7 @@ import { validateInitialFactionSnapshot } from './factionSnapshotRules';
 import { resolveTechniqueDefinitionMetadata, validateTechniqueDefinitionMetadata } from './techniqueTemplateRules';
 import { isFemaleGenderLabel } from './genderRules';
 import { validateTechniqueDefinitionRecord, type TechniqueDefinitionRecord } from './techniqueLibraryRules';
+import { ELEMENTAL_AFFINITIES, type ElementalAffinity } from './abilityCatalog';
 import './v217ModelExtensions';
 
 /** Create a faction offer as a reference to one exact canonical library version. */
@@ -48,7 +49,10 @@ export function createFactionOfferFromTechniqueDefinition(input: {
     ...(definition.requiredProfessionCategory ? { requiredProfessionCategory: definition.requiredProfessionCategory as AbilityCategory } : {}),
     ...(definition.minimumProfessionTier !== undefined ? { minimumProfessionTier: definition.minimumProfessionTier } : {}),
     ...(definition.minimumAptitudeTier !== undefined ? { minimumAptitudeTier: definition.minimumAptitudeTier } : {}),
-    ...(definition.elementalAffinity ? { elementalAffinity: [...definition.elementalAffinity] } : {}),
+    ...(definition.elementalAffinity ? {
+      elementalAffinity: definition.elementalAffinity.filter((element): element is ElementalAffinity =>
+        ELEMENTAL_AFFINITIES.includes(element as ElementalAffinity)),
+    } : {}),
     ...(definition.damageMode && definition.damageMode !== 'mental'
       ? { damageMode: definition.damageMode === 'hybrid' ? 'dual' : definition.damageMode } : {}),
     effectProfile: { ...definition.effectProfile },
