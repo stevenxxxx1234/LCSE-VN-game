@@ -181,18 +181,21 @@ export async function releaseCapturedCharacter(input: { captorCharacterId: strin
   const captor = requireCharacter(input.captorCharacterId);
   const captive = requireCharacter(input.captiveCharacterId);
   if (captor.lifeStatus === 'deceased') throw new Error('已故角色不能执行主动释放');
-  if (captive.captivity?.status !== 'captured' || captive.captivity.captorCharacterId !== input.captorCharacterId) throw new Error('该角色并非由当前角色俘虏');
+  const initialCapture = captive.captivity;
+  if (!initialCapture || initialCapture.status !== 'captured' || initialCapture.captorCharacterId !== input.captorCharacterId) {
+    throw new Error('该角色并非由当前角色俘虏');
+  }
   await executeAuthoritativeMutation({
     mode: 'interaction', commandType: 'combat.disposition', actorId: input.captorCharacterId, targetId: input.captiveCharacterId,
-    commandId: input.commandId || `combat-release:${captive.captivity.captureId || `${input.captiveCharacterId}:${captive.captivity.capturedAtHours}`}`,
+    commandId: input.commandId || `combat-release:${initialCapture.captureId || `${input.captiveCharacterId}:${initialCapture.capturedAtHours}`}`,
     origin: 'combat:captivity-release', parameters: { operation: 'release', captorCharacterId: input.captorCharacterId,
-      captiveCharacterId: input.captiveCharacterId, captureId: captive.captivity.captureId || null },
+      captiveCharacterId: input.captiveCharacterId, captureId: initialCapture.captureId || null },
     mutate: () => {
       const latestCaptor = requireCharacter(input.captorCharacterId);
       const latest = requireCharacter(input.captiveCharacterId);
       if (latestCaptor.lifeStatus === 'deceased' || latest.lifeStatus === 'deceased') throw new Error('释放提交时角色已死亡');
       if (latest.captivity?.status !== 'captured' || latest.captivity.captorCharacterId !== input.captorCharacterId
-        || latest.captivity.captureId !== captive.captivity.captureId) throw new Error('俘虏归属或看押事件已变化，拒绝释放');
+        || latest.captivity.captureId !== initialCapture.captureId) throw new Error('俘虏归属或看押事件已变化，拒绝释放');
       const hasRemainingHealth = (latest.combatResources?.currentExternalHealth ?? 0) > 0 || (latest.combatResources?.currentInternalHealth ?? 0) > 0;
       useCharacterStore.getState()._internal_updateCharacter(latest.characterId!, { captivity: undefined, combatStatus: hasRemainingHealth ? 'active' : 'defeated' },
         { origin: 'combat:captivity-release', parameters: { captorCharacterId: input.captorCharacterId } });
@@ -327,7 +330,7 @@ export async function settleRansom(input: { captorCharacterId: string; captiveCh
   ];
   const allocation = allocateRansomPayment(planRansomContributions(capacities), input.amount);
   const now = useGameStore.getState().gameTimeInHours;
-  const captureId = captive.captivity.captureId || `${captive.characterId}:${captive.captivity.capturedAtHours}`;
+  const captureId = initialCapture.captureId || `${captive.characterId}:${initialCapture.capturedAtHours}`;
   const commandId = input.commandId || `combat-ransom:${captureId}:${input.amount}`;
   return executeAuthoritativeMutation({
     mode: 'interaction', commandType: 'combat.disposition', actorId: captor.characterId!, targetId: captive.characterId!, commandId,
