@@ -3,6 +3,7 @@ import { StorySegment, Character, AIConfig, AIPlatform, OpenAICompatibleConfig, 
 import { eroticInteractionRules } from '../prompts/eroticInteractionRules';
 import { storyInteractionRules } from '../prompts/storyInteractionRules';
 import { IAIProvider } from './IAiProvider';
+import type { TechniqueDefinitionSuggestionSeed } from '../domain/techniqueLibraryImportRules';
 import { AIError } from './AIError';
 import { createInitialGamePayload } from '../domain/initialGamePayload';
 import { CharacterSpark, WorldContext } from "./blueprints";
@@ -499,6 +500,31 @@ public async generateCultivationSystemMap(worldDesc: string): Promise<Record<str
             console.error("Failed to parse cultivation map from OpenAI compatible API:", e);
             return {};
         }
+    }
+
+    public async generateTechniqueDefinitionSuggestions(
+        seeds: TechniqueDefinitionSuggestionSeed[],
+    ): Promise<unknown> {
+        if (!Array.isArray(seeds) || seeds.length < 1 || seeds.length > 20) {
+            throw new AIError('AI 功法完善每批仅支持 1–20 个模板候选。');
+        }
+        const systemPrompt = `${WORLD_CONTENT_POLICY_PROMPT}
+你是功法定义库的文字完善器，不是数值设计器。只能为每个输入候选生成名称与完整说明。
+严禁输出、修改或推断数值 Profile、数值倍率、潜力、品质、等阶、资格、性别限制、双修标记、效果模式、作用域或模板身份。
+女性专属但非双修仍是普通类别；双修候选必须只描述双修场景的用途，不得出现任何战斗或对敌用途。
+主修心法即使带双修标记，其普通修炼用途与双修场景增益仍须在文字上清楚区分。
+说明应具体覆盖效果含义、触发/适用条件、对应玩法场景和叙事用途；不得虚构输入未声明的机制。
+只输出 JSON 对象：{"suggestions":[{"index":0,"name":"...","description":"..."}]}。
+每个输入 index 必须且只能出现一次；不得添加其它字段。`;
+        const userPrompt = `按顺序完善以下功法模板候选。保留每个 index 的类别、分支和约束含义，仅返回文字字段。\n${JSON.stringify({ templates: seeds })}`;
+        const data = await this.makeRequest([
+            { role: 'system', content: systemPrompt },
+            { role: 'user', content: userPrompt },
+        ], { type: 'json_object' });
+        if (!data || !Array.isArray(data.suggestions)) {
+            throw new AIError('AI 功法完善响应缺少 suggestions 数组。');
+        }
+        return data.suggestions;
     }
 
     public static async testConnection(config: { apiUrl: string; apiKey: string; model: string; }): Promise<{ success: boolean; message: string }> {
