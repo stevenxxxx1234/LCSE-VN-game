@@ -1,6 +1,11 @@
 name: Import exact R1 source baseline
 
 on:
+  push:
+    branches:
+      - work/pre-v20.72.0-preparatory-r1
+    paths:
+      - incoming/*.zip
   workflow_dispatch:
     inputs:
       archive_path:
@@ -34,7 +39,7 @@ jobs:
         id: archive
         shell: bash
         env:
-          ARCHIVE_PATH: ${{ inputs.archive_path }}
+          ARCHIVE_PATH: ${{ inputs.archive_path || 'incoming/VN-Simulator-V20.73.72.4-R1-Root-Cause-Fixes-Candidate.zip' }}
         run: |
           case "$ARCHIVE_PATH" in
             incoming/*.zip) ;;
