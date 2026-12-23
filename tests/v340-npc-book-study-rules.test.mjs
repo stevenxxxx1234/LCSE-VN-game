@@ -81,6 +81,33 @@ const emptyGoal = { ...contract, goalId: '' };
 assert.equal(rules.validateNpcBookStudyGoalContract(actor, emptyGoal, [book], 168).state, 'FALSE');
 const tampered = { ...contract, bookId: 'other_book' };
 assert.equal(rules.validateNpcBookStudyGoalContract(actor, tampered, [book], 168).state, 'CONFLICT');
+const spiritBook = {
+  ...book,
+  id: 'npc_book_spirit_001',
+  name: '七阶精神修炼篇',
+  type: ItemType.SPIRIT_BOOK,
+  effects: { abilityDefinition: { id: 'spirit_technique:book-spirit-001', name: '静识修习篇', description: '精神修炼', category: 'spirit_technique', subCategory: '精神修炼' } },
+};
+const spiritCandidate = rules.resolveNpcBookStudyCandidate(base, [spiritBook], 120);
+assert.ok(spiritCandidate, 'spirit manual is an eligible potential-tier book');
+const spiritGoalProfile = rules.reconcileNpcBookStudyGoal(profile, spiritCandidate, 120);
+const spiritActor = { ...base, npcAgent: spiritGoalProfile };
+const spiritContract = rules.createNpcBookStudyGoalContract(spiritActor, spiritCandidate.goalId, spiritBook, 120);
+assert.ok(spiritContract);
+assert.equal(spiritContract.spiritTierAtPlanning, 3,
+  'spirit-book study contracts capture the distinct spirit rank');
+assert.equal(rules.validateNpcBookStudyGoalContract(spiritActor, spiritContract, [spiritBook], spiritContract.dueAtWorldHours).ok, true);
+const changedSpirit = {
+  ...spiritActor,
+  combatStats: { ...spiritActor.combatStats, spirit: { tier: 2, subTier: 1 } },
+};
+assert.equal(rules.validateNpcBookStudyGoalContract(changedSpirit, spiritContract, [spiritBook], spiritContract.dueAtWorldHours).reason,
+  'NPC_BOOK_STUDY_ACTOR_QUALIFICATION_SNAPSHOT_STALE',
+  'pending spirit-book study must be replanned after the character spirit rank changes');
+const ordinaryBookContract = rules.createNpcBookStudyGoalContract(actor, candidate.goalId, book, 120);
+assert.equal(ordinaryBookContract.spiritTierAtPlanning, undefined,
+  'ordinary manuals do not bind unrelated spirit-rank changes');
+
 const taskA = rules.createNpcBookStudyTaskIdentity(base.characterId, candidate.goalId, 'tick-120');
 const taskB = rules.createNpcBookStudyTaskIdentity(base.characterId, candidate.goalId, 'tick-120');
 assert.deepEqual(taskA, taskB, 'task identity is stable for replay');
