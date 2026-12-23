@@ -42,7 +42,7 @@ interface WorldState {
     setTechniqueTemplateExampleLocked: (exampleId: string, expectedVersion: number, locked: boolean, updatedAtWorldHours: number) => Promise<TechniqueTemplateExampleRecord>;
     retireTechniqueTemplateExample: (exampleId: string, expectedVersion: number, updatedAtWorldHours: number) => Promise<TechniqueTemplateExampleRecord>;
     deleteTechniqueTemplateExample: (exampleId: string) => Promise<void>;
-    getTechniqueTemplateExampleReferences: (exampleId: string) => Promise<TechniqueDefinitionReference[]>;
+    getTechniqueTemplateExampleReferences: (exampleId: string) => Promise<TechniqueDefinitionRecord[]>;
     createTechniqueDefinition: (input: Omit<CreateTechniqueDefinitionInput, 'definitionId'> & { definitionId?: string }) => Promise<TechniqueDefinitionRecord>;
     createTechniqueDefinitionsBulk: (inputs: readonly (Omit<CreateTechniqueDefinitionInput, 'definitionId'> & { definitionId?: string })[]) => Promise<TechniqueDefinitionRecord[]>;
     updateTechniqueDefinition: (definitionId: string, expectedVersion: number, patch: Partial<Omit<CreateTechniqueDefinitionInput, 'definitionId' | 'definitionVersion' | 'createdAtWorldHours' | 'updatedAtWorldHours' | 'createdBy' | 'source'>>, updatedAtWorldHours: number) => Promise<TechniqueDefinitionRecord>;
@@ -476,14 +476,7 @@ export const useWorldStore = create<WorldState>()(
 
             getTechniqueTemplateExampleReferences: async exampleId => {
                 const prefix = `template-example:${exampleId}@`;
-                return (get().techniqueLibrary || []).filter(definition => definition.createdBy?.startsWith(prefix))
-                    .map(definition => ({
-                        ownerType: 'character-ability' as const,
-                        ownerId: definition.definitionId,
-                        definitionId: definition.definitionId,
-                        definitionVersion: definition.definitionVersion,
-                        description: `由范例 ${exampleId} 生成的功法定义`,
-                    }));
+                return (get().techniqueLibrary || []).filter(definition => definition.createdBy?.startsWith(prefix));
             },
 
             deleteTechniqueTemplateExample: async exampleId => {
