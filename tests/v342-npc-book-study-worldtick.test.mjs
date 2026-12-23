@@ -32,7 +32,7 @@ assert.match(executor, /isBookStudyAbilityReadbackValid/,
   'book-study executor delegates to the book-specific Readback validator');
 assert.match(abilityService, /function isTechniquePotentialReadbackValid/,
   'the common capability-capped technique Readback validator exists');
-assert.match(abilityService, /function isBookStudyAbilityReadbackValid[\\s\\S]*?return [^;]*isTechniquePotentialReadbackValid/,
+assert.match(abilityService, /function isBookStudyAbilityReadbackValid[\s\S]*?return [^;]*isTechniquePotentialReadbackValid/,
   'the book-specific validator delegates potential/runtime and V1 compatibility checks to the shared capability validator');
 assert.match(rules, /spiritTierAtPlanning/,
   'only spirit-book study contracts bind and revalidate the independent spirit-rank snapshot');
