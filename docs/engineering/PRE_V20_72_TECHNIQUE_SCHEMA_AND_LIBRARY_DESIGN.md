@@ -331,3 +331,16 @@ The user's initial rank-gap example is retained as a calibration anchor, not sil
 8. Run legacy-save replay, all 187 source tests, candidate-specific tests, browser E2E and runtime readback before PRE-01/02 acceptance.
 
 No source code was changed by this audit. This is the implementation contract for the next technique-system work package.
+
+#### Existing erotic interaction boundary (read-only mapping)
+
+The current path is `EroticShortcutPanel` / `GameScreen.runEroticAction` → `useInteractionStore.handleInteractionAction` → `actionHandler.dispatchGameAction({ mode: 'erotic', prompt, hoursToAdvance, ... })`. The same `erotic` mode is used for 情话、礼物、双修、约会 and other existing actions. The mode itself is not a structured dual-scene type; the action is currently represented as prompt text. `interactionTargets` is a list of character names, not a typed participant contract. The AI-generated story is not a safe authority for deciding whether numerical dual effects should occur.
+
+Therefore, the future dual-scene settlement must:
+- keep the current `erotic` mode dispatcher, UI entry, target-selection behavior and narrative generation flow unchanged;
+- derive a deterministic internal action intent from the explicit user-selected action/prompt before narrative generation, never from the generated story text;
+- resolve each selected target name to one authoritative CharacterId and freeze the participant snapshot;
+- use the existing committed `hoursToAdvance` as the time input unless a separately approved dual-duration rule is added;
+- calculate the protagonist and each selected female NPC separately; never create female-to-female dual targets;
+- commit the numeric result as a deterministic domain event with idempotency and readback, independently of the generated prose;
+- if the action intent or participant set is ambiguous, do not apply dual bonuses. Preserve the existing narrative flow and return an explicit non-settled/needs-confirmation result rather than guessing.
