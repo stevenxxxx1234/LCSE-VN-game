@@ -47,6 +47,8 @@ export function validateFactionLearningOffer(offer: FactionLearningOffer): strin
   if (offer.elementalAffinity !== undefined && (!Array.isArray(offer.elementalAffinity) || offer.elementalAffinity.some(value => !ELEMENTAL_AFFINITIES.includes(value as typeof ELEMENTAL_AFFINITIES[number])))) errors.push('课程元素属性只能是金、木、水、火、土、风、雷。');
   if (offer.minimumAptitudeTier !== undefined && (!Number.isInteger(offer.minimumAptitudeTier) || offer.minimumAptitudeTier < MIN_APTITUDE_TIER || offer.minimumAptitudeTier > MAX_APTITUDE_TIER)) errors.push('资质门槛必须为一至五阶。');
   if (offer.minimumCultivationTier !== undefined && (!Number.isInteger(offer.minimumCultivationTier) || offer.minimumCultivationTier < MIN_PROGRESSION_TIER || offer.minimumCultivationTier > MAX_CULTIVATION_TIER)) errors.push('最低修为门槛必须为一至十二阶。');
+  if (offer.minimumEnlightenmentTier !== undefined && (!Number.isInteger(offer.minimumEnlightenmentTier)
+    || offer.minimumEnlightenmentTier < MIN_PROGRESSION_TIER || offer.minimumEnlightenmentTier > MAX_CULTIVATION_TIER)) errors.push('最低悟性门槛必须为一至十二阶。');
   if (offer.requiredProfessionCategory !== undefined && !ABILITY_CATEGORY_CATALOG.some(item => item.id === offer.requiredProfessionCategory)) errors.push('前置职业类别无效。');
   if (offer.minimumProfessionTier !== undefined && (!Number.isInteger(offer.minimumProfessionTier) || offer.minimumProfessionTier < 1
     || offer.minimumProfessionTier > (ABILITY_CATEGORY_CATALOG.find(item => item.id === offer.requiredProfessionCategory)?.maxTier ?? 12))) errors.push('前置职业等阶无效或超出类别上限。');
