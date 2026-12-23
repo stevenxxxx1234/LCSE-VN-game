@@ -17,7 +17,7 @@ assert.equal(rules.resolveTechniqueRuntimeState(bookLearned, context).effectiveR
 assert.equal(rules.resolveTechniqueRuntimeState(bookLearned, context).potentialTier, 7);
 
 const growth = rules.calculateTechniqueProgression({
-  ability: { ...bookLearned, uses: 3, creditedUseCount: 1 },
+  ability: { ...bookLearned, subCategory: '杀法', uses: 3, creditedUseCount: 1 },
   context,
   hours: 1,
 });
