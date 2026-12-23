@@ -165,7 +165,7 @@ Evidence: the stale guard failed on untouched R1 and the final candidate; after 
 
 ## Final candidate changed-path manifest (R1 baseline → v1–v5)
 
-The complete final source diff contains 30 paths:
+The complete final source diff contains 32 paths:
 
 **Production/domain and runtime (12):**
 - `types.ts`
@@ -181,7 +181,7 @@ The complete final source diff contains 30 paths:
 - `components/CharacterScreen.tsx` — terminology label only; no panel structure, selection or interaction changes
 - `package.json` — test-script registration only; no dependency or package-version change
 
-**Tests and evidence (17):**
+**Tests and evidence (19):**
 - `tests/v212-domain.test.mjs`
 - `tests/v213-domain.test.mjs`
 - `tests/v216-source-audit.test.mjs`
@@ -195,6 +195,8 @@ The complete final source diff contains 30 paths:
 - `tests/v308-profession-hire-runtime-isolation.test.mjs`
 - `tests/v257-save-manager-source-guards.test.mjs`
 - `tests/v262-restore-persistence-barrier.test.mjs`
+- `tests/v280-relationship-lifecycle-authority-source-guards.test.mjs`
+- `tests/v296-transaction-rename-boundary-source-guards.test.mjs`
 - `tests/v239-faction-admission.test.mjs`
 - `tests/v335-technique-runtime.test.mjs`
 - `tests/v338-npc-insight-rules.test.mjs`
@@ -272,3 +274,21 @@ Root cause and correction:
 2. V262 expected an obsolete `assertNoActiveTurnForSave()` call and low-level write. The production restore path now acquires the shared `transactions.acquireSaveBarrier()`, which synchronously rejects reserved/active turns, another save barrier, loading and story cruise before journal/persistence flush. The guard now verifies this exact barrier and the encapsulated archive-activation transaction.
 
 No production save/restore code was modified. Both `test:v257-save-manifest-migration` and `test:v262-restore-persistence-barrier` passed after the test-only correction.
+
+
+## Revision 10 incremental delta — relationship and persistence source-guard drift
+
+Applied after v1–v9:
+
+- Asset: docs/engineering/patches/R1-PRE-V20.72-Selective-Candidate-v10-relationship-and-persistence-guards.patch.gz
+- Git commit: 02a08ddb9a937fe0779eab027b1fb8dc2c505e7514e39326328f57a15f6abe27
+- Git blob SHA: 1d9a69945ae29c507049fb5232096e5566c255f9c119d10d67c59949171eddd5
+- Raw patch SHA-256: 457de805e3ead65e313ea41082f8816bfbbdef75f3681d66de87b237fb944b93
+- Gzip SHA-256: 44a95fccf3f6aba67b5b7723b867fc0965db8f2a468bf9890ab28dff72dd6
+- Raw size: 2,535 bytes; gzip size: 1,104 bytes; two test files changed.
+
+Corrections:
+1. V280's relationship-authority source guard expected a previous block/comment form for skipping `affinities` and `relationships`. Current `mergeAiCharacterUpdate` uses the equivalent direct `continue` guard; the test now asserts that exact exclusion. No relationship write path changed.
+2. V296 expected an obsolete English error string for the IndexedDB/localStorage fallback. The current contract permits only best-effort localStorage mirrors for non-authoritative keys and explicitly refuses to report a mirror-only write as committed; the test now asserts this behavior.
+
+Both `test:v280-relationship-lifecycle-authority` and `test:v296-transaction-rename-boundaries` pass after the test-only correction. No production relationship, turn-transaction or persistence code changed.
