@@ -63,6 +63,8 @@ const libraryOffers = factionBooks.createDefaultFactionLibraryOffers({
 assert.equal(libraryOffers.length, 1);
 assert.equal(libraryOffers[0].definitionId, definition.definitionId);
 assert.equal(libraryOffers[0].definitionVersion, 1);
+assert.equal(libraryOffers[0].description, offer.description,
+  'canonical library description remains an immutable snapshot; only legacy offers get the repeat-purchase decoration');
 
 const purchasedBook = factionBooks.buildFactionLibraryBook({
   offer: libraryOffers[0],
