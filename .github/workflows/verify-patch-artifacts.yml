@@ -22,12 +22,24 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: work/pre-v20.72.0-preparatory-r1
-          fetch-depth: 0
+      - name: Initialize SHA-256 Git client and fetch repository
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET_BRANCH: work/pre-v20.72.0-preparatory-r1
+        run: |
+          set -euo pipefail
+          git init --object-format=sha256 "$GITHUB_WORKSPACE"
+          cd "$GITHUB_WORKSPACE"
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          auth_header="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git -c http.extraheader="$auth_header" fetch --no-tags --depth=1 origin \
+            "refs/heads/$TARGET_BRANCH:refs/remotes/origin/$TARGET_BRANCH"
+          git checkout -B "$TARGET_BRANCH" "refs/remotes/origin/$TARGET_BRANCH"
+
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+
       - name: Verify gzip integrity and unified-diff payloads
         run: python scripts/verify_patch_artifacts.py
