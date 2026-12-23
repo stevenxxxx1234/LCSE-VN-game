@@ -36,6 +36,11 @@ export type GameCommandType =
   | 'world.events.confirm'
   | 'world.events.confirm-all'
   | 'world.countries.set'
+  | 'world.technique-library.create'
+  | 'world.technique-library.update'
+  | 'world.technique-library.duplicate'
+  | 'world.technique-library.retire'
+  | 'world.technique-library.delete'
   | 'world.cultivation-map.set'
   | 'world.reset'
   | 'journal.goals.replace'
@@ -143,7 +148,10 @@ export const GAME_COMMAND_TYPES: readonly GameCommandType[] = [
   'economy.service.deliver', 'economy.currency.transfer', 'economy.asset.purchase', 'economy.asset.sell', 'inheritance.distribute', 'npc-agent.decide', 'npc.work.execute', 'npc.social.execute', 'npc.job.apply', 'npc.job.review', 'world.advance', 'world.initialize', 'relationship.set', 'relationship.remove', 'world.npc-schedule',
   'world.scheduled-task.enqueue', 'world.scheduled-task.cancel',
   'world.events.add', 'world.events.remove', 'world.events.confirm', 'world.events.confirm-all',
-  'world.countries.set', 'world.cultivation-map.set', 'world.reset',
+  'world.countries.set',
+  'world.technique-library.create', 'world.technique-library.update', 'world.technique-library.duplicate',
+  'world.technique-library.retire', 'world.technique-library.delete',
+  'world.cultivation-map.set', 'world.reset',
   'journal.goals.replace', 'journal.goal.toggle-track', 'journal.reset',
   'inventory.add', 'item.transaction', 'inventory.rename', 'inventory.remove', 'inventory.reset',
   'ability.skill.learn', 'ability.skill.create', 'ability.skill.forget', 'ability.skill.train', 'ability.skill.activate', 'ability.skill.use', 'ability.skill.teach',
