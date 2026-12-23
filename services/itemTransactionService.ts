@@ -59,7 +59,6 @@ function applyPlan(plan: ItemContainerState, characterPatch?: { characterId: str
   useCharacterInventoryStore.setState({ inventories: plan.characterInventories });
   useSystemInventoryStore.setState({ inventory: plan.systemInventory || [] });
   if (characterPatch) {
-    const store = useCharacterStore.getState();
     const current = ecsManager.getComponent<Character>(characterPatch.characterId, 'character');
     if (!current) throw new Error('角色在事务提交前已不存在，操作已取消。');
     const normalized = store.sanitizeAndCalculateStats({ ...current, equipment: characterPatch.equipment }, current);
@@ -67,7 +66,7 @@ function applyPlan(plan: ItemContainerState, characterPatch?: { characterId: str
       ...normalized,
       entityVersion: (current.entityVersion || 0) + 1,
     });
-    store.setState(state => ({ version: state.version + 1 }));
+    useCharacterStore.setState(state => ({ version: state.version + 1 }));
   }
 
   // Read back the authoritative containers before the parent transaction can
@@ -430,12 +429,14 @@ export async function craftItem(characterIdentifier: string, recipeItemId: strin
   const targets = characters.filter(character => character.characterId === characterIdentifier || character.name === characterIdentifier);
   if (targets.length !== 1 || !targets[0].characterId) throw new Error(targets.length > 1 ? '制造者身份不唯一' : '找不到制造者');
   const crafter = targets[0];
+  const crafterId = crafter.characterId;
+  if (!crafterId) throw new Error('制造者缺少稳定角色身份，拒绝制造。');
   if (crafter.lifeStatus === 'deceased') throw new Error('已故角色不能制造物品');
   const ownership = validateUniqueItemOwnership(state.inventory, characters, state.characterInventories, state.systemInventory || []);
   if (!ownership.ok) throw new Error(ownership.error || '制造前物品所有权验证失败');
   const crafterBag = crafter.characterId === protagonistId
     ? state.inventory
-    : (state.characterInventories[crafter.characterId!] || []);
+    : (state.characterInventories[crafterId] || []);
   const recipeBooks = crafterBag.filter(item => item.id === recipeItemId);
   if (recipeBooks.length !== 1) throw new Error('配方/设计图必须且只能由制造者本人持有');
   const recipe = readCraftingRecipe(recipeBooks[0]);
@@ -447,8 +448,8 @@ export async function craftItem(characterIdentifier: string, recipeItemId: strin
   const plan = planCrafting({ inventory: crafterBag, allCharacters: characters, assets: crafter.assets, recipe, outputItemId });
   const actor = useCharacterStore.getState().getProtagonist();
   const committedOutput = await runCompoundItemCommand<Item>({
-    commandType: 'crafting.execute', actorId: actor?.characterId || crafter.characterId,
-    targetId: crafter.characterId, affectedCharacterId: crafter.characterId,
+    commandType: 'crafting.execute', actorId: actor?.characterId || crafterId,
+    targetId: crafterId, affectedCharacterId: crafterId,
     origin: 'crafting:recipe-execution', expectedWorldVersion,
     parameters: { recipeItemId, outputItemId, consumedMaterialIds: plan.consumedMaterialIds, craftingFee: plan.craftingFee,
       currencyBefore: plan.currencyBefore, currencyAfter: plan.currencyAfter },
@@ -460,7 +461,7 @@ export async function craftItem(characterIdentifier: string, recipeItemId: strin
       if (latestCrafters.length !== 1 || latestCrafters[0].lifeStatus === 'deceased') {
         throw new Error('制造提交时制造者身份已变化或已失效。');
       }
-      const current = ecsManager.getComponent<Character>(crafter.characterId!, 'character');
+      const current = ecsManager.getComponent<Character>(crafterId, 'character');
       if (!current?.characterId) throw new Error('制造结算时角色实体已不存在或缺少稳定身份');
       const latestBag = current.characterId === latest.protagonistId
         ? latest.state.inventory
