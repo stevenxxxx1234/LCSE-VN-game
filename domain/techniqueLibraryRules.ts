@@ -17,7 +17,7 @@ export const TECHNIQUE_LIBRARY_RULESET_V1 = Object.freeze({
   maxQualityTier: 5,
 } as const);
 
-export type TechniqueDefinitionStatus = 'active' | 'retired';
+export type TechniqueDefinitionStatus = 'active' | 'retired' | 'superseded';
 export type TechniqueDefinitionSource = 'manual' | 'ai-assisted' | 'faction' | 'world';
 
 export interface TechniqueDefinitionRecord extends TechniqueDefinitionMetadata {
@@ -76,6 +76,7 @@ export interface CreateTechniqueDefinitionInput {
   energyRatio?: number;
   source?: TechniqueDefinitionSource;
   createdAtWorldHours: number;
+  updatedAtWorldHours?: number;
   createdBy?: string;
   status?: TechniqueDefinitionStatus;
 }
@@ -109,7 +110,7 @@ function validateInput(input: CreateTechniqueDefinitionInput): void {
   assertOptionalTier(input.minimumEnlightenmentTier, 'minimum_enlightenment');
   assertOptionalTier(input.minimumAptitudeTier, 'minimum_aptitude', 5);
   assertOptionalTier(input.minimumProfessionTier, 'minimum_profession');
-  if (input.status !== undefined && input.status !== 'active' && input.status !== 'retired') {
+  if (input.status !== undefined && !['active', 'retired', 'superseded'].includes(input.status)) {
     throw new Error('TECHNIQUE_DEFINITION_STATUS_INVALID');
   }
   if (input.damageMode !== undefined && !['physical', 'energy', 'mental', 'hybrid'].includes(input.damageMode)) {
@@ -218,7 +219,7 @@ export function buildTechniqueDefinition(input: CreateTechniqueDefinitionInput):
     status: input.status ?? 'active',
     source: input.source ?? 'manual',
     createdAtWorldHours: input.createdAtWorldHours,
-    updatedAtWorldHours: input.createdAtWorldHours,
+    updatedAtWorldHours: input.updatedAtWorldHours ?? input.createdAtWorldHours,
     ...(input.createdBy ? { createdBy: input.createdBy } : {}),
   };
   return record;
@@ -292,15 +293,45 @@ export function collectTechniqueDefinitionReferences(
 ): TechniqueDefinitionReference[] {
   const references: TechniqueDefinitionReference[] = [];
   for (const input of inputs) {
-    if (!input.value || typeof input.value !== 'object' || Array.isArray(input.value)) continue;
-    const row = input.value as Record<string, unknown>;
-    const id = row.definitionId;
-    const version = row.definitionVersion;
-    if (typeof id !== 'string' || !Number.isSafeInteger(version)) continue;
-    references.push({
-      ownerType: input.ownerType, ownerId: input.ownerId,
-      definitionId: id, definitionVersion: Number(version), description: input.description,
-    });
+    const seen = new WeakSet<object>();
+    const visit = (value: unknown, path: string, depth: number): void => {
+      if (!value || typeof value !== 'object' || depth > 24 || seen.has(value as object)) return;
+      seen.add(value as object);
+      if (!Array.isArray(value)) {
+        const row = value as Record<string, unknown>;
+        if (typeof row.definitionId === 'string' && Number.isSafeInteger(row.definitionVersion)) {
+          const lowerPath = path.toLowerCase();
+          const ownerType: TechniqueDefinitionReference['ownerType'] =
+            /memory|memories/.test(lowerPath) ? 'npc-memory'
+              : /library|libraryoffers/.test(lowerPath) ? 'faction-library'
+                : /book|inventory|items/.test(lowerPath) ? 'owned-book'
+                  : /course|learningoffers|academy/.test(lowerPath) ? 'faction-course'
+                    : input.ownerType;
+          references.push({
+            ownerType, ownerId: input.ownerId, definitionId: row.definitionId,
+            definitionVersion: Number(row.definitionVersion),
+            description: path ? `${input.description} → ${path}` : input.description,
+          });
+        }
+        for (const [key, nested] of Object.entries(row)) visit(nested, path ? `${path}.${key}` : key, depth + 1);
+      } else {
+        value.forEach((nested, index) => visit(nested, path ? `${path}[${index}]` : `[${index}]`, depth + 1));
+      }
+    };
+    visit(input.value, '', 0);
   }
-  return references;
+  const unique = new Map<string, TechniqueDefinitionReference>();
+  for (const row of references) {
+    const key = `${row.ownerType}|${row.ownerId}|${row.definitionId}|${row.definitionVersion}`;
+    if (!unique.has(key)) unique.set(key, row);
+  }
+  return [...unique.values()];
+}
+
+export function resolveCurrentTechniqueDefinition(
+  definitions: readonly TechniqueDefinitionRecord[],
+  definitionId: string,
+): TechniqueDefinitionRecord | null {
+  const active = definitions.filter(row => row.definitionId === definitionId && row.status === 'active');
+  return active.length === 1 ? active[0] : null;
 }
