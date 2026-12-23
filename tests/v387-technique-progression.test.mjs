@@ -81,12 +81,12 @@ assert.equal(rules.resolveTechniqueRuntimeState(migrated, {
   cultivationTier: 3, spiritTier: 2, enlightenmentTier: 1,
 }).effectiveRuntimeTier, 3,
   'runtime effects remain capability-capped without rewriting stored mastery');
-assert.equal(rules.calculateTechniqueProgression({
+assert.throws(() => rules.calculateTechniqueProgression({
   ability: migrated,
   context: { cultivationTier: 3, spiritTier: 2, enlightenmentTier: 1 },
   hours: 1,
-}), (() => { throw new Error('unreachable'); })(),
-  'training above current capability must be rejected');
+}), /TECHNIQUE_RUNTIME_CEILING_NOT_REACHED/,
+  'training above current capability must be rejected until the character catches up');
 assert.equal(migrated.proficiency, 65);
 assert.equal(migrated.creditedUseCount, 9, 'legacy uses are watermarked on explicit migration, not retroactively credited');
 
