@@ -1062,6 +1062,7 @@ export async function setActivePracticeMethod(characterIdentifier: string, slot:
   if (abilityId !== null) {
     const ability = skills.find(row => row.id === abilityId);
     if (!ability || techniqueRuntimeSlotForAbility(ability as unknown as Record<string, unknown>) !== slot) throw new Error('所选功法与运行位置不匹配。');
+    assertDualCultivationAccess(character, ability);
     if (character.lifeStatus === 'deceased') throw new Error('已故角色不能切换运行功法。');
   }
   const field = fields[slot];
@@ -1074,6 +1075,7 @@ export async function setActivePracticeMethod(characterIdentifier: string, slot:
       if (abilityId !== null) {
         const currentAbility = currentSkills.find(row => row.id === abilityId);
         if (!currentAbility || techniqueRuntimeSlotForAbility(currentAbility as unknown as Record<string, unknown>) !== slot) throw new Error('提交时功法已变化或不再符合运行位置。');
+        assertDualCultivationAccess(current, currentAbility);
       }
       updateCharacterSkills(current.characterId!, currentSkills, undefined, { [field]: abilityId || undefined } as Partial<Character>);
       const readback = findCharacter(current.characterId!);
