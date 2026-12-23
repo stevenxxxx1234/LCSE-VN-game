@@ -6,6 +6,7 @@ import { normalizeAbilityList } from '../domain/abilityCatalog';
 import { resolveFactionAdmission, resolveFactionStudy, isFactionTechniqueOffer } from '../domain/factionAcademyRules';
 import { assertWorldTextAllowed } from '../domain/worldContentPolicy';
 import { createTechniqueEffectProfile } from '../domain/techniqueRules';
+import { resolveTechniqueDefinitionMetadata } from '../domain/techniqueTemplateRules';
 import { buildTechniqueCapabilityContext } from '../domain/abilityRules';
 import { migrateLegacyTechniqueForExplicitWrite, isTechniqueProgressionCategory, resolveTechniqueRuntimeState, type TechniqueProgressionRecord } from '../domain/techniqueProgressionRules';
 import { appendLearningSource, compareAbilityMastery, createLearningSourceRecord } from '../domain/learningSourceRules';
@@ -251,6 +252,12 @@ function toFactionAbilityRecord(
     requiredProfessionCategory: upgrade ? offer.requiredProfessionCategory ?? existing?.requiredProfessionCategory : existing?.requiredProfessionCategory ?? offer.requiredProfessionCategory,
     minimumProfessionTier: upgrade ? offer.minimumProfessionTier ?? existing?.minimumProfessionTier : existing?.minimumProfessionTier ?? offer.minimumProfessionTier,
     minimumEnlightenmentTier: upgrade ? offer.minimumEnlightenmentTier ?? existing?.minimumEnlightenmentTier : existing?.minimumEnlightenmentTier ?? offer.minimumEnlightenmentTier,
+    ...(technique ? resolveTechniqueDefinitionMetadata({
+      category, subCategory: offer.subCategory, effectKind: techniqueEffectSource.techniqueEffectKind,
+      templateId: offer.templateId, templateVersion: offer.templateVersion,
+      effectMode: offer.effectMode, effectScope: offer.effectScope,
+      femaleOnly: offer.femaleOnly, dualCultivation: offer.dualCultivation, femaleNpcOnly: offer.femaleNpcOnly,
+    }) : {}),
   };
 }
 
@@ -268,7 +275,8 @@ export async function studyFactionOffer(characterIdentifier: string, factionId: 
   const year = Math.floor(gameTime / (365 * 24));
   const usedTier = initialEnrollment?.annualStudyYear === year ? initialEnrollment.annualStudyTierUsed : 0;
   const plan = resolveFactionStudy({ character: initialCharacter, faction: initialFaction, offer: initialOffer,
-    currentYear: year, currentYearUsedTier: usedTier, existing: initialExisting });
+    currentYear: year, currentYearUsedTier: usedTier, existing: initialExisting,
+    isNpc: initialCharacter.characterId !== useCharacterStore.getState().protagonistId });
   if (!plan.ok) throw new Error(plan.reason);
   const sourceKind = isFactionTechniqueOffer(initialOffer) ? 'faction_technique' : 'faction_course';
   if (initialExisting?.learningSources?.some(source => source.kind === sourceKind && source.sourceId === initialOffer.id && source.organizationId === factionId)) {
