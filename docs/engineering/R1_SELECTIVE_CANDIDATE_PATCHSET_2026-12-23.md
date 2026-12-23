@@ -165,7 +165,7 @@ Evidence: the stale guard failed on untouched R1 and the final candidate; after 
 
 ## Final candidate changed-path manifest (R1 baseline → v1–v5)
 
-The complete final source diff contains 28 paths:
+The complete final source diff contains 30 paths:
 
 **Production/domain and runtime (12):**
 - `types.ts`
@@ -181,7 +181,7 @@ The complete final source diff contains 28 paths:
 - `components/CharacterScreen.tsx` — terminology label only; no panel structure, selection or interaction changes
 - `package.json` — test-script registration only; no dependency or package-version change
 
-**Tests and evidence (15):**
+**Tests and evidence (17):**
 - `tests/v212-domain.test.mjs`
 - `tests/v213-domain.test.mjs`
 - `tests/v216-source-audit.test.mjs`
@@ -193,6 +193,8 @@ The complete final source diff contains 28 paths:
 - `tests/v249-target-video-template-regression.test.mjs`
 - `tests/v306-persisted-provenance-resolver.test.mjs`
 - `tests/v308-profession-hire-runtime-isolation.test.mjs`
+- `tests/v257-save-manager-source-guards.test.mjs`
+- `tests/v262-restore-persistence-barrier.test.mjs`
 - `tests/v239-faction-admission.test.mjs`
 - `tests/v335-technique-runtime.test.mjs`
 - `tests/v338-npc-insight-rules.test.mjs`
@@ -252,3 +254,21 @@ Root cause: the production persistence authority has migrated to `vn_simulator_p
 The test fixtures now expect v10. No production IndexedDB, migration, persistence key or save behavior was changed.
 
 Evidence: `test:v306-persisted-provenance-resolver` and `test:v308-profession-hire-runtime-isolation` failed on untouched R1 at the stale DB-name expectation; both pass after this test-only delta.
+
+
+## Revision 9 incremental delta — save-restore source guards aligned to the real transaction boundary
+
+Applied after v1–v8:
+
+- Asset: docs/engineering/patches/R1-PRE-V20.72-Selective-Candidate-v9-save-restore-test-guards.patch.gz
+- Git commit: 595c85ffd7a1b7b01e6cb213fbe2f360b75252d3d9f92724b22ac99f528eac4e
+- Git blob SHA: 79a9487755c39706c62390717b4fa8be250b22ffeac8e1ea1b95e12fca91f429
+- Raw patch SHA-256: d05d7624b5fe3aa509b0988457e98e997551b91ee7286941f64b985a52394f37
+- Gzip SHA-256: e36f8f5894bd3c437592f180f0c76d9b1fabcccd759f405bc85d0830a2f364d2
+- Raw size: 4,629 bytes; gzip size: 1,549 bytes; two test files changed.
+
+Root cause and correction:
+1. V257 looked for `idbWriteManyAtomic(writes)` inside `restoreLatestPreImportBackup`, although the actual authoritative write is encapsulated by `commitStoryArchiveActivation(activation, archiveExpectedManifestRaw, writes)`. The guard now checks manifest validation before that actual commit boundary.
+2. V262 expected an obsolete `assertNoActiveTurnForSave()` call and low-level write. The production restore path now acquires the shared `transactions.acquireSaveBarrier()`, which synchronously rejects reserved/active turns, another save barrier, loading and story cruise before journal/persistence flush. The guard now verifies this exact barrier and the encapsulated archive-activation transaction.
+
+No production save/restore code was modified. Both `test:v257-save-manifest-migration` and `test:v262-restore-persistence-barrier` passed after the test-only correction.
