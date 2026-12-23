@@ -9,13 +9,16 @@ on:
       - domain/techniqueProgressionRules.ts
       - domain/abilityCatalog.ts
       - domain/abilityRules.ts
+      - domain/techniqueRules.ts
       - domain/learningSourceRules.ts
       - domain/npcPracticeRules.ts
       - domain/npcInsightRules.ts
       - domain/npcBookStudyRules.ts
       - services/abilityService.ts
+      - services/combatService.ts
       - components/CharacterScreen.tsx
       - tests/v387-technique-progression.test.mjs
+      - tests/v335-technique-runtime.test.mjs
       - tests/v336-npc-practice-rules.test.mjs
       - package.json
   workflow_dispatch:
