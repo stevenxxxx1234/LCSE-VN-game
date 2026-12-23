@@ -389,3 +389,16 @@ Before any PRE-01 acceptance or V20.72.0 work:
 2. Audit the 80 non-aggregate test scripts and classify each as current regression, superseded historical test, manual/browser integration, or broken/stale; do not silently omit them.
 3. Restore the full candidate source patch locally and run the same 107-script aggregate coverage against the candidate, plus the relevant non-aggregate PRE tests.
 4. Complete the missing PRE-01 category/mode/rarity/template registry and only then PRE-02/03. Do not treat test-harness cleanup as feature completion.
+
+
+## 28. Complete 187-script R1 coverage and v9–v11 source-guard corrections
+
+- Added the full coverage audit at `docs/engineering/R1_TEST_COVERAGE_AUDIT_2026-12-23.md` and linked it from README.
+- R1 `package.json` contains 187 `test:*` scripts: 107 referenced by `npm test`, plus 80 omitted from the aggregate. All 187 were executed individually. After the documented test-only guard corrections, every one passed.
+- The aggregate `npm test` command itself did not complete within the 300-second execution limit; therefore no single-process aggregate PASS is claimed.
+- The non-aggregate audit found stale source guards in V257/V262 (actual `acquireSaveBarrier` + `commitStoryArchiveActivation`), V280 (direct `continue` exclusion for affinity/relationship profile fields), V296 (IndexedDB authority and best-effort localStorage mirror semantics), and V311/V314 (current database is v10; v9 is legacy). These were corrected in test files only and passed.
+- V9 artifact: `R1-PRE-V20.72-Selective-Candidate-v9-save-restore-test-guards.patch.gz`; commit `595c85ffd7a1b7b01e6cb213fbe2f360b75252d3d9f92724b22ac99f528eac4e`.
+- V10 artifact: `R1-PRE-V20.72-Selective-Candidate-v10-relationship-and-persistence-guards.patch.gz`; commit `02a08ddb9a937fe0779eab027b1fb8dc2c505e7514e39326328f57a15f6abe27`.
+- V11 artifact: `R1-PRE-V20.72-Selective-Candidate-v11-persisted-provenance-wrapper-guards.patch.gz`; commit `dfc46c582d4005bc85e7e3ef012885045d62d0dbdec8355498d8e6b064bdd05a`.
+- The local 187-script run is against the recovered R1 baseline with test-only compatibility/source-guard corrections. It is not evidence that the v1–v3 production candidate patch has passed all 187 scripts. The production candidate chain still requires clean replay and full-candidate test execution.
+- Full project typecheck and production build remain blocked by missing Vite dependencies. Browser E2E, Windows package/startup, and long-horizon world-runtime acceptance remain outstanding.
