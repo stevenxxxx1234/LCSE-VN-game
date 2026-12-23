@@ -1,5 +1,3 @@
-import type { AbilityCategory } from './abilityCatalog';
-
 export const TECHNIQUE_PROGRESSION_RULESET_V2 = Object.freeze({
   id: 'technique-progression-v2',
   version: 2,
@@ -15,7 +13,7 @@ export const TECHNIQUE_PROGRESSION_RULESET_V2 = Object.freeze({
 } as const);
 
 export type TechniqueMasteryRealm = 1 | 2 | 3 | 4 | 5;
-export type TechniqueCategory = Extract<AbilityCategory, 'technique' | 'spirit_technique' | 'secret_art'>;
+export type TechniqueCategory = 'technique' | 'spirit_technique' | 'secret_art';
 
 export interface TechniqueProgressionRecord {
   id?: string;
@@ -199,7 +197,6 @@ export function calculateTechniqueProgression(input: {
   if (state.effectiveCeiling <= 0 || ability.tier > state.effectiveCeiling) {
     throw new Error('TECHNIQUE_RUNTIME_CEILING_NOT_REACHED');
   }
-  const profile = ability.effectProfile || {};
   const isActiveTechnique = (ability.category === 'technique' && ability.subCategory === '杀法')
     || (ability.category === 'spirit_technique' && ability.subCategory === '精神攻击')
     || (ability.category === 'secret_art' && ability.subCategory === '爆发绝招');
@@ -270,6 +267,11 @@ export function migrateLegacyTechniqueForExplicitWrite(input: {
     throw new Error('TECHNIQUE_LEGACY_MIGRATION_NOT_APPLICABLE');
   }
   const ceiling = resolveTechniqueCapabilityCeiling(ability.category, context);
+  if (!validRankInput(context.cultivationTier) || !validRankInput(context.enlightenmentTier)
+    || ability.category === 'spirit_technique' && !validRankInput(context.spiritTier)
+    || ceiling <= 0) {
+    throw new Error('TECHNIQUE_LEGACY_MIGRATION_CONTEXT_INVALID');
+  }
   const potentialTier = Math.max(ability.tier, validTier(ability.potentialTier) ? ability.potentialTier : ability.tier);
   const runtimeTier = Math.max(1, Math.min(ability.tier, ceiling || ability.tier));
   const proficiency = clamp(ability.proficiency, 0, 100);
