@@ -5,6 +5,7 @@ import type { GameCommandType } from '../domain/gameCommand';
 import { executeAuthoritativeMutation } from './authoritativeMutation';
 import {
   ABILITY_CATEGORY_CATALOG, ELEMENTAL_AFFINITIES, normalizeAbilityList, resolveBookAbility, toAbilityRecord,
+  isTechniqueProgressionCategory,
   type AbilityCategory, type AbilityRecord, type AbilityDamageMode, type ElementalAffinity,
 } from '../domain/abilityCatalog';
 import { assertWorldTextAllowed } from '../domain/worldContentPolicy';
@@ -12,6 +13,7 @@ import { createTechniqueEffectProfile, techniqueRuntimeSlotForAbility, technique
 import '../domain/v217ModelExtensions';
 import { addNpcMemory, ensureNpcAgentProfile } from '../domain/npcAgentRules';
 import { buildNpcPracticeResultContract, validateNpcPracticeGoalContract, type NpcPracticeGoalContract, type NpcPracticeResultContract } from '../domain/npcPracticeRules';
+import { resolveTechniqueRuntimeState, type TechniqueProgressionRecord } from '../domain/techniqueProgressionRules';
 import { validateNpcInsightGoalContract, type NpcInsightGoalContract } from '../domain/npcInsightRules';
 import { validateNpcBookStudyGoalContract, type NpcBookStudyGoalContract } from '../domain/npcBookStudyRules';
 import { createNpcWorkShiftCommandIdentity, validateNpcWorkShiftContract, type NpcWorkShiftContract } from '../domain/npcWorkRules';
@@ -403,6 +405,32 @@ export interface ExecuteNpcBookStudyResult {
   domainEventId: string;
 }
 
+function isBookStudyAbilityReadbackValid(
+  ability: AbilityRecord | undefined,
+  contract: NpcBookStudyGoalContract,
+  character: Character,
+): boolean {
+  if (!ability || ability.category !== contract.abilityCategory
+    || ability.subCategory !== contract.abilitySubCategory
+    || ability.qualityTier < contract.qualityTier) return false;
+  if (!isTechniqueProgressionCategory(contract.abilityCategory) || ability.progressionModelVersion !== 2) {
+    return ability.tier >= contract.bookTier;
+  }
+  if (!Number.isInteger(ability.potentialTier) || Number(ability.potentialTier) < contract.bookTier
+    || !Number.isInteger(ability.tier) || ability.tier < 1) return false;
+  try {
+    const runtime = resolveTechniqueRuntimeState(
+      ability as unknown as TechniqueProgressionRecord,
+      buildTechniqueCapabilityContext(character),
+    );
+    return runtime.model === 'v2' && runtime.effectiveCeiling > 0
+      && ability.tier <= runtime.effectiveCeiling
+      && runtime.potentialTier >= contract.bookTier;
+  } catch {
+    return false;
+  }
+}
+
 function getOwnedBookInstances(character: Character): Item[] {
   const isProtagonist = useCharacterStore.getState().protagonistId === character.characterId;
   const inventory = isProtagonist ? useInventoryStore.getState().inventory
@@ -463,8 +491,7 @@ export async function executeNpcBookStudyDuringWorldTick(input: {
       const readbackAbility = normalizedSkills(skillReadback).find(skill => skill.id === contract.abilityId);
       const source = readbackAbility?.learningSources?.find(row => row.kind === 'book' && row.sourceId === contract.bookId);
       if (!readbackAbility || !source || !readbackAbility.sourceBookIds.includes(contract.bookId)
-        || readbackAbility.category !== contract.abilityCategory || readbackAbility.subCategory !== contract.abilitySubCategory
-        || readbackAbility.tier < contract.bookTier || readbackAbility.qualityTier < contract.qualityTier
+        || !isBookStudyAbilityReadbackValid(readbackAbility, contract, skillReadback)
         || skillReadback.combatStats.cultivationEP !== epBefore.cultivation
         || skillReadback.combatStats.spiritEP !== epBefore.spirit
         || skillReadback.combatStats.enlightenmentEP !== epBefore.enlightenment) {
@@ -482,8 +509,7 @@ export async function executeNpcBookStudyDuringWorldTick(input: {
       const finalSource = finalAbility?.learningSources?.find(row => row.kind === 'book' && row.sourceId === contract.bookId);
       const memory = finalReadback.npcAgent?.memories?.find(row => row.id === `memory:npc-book-study:${input.taskId}`);
       if (!finalAbility || !finalSource || !finalAbility.sourceBookIds.includes(contract.bookId) || !memory
-        || finalAbility.category !== contract.abilityCategory || finalAbility.subCategory !== contract.abilitySubCategory
-        || finalAbility.tier < contract.bookTier || finalAbility.qualityTier < contract.qualityTier
+        || !isBookStudyAbilityReadbackValid(finalAbility, contract, finalReadback)
         || finalReadback.combatStats.cultivationEP !== epBefore.cultivation
         || finalReadback.combatStats.spiritEP !== epBefore.spirit
         || finalReadback.combatStats.enlightenmentEP !== epBefore.enlightenment) {
@@ -499,8 +525,7 @@ export async function executeNpcBookStudyDuringWorldTick(input: {
   const finalSource = finalAbility?.learningSources?.find(row => row.kind === 'book' && row.sourceId === contract.bookId);
   const finalMemory = finalReadback.npcAgent?.memories?.find(row => row.id === `memory:npc-book-study:${input.taskId}`);
   if (!finalAbility || !finalSource || !finalMemory || !finalAbility.sourceBookIds.includes(contract.bookId)
-    || finalAbility.category !== contract.abilityCategory || finalAbility.subCategory !== contract.abilitySubCategory
-    || finalAbility.tier < contract.bookTier || finalAbility.qualityTier < contract.qualityTier
+    || !isBookStudyAbilityReadbackValid(finalAbility, contract, finalReadback)
     || finalSource.id !== result.learningSourceId
     || finalReadback.combatStats.cultivationEP !== result.cultivationEP
     || finalReadback.combatStats.spiritEP !== result.spiritEP
