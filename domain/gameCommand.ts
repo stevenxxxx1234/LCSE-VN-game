@@ -42,6 +42,12 @@ export type GameCommandType =
   | 'world.technique-library.duplicate'
   | 'world.technique-library.retire'
   | 'world.technique-library.delete'
+  | 'world.technique-example.create'
+  | 'world.technique-example.update'
+  | 'world.technique-example.duplicate'
+  | 'world.technique-example.lock'
+  | 'world.technique-example.retire'
+  | 'world.technique-example.delete'
   | 'world.cultivation-map.set'
   | 'world.reset'
   | 'journal.goals.replace'
@@ -152,6 +158,8 @@ export const GAME_COMMAND_TYPES: readonly GameCommandType[] = [
   'world.countries.set',
   'world.technique-library.create', 'world.technique-library.bulk-create', 'world.technique-library.update', 'world.technique-library.duplicate',
   'world.technique-library.retire', 'world.technique-library.delete',
+  'world.technique-example.create', 'world.technique-example.update', 'world.technique-example.duplicate',
+  'world.technique-example.lock', 'world.technique-example.retire', 'world.technique-example.delete',
   'world.cultivation-map.set', 'world.reset',
   'journal.goals.replace', 'journal.goal.toggle-track', 'journal.reset',
   'inventory.add', 'item.transaction', 'inventory.rename', 'inventory.remove', 'inventory.reset',
