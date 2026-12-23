@@ -7,7 +7,7 @@ import { resolveFactionAdmission, resolveFactionStudy, isFactionTechniqueOffer }
 import { assertWorldTextAllowed } from '../domain/worldContentPolicy';
 import { createTechniqueEffectProfile } from '../domain/techniqueRules';
 import { buildTechniqueCapabilityContext } from '../domain/abilityRules';
-import { migrateLegacyTechniqueForExplicitWrite, isTechniqueProgressionCategory, type TechniqueProgressionRecord } from '../domain/techniqueProgressionRules';
+import { migrateLegacyTechniqueForExplicitWrite, isTechniqueProgressionCategory, resolveTechniqueRuntimeState, type TechniqueProgressionRecord } from '../domain/techniqueProgressionRules';
 import { appendLearningSource, compareAbilityMastery, createLearningSourceRecord } from '../domain/learningSourceRules';
 import { appendEconomyLedger } from '../domain/economy';
 import { beginTurnTransaction, commitTurnTransaction, rollbackTurnTransaction, hasActiveTurnTransaction } from './turnTransaction';
@@ -186,9 +186,19 @@ function toFactionAbilityRecord(
   const potentialTier = technique
     ? Math.max(offer.tier, migratedLegacy?.potentialTier ?? existingPotentialTier)
     : undefined;
+  const masteryRealm = technique
+    ? (existing?.progressionModelVersion === 2 ? existing.masteryRealm ?? 1 : migratedLegacy?.masteryRealm ?? 1)
+    : undefined;
+  const capabilityContext = context;
+  const effectRuntimeTier = technique && capabilityContext
+    ? resolveTechniqueRuntimeState({
+      category, tier: runtimeTier, potentialTier, progressionModelVersion: 2,
+      proficiency: existing?.proficiency ?? 0, masteryRealm,
+    }, capabilityContext).effectiveRuntimeTier
+    : runtimeTier;
   const generatedEffects = technique
     ? createTechniqueEffectProfile({
-      category, subCategory: offer.subCategory, tier: runtimeTier,
+      category, subCategory: offer.subCategory, tier: effectRuntimeTier,
       qualityTier: Math.max(existing?.qualityTier || 0, offer.qualityTier),
       combatChannel: offer.category === 'spirit_technique' && offer.subCategory === '精神攻击' ? 'mental' : undefined,
       techniqueEffectKind: typeof offer.effectProfile?.techniqueEffectKind === 'string'
@@ -207,7 +217,7 @@ function toFactionAbilityRecord(
     tier: technique ? runtimeTier : Math.max(existing?.tier || 0, offer.tier),
     ...(technique ? {
       progressionModelVersion: 2 as const, potentialTier,
-      masteryRealm: existing?.progressionModelVersion === 2 ? existing.masteryRealm ?? 1 : migratedLegacy?.masteryRealm ?? 1,
+      masteryRealm,
       creditedUseCount: existing?.progressionModelVersion === 2 ? existing.creditedUseCount ?? existing.uses ?? 0 : migratedLegacy?.creditedUseCount ?? 0,
     } : {}),
     subTier: existing?.subTier || 1,
