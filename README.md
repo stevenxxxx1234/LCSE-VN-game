@@ -21,6 +21,7 @@
 | [R1 预备工程源码映射](docs/engineering/R1_PREPARATORY_SOURCE_TO_REQUIREMENT_MAP.md) | PRE-01 至 PRE-12 与 R1 文件/函数/调用链/缺口的逐项映射 |
 | [仓库结构与源码导入计划](docs/REPOSITORY_STRUCTURE_AND_SOURCE_IMPORT_PLAN.md) | 分支、目录、R1 完整源码导入、测试和阶段发布流程 |
 | [R1 源码导入工具](scripts/import_r1_baseline.py) | 校验 R1 ZIP 哈希、完整导入 1,250 个文件并生成逐文件 SHA-256 清单 |
+| [GitHub 源码导入工作流](.github/workflows/import-r1-source.yml) | 将 R1 ZIP 上传至 incoming/ 后，自动创建独立的 source/r1-v20.73.72.4 基线分支 |
 | [双模式与全局内容最高规则](docs/architecture/DUAL_MODE_AND_GLOBAL_CONTENT_POLICY.md) | 两模式共享人物/关系权威、不可修改的内容禁令与验证边界 |
 | [R1 候选补丁与测试证据](docs/engineering/R1_SELECTIVE_CANDIDATE_PATCHSET_2026-12-23.md) | 基于 R1 的选择性根因修复补丁、校验哈希、应用顺序和测试范围 |
 
