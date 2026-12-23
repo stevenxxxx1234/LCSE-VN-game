@@ -10,6 +10,7 @@ on:
       - tests/*.test.ts
       - components/*.tsx
       - domain/*.ts
+      - domain/lcse/*.ts
       - services/*.ts
   workflow_dispatch:
 
@@ -55,6 +56,7 @@ jobs:
               "components/FactionOrganizationEditor.tsx",
               "components/FactionScreen.tsx",
               "domain/v213ModelExtensions.ts",
+              "domain/lcse/professionHireShadowRuntime.ts",
               "services/actionHandler.ts",
               "services/templateApplier.ts",
               ".github/workflows/verify-pre-v20-72-candidate.yml",
