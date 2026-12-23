@@ -165,7 +165,7 @@ Evidence: the stale guard failed on untouched R1 and the final candidate; after 
 
 ## Final candidate changed-path manifest (R1 baseline → v1–v5)
 
-The complete final source diff contains 26 paths:
+The complete final source diff contains 28 paths:
 
 **Production/domain and runtime (12):**
 - `types.ts`
@@ -181,7 +181,7 @@ The complete final source diff contains 26 paths:
 - `components/CharacterScreen.tsx` — terminology label only; no panel structure, selection or interaction changes
 - `package.json` — test-script registration only; no dependency or package-version change
 
-**Tests and evidence (13):**
+**Tests and evidence (15):**
 - `tests/v212-domain.test.mjs`
 - `tests/v213-domain.test.mjs`
 - `tests/v216-source-audit.test.mjs`
@@ -191,6 +191,8 @@ The complete final source diff contains 26 paths:
 - `tests/v235-global-world-content-policy.test.mjs`
 - `tests/v242-launcher-and-initialization.test.mjs`
 - `tests/v249-target-video-template-regression.test.mjs`
+- `tests/v306-persisted-provenance-resolver.test.mjs`
+- `tests/v308-profession-hire-runtime-isolation.test.mjs`
 - `tests/v239-faction-admission.test.mjs`
 - `tests/v335-technique-runtime.test.mjs`
 - `tests/v338-npc-insight-rules.test.mjs`
@@ -232,3 +234,21 @@ Applied after v1–v6:
 Root cause: the V20.49 source regression test required package.json.version to match a three-component string, which rejects the valid SemVer build metadata used by the exact R1 archive (20.73.72+4). The corrected guard accepts SemVer prerelease/build metadata, checks the package core against the first three components of VERSION, and checks APP_VERSION against VERSION. It does not modify package.json, VERSION, APP_VERSION or production runtime code.
 
 Evidence: test:v249-regression failed on untouched R1 only at the stale version regex; after the test-only delta, test:v249-regression passed. The exact R1 archive remains the source baseline.
+
+
+## Revision 8 incremental delta — current IndexedDB v10 test fixtures
+
+Applied after v1–v7:
+
+- Asset: docs/engineering/patches/R1-PRE-V20.72-Selective-Candidate-v8-persisted-db-test-guards.patch.gz
+- Git commit: 5f669d7de71d073a74a83f6a9e48dcd4c86f0f621ffbe9590ff13d91b486a999
+- Git blob SHA: 8a9025b0562cce1a67acb6df5bfdd2c30db4142164d08a081d1b295135319b3e
+- Raw patch SHA-256: 4ca251d3cee9793c164c405bb67da9e80ff13f8e5d09150cc3bb2aa5a8813b73
+- Gzip SHA-256: 7ffbe2db5f953c6ac6d0c544e54679ff08a7c27f662c5db190963d993ec4e267
+- Raw size: 1,380 bytes; gzip size: 473 bytes; two test files changed.
+
+Root cause: the production persistence authority has migrated to `vn_simulator_persist_v10`, with `vn_simulator_persist_v9` retained only as a legacy import source. Two current-runtime tests still made their fake IndexedDB open callback expect v9. That caused the read-only resolver to return an unresolved read error instead of the intended `LCSE_RUN_NOT_FOUND` verdict.
+
+The test fixtures now expect v10. No production IndexedDB, migration, persistence key or save behavior was changed.
+
+Evidence: `test:v306-persisted-provenance-resolver` and `test:v308-profession-hire-runtime-isolation` failed on untouched R1 at the stale DB-name expectation; both pass after this test-only delta.
