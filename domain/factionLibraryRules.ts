@@ -37,8 +37,6 @@ export function createDefaultFactionLibraryOffers(input: { idPrefix: string; lea
     minimumAptitudeTier: offer.minimumAptitudeTier,
     prerequisiteAbilityIds: offer.prerequisiteAbilityIds ? [...offer.prerequisiteAbilityIds] : undefined,
     effectProfile: offer.effectProfile ? { ...offer.effectProfile } : undefined,
-    definitionId: offer.definitionId,
-    definitionVersion: offer.definitionVersion,
     templateId: offer.templateId,
     templateVersion: offer.templateVersion,
     effectMode: offer.effectMode,
