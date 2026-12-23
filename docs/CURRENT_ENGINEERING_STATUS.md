@@ -250,3 +250,13 @@ This section supersedes earlier branch-head and local-worktree snapshots where t
 - Additional post-change tests passed: v239 dual-mode preservation, v336, v337, v338, v339, v340, v341, v342, v360, v239 faction admission and v385.
 - Ten changed TypeScript files passed transpile diagnostics. Selected strict service diagnostics remain identical to R1 (653 existing, zero new).
 - This closes one PRE-01 root issue only. The full technique category/mode registry, rarity templates, descriptions, unified library and all other PRE requirements remain open. PRE-01 is still NOT_ACCEPTED.
+
+
+## 20. Version-axis reconciliation and full-suite test-harness correction
+
+- The exact R1 archive has package.json `20.73.72+4`, while `VERSION` and `APP_VERSION` are both `20.73.72.1`. The archive label is V20.73.72.4-R1. These are separate axes, not a reason to silently rewrite the app-visible version.
+- Updated the V20.20 source-boundary test to assert VERSION equals APP_VERSION, the package SemVer base equals the first three app-version components, and numeric build metadata exists. It no longer incorrectly requires string equality between four-part game version and package build metadata.
+- Updated the V20.12 positive life-profession fixture from prohibited cooking to non-animal textile craft; production policy remains unchanged.
+- Added the version crosswalk document and link in README.
+- test:v212-domain, test:v216-source-audit, test:v217-contracts and test:v220-p1-write-boundary now pass individually after these fixture/contract corrections.
+- The aggregate npm test is being rerun from the beginning. Its prior attempt exposed only the stale V20.12 positive fixture, protected-file hash expectations for the additive types.ts change, and the incorrect V20.20 version equality assertion; those are now reconciled without relaxing production invariants.
