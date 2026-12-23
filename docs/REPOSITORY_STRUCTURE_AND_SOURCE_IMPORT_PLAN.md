@@ -119,9 +119,9 @@ Map work must be more detailed than a visual location tree: MapProfile, MapNode,
 ### GitHub-native import handoff
 
 A controlled workflow is now available at .github/workflows/import-r1-source.yml:
-1. Upload the exact R1 ZIP to incoming/ using the GitHub repository UI.
-2. Run **Import exact R1 source baseline** from the work/pre-v20.72.0-preparatory-r1 branch.
-3. The workflow verifies the exact SHA, imports the archive, verifies every manifest entry, runs git diff --check, removes the temporary ZIP from the resulting tree and pushes a dedicated source/r1-v20.73.72.4 branch.
-4. main and the active governance branch remain untouched.
+1. Upload the exact R1 ZIP to incoming/ and commit that upload to work/pre-v20.72.0-preparatory-r1.
+2. The workflow triggers automatically on the incoming/*.zip push; manual dispatch is also configured where available.
+3. The workflow verifies the exact SHA, imports the archive, verifies every manifest entry, runs git diff --check, removes the temporary ZIP from the resulting source-branch tree and pushes a dedicated source/r1-v20.73.72.4 branch.
+4. main and the active governance branch remain untouched. The uploaded ZIP remains in the work-branch upload commit history; it is not present in the source branch's final tree.
 
 The incoming/README.md file contains the exact expected archive name and SHA. The workflow does not install dependencies or mark the baseline as build-verified; that remains a separate task after import.
