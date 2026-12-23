@@ -14,6 +14,7 @@ import StreamingText from './StreamingText';
 import ChronicleScreen from './ChronicleScreen';
 import JournalScreen from './JournalScreen';
 import FactionScreen from './FactionScreen';
+import TechniqueLibraryPanel from './TechniqueLibraryPanel';
 import EroticPactPanel from './EroticPactPanel';
 import SocialGraphScreen from './SocialGraphScreen';
 import EroticShortcutPanel from './EroticShortcutPanel';
@@ -293,6 +294,7 @@ const GameScreen: React.FC = () => {
     const [isHalted, setIsHalted] = useState(false);
 
     const [isSettingsModalVisible, setIsSettingsModalVisible] = useState(false);
+    const [isTechniqueLibraryVisible, setIsTechniqueLibraryVisible] = useState(false);
     const [isInventoryVisible, setIsInventoryVisible] = useState(false);
     const [isChronicleVisible, setIsChronicleVisible] = useState(false);
     const [isJournalVisible, setIsJournalVisible] = useState(false);
@@ -431,6 +433,7 @@ const GameScreen: React.FC = () => {
                  <button onClick={toggleCharacterScreen} className="bg-gray-800 bg-opacity-70 backdrop-blur-sm text-white px-4 py-2 rounded-lg hover:bg-purple-600 transition-colors text-sm">人物</button>
                 <button onClick={() => setIsInventoryVisible(true)} className="bg-gray-800 bg-opacity-70 backdrop-blur-sm text-white px-4 py-2 rounded-lg hover:bg-yellow-600 transition-colors text-sm">物品</button>
                  <button onClick={() => setIsFactionVisible(true)} className="bg-gray-800 bg-opacity-70 backdrop-blur-sm text-white px-4 py-2 rounded-lg hover:bg-green-600 transition-colors text-sm">势力</button>
+                <button onClick={() => setIsTechniqueLibraryVisible(true)} className="bg-gray-800 bg-opacity-70 backdrop-blur-sm text-white px-4 py-2 rounded-lg hover:bg-amber-600 transition-colors text-sm">功法库</button>
                  <button onClick={() => setIsJournalVisible(true)} className="bg-gray-800 bg-opacity-70 backdrop-blur-sm text-white px-4 py-2 rounded-lg hover:bg-blue-600 transition-colors text-sm">日志</button>
                 <button onClick={() => setIsChronicleVisible(true)} className="bg-gray-800 bg-opacity-70 backdrop-blur-sm text-white px-4 py-2 rounded-lg hover:bg-teal-600 transition-colors text-sm">大事记</button>
                 <button onClick={toggleEroticCollection} className="bg-gray-800 bg-opacity-70 backdrop-blur-sm text-white px-4 py-2 rounded-lg hover:bg-pink-600 transition-colors text-sm">情爱集</button>
@@ -594,6 +597,7 @@ const GameScreen: React.FC = () => {
             {isJournalVisible && ( <JournalScreen onClose={() => setIsJournalVisible(false)} /> )}
             {isFactionVisible && ( <FactionScreen onClose={() => setIsFactionVisible(false)} /> )}
             {isSettingsModalVisible && ( <SettingsModal onClose={() => setIsSettingsModalVisible(false)} /> )}
+            {isTechniqueLibraryVisible && <TechniqueLibraryPanel onClose={() => setIsTechniqueLibraryVisible(false)} />}
             {isSocialGraphVisible && (
                 <SocialGraphScreen
                     onClose={() => { setSocialGraphSubject(null, null); toggleSocialGraph(); }}
