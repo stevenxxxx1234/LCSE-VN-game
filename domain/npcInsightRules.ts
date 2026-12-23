@@ -84,6 +84,7 @@ export function resolveNpcInsightCandidate(character: Character, config: { check
   if (!character.characterId || character.lifeStatus !== 'alive') return null;
   const cultivationTier = character.combatStats?.cultivationLevel?.tier;
   const enlightenmentTier = character.combatStats?.enlightenment?.tier;
+  const spiritTier = character.combatStats?.spirit?.tier;
   const enlightenmentAptitudeTier = character.combatStats?.enlightenmentAptitude?.tier;
   if (!validNonNegativeInt(cultivationTier) || cultivationTier < 1
     || !validNonNegativeInt(enlightenmentTier) || enlightenmentTier < 1
@@ -104,6 +105,8 @@ export function resolveNpcInsightCandidate(character: Character, config: { check
   });
   const femaleNpc = isFemaleGenderLabel(character.gender);
   const currentTier = Math.min(cultivationTier, enlightenmentTier);
+  const spiritPotentialTier = validNonNegativeInt(spiritTier)
+    ? Math.min(currentTier, spiritTier) : 0;
   const elementRows = [
     ['金', 'goldAffinityAptitude'], ['木', 'woodAffinityAptitude'], ['水', 'waterAffinityAptitude'],
     ['火', 'fireAffinityAptitude'], ['土', 'earthAffinityAptitude'], ['风', 'windAffinityAptitude'], ['雷', 'thunderAffinityAptitude'],
@@ -143,7 +146,8 @@ export function resolveNpcInsightCandidate(character: Character, config: { check
     if (has(option)) continue;
     const category = ABILITY_CATEGORY_CATALOG.find(row => row.id === option.category);
     if (!category || !category.subCategories.includes(option.subCategory)) continue;
-    const tier = Math.min(currentTier, category.maxTier);
+    const candidateCeiling = option.category === 'spirit_technique' ? spiritPotentialTier : currentTier;
+    const tier = Math.min(candidateCeiling, category.maxTier);
     if (!Number.isInteger(tier) || tier < 1 || (['增强资质', '爆发绝招'].includes(option.subCategory) && tier < 7)) continue;
     const qualityTier = option.qualityTier;
     const durationHours = tier * NPC_INSIGHT_RULESET_V1.hoursPerTier;
