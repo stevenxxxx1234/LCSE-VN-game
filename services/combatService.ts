@@ -3,7 +3,8 @@ import { useCharacterStore } from '../stores/useCharacterStore';
 import { useGameStore } from '../stores/useGameStore';
 import { beginTurnTransaction, commitTurnTransaction, rollbackTurnTransaction } from './turnTransaction';
 import { resolveBasicAttack, type CombatAttackResult } from './combatCalculator';
-import { resolveTechniqueRuntimeBonuses } from '../domain/techniqueRules';
+import { resolveTechniqueEffectProfileAtRuntime, resolveTechniqueRuntimeBonuses } from '../domain/techniqueRules';
+import { resolveTechniqueRuntimeState, type TechniqueProgressionRecord } from '../domain/techniqueProgressionRules';
 
 function resolveCharacter(identifier: string): Character | undefined {
   if (!identifier || typeof identifier !== 'string') return undefined;
@@ -176,11 +177,27 @@ export async function executeCombatRound(input: {
         defender: continuingEncounter ? defender : { ...defender, combatSession: undefined },
         attackerEffects: attacker.combatEffects || [], defenderEffects: defender.combatEffects || [],
       });
+      const runtimeAbility = usedAbility?.progressionModelVersion === 2 ? (() => {
+        const context = {
+          cultivationTier: attacker.combatStats.cultivationLevel.tier,
+          spiritTier: attacker.combatStats.spirit.tier,
+          enlightenmentTier: attacker.combatStats.enlightenment.tier,
+        };
+        const runtime = resolveTechniqueRuntimeState(usedAbility as TechniqueProgressionRecord, context);
+        return {
+          ...usedAbility,
+          tier: runtime.effectiveRuntimeTier,
+          proficiency: runtime.proficiency,
+          masteryRealm: runtime.masteryRealm,
+          effectProfile: resolveTechniqueEffectProfileAtRuntime(usedAbility as unknown as Record<string, unknown>, context)
+            as AbilityRecord['effectProfile'],
+        };
+      })() : usedAbility;
       let result = resolveCombatRound({
         commandId: input.commandId, attacker: snapshot.attacker, defender: snapshot.defender,
         attackerEffects: snapshot.attackerEffects, defenderEffects: snapshot.defenderEffects,
         defenderAction: input.defenderAction || 'none',
-        ...(usedAbility ? { ability: usedAbility } : {}),
+        ...(runtimeAbility ? { ability: runtimeAbility } : {}),
       });
       let sparringTerminal = false;
       if (encounterIntent === 'sparring') {
