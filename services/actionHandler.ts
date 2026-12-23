@@ -523,7 +523,7 @@ async function advanceTimeAndWorldCore(hoursToAdvance: number, tickId: string): 
         } else if (char.lifeStatus !== 'alive') {
             updates.lifeStatus = 'alive';
         }
-        if (lifeTransition.status === 'deceased' && char.lifeStatus !== 'deceased') {
+        if (lifeTransition.status === 'deceased') {
             const ownerId = char.characterId || char.name;
             const bagItems = ownerId === characterStore.protagonistId
                 ? useInventoryStore.getState().inventory
