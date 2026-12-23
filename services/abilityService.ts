@@ -177,7 +177,7 @@ function createInsightDraft(character: Character, category: AbilityCategory, sub
   const name = category === 'technique' && subCategory === '辅助功法' && techniqueEffectKind
     ? auxiliaryNames[techniqueEffectKind] || `${character.name}·辅助功法悟道篇`
     : names[key] || `${character.name}·${subCategory}悟道篇`;
-  return { name, description: `通过悟性推演形成的${subCategory}能力。当前定义采用功法规则 V${1}，等阶${tier}、品质${qualityTier}；实际效果由确定性领域规则计算，不由叙事文本决定。` };
+  return { name, description: `通过悟性推演形成的${subCategory}能力。潜力等阶${tier}、品质${qualityTier}；新掌握的运行等阶从一阶起步，实际效果受角色当前修为与精神能力上限约束，并由确定性领域规则计算。` };
 }
 
 function buildInsightAbilityCandidate(
@@ -370,8 +370,13 @@ export async function executeNpcInsightDuringWorldTick(input: {
   const finalSource = finalAbility?.learningSources?.find(row => row.kind === 'enlightenment' && row.sourceId === contract.abilityId);
   const finalMemory = finalReadback.npcAgent?.memories?.find(row => row.id === `memory:npc-insight:${input.taskId}`);
   if (!finalAbility || !finalSource || !finalMemory || finalAbility.category !== contract.category
-    || finalAbility.subCategory !== contract.subCategory || finalAbility.tier !== contract.tier
-    || finalAbility.qualityTier !== contract.qualityTier || finalAbility.source !== '悟道'
+    || finalAbility.subCategory !== contract.subCategory
+    || finalAbility.progressionModelVersion !== 2 || finalAbility.potentialTier !== contract.tier
+    || !isBookStudyAbilityReadbackValid(finalAbility, {
+      abilityCategory: contract.category, abilitySubCategory: contract.subCategory,
+      bookTier: contract.tier, qualityTier: contract.qualityTier,
+    } as NpcBookStudyGoalContract, finalReadback)
+    || finalAbility.source !== '悟道'
     || finalSource.id !== result.learningSourceId) {
     throw new Error('NPC_INSIGHT_POST_COMMAND_READBACK_MISMATCH');
   }
