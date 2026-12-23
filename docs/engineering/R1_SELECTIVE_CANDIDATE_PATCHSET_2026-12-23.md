@@ -70,3 +70,30 @@ The patch is intentionally based on the exact R1 archive, not R2/R3. Do not appl
 **CANDIDATE PATCHSET ONLY — NOT RELEASE_ACCEPTED.**
 
 PRE-01 through PRE-12 remain open. The patch does not complete PRE-01 taxonomy/templates, PRE-02 potential/runtime/mastery migration, PRE-03 unified technique library, or PRE-04 dual-scene transaction settlement. The GitHub repository still needs the complete R1 source-tree import before it can be treated as a buildable source repository.
+
+
+## Revision 2 incremental delta — 2026-12-23
+
+The first patch asset remains the R1-to-candidate base patch. The following incremental patch is applied **after** that first asset:
+
+- Asset: docs/engineering/patches/R1-PRE-V20.72-Selective-Candidate-v2-delta.patch.gz
+- Commit: a93e18b4f88180d3b9d7d16462a6fc0ef5f8e1e03197a3d57c978cc838de6c06
+- Git blob SHA: eb8bdceb1d479da13d085c2efeb525163230f95b4630f7343f9d1c1e7db4e8e4
+- Raw delta SHA-256: b77fce18ee90dbe257c00ccdfce2e8b19ce54b273b07aec54e73489a9622fb92
+- Gzip delta SHA-256: 87c7fd01ab3f66d8f9819905c79b56c1e40b296995ad7eab02fe5074ca781260
+- Raw delta size: 15,068 bytes; gzip size: 4,511 bytes.
+
+The delta adds:
+1. Exact target-identity readback for player and NPC insight writes, including effect-kind, killing damage mode and elemental affinity; this prevents a stale same-ID record from being accepted as the newly created target.
+2. Faction course final transaction readback of the learned ability/source, completed-offer history, annual quota, character/faction currency and both ledger entries. A failed readback throws within the world transaction rather than returning success.
+3. Type-safe effect-kind resolution for faction course-generated technique profiles.
+4. Legacy save hydration rewrites only the deprecated location label 道路 to 街道 before applying the global ban, preserving the rest of the historical sentence instead of deleting it.
+5. Regression/source guards for the above readback and migration boundaries.
+
+Apply order: decompress and apply the first R1 patch asset, then decompress and apply this v2 delta. Both are based on the exact R1 archive hash listed above. The delta was replayed against the v1-patched R1 worktree and the resulting 15 changed source/test/config files matched the final candidate byte-for-byte.
+
+Final candidate verification after the delta:
+- The same 17 focused and 14 protected regression scripts (31 distinct scripts) passed on the final candidate.
+- Seven changed TypeScript modules passed transpile diagnostics.
+- A selected strict TypeScript check of abilityService and factionAcademyService produced the same 653 pre-existing diagnostics as untouched R1; no new diagnostic keys were introduced by this candidate.
+- Full npm typecheck still stops at missing vite/client types; Vite build still stops because Vite is not installed. Full 188-script npm test, browser, Windows and production runtime checks remain outstanding.
