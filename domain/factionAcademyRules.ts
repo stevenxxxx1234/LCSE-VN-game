@@ -10,7 +10,7 @@ import { sanitizeEconomyLedger } from './economy';
 import { validateFactionLibraryOffer } from './factionLibraryRules';
 import { validateFactionJobOpening } from './professionRules';
 import { normalizeLegacyFactionLeadership } from './factionIdentityRules';
-import { createTechniqueEffectProfile, validateTechniqueEffectProfile } from './techniqueRules';
+import { createTechniqueEffectProfile, isTechniqueRuntimeSupported, validateTechniqueEffectProfile } from './techniqueRules';
 import { validateInitialFactionSnapshot } from './factionSnapshotRules';
 import './v217ModelExtensions';
 
@@ -32,6 +32,10 @@ export function validateFactionLearningOffer(offer: FactionLearningOffer): strin
   const category = ABILITY_CATEGORY_CATALOG.find(item => item.id === offer.category);
   if (!category) errors.push('课程能力分类无效。');
   if (category && !category.subCategories.includes(offer.subCategory)) errors.push('课程子分类不属于所选能力分类。');
+  if (['technique', 'spirit_technique', 'secret_art'].includes(offer.category)
+    && !isTechniqueRuntimeSupported(offer.category, offer.subCategory, offer.effectProfile?.techniqueEffectKind)) {
+    errors.push('该功法子类别尚无完整的确定性运行效果，不能进入势力功法目录或授课。');
+  }
   if (!Number.isInteger(offer.tier) || offer.tier < MIN_PROGRESSION_TIER || offer.tier > (category?.maxTier ?? MAX_CULTIVATION_TIER)) errors.push('课程等阶超出该能力类别允许的范围。');
   if (category?.id === 'life_profession' && offer.tier > 9) errors.push('生活职业课程最高九阶。');
   if (!Number.isInteger(offer.qualityTier) || offer.qualityTier < MIN_ITEM_RARITY_TIER || offer.qualityTier > MAX_ITEM_RARITY_TIER) errors.push('课程品质必须为一至五阶。');
