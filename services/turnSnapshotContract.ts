@@ -3,6 +3,7 @@ import type { LcseRuntimeSnapshot } from '../domain/lcse/persistence';
 import { validateLcseRuntimeSnapshot } from '../domain/lcse/persistence';
 import { validateWorldTickRuntimeState, type WorldTickRuntimeState } from '../domain/worldTickRuntime';
 import { validateTechniqueDefinitionRecord, type TechniqueDefinitionRecord } from '../domain/techniqueLibraryRules';
+import { validateTechniqueTemplateExampleRecord, type TechniqueTemplateExampleRecord } from '../domain/techniqueTemplateExamples';
 
 export type GameTurnMode = 'story' | 'interaction' | 'cruise';
 export type GameTurnSnapshotStatus = 'pending' | 'committed' | 'restoring';
@@ -31,7 +32,7 @@ export interface GameTurnSnapshot {
     characterInventories?: { inventories: Record<string, Item[]> };
     /** Added with the system-owned item pool; absent in older snapshots. */
     systemInventory?: { inventory: Item[] };
-    world: { worldEvents: WorldEvent[]; countries: Country[]; cultivationSystemMap: Record<string, number>; worldTickRuntime?: WorldTickRuntimeState; techniqueLibrary?: TechniqueDefinitionRecord[] };
+    world: { worldEvents: WorldEvent[]; countries: Country[]; cultivationSystemMap: Record<string, number>; worldTickRuntime?: WorldTickRuntimeState; techniqueLibrary?: TechniqueDefinitionRecord[]; techniqueTemplateExamples?: TechniqueTemplateExampleRecord[] };
     relations: { edges: Record<string, unknown> };
     journal: { goals: Goal[]; rumors: Rumor[]; trackedGoalId: string | null };
     eroticStatus: { cards: Record<string, EroticStatusCard> };
@@ -130,6 +131,19 @@ export function validateTurnSnapshotShape(value: unknown): value is GameTurnSnap
             const key = `${definition.definitionId}@${definition.definitionVersion}`;
             if (seenTechniqueVersions.has(key)) return false;
             seenTechniqueVersions.add(key);
+        }
+    }
+
+    // Optional for snapshots created before PRE-03 template example governance.
+    // When captured, example identity/version history rolls back atomically with the library.
+    if (world.techniqueTemplateExamples !== undefined) {
+        if (!Array.isArray(world.techniqueTemplateExamples)) return false;
+        const seenExampleVersions = new Set<string>();
+        for (const example of world.techniqueTemplateExamples) {
+            if (validateTechniqueTemplateExampleRecord(example).length > 0) return false;
+            const key = `${example.exampleId}@${example.exampleVersion}`;
+            if (seenExampleVersions.has(key)) return false;
+            seenExampleVersions.add(key);
         }
     }
 
