@@ -966,7 +966,7 @@ export async function executeNpcPracticeDuringWorldTick(input: {
       const skillReadback = findCharacter(contract.actorCharacterId);
       const readbackAbility = normalizedSkills(skillReadback).find(skill => skill.id === contract.abilityId);
       const activeMethodReadback = contract.slot === 'cultivation' ? skillReadback.activeCultivationMethodId : skillReadback.activeSpiritMethodId;
-      if (!readbackAbility || activeMethodReadback !== contract.abilityId || readbackAbility.tier !== plan.tier || readbackAbility.proficiency !== plan.proficiency
+      if (!readbackAbility || activeMethodReadback !== contract.abilityId || readbackAbility.tier !== tierAfter || readbackAbility.proficiency !== proficiencyAfter
         || (v2 && (readbackAbility.progressionModelVersion !== 2
           || readbackAbility.potentialTier !== contract.expectedPotentialTierAfter
           || readbackAbility.masteryRealm !== contract.expectedMasteryRealmAfter
