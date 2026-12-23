@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import type { Character, Faction } from '../types';
 import type { FactionAdmissionPolicy, FactionLearningOffer } from '../domain/v213ModelExtensions';
 import type { FactionJobOpening } from '../domain/v215ModelExtensions';
-import { ABILITY_CATEGORY_CATALOG } from '../domain/abilityCatalog';
+import { ABILITY_CATEGORY_CATALOG, ELEMENTAL_AFFINITIES, type ElementalAffinity } from '../domain/abilityCatalog';
 import { createTechniqueEffectProfile, isTechniqueRuntimeSupported, type TechniqueEffectKind } from '../domain/techniqueRules';
 import { createDefaultFactionAdmissionPolicy, splitLegacyFactionCatalogs } from '../domain/factionAcademyRules';
 import { deriveFactionRoster, type FactionRoleKind } from '../domain/factionIdentityRules';
@@ -270,7 +270,9 @@ const FactionOrganizationEditor: React.FC<{
           <label className="md:col-span-4 text-xs text-gray-500">功法说明<textarea className={fieldClass} rows={2} value={offer.description} onChange={event => updateTechnique(offer.id, { description: event.target.value })} /></label>
           {offer.category === 'technique' && offer.subCategory === '杀法' && <>
             <label className="text-xs text-gray-500">攻击模式<select className={fieldClass} value={offer.damageMode || 'energy'} onChange={event => updateTechnique(offer.id, { damageMode: event.target.value as FactionLearningOffer['damageMode'] })}><option value="physical">物理</option><option value="energy">元素能量</option><option value="dual">双重</option></select></label>
-            <label className="md:col-span-4 text-xs text-gray-500">元素亲和<select multiple className={`${fieldClass} min-h-20`} value={offer.elementalAffinity || []} onChange={event => updateTechnique(offer.id, { elementalAffinity: Array.from(event.target.selectedOptions).map(option => option.value) })}>{['金', '木', '水', '火', '土', '风', '雷'].map(element => <option key={element} value={element}>{element}</option>)}</select></label>
+            <label className="md:col-span-4 text-xs text-gray-500">元素亲和<select multiple className={`${fieldClass} min-h-20`} value={offer.elementalAffinity || []} onChange={event => updateTechnique(offer.id, { elementalAffinity: Array.from(event.target.selectedOptions)
+                .map(option => option.value)
+                .filter((value): value is ElementalAffinity => (ELEMENTAL_AFFINITIES as readonly string[]).includes(value)) })}>{['金', '木', '水', '火', '土', '风', '雷'].map(element => <option key={element} value={element}>{element}</option>)}</select></label>
           </>}
           {offer.category === 'technique' && offer.subCategory === '辅助功法' && <label className="text-xs text-gray-500">辅修功法效果类型
             <select className={fieldClass} value={String(offer.effectProfile?.techniqueEffectKind || 'amplification')} onChange={event => updateTechnique(offer.id, { effectProfile: { ...offer.effectProfile, techniqueEffectKind: event.target.value } })}>
@@ -280,7 +282,9 @@ const FactionOrganizationEditor: React.FC<{
           {offer.category === 'secret_art' && ['增强资质', '爆发绝招'].includes(offer.subCategory) && (offer.tier < 7 || offer.qualityTier < 4) && <p className="md:col-span-5 text-xs text-amber-400">该类高阶秘术必须七阶及以上且品质紫色及以上。</p>}
           {offer.category === 'secret_art' && offer.subCategory === '爆发绝招' && <>
             <label className="text-xs text-gray-500">绝学通道<select className={fieldClass} value={String(offer.effectProfile?.combatChannel || 'pure_energy')} onChange={event => updateTechnique(offer.id, { effectProfile: { ...offer.effectProfile, combatChannel: event.target.value } })}><option value="physical">物理</option><option value="elemental_energy">元素能量</option><option value="pure_energy">纯能量</option><option value="mental">精神</option><option value="utility">非攻击</option></select></label>
-            {offer.effectProfile?.combatChannel === 'elemental_energy' && <label className="md:col-span-4 text-xs text-gray-500">元素亲和<select multiple className={`${fieldClass} min-h-20`} value={offer.elementalAffinity || []} onChange={event => updateTechnique(offer.id, { elementalAffinity: Array.from(event.target.selectedOptions).map(option => option.value) })}>{['金', '木', '水', '火', '土', '风', '雷'].map(element => <option key={element} value={element}>{element}</option>)}</select></label>}
+            {offer.effectProfile?.combatChannel === 'elemental_energy' && <label className="md:col-span-4 text-xs text-gray-500">元素亲和<select multiple className={`${fieldClass} min-h-20`} value={offer.elementalAffinity || []} onChange={event => updateTechnique(offer.id, { elementalAffinity: Array.from(event.target.selectedOptions)
+                .map(option => option.value)
+                .filter((value): value is ElementalAffinity => (ELEMENTAL_AFFINITIES as readonly string[]).includes(value)) })}>{['金', '木', '水', '火', '土', '风', '雷'].map(element => <option key={element} value={element}>{element}</option>)}</select></label>}
           </>}
           {offer.category === 'secret_art' && offer.subCategory === '延寿' && <label className="text-xs text-gray-500">延寿天数<input className={fieldClass} type="number" min="1" max="36500" value={Number(offer.effectProfile?.lifespanBonusDays || 0)} onChange={event => updateTechnique(offer.id, { effectProfile: { ...offer.effectProfile, lifespanBonusDays: Number(event.target.value) } })} /></label>}
           <div className="flex items-end"><button type="button" disabled={busy || (liveFaction.libraryOffers || []).some(book => book.abilityId === offer.abilityId)} onClick={() => removeTechnique(offer.id)} className="w-full rounded bg-red-800 px-2 py-2 text-xs text-white disabled:opacity-40">删除功法</button></div>
