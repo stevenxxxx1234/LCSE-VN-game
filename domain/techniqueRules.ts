@@ -285,7 +285,7 @@ export function resolveTechniqueEffectProfileAtRuntime(
   const saved = record(ability.effectProfile);
   if (ability.progressionModelVersion !== 2) return saved;
   try {
-    const state = resolveTechniqueRuntimeState(ability as TechniqueProgressionRecord, context);
+    const state = resolveTechniqueRuntimeState(ability as unknown as TechniqueProgressionRecord, context);
     const generated = createTechniqueEffectProfile({
       category: String(ability.category),
       subCategory: String(ability.subCategory),
@@ -319,13 +319,13 @@ function resolveSelectedBonus(
   if (matches.length !== 1) return 0;
   const ability = record(matches[0]);
   if (techniqueRuntimeSlotForAbility(ability) !== expectedSlot) return 0;
-  const profile = ability.progressionModelVersion === 2
-    ? resolveTechniqueEffectProfileAtRuntime(ability, context)
-    : record(ability.effectProfile);
+  const v2 = ability.progressionModelVersion === 2;
+  const profile = v2 ? resolveTechniqueEffectProfileAtRuntime(ability, context) : record(ability.effectProfile);
+  if (v2 && profile.techniqueRulesetVersion !== TECHNIQUE_RULESET_V1.version) return 0;
   if (profile.techniqueRulesetVersion === TECHNIQUE_RULESET_V1.version) {
     return safeProfileNumber(profile, key, key.includes('Growth') ? TECHNIQUE_RULESET_V1.maxGrowthBonusBps : TECHNIQUE_RULESET_V1.maxCombatBonusBps);
   }
-  if (profile.techniqueRulesetVersion !== undefined) return 0;
+  if (profile.techniqueRulesetVersion !== undefined || v2) return 0;
   const generated = createTechniqueEffectProfile({ category: String(ability.category), subCategory: String(ability.subCategory), tier: Number(ability.tier), qualityTier: Number(ability.qualityTier), proficiency: Number(ability.proficiency) });
   return safeProfileNumber(generated, key, key.includes('Growth') ? TECHNIQUE_RULESET_V1.maxGrowthBonusBps : TECHNIQUE_RULESET_V1.maxCombatBonusBps);
 }
