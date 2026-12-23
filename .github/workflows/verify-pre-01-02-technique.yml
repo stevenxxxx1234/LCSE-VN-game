@@ -8,6 +8,7 @@ on:
       - .github/workflows/verify-pre-01-02-technique.yml
       - types.ts
       - domain/techniqueProgressionRules.ts
+      - domain/techniqueTemplateRules.ts
       - domain/abilityCatalog.ts
       - domain/abilityRules.ts
       - domain/techniqueRules.ts
@@ -32,6 +33,7 @@ on:
       - tests/v342-npc-book-study-worldtick.test.mjs
       - tests/v387-technique-progression.test.mjs
       - tests/v388-faction-technique-potential-eligibility.test.mjs
+      - tests/v389-technique-template-contract.test.mjs
       - package.json
   workflow_dispatch:
 
@@ -93,6 +95,9 @@ jobs:
 
       - name: Run V388 faction technique eligibility contract
         run: npm run test:v388-faction-technique-potential
+
+      - name: Run V389 canonical technique template contract
+        run: npm run test:v389-technique-template
 
       - name: Run existing technique, NPC, mode and persistence regression gates
         shell: bash
