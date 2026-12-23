@@ -9,6 +9,7 @@ on:
       - types.ts
       - domain/techniqueProgressionRules.ts
       - domain/techniqueTemplateRules.ts
+      - domain/techniqueLibraryRules.ts
       - domain/abilityCatalog.ts
       - domain/abilityRules.ts
       - domain/techniqueRules.ts
@@ -35,6 +36,7 @@ on:
       - tests/v387-technique-progression.test.mjs
       - tests/v388-faction-technique-potential-eligibility.test.mjs
       - tests/v389-technique-template-contract.test.mjs
+      - tests/v390-technique-library-rules.test.mjs
       - package.json
   workflow_dispatch:
 
@@ -99,6 +101,9 @@ jobs:
 
       - name: Run V389 canonical technique template contract
         run: npm run test:v389-technique-template
+
+      - name: Run V390 canonical technique library contract
+        run: npm run test:v390-technique-library
 
       - name: Run existing technique, NPC, mode and persistence regression gates
         shell: bash
