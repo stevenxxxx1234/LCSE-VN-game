@@ -11,6 +11,11 @@ import { sanitizeFactionWorldContent } from '../domain/factionAcademyRules';
 import { mergeWorldGraphAdditions, normalizeWorldGraphIds } from '../domain/worldGraphRules';
 import '../domain/v213ModelExtensions';
 import {
+    buildTechniqueDefinition, collectTechniqueDefinitionReferences,
+    resolveCurrentTechniqueDefinition, type CreateTechniqueDefinitionInput,
+    type TechniqueDefinitionRecord, type TechniqueDefinitionReference,
+} from '../domain/techniqueLibraryRules';
+import {
     cancelWorldScheduledTask, createEmptyWorldTickRuntimeState, enqueueWorldScheduledTask,
     processWorldTickRuntime, transitionReadyWorldScheduledTask, validateWorldTickRuntimeState, type CreateWorldScheduledTaskInput, type WorldTickProcessSummary,
     type WorldRuntimeEvent, type WorldTickRuntimeState,
@@ -20,6 +25,14 @@ const SAVE_GAME_KEY = 'visualNovelWorldState_v2';
 
 interface WorldState {
     worldEvents: WorldEvent[];
+    /** Canonical versioned technique definitions; learned abilities and faction offers store definitionId/version snapshots. */
+    techniqueLibrary: TechniqueDefinitionRecord[];
+    createTechniqueDefinition: (input: Omit<CreateTechniqueDefinitionInput, 'definitionId'> & { definitionId?: string }) => Promise<TechniqueDefinitionRecord>;
+    updateTechniqueDefinition: (definitionId: string, expectedVersion: number, patch: Partial<Omit<CreateTechniqueDefinitionInput, 'definitionId' | 'definitionVersion' | 'createdAtWorldHours' | 'updatedAtWorldHours' | 'createdBy' | 'source'>>, updatedAtWorldHours: number) => Promise<TechniqueDefinitionRecord>;
+    duplicateTechniqueDefinition: (definitionId: string, newDefinitionId?: string, createdAtWorldHours?: number) => Promise<TechniqueDefinitionRecord>;
+    retireTechniqueDefinition: (definitionId: string, expectedVersion: number, updatedAtWorldHours: number) => Promise<TechniqueDefinitionRecord>;
+    deleteTechniqueDefinition: (definitionId: string) => Promise<void>;
+    getTechniqueDefinitionReferences: (definitionId: string) => Promise<TechniqueDefinitionReference[]>;
     countries: Country[];
     cultivationSystemMap: Record<string, number>;
     /** Explicit world-rule flag; undefined on legacy saves falls back to the existing cultivation map. */
@@ -44,6 +57,7 @@ interface WorldState {
 
 const initialState = {
     worldEvents: [] as WorldEvent[],
+    techniqueLibrary: [] as TechniqueDefinitionRecord[],
     countries: [] as Country[],
     cultivationSystemMap: {} as Record<string, number>,
     cultivationWorldEnabled: undefined as boolean | undefined,
@@ -290,6 +304,141 @@ export const useWorldStore = create<WorldState>()(
                 const safeMap = Object.fromEntries(Object.entries(map || {}).filter(([, value]) => typeof value === 'number' && Number.isFinite(value)));
                 await commitWorldCommand('world.cultivation-map.set', 'world-store:set-cultivation-map', { keys: Object.keys(safeMap), ...(typeof enabled === 'boolean' ? { enabled } : {}) }, () => {
                     set({ cultivationSystemMap: safeMap, ...(typeof enabled === 'boolean' ? { cultivationWorldEnabled: enabled } : {}) });
+                });
+            },
+
+            getTechniqueDefinitionReferences: async definitionId => {
+                const { useCharacterStore } = await import('./useCharacterStore');
+                const characters = useCharacterStore.getState().getAllCharacters();
+                const roots = [
+                    ...characters.map(character => ({
+                        ownerType: 'character-ability' as const,
+                        ownerId: character.characterId || character.name,
+                        value: character,
+                        description: `角色 ${character.name}`,
+                    })),
+                    ...get().countries.map(country => ({
+                        ownerType: 'faction-course' as const,
+                        ownerId: country.id,
+                        value: country,
+                        description: `世界地域 ${country.name}`,
+                    })),
+                ];
+                return collectTechniqueDefinitionReferences(roots)
+                    .filter(reference => reference.definitionId === definitionId);
+            },
+
+            createTechniqueDefinition: async input => {
+                const definitionId = input.definitionId || newId('techdef');
+                const currentRows = get().techniqueLibrary || [];
+                if (currentRows.some(row => row.definitionId === definitionId)) {
+                    throw new Error('TECHNIQUE_DEFINITION_ID_ALREADY_EXISTS');
+                }
+                const record = buildTechniqueDefinition({ ...input, definitionId, definitionVersion: 1 });
+                await commitWorldCommand('world.technique-library.create', 'world:technique-library:create', {
+                    definitionId, definitionVersion: record.definitionVersion, templateId: record.templateId,
+                    category: record.category, subCategory: record.subCategory,
+                }, () => {
+                    set(state => ({ techniqueLibrary: [...(state.techniqueLibrary || []), record] }));
+                });
+                return record;
+            },
+
+            updateTechniqueDefinition: async (definitionId, expectedVersion, patch, updatedAtWorldHours) => {
+                const rows = get().techniqueLibrary || [];
+                const current = resolveCurrentTechniqueDefinition(rows, definitionId);
+                if (!current || current.definitionVersion !== expectedVersion) {
+                    throw new Error('TECHNIQUE_DEFINITION_VERSION_CONFLICT');
+                }
+                const record = buildTechniqueDefinition({
+                    ...current,
+                    ...patch,
+                    definitionId,
+                    definitionVersion: current.definitionVersion + 1,
+                    createdAtWorldHours: current.createdAtWorldHours,
+                    updatedAtWorldHours,
+                    createdBy: current.createdBy,
+                    source: current.source,
+                    status: 'active',
+                });
+                await commitWorldCommand('world.technique-library.update', 'world:technique-library:update', {
+                    definitionId, expectedVersion, nextVersion: record.definitionVersion,
+                }, () => {
+                    set(state => ({
+                        techniqueLibrary: (state.techniqueLibrary || []).map(row =>
+                            row.definitionId === definitionId && row.definitionVersion === current.definitionVersion
+                                ? { ...row, status: 'superseded' as const } : row
+                        ).concat(record),
+                    }));
+                });
+                return record;
+            },
+
+            duplicateTechniqueDefinition: async (definitionId, newDefinitionId, createdAtWorldHours) => {
+                const rows = get().techniqueLibrary || [];
+                const current = resolveCurrentTechniqueDefinition(rows, definitionId);
+                if (!current) throw new Error('TECHNIQUE_DEFINITION_NOT_FOUND_OR_RETIRED');
+                const duplicateId = newDefinitionId || newId('techdef');
+                if (rows.some(row => row.definitionId === duplicateId)) throw new Error('TECHNIQUE_DEFINITION_ID_ALREADY_EXISTS');
+                const now = Number.isFinite(createdAtWorldHours) ? Number(createdAtWorldHours) : Date.now() / 1000;
+                const record = buildTechniqueDefinition({
+                    ...current,
+                    definitionId: duplicateId,
+                    definitionVersion: 1,
+                    createdAtWorldHours: now,
+                    updatedAtWorldHours: now,
+                    createdBy: 'duplicate',
+                    source: 'manual',
+                    status: 'active',
+                });
+                await commitWorldCommand('world.technique-library.duplicate', 'world:technique-library:duplicate', {
+                    sourceDefinitionId: definitionId, definitionId: duplicateId, definitionVersion: 1,
+                }, () => {
+                    set(state => ({ techniqueLibrary: [...(state.techniqueLibrary || []), record] }));
+                });
+                return record;
+            },
+
+            retireTechniqueDefinition: async (definitionId, expectedVersion, updatedAtWorldHours) => {
+                const rows = get().techniqueLibrary || [];
+                const current = resolveCurrentTechniqueDefinition(rows, definitionId);
+                if (!current || current.definitionVersion !== expectedVersion) {
+                    throw new Error('TECHNIQUE_DEFINITION_VERSION_CONFLICT');
+                }
+                const retired = buildTechniqueDefinition({
+                    ...current,
+                    definitionId,
+                    definitionVersion: current.definitionVersion + 1,
+                    createdAtWorldHours: current.createdAtWorldHours,
+                    updatedAtWorldHours,
+                    createdBy: current.createdBy,
+                    source: current.source,
+                    status: 'retired',
+                });
+                await commitWorldCommand('world.technique-library.retire', 'world:technique-library:retire', {
+                    definitionId, expectedVersion, retiredVersion: retired.definitionVersion,
+                }, () => {
+                    set(state => ({
+                        techniqueLibrary: (state.techniqueLibrary || []).map(row =>
+                            row.definitionId === definitionId && row.definitionVersion === current.definitionVersion
+                                ? { ...row, status: 'superseded' as const } : row
+                        ).concat(retired),
+                    }));
+                });
+                return retired;
+            },
+
+            deleteTechniqueDefinition: async definitionId => {
+                const rows = get().techniqueLibrary || [];
+                const references = await get().getTechniqueDefinitionReferences(definitionId);
+                if (references.length > 0) {
+                    throw new Error(`TECHNIQUE_DEFINITION_REFERENCED:${references.map(row => `${row.ownerType}:${row.ownerId}`).join(',')}`);
+                }
+                if (!rows.some(row => row.definitionId === definitionId)) throw new Error('TECHNIQUE_DEFINITION_NOT_FOUND');
+                await commitWorldCommand('world.technique-library.delete', 'world:technique-library:delete', {
+                    definitionId, deletedVersions: rows.filter(row => row.definitionId === definitionId).map(row => row.definitionVersion),
+                }, () => {
+                    set(state => ({ techniqueLibrary: (state.techniqueLibrary || []).filter(row => row.definitionId !== definitionId) }));
                 });
             },
 
