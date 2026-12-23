@@ -236,72 +236,6 @@ Do not create a second technique store or a parallel per-mode ability list. Keep
 9. `toFactionAbilityRecord` does not currently use the full secret-art effect-template path. The same canonical template resolver must serve books, insight, faction courses, shops and generated libraries.
 10. The existing catalog still lists the prohibited legacy `烹饪与营养` and `营养膳食` labels. The global content-policy candidate must reject these at generation/write boundaries, while a deliberate migration/quarantine policy must prevent silent destructive loss of old saved records.
 
-### II.4 Target schema contracts before implementation
-
-The following additive contracts are required. Names are proposed schema terms, not claims that R1 already stores them.
-
-- `potentialTier`: authored/book/offer maximum potential, 1–12.
-- `masteryProgress`: 0–100 within the current runtime tier, retaining existing progression precision.
-- `masteryStage`: derived enum `initial | middle | late | great_perfection | transcendent`; the first four map to the existing quarter bands. `transcendent` is allowed only when runtimeTier equals the character's corresponding capability tier and the rank is fully mastered.
-- `minimumEnlightenmentTier`: explicit enlightenment gate; it is not inferred from potentialTier. Existing `minimumCultivationTier`, aptitude, elemental affinity and prerequisite requirements remain independently validated.
-- `effectMode`: exactly one of `state | active | passive`. Active and passive payloads are mutually exclusive. State modifiers are a separate typed payload and may accompany a skill mode only where the category template explicitly allows it.
-- `effectScope`: `general_runtime | combat | dual_scene | cultivation | spirit_cultivation | utility`; the resolver must check both the mode and scope before projection.
-- `femaleOnly` and `dualCultivation`: explicit independent flags. A dualCultivation record must imply femaleOnly and femaleNpcOnly. FemaleOnly alone does not imply dualCultivation.
-- `templateId`, `templateVersion`, `rulesetId`, and `effectSchemaVersion`: versioned deterministic references; AI-authored prose cannot create numeric effect keys or bypass a template.
-- `creditedSuccessfulUses`: a monotonic count of successfully committed uses already credited to progression. It must update atomically with proficiency so replay/retry cannot double-credit a use.
-
-Legacy compatibility rule: do not rewrite or discard existing `Character.skills` during read-only normalization. For records without `potentialTier`, preserve the historical tier as the legacy potential ceiling and derive a bounded runtime projection without silently promoting or deleting the saved record. The first write must use an explicit versioned migration with backup, before/after readback and rollback evidence. This policy needs a dedicated migration fixture before implementation.
-
-### II.5 Shared progression evaluator — all callers
-
-The new evaluator must be a pure deterministic domain function used by player training, NPC WorldTick practice and any future institution/teacher training. It must receive an immutable snapshot containing:
-
-- ability identity, potentialTier, attained `tier`, proficiency, `masteryRealm`, qualityTier, effect template and `creditedUseCount`;
-- the character's corresponding capability tier (cultivation for ordinary techniques; min(cultivation, spirit) for spirit techniques), 悟性 level, 悟性资质 and optional `minimumEnlightenmentTier` as separate inputs;
-- committed elapsed training hours and the number of newly committed successful uses not yet credited by `creditedUseCount`;
-- the exact ruleset/version and evidence snapshot.
-
-The user's initial rank-gap example is retained as a calibration anchor, not silently treated as a fully calibrated global balance curve:
-
-`rankGapMultiplier = 1 + 0.20 × max(0, characterCapabilityTier − runtimeTier)`
-
-`progressGain = wisdomBaseRate × rankGapMultiplier × committedTrainingHours + newlyCreditedUses × perUseCredit`
-
-- A tier-7 potential book learned by a tier-3 character begins at runtime tier 1 (unless a separately configured minimumLearningTier says otherwise); it cannot execute above tier 3 until the character's capability grows.
-- Training cannot raise runtimeTier above `min(potentialTier, characterCapabilityTier)`.
-- Use-count credit is consumed once, only after a successful committed execution and verified readback; `creditedUseCount` advances in the same authoritative transaction.
--悟性 level, 悟性资质, elemental aptitude, potentialTier and qualityTier are distinct dimensions; no field may be used as a proxy for another.
-- Existing `TECHNIQUE_RULESET_V1` combat/growth coefficients remain frozen until a separately versioned balance calibration has replay evidence. Progression-rate calibration must not silently retune combat damage, lifespan, passive EP or save data.
-
-### II.6 Safe implementation sequence
-
-1. Freeze and replay the existing v1–v11 candidate chain against a clean R1 source tree.
-2. Add typed schema and compatibility projection with tests only; do not yet change effect coefficients.
-3. Add the canonical category/mode/effect template registry and reject invalid new definitions before any write.
-4. Migrate book, insight, faction-course, shop and NPC generation through the same resolver.
-5. Add the shared progression evaluator and migrate player/NPC training callers together.
-6. Add the mastery-stage UI projection without changing the existing skill-management interaction layout.
-7. Add the dual-scene resolver caller only within the existing dual interaction path; do not change either mode dispatcher or the shared character/relationship authority.
-8. Run legacy-save replay, all 187 source tests, candidate-specific tests, browser E2E and runtime readback before PRE-01/02 acceptance.
-
-No source code was changed by this audit. This is the implementation contract for the next technique-system work package.
-
-
-### II.4.1 Legacy field mapping and the extra 超然境 state
-
-The detailed PRE-02 schema authority is `PRE_V20_72_TECHNIQUE_POTENTIAL_RUNTIME_MASTERY_CONTRACT.md`; this PRE-01 document must not create a competing rank/progression schema.
-
-To avoid creating duplicate rank authorities, the implementation must use this mapping:
-
-- `AbilityRecord.tier` remains the compatibility field for the currently attained/runnable rank on new records.
-- `potentialTier` is the new maximum authored/book/offer ceiling.
-- `proficiency` remains the authoritative 0–100 progress within the current runtime rank. `masteryRealm` is the explicit 1–5 progression state; existing `currentEP` and `subTier` remain compatibility projections until a versioned migration is accepted.
-- No separate persisted `runtimeTier` field is required if `tier` remains the runtime rank. The term “runtimeTier” in formulas means the effective runtime value returned by the domain resolver.
-- New tier-7 potential books create `tier = 1`, `potentialTier = 7`; the current character capability limits execution and training to `min(potentialTier, capabilityTier)`.
-- For a legacy record without `potentialTier`, the saved `tier` is interpreted as its legacy potential ceiling. A pure resolver derives `effectiveRuntimeTier = min(legacyTier, capabilityTier)` without mutating the stored record. On the first explicit write only, the versioned migration writes `potentialTier = legacyTier` and `tier = effectiveRuntimeTier`, with backup, transaction and readback.
-- `masteryRealm` 1–4 represents 初境/中境/后境/大圆满; `subTier` remains the 1–4 compatibility projection. Realm 5 represents 超然境 and is not inferred from proficiency 100 alone: it requires runtime rank equal to the corresponding character capability ceiling plus the separately versioned breakthrough condition specified in the PRE-02 contract. Its rollover to the next runtime rank after a character breakthrough must preserve the original proficiency and event history.
-
-
 ### II.3.1 Dual-only skill generic-use leak — confirmed R1 call path
 
 The current CharacterScreen renders a generic “施展/执行” action for every ability. That action calls `actionHandler.useAbility` → `services/abilityService.useAbility`. The service checks that the user is a female NPC (and not the protagonist) through `assertDualCultivationAccess`, but it does not verify that the current authoritative scene is a dual-cultivation scene or that the protagonist is the permitted target. `validateAbilityUse` also treats dual-only records as non-attack abilities, so a female NPC's dual-only ability can pass the generic resource/cooldown check, increment `uses`, and return its effect profile outside the dual scene.
@@ -319,7 +253,6 @@ The equipment/loadout flag is not itself the effect. A dual-only ability may rem
 
 No change to this behavior is included in the current R1 candidate patchset yet; PRE-04 remains NOT_ACCEPTED.
 
-
 ### II.3.2 Female-NPC main-heart insight path is not yet dual-aware
 
 R1's `resolveNpcInsightCandidate` emits the same `technique:主修心法` candidate for male and female NPCs. Its female-only branching currently adds only auxiliary `dualCultivation` and `secret_art:双修` candidates. `createInsightDraft` also creates the main-heart record without a female-only/dual marker, and the current learning/effect validators have no typed main-heart dual-state contract.
@@ -334,3 +267,67 @@ Target behavior from the stage specification:
 - The shared learning, activation, loadout and save migration validators must recognize this special case without changing the existing dual-mode entry or narrative rules.
 
 This is an additional PRE-01/03 generation gap and a PRE-04 scene-consumer dependency; it is not implemented by the current R1 candidate patchset.
+
+### II.4 Target schema contracts before implementation
+
+The following additive contracts are required. Names are proposed schema terms, not claims that R1 already stores them.
+
+- `potentialTier`: authored/book/offer maximum potential, 1–12.
+- `masteryRealm`: explicit progression state 1–4 for 初境/中境/后境/大圆满 and 5 for 超然境; `subTier=1..4` remains a compatibility projection. `proficiency` remains the 0–100 progress within the current runtime rank.
+- `progressionModelVersion`: distinguishes legacy ambiguous records from the new technique progression contract.
+- `minimumEnlightenmentTier`: explicit enlightenment gate; it is not inferred from potentialTier. Existing `minimumCultivationTier`, aptitude, elemental affinity and prerequisite requirements remain independently validated.
+- `effectMode`: exactly one of `state | active | passive`. Active and passive payloads are mutually exclusive. State modifiers are a separate typed payload and may accompany a skill mode only where the category template explicitly allows it.
+- `effectScope`: `general_runtime | combat | dual_scene | cultivation | spirit_cultivation | utility`; the resolver must check both the mode and scope before projection.
+- `femaleOnly` and `dualCultivation`: explicit independent flags. A dualCultivation record must imply femaleOnly and femaleNpcOnly. FemaleOnly alone does not imply dualCultivation.
+- `templateId`, `templateVersion`, `rulesetId`, and `effectSchemaVersion`: versioned deterministic references; AI-authored prose cannot create numeric effect keys or bypass a template.
+- `creditedSuccessfulUses`: a monotonic count of successfully committed uses already credited to progression. It must update atomically with proficiency so replay/retry cannot double-credit a use.
+
+Legacy compatibility rule: do not rewrite or discard existing `Character.skills` during read-only normalization. For records without `potentialTier`, preserve the historical tier as the legacy potential ceiling and derive a bounded runtime projection without silently promoting or deleting the saved record. The first write must use an explicit versioned migration with backup, before/after readback and rollback evidence. This policy needs a dedicated migration fixture before implementation.
+
+### II.4.1 Legacy field mapping and the extra 超然境 state
+
+The detailed PRE-02 schema authority is `PRE_V20_72_TECHNIQUE_POTENTIAL_RUNTIME_MASTERY_CONTRACT.md`; this PRE-01 document must not create a competing rank/progression schema.
+
+To avoid creating duplicate rank authorities, the implementation must use this mapping:
+
+- `AbilityRecord.tier` remains the compatibility field for the currently attained/runnable rank on new records.
+- `potentialTier` is the new maximum authored/book/offer ceiling.
+- `proficiency` remains the authoritative 0–100 progress within the current runtime rank. `masteryRealm` is the explicit 1–5 progression state; existing `currentEP` and `subTier` remain compatibility projections until a versioned migration is accepted.
+- No separate persisted `runtimeTier` field is required if `tier` remains the runtime rank. The term “runtimeTier” in formulas means the effective runtime value returned by the domain resolver.
+- New tier-7 potential books create `tier = 1`, `potentialTier = 7`; the current character capability limits execution and training to `min(potentialTier, capabilityTier)`.
+- For a legacy record without `potentialTier`, the saved `tier` is interpreted as its legacy potential ceiling. A pure resolver derives `effectiveRuntimeTier = min(legacyTier, capabilityTier)` without mutating the stored record. On the first explicit write only, the versioned migration writes `potentialTier = legacyTier` and `tier = effectiveRuntimeTier`, with backup, transaction and readback.
+- `masteryRealm` 1–4 represents 初境/中境/后境/大圆满; `subTier` remains the 1–4 compatibility projection. Realm 5 represents 超然境 and is not inferred from proficiency 100 alone: it requires runtime rank equal to the corresponding character capability ceiling plus the separately versioned breakthrough condition specified in the PRE-02 contract. Its rollover to the next runtime rank after a character breakthrough must preserve the original proficiency and event history.
+
+### II.5 Shared progression evaluator — all callers
+
+The new evaluator must be a pure deterministic domain function used by player training, NPC WorldTick practice and any future institution/teacher training. It must receive an immutable snapshot containing:
+
+- ability identity, potentialTier, attained `tier`, proficiency, `masteryRealm`, qualityTier, effect template and `creditedUseCount`;
+- the character's corresponding capability tier (cultivation for ordinary techniques; min(cultivation, spirit) for spirit techniques), 悟性 level, 悟性资质 and optional `minimumEnlightenmentTier` as separate inputs;
+- committed elapsed training hours and the number of newly committed successful uses not yet credited by `creditedUseCount`;
+- the exact ruleset/version and evidence snapshot.
+
+The user's initial rank-gap example is retained as a calibration anchor, not silently treated as a fully calibrated global balance curve:
+
+`rankGapMultiplier = 1 + 0.20 × max(0, characterCapabilityTier − runtimeTier)`
+
+`progressGain = wisdomBaseRate × rankGapMultiplier × committedTrainingHours + newlyCreditedUses × perUseCredit`
+
+- A tier-7 potential book learned by a tier-3 character begins at runtime tier 1 (unless explicit `minimumCultivationTier` or `minimumEnlightenmentTier` gates say otherwise); it cannot execute above tier 3 until the character's capability grows.
+- Training cannot raise runtimeTier above `min(potentialTier, characterCapabilityTier)`.
+- Use-count credit is consumed once, only after a successful committed execution and verified readback; `creditedUseCount` advances in the same authoritative transaction.
+-悟性 level, 悟性资质, elemental aptitude, potentialTier and qualityTier are distinct dimensions; no field may be used as a proxy for another.
+- Existing `TECHNIQUE_RULESET_V1` combat/growth coefficients remain frozen until a separately versioned balance calibration has replay evidence. Progression-rate calibration must not silently retune combat damage, lifespan, passive EP or save data.
+
+### II.6 Safe implementation sequence
+
+1. Freeze and replay the existing v1–v11 candidate chain against a clean R1 source tree.
+2. Add typed schema and compatibility projection with tests only; do not yet change effect coefficients.
+3. Add the canonical category/mode/effect template registry and reject invalid new definitions before any write.
+4. Migrate book, insight, faction-course, shop and NPC generation through the same resolver.
+5. Add the shared progression evaluator and migrate player/NPC training callers together.
+6. Add the mastery-stage UI projection without changing the existing skill-management interaction layout.
+7. Add the dual-scene resolver caller only within the existing dual interaction path; do not change either mode dispatcher or the shared character/relationship authority.
+8. Run legacy-save replay, all 187 source tests, candidate-specific tests, browser E2E and runtime readback before PRE-01/02 acceptance.
+
+No source code was changed by this audit. This is the implementation contract for the next technique-system work package.
