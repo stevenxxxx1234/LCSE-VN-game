@@ -3,7 +3,7 @@ import { SkillType, type Character, type Faction } from '../types';
 import type { FactionAdmissionPolicy, FactionLearningOffer } from './v213ModelExtensions';
 import './v213ModelExtensions';
 import { isValidNpcJobEmployerReview, isValidNpcJobInterviewInvitation } from './npcJobEmployerReviewRules';
-import { ABILITY_CATEGORY_CATALOG, ELEMENTAL_AFFINITIES, type AbilityCategory, type AbilityRecord } from './abilityCatalog';
+import { ABILITY_CATEGORY_CATALOG, ELEMENTAL_AFFINITIES, type AbilityCategory, type AbilityRecord, type ElementalAffinity } from './abilityCatalog';
 import { compareAbilityMastery } from './learningSourceRules';
 import { assertWorldTextAllowed } from './worldContentPolicy';
 import { sanitizeEconomyLedger } from './economy';
@@ -15,7 +15,6 @@ import { validateInitialFactionSnapshot } from './factionSnapshotRules';
 import { resolveTechniqueDefinitionMetadata, validateTechniqueDefinitionMetadata } from './techniqueTemplateRules';
 import { isFemaleGenderLabel } from './genderRules';
 import { validateTechniqueDefinitionRecord, type TechniqueDefinitionRecord } from './techniqueLibraryRules';
-import { ELEMENTAL_AFFINITIES, type ElementalAffinity } from './abilityCatalog';
 import './v217ModelExtensions';
 
 /** Create a faction offer as a reference to one exact canonical library version. */
