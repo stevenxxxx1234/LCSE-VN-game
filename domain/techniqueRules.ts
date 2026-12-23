@@ -1,4 +1,5 @@
 import { isFemaleGenderLabel } from './genderRules';
+import { resolveTechniqueRuntimeState, type TechniqueCapabilityContext, type TechniqueProgressionRecord } from './techniqueProgressionRules';
 
 /** Versioned, deterministic rules for technique loadout and runtime effects. */
 export const TECHNIQUE_RULESET_V1 = Object.freeze({
@@ -277,14 +278,53 @@ function safeProfileNumber(profile: Record<string, unknown>, key: string, max: n
   return typeof value === 'number' && Number.isFinite(value) ? Math.max(0, Math.min(max, Math.floor(value))) : 0;
 }
 
-function resolveSelectedBonus(skills: readonly unknown[], selectedId: unknown, expectedSlot: TechniqueRuntimeSlot, key: string): number {
+export function resolveTechniqueEffectProfileAtRuntime(
+  ability: Record<string, unknown>,
+  context: TechniqueCapabilityContext,
+): Record<string, unknown> {
+  const saved = record(ability.effectProfile);
+  if (ability.progressionModelVersion !== 2) return saved;
+  try {
+    const state = resolveTechniqueRuntimeState(ability as TechniqueProgressionRecord, context);
+    const generated = createTechniqueEffectProfile({
+      category: String(ability.category),
+      subCategory: String(ability.subCategory),
+      tier: state.effectiveRuntimeTier,
+      qualityTier: Number(ability.qualityTier),
+      proficiency: state.proficiency,
+      techniqueEffectKind: saved.techniqueEffectKind as TechniqueEffectKind | undefined,
+      combatChannel: typeof saved.combatChannel === 'string' ? saved.combatChannel : undefined,
+      physicalRatio: typeof saved.physicalRatio === 'number' ? saved.physicalRatio : undefined,
+      energyRatio: typeof saved.energyRatio === 'number' ? saved.energyRatio : undefined,
+    });
+    // Only non-derived authoring fields are copied from the saved record.
+    // All numeric combat/growth effects are regenerated at the current runtime rank.
+    return {
+      ...generated,
+      ...(Number.isInteger(saved.lifespanBonusDays) ? { lifespanBonusDays: saved.lifespanBonusDays } : {}),
+    };
+  } catch {
+    // Invalid V2 data fails closed: a malformed record cannot grant its saved
+    // potential-rank effects while the owning save is being repaired.
+    return {};
+  }
+}
+
+function resolveSelectedBonus(
+  skills: readonly unknown[], selectedId: unknown, expectedSlot: TechniqueRuntimeSlot, key: string,
+  context: TechniqueCapabilityContext,
+): number {
   if (!safeId(selectedId)) return 0;
   const matches = skills.filter(raw => record(raw).id === selectedId);
   if (matches.length !== 1) return 0;
   const ability = record(matches[0]);
   if (techniqueRuntimeSlotForAbility(ability) !== expectedSlot) return 0;
-  const profile = record(ability.effectProfile);
-  if (profile.techniqueRulesetVersion === TECHNIQUE_RULESET_V1.version) return safeProfileNumber(profile, key, key.includes('Growth') ? TECHNIQUE_RULESET_V1.maxGrowthBonusBps : TECHNIQUE_RULESET_V1.maxCombatBonusBps);
+  const profile = ability.progressionModelVersion === 2
+    ? resolveTechniqueEffectProfileAtRuntime(ability, context)
+    : record(ability.effectProfile);
+  if (profile.techniqueRulesetVersion === TECHNIQUE_RULESET_V1.version) {
+    return safeProfileNumber(profile, key, key.includes('Growth') ? TECHNIQUE_RULESET_V1.maxGrowthBonusBps : TECHNIQUE_RULESET_V1.maxCombatBonusBps);
+  }
   if (profile.techniqueRulesetVersion !== undefined) return 0;
   const generated = createTechniqueEffectProfile({ category: String(ability.category), subCategory: String(ability.subCategory), tier: Number(ability.tier), qualityTier: Number(ability.qualityTier), proficiency: Number(ability.proficiency) });
   return safeProfileNumber(generated, key, key.includes('Growth') ? TECHNIQUE_RULESET_V1.maxGrowthBonusBps : TECHNIQUE_RULESET_V1.maxCombatBonusBps);
@@ -299,9 +339,15 @@ const ADDITIVE_EFFECT_KEYS = [
 
 export function resolveTechniqueRuntimeBonuses(character: Record<string, unknown>): TechniqueRuntimeBonuses {
   const skills = Array.isArray(character.skills) ? character.skills : [];
+  const stats = record(character.combatStats);
+  const context: TechniqueCapabilityContext = {
+    cultivationTier: Number(record(stats.cultivationLevel).tier),
+    spiritTier: Number(record(stats.spirit).tier),
+    enlightenmentTier: Number(record(stats.enlightenment).tier),
+  };
   const result: TechniqueRuntimeBonuses = {
-    cultivationGrowthBonusBps: resolveSelectedBonus(skills, character.activeCultivationMethodId, 'cultivation', 'cultivationGrowthBonusBps'),
-    spiritGrowthBonusBps: resolveSelectedBonus(skills, character.activeSpiritMethodId, 'spirit', 'spiritGrowthBonusBps'),
+    cultivationGrowthBonusBps: resolveSelectedBonus(skills, character.activeCultivationMethodId, 'cultivation', 'cultivationGrowthBonusBps', context),
+    spiritGrowthBonusBps: resolveSelectedBonus(skills, character.activeSpiritMethodId, 'spirit', 'spiritGrowthBonusBps', context),
     externalDefenseBonusBps: 0,
     internalDefenseBonusBps: 0,
     dodgeBonusBps: 0,
@@ -347,11 +393,15 @@ export function resolveTechniqueRuntimeBonuses(character: Record<string, unknown
     if (!ability || !techniqueLoadoutSlotForAbility(ability)) continue;
     // These two high-order secret arts are invalid in old/tampered saves unless
     // both gates are met. Learning and equipment paths enforce the same rule.
+    const v2 = ability.progressionModelVersion === 2;
+    const secretPotentialTier = v2 ? ability.potentialTier : ability.tier;
     if (ability.category === 'secret_art' && ['增强资质', '爆发绝招'].includes(String(ability.subCategory))
-      && (!(Number.isInteger(ability.tier) && Number(ability.tier) >= 7)
+      && (!(Number.isInteger(secretPotentialTier) && Number(secretPotentialTier) >= 7)
         || !(Number.isInteger(ability.qualityTier) && Number(ability.qualityTier) >= 4))) continue;
-    let profile = record(ability.effectProfile);
-    if (profile.techniqueRulesetVersion === undefined) {
+    let profile = v2
+      ? resolveTechniqueEffectProfileAtRuntime(ability, context)
+      : record(ability.effectProfile);
+    if (!v2 && profile.techniqueRulesetVersion === undefined) {
       profile = record(createTechniqueEffectProfile({ category: String(ability.category), subCategory: String(ability.subCategory), tier: Number(ability.tier), qualityTier: Number(ability.qualityTier), proficiency: Number(ability.proficiency), techniqueEffectKind: profile.techniqueEffectKind as TechniqueEffectKind | undefined }));
     } else if (profile.techniqueRulesetVersion !== TECHNIQUE_RULESET_V1.version) continue;
     // Female-only dual-cultivation records from legacy/imported data must not
