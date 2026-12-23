@@ -13,6 +13,7 @@ import { normalizeLegacyFactionLeadership } from './factionIdentityRules';
 import { createTechniqueEffectProfile, isTechniqueRuntimeSupported, validateTechniqueEffectProfile } from './techniqueRules';
 import { validateInitialFactionSnapshot } from './factionSnapshotRules';
 import { resolveTechniqueDefinitionMetadata, validateTechniqueDefinitionMetadata } from './techniqueTemplateRules';
+import { isFemaleGenderLabel } from './genderRules';
 import './v217ModelExtensions';
 
 export interface FactionAdmissionResult { ok: boolean; reason: string; applicationFee: number; }
@@ -561,11 +562,14 @@ export function resolveFactionStudy(input: {
   const offerErrors = validateFactionLearningOffer(offer);
   if (offerErrors.length) return { ok: false, reason: offerErrors.join(' '), studyDays: 0, annualStudyTierUsed: currentYearUsedTier };
   if (character.lifeStatus === 'deceased') return { ok: false, reason: '角色已故，不能参加课程。', studyDays: 0, annualStudyTierUsed: currentYearUsedTier };
-  if (offer.femaleOnly === true && !isFemaleGenderLabel(character.gender)) {
+  const dualOffer = offer.dualCultivation === true || offer.subCategory === '双修'
+    || offer.effectProfile?.techniqueEffectKind === 'dualCultivation';
+  const femaleOnlyOffer = offer.femaleOnly === true || dualOffer;
+  const femaleNpcOnlyOffer = offer.femaleNpcOnly === true || dualOffer;
+  if (femaleOnlyOffer && !isFemaleGenderLabel(character.gender)) {
     return { ok: false, reason: '该功法为女性专属，男性角色不能学习。', studyDays: 0, annualStudyTierUsed: currentYearUsedTier };
   }
-  if ((offer.femaleNpcOnly === true || offer.dualCultivation === true)
-    && (!isNpc || !isFemaleGenderLabel(character.gender))) {
+  if (femaleNpcOnlyOffer && (!isNpc || !isFemaleGenderLabel(character.gender))) {
     return { ok: false, reason: '该双修/女性 NPC 专属功法仅限女性 NPC 学习。', studyDays: 0, annualStudyTierUsed: currentYearUsedTier };
   }
   const enrolled = (faction.enrollments || []).some(row => row.characterId === character.characterId);
