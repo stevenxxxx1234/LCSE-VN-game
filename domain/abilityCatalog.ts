@@ -6,7 +6,7 @@ import { appendLearningSource, compareAbilityMastery, createLearningSourceRecord
 import { migrateLegacyTechniqueForExplicitWrite, isTechniqueProgressionCategory, resolveTechniqueRuntimeState, type TechniqueCapabilityContext } from './techniqueProgressionRules';
 import {
   resolveTechniqueDefinitionMetadata, validateTechniqueDefinitionMetadata,
-  type TechniqueDefinitionMetadata, type TechniqueEffectMode, type TechniqueEffectScope,
+  type TechniqueEffectMode, type TechniqueEffectScope,
 } from './techniqueTemplateRules';
 
 export type AbilityCategory =
@@ -467,6 +467,24 @@ export function normalizeAbilityList(values: readonly unknown[], nowHours = 0): 
     if (!normalizedSubCategory) continue;
     const subCategory = normalizedSubCategory;
     const proficiency = safeNonNegative(raw.proficiency, safeNonNegative(raw.currentEP, 0, 100), 100);
+    const effectProfile = sanitizeEffectProfile(raw.effectProfile);
+    const techniqueCategory = isTechniqueProgressionCategory(category);
+    let techniqueMetadata: ReturnType<typeof resolveTechniqueDefinitionMetadata> | undefined;
+    let techniqueMetadataInvalid = false;
+    if (techniqueCategory) {
+      try {
+        techniqueMetadata = resolveTechniqueDefinitionMetadata({
+          category, subCategory,
+          effectKind: effectProfile.techniqueEffectKind,
+          templateId: raw.templateId, templateVersion: raw.templateVersion,
+          effectMode: raw.effectMode, effectScope: raw.effectScope,
+          femaleOnly: raw.femaleOnly, dualCultivation: raw.dualCultivation,
+          femaleNpcOnly: raw.femaleNpcOnly,
+        });
+      } catch {
+        techniqueMetadataInvalid = true;
+      }
+    }
     const slot = raw.slotIndex;
     const slotIndex = Number.isInteger(slot) && Number(slot) >= 1 && Number(slot) <= 5 && category === 'combat' ? Number(slot) : null;
     seen.add(raw.id);
@@ -493,7 +511,7 @@ export function normalizeAbilityList(values: readonly unknown[], nowHours = 0): 
       // Saved legacy data cannot clear an intrinsic category requirement.
       requiresCultivation: categoryDefinition.requiresCultivation || raw.requiresCultivation === true,
       prerequisiteAbilityIds: Array.isArray(raw.prerequisiteAbilityIds) ? raw.prerequisiteAbilityIds.filter((v): v is string => typeof v === 'string').slice(0, 32) : [],
-      effectProfile: sanitizeEffectProfile(raw.effectProfile),
+      effectProfile,
       taughtByCharacterId: typeof raw.taughtByCharacterId === 'string' ? raw.taughtByCharacterId : undefined,
       sourceFactionId: typeof raw.sourceFactionId === 'string' ? raw.sourceFactionId : undefined,
       damageMode: ['physical', 'energy', 'dual'].includes(String(raw.damageMode)) ? raw.damageMode as AbilityDamageMode : undefined,
@@ -512,6 +530,8 @@ export function normalizeAbilityList(values: readonly unknown[], nowHours = 0): 
       ...(Number.isInteger(raw.minimumEnlightenmentTier) && Number(raw.minimumEnlightenmentTier) >= MIN_PROGRESSION_TIER && Number(raw.minimumEnlightenmentTier) <= MAX_CULTIVATION_TIER
         ? { minimumEnlightenmentTier: Number(raw.minimumEnlightenmentTier) } : {}),
       learningSources: normalizeLearningSources(raw.learningSources),
+      ...(techniqueMetadata ? techniqueMetadata : {}),
+      ...(techniqueMetadataInvalid ? { techniqueMetadataInvalid: true } : {}),
     });
   }
   return result;
