@@ -3,6 +3,7 @@ import { ItemType, SkillType, type Item, type Skill } from '../types';
 import { assertWorldTextAllowed } from './worldContentPolicy';
 import { createTechniqueEffectProfile, validateTechniqueEffectProfile } from './techniqueRules';
 import { appendLearningSource, compareAbilityMastery, createLearningSourceRecord, normalizeLearningSources, type LearningSourceRecord } from './learningSourceRules';
+import { migrateLegacyTechniqueForExplicitWrite, isTechniqueProgressionCategory, type TechniqueCapabilityContext } from './techniqueProgressionRules';
 
 export type AbilityCategory =
   | 'life_profession'
@@ -287,16 +288,48 @@ export function toAbilityRecord(input: {
   definition: ResolvedBookAbility;
   existing?: AbilityRecord;
   gameTimeInHours: number;
+  /** Required only when an explicit write upgrades a legacy technique record. */
+  capabilityContext?: TechniqueCapabilityContext;
 }): AbilityRecord {
-  const { book, definition, existing, gameTimeInHours } = input;
+  const { book, definition, existing, gameTimeInHours, capabilityContext } = input;
   if (existing && (existing.category !== definition.category || existing.subCategory !== definition.subCategory)) {
     throw new Error('同一能力 ID 对应不同能力分类或子分类，拒绝覆盖既有掌握记录。');
   }
   const type = definition.category === 'life_profession' ? SkillType.LIFE : SkillType.CULTIVATION;
   const sourceBookIds = [...new Set([...(existing?.sourceBookIds || []), book.id])];
-  const upgrade = compareAbilityMastery(existing, { tier: definition.bookTier, qualityTier: definition.qualityTier }) > 0;
+  const technique = isTechniqueProgressionCategory(definition.category);
+  const existingPotentialTier = existing ? (existing.potentialTier ?? existing.tier) : 0;
+  const upgrade = compareAbilityMastery(existing ? { tier: existingPotentialTier, qualityTier: existing.qualityTier } : undefined,
+    { tier: definition.bookTier, qualityTier: definition.qualityTier }) > 0;
+  let migratedLegacy: ReturnType<typeof migrateLegacyTechniqueForExplicitWrite> | undefined;
+  if (technique && existing && existing.progressionModelVersion !== 2) {
+    if (!capabilityContext) throw new Error('TECHNIQUE_LEGACY_EXPLICIT_MIGRATION_REQUIRES_CHARACTER_CONTEXT');
+    migratedLegacy = migrateLegacyTechniqueForExplicitWrite({ ability: existing, context: capabilityContext });
+  }
+  const runtimeTier = technique
+    ? (existing?.progressionModelVersion === 2 ? existing.tier : migratedLegacy?.tier ?? 1)
+    : (existing?.tier ?? definition.bookTier);
+  const potentialTier = technique
+    ? Math.max(definition.bookTier, migratedLegacy?.potentialTier ?? existingPotentialTier)
+    : undefined;
+  const runtimeMasteryRealm = technique
+    ? (existing?.progressionModelVersion === 2 ? existing.masteryRealm
+      : migratedLegacy?.masteryRealm ?? 1)
+    : undefined;
   const hasExistingEffects = !!existing && Object.keys(existing.effectProfile || {}).length > 0;
-  const candidateEffects = upgrade || !hasExistingEffects ? definition.effectProfile : existing!.effectProfile;
+  const generatedRuntimeEffects = technique
+    ? createTechniqueEffectProfile({
+      category: definition.category, subCategory: definition.subCategory, tier: runtimeTier,
+      qualityTier: Math.max(existing?.qualityTier || 0, definition.qualityTier),
+      proficiency: existing?.proficiency || 0,
+      combatChannel: typeof definition.effectProfile.combatChannel === 'string' ? definition.effectProfile.combatChannel : undefined,
+      techniqueEffectKind: typeof definition.effectProfile.techniqueEffectKind === 'string'
+        ? definition.effectProfile.techniqueEffectKind as import('./techniqueRules').TechniqueEffectKind : undefined,
+    })
+    : {};
+  const candidateEffects = upgrade || !hasExistingEffects
+    ? { ...definition.effectProfile, ...generatedRuntimeEffects }
+    : existing!.effectProfile;
   const learnedAtHours = existing?.learnedAtHours ?? gameTimeInHours;
   const factionLibrary = asRecord(asRecord(book.effects).factionLibrary);
   const sourceFactionId = typeof factionLibrary.factionId === 'string' && factionLibrary.factionId.trim() ? factionLibrary.factionId : existing?.sourceFactionId;
@@ -307,7 +340,9 @@ export function toAbilityRecord(input: {
     name: upgrade || !existing ? definition.name : existing!.name,
     description: upgrade || !existing ? definition.description : existing!.description,
     type,
-    tier: Math.max(existing?.tier || 0, definition.bookTier),
+    tier: technique ? runtimeTier : Math.max(existing?.tier || 0, definition.bookTier),
+    ...(technique ? { progressionModelVersion: 2 as const, potentialTier, masteryRealm: runtimeMasteryRealm,
+      creditedUseCount: existing?.progressionModelVersion === 2 ? existing.creditedUseCount ?? existing.uses ?? 0 : migratedLegacy?.creditedUseCount ?? 0 } : {}),
     subTier: existing?.subTier || 1,
     currentEP: existing?.currentEP || 0,
     category: definition.category,
@@ -334,6 +369,7 @@ export function toAbilityRecord(input: {
     minimumCultivationTier: upgrade ? definition.minimumCultivationTier ?? existing?.minimumCultivationTier : existing?.minimumCultivationTier ?? definition.minimumCultivationTier,
     requiredProfessionCategory: upgrade ? definition.requiredProfessionCategory ?? existing?.requiredProfessionCategory : existing?.requiredProfessionCategory ?? definition.requiredProfessionCategory,
     minimumProfessionTier: upgrade ? definition.minimumProfessionTier ?? existing?.minimumProfessionTier : existing?.minimumProfessionTier ?? definition.minimumProfessionTier,
+    minimumEnlightenmentTier: upgrade ? definition.minimumEnlightenmentTier ?? existing?.minimumEnlightenmentTier : existing?.minimumEnlightenmentTier ?? definition.minimumEnlightenmentTier,
   };
 }
 
