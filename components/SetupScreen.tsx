@@ -223,7 +223,7 @@ function composeFromTemplate(t: InitialWorldTemplate): { characterDesc: string; 
             `身材：${c.bodyType}`,
             `魅力：${c.charm}`,
             `修为境界：${c.cultivationLevelName}`,
-            `精神境界：${c.spiritLevelName || resolveDefaultTemplateSpiritLevelName(c.cultivationLevelName || '未入阶', c.spiritAptitudeTier, Object.fromEntries((template.cultivationRankNames || []).map((rank, index) => [rank, index + 1])))}`,
+            `精神境界：${c.spiritLevelName || resolveDefaultTemplateSpiritLevelName(c.cultivationLevelName || '未入阶', c.spiritAptitudeTier, Object.fromEntries((t.cultivationRankNames || []).map((rank, index) => [rank, index + 1])))}`,
             c.identity ? `身份：${c.identity}` : '',
             c.preferencesText ? `人物喜好：${c.preferencesText}` : '',
             `七系元素亲和：金${c.goldAffinityTier ?? 1}阶、木${c.woodAffinityTier ?? 1}阶、水${c.waterAffinityTier ?? 1}阶、火${c.fireAffinityTier ?? 1}阶、土${c.earthAffinityTier ?? 1}阶、风${c.windAffinityTier ?? 1}阶、雷${c.thunderAffinityTier ?? 1}阶`,
@@ -548,11 +548,12 @@ const SetupScreen: React.FC = () => {
         }
         try {
             if (!t) t = buildLocalTemplateFromSpark(sparkText);
-            t.cultivationRankNames = normalizeCultivationRankNames(t.cultivationRankNames);
-            if (!t.characters?.length) {
-                t.characters = [emptyChar(true)];
+            const resolvedTemplate: InitialWorldTemplate = t;
+            resolvedTemplate.cultivationRankNames = normalizeCultivationRankNames(resolvedTemplate.cultivationRankNames);
+            if (!resolvedTemplate.characters?.length) {
+                resolvedTemplate.characters = [emptyChar(true)];
             }
-            t.characters = t.characters.map((c, i) => ({
+            resolvedTemplate.characters = resolvedTemplate.characters.map((c, i) => ({
                 ...c,
                 name: c.name || `角色${i + 1}`,
                 gender: c.gender || '男',
@@ -560,9 +561,9 @@ const SetupScreen: React.FC = () => {
                 height: c.height || '175cm',
                 bodyType: validBodyType(c.gender || '男', c.bodyType || '普通'),
                 charm: typeof c.charm === 'number' ? c.charm : 40,
-                cultivationLevelName: normalizeCultivationSelection(c.cultivationLevelName || '未入阶', t.cultivationRankNames),
+                cultivationLevelName: normalizeCultivationSelection(c.cultivationLevelName || '未入阶', resolvedTemplate.cultivationRankNames),
                 spiritLevelName: typeof c.spiritLevelName === 'string' && c.spiritLevelName.trim()
-                    ? normalizeCultivationSelection(c.spiritLevelName, t.cultivationRankNames)
+                    ? normalizeCultivationSelection(c.spiritLevelName, resolvedTemplate.cultivationRankNames)
                     : undefined,
                 preferencesText: c.preferencesText || '',
                 goldAffinityTier: Math.max(1, Math.min(5, Number(c.goldAffinityTier) || 1)), woodAffinityTier: Math.max(1, Math.min(5, Number(c.woodAffinityTier) || 1)),
@@ -575,22 +576,22 @@ const SetupScreen: React.FC = () => {
                 identity: c.identity || '',
                 relationships: Array.isArray(c.relationships) ? c.relationships : [],
             }));
-            if (!t.characters.some(c => c.isProtagonist)) {
-                t.characters[0].isProtagonist = true;
+            if (!resolvedTemplate.characters.some(c => c.isProtagonist)) {
+                resolvedTemplate.characters[0].isProtagonist = true;
             }
-            t.factions = Array.isArray(t.factions) ? t.factions : [];
-            t.cities = Array.isArray(t.cities) ? t.cities : [];
-            t.worldTitle = t.worldTitle || '未命名世界';
-            t.worldRules = t.worldRules || sparkText.slice(0, 500);
-            t.powerSystemName = t.powerSystemName || '通用修炼';
-            t.openingHint = t.openingHint || '从日常生活场景开场。';
-            t.era = t.era || '';
+            resolvedTemplate.factions = Array.isArray(resolvedTemplate.factions) ? resolvedTemplate.factions : [];
+            resolvedTemplate.cities = Array.isArray(resolvedTemplate.cities) ? resolvedTemplate.cities : [];
+            resolvedTemplate.worldTitle = resolvedTemplate.worldTitle || '未命名世界';
+            resolvedTemplate.worldRules = resolvedTemplate.worldRules || sparkText.slice(0, 500);
+            resolvedTemplate.powerSystemName = resolvedTemplate.powerSystemName || '通用修炼';
+            resolvedTemplate.openingHint = resolvedTemplate.openingHint || '从日常生活场景开场。';
+            resolvedTemplate.era = resolvedTemplate.era || '';
 
-            setTemplate(t);
+            setTemplate(resolvedTemplate);
             setStep('template');
             try {
                 sessionStorage.setItem('vn_setup_step', 'template');
-                sessionStorage.setItem('vn_setup_template', JSON.stringify(t));
+                sessionStorage.setItem('vn_setup_template', JSON.stringify(resolvedTemplate));
                 sessionStorage.setItem('vn_setup_spark', sparkText);
             } catch { /* ignore */ }
             if (warning) {
