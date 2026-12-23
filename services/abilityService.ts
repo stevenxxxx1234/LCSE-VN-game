@@ -17,7 +17,7 @@ import { validateNpcBookStudyGoalContract, type NpcBookStudyGoalContract } from 
 import { createNpcWorkShiftCommandIdentity, validateNpcWorkShiftContract, type NpcWorkShiftContract } from '../domain/npcWorkRules';
 import { appendRecordedCharacterEvent, ensureCharacterActivityTimeline } from '../domain/characterTimelineRules';
 import { appendLearningSource, createLearningSourceRecord } from '../domain/learningSourceRules';
-import { addTrainingProficiency, buildAbilityLearningContext, validateAbilityLearning, validateAbilitySlot, validateAbilityUse } from '../domain/abilityRules';
+import { addTrainingProficiency, buildAbilityLearningContext, buildTechniqueCapabilityContext, validateAbilityLearning, validateAbilitySlot, validateAbilityUse } from '../domain/abilityRules';
 import { calculateBookReadingTime } from './systemCalculator';
 import { ecsManager } from './ecsManager';
 import { useCharacterStore } from '../stores/useCharacterStore';
@@ -442,7 +442,7 @@ export async function executeNpcBookStudyDuringWorldTick(input: {
         || definition.qualityTier !== contract.qualityTier) throw new Error('NPC_BOOK_STUDY_BOOK_DEFINITION_STALE');
       const prior = currentSkills.find(skill => skill.id === definition.id);
       if (prior?.sourceBookIds.includes(contract.bookId)) throw new Error('NPC_BOOK_STUDY_DUPLICATE_SOURCE_REJECTED');
-      const learned = toAbilityRecord({ book: currentBook, definition, existing: prior, gameTimeInHours: input.worldTimeHours });
+      const learned = toAbilityRecord({ book: currentBook, definition, existing: prior, gameTimeInHours: input.worldTimeHours, capabilityContext: buildTechniqueCapabilityContext(current) });
       const eligibility = validateAbilityLearning(learned, buildAbilityLearningContext(current, currentSkills, current.characterId !== useCharacterStore.getState().protagonistId));
       if (!eligibility.ok) throw new Error(eligibility.error || 'NPC_BOOK_STUDY_LEARNING_GATE_REJECTED');
       const canonicalEP = canonicalCharacterEPBaseline(current);
@@ -736,7 +736,7 @@ export async function studyAbilityBook(characterIdentifier: string, bookId: stri
   if (existing && (existing.category !== definition.category || existing.subCategory !== definition.subCategory)) {
     throw new Error('这本书的能力 ID 与角色既有掌握记录分类冲突。');
   }
-  const placeholder = toAbilityRecord({ book, definition, existing, gameTimeInHours: useGameStore.getState().gameTimeInHours });
+  const placeholder = toAbilityRecord({ book, definition, existing, gameTimeInHours: useGameStore.getState().gameTimeInHours, capabilityContext: buildTechniqueCapabilityContext(character) });
   const validation = validateAbilityLearning(placeholder, buildAbilityLearningContext(character, skills, character.characterId !== useCharacterStore.getState().protagonistId));
   if (!validation.ok) throw new Error(validation.error || '技能学习条件不满足。');
   const studyDays = calculateBookReadingTime(character, definition.bookTier, definition.qualityTier);
@@ -761,7 +761,7 @@ export async function studyAbilityBook(characterIdentifier: string, bookId: stri
       if (prior && (prior.category !== currentDefinition.category || prior.subCategory !== currentDefinition.subCategory)) {
         throw new Error('书籍能力 ID 与当前掌握记录冲突，已拒绝写入。');
       }
-      const abilityCandidate = toAbilityRecord({ book: currentBook, definition: currentDefinition, existing: prior, gameTimeInHours: useGameStore.getState().gameTimeInHours });
+      const abilityCandidate = toAbilityRecord({ book: currentBook, definition: currentDefinition, existing: prior, gameTimeInHours: useGameStore.getState().gameTimeInHours, capabilityContext: buildTechniqueCapabilityContext(current) });
       const latestCheck = validateAbilityLearning(abilityCandidate, buildAbilityLearningContext(current, currentSkills, current.characterId !== useCharacterStore.getState().protagonistId));
       if (!latestCheck.ok) throw new Error(latestCheck.error || '研修期间角色学习条件发生变化，拒绝授予能力。');
       const skillsAfter = prior ? currentSkills.map(skill => skill.id === abilityCandidate.id ? abilityCandidate : skill) : [...currentSkills, abilityCandidate];
