@@ -1,3 +1,4 @@
+import { assertWorldTextAllowed } from './worldContentPolicy';
 import {
   MAX_TECHNIQUE_DEFINITION_BATCH_SIZE,
   type CreateTechniqueDefinitionInput,
@@ -6,6 +7,24 @@ import {
 
 export type TechniqueDefinitionBulkCreateInput =
   Omit<CreateTechniqueDefinitionInput, 'definitionId'> & { definitionId?: string };
+
+export interface TechniqueDefinitionSuggestionSeed {
+  index: number;
+  category: string;
+  subCategory: string;
+  effectKind?: string;
+  effectMode?: string;
+  femaleOnly: boolean;
+  dualCultivation: boolean;
+  name?: string;
+  description?: string;
+}
+
+export interface TechniqueDefinitionTextSuggestion {
+  index: number;
+  name: string;
+  description: string;
+}
 
 export interface TechniqueDefinitionBatchImportOptions {
   nowWorldHours: number;
@@ -85,7 +104,10 @@ export function parseTechniqueDefinitionBatchJson(
     if (unknownFields.length) {
       throw new Error(`TECHNIQUE_LIBRARY_IMPORT_ITEM_INVALID:${index}:UNKNOWN_FIELDS:${unknownFields.sort().join(',')}`);
     }
-    for (const key of REQUIRED_STRING_FIELDS) assertStringField(candidate, key, true, index);
+    for (const key of REQUIRED_STRING_FIELDS) {
+      const pendingAiText = options.source === 'ai-assisted' && (key === 'name' || key === 'description');
+      assertStringField(candidate, key, !pendingAiText, index);
+    }
     for (const key of OPTIONAL_STRING_FIELDS) assertStringField(candidate, key, false, index);
     for (const key of REQUIRED_NUMBER_FIELDS) assertNumberField(candidate, key, true, index);
     for (const key of OPTIONAL_NUMBER_FIELDS) assertNumberField(candidate, key, false, index);
@@ -103,9 +125,50 @@ export function parseTechniqueDefinitionBatchJson(
 
     return {
       ...candidate,
+      name: typeof candidate.name === 'string' ? candidate.name : '',
+      description: typeof candidate.description === 'string' ? candidate.description : '',
       source: options.source,
       createdAtWorldHours: options.nowWorldHours,
       updatedAtWorldHours: options.nowWorldHours,
     } as TechniqueDefinitionBulkCreateInput;
   });
+}
+
+
+/**
+ * Enforce exact one-to-one mapping for AI text-only suggestions.
+ * Numeric effects, template identity, execution mode and eligibility are never AI-authored.
+ */
+export function validateTechniqueDefinitionTextSuggestions(
+  seeds: readonly TechniqueDefinitionSuggestionSeed[],
+  candidates: unknown,
+): TechniqueDefinitionTextSuggestion[] {
+  if (!Array.isArray(seeds) || seeds.length < 1 || seeds.length > 20
+    || !Array.isArray(candidates) || candidates.length !== seeds.length) {
+    throw new Error('TECHNIQUE_LIBRARY_AI_SUGGESTION_BATCH_SIZE_INVALID');
+  }
+  const byIndex = new Map<number, TechniqueDefinitionTextSuggestion>();
+  for (const candidate of candidates) {
+    if (!isRecord(candidate)) throw new Error('TECHNIQUE_LIBRARY_AI_SUGGESTION_INVALID');
+    if (Object.keys(candidate).some(key => !['index', 'name', 'description'].includes(key))) {
+      throw new Error('TECHNIQUE_LIBRARY_AI_SUGGESTION_EXTRA_FIELDS_REJECTED');
+    }
+    const { index, name, description } = candidate;
+    if (!Number.isInteger(index) || Number(index) < 0 || Number(index) >= seeds.length
+      || typeof name !== 'string' || !name.trim() || name.length > 100
+      || typeof description !== 'string' || !description.trim() || description.length > 2400) {
+      throw new Error('TECHNIQUE_LIBRARY_AI_SUGGESTION_INVALID');
+    }
+    if (byIndex.has(Number(index))) throw new Error('TECHNIQUE_LIBRARY_AI_SUGGESTION_DUPLICATE_INDEX');
+    assertWorldTextAllowed(name, 'AI 功法名称候选[' + index + ']');
+    assertWorldTextAllowed(description, 'AI 功法说明候选[' + index + ']');
+    byIndex.set(Number(index), { index: Number(index), name: name.trim(), description: description.trim() });
+  }
+  const ordered: TechniqueDefinitionTextSuggestion[] = [];
+  for (let index = 0; index < seeds.length; index += 1) {
+    const suggestion = byIndex.get(index);
+    if (!suggestion) throw new Error('TECHNIQUE_LIBRARY_AI_SUGGESTION_MISSING_INDEX:' + index);
+    ordered.push(suggestion);
+  }
+  return ordered;
 }
