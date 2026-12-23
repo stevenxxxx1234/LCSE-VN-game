@@ -11,6 +11,7 @@ on:
       - components/*.tsx
       - domain/*.ts
       - domain/lcse/*.ts
+      - audit/*.ts
       - services/*.ts
   workflow_dispatch:
 
@@ -57,6 +58,7 @@ jobs:
               "components/FactionScreen.tsx",
               "domain/v213ModelExtensions.ts",
               "domain/lcse/professionHireShadowRuntime.ts",
+              "audit/turnLog.ts",
               "services/actionHandler.ts",
               "services/templateApplier.ts",
               ".github/workflows/verify-pre-v20-72-candidate.yml",
