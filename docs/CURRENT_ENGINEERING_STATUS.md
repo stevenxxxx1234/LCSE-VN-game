@@ -295,3 +295,12 @@ This section supersedes earlier branch-head and local-worktree snapshots where t
 - This avoids relying exclusively on workflow_dispatch, which may not be exposed for a workflow that has not been merged to the repository's default branch.
 - The workflow still imports only the exact expected archive, creates the isolated `source/r1-v20.73.72.4` branch and leaves main untouched.
 - The archive is removed from the source branch's final tree but remains in the work-branch upload commit history. This is explicitly documented; no archive has been uploaded yet.
+
+
+## 25. V20.45 launcher version guard reconciliation
+
+- The aggregate v5 run reached V20.45 and found another baseline-stale assertion equating package.json version with the four-part app VERSION.
+- Confirmed the same assertion fails on untouched R1. Updated only the launcher test to enforce the established version crosswalk: app VERSION equals APP_VERSION; package SemVer base matches the first three components; numeric build metadata remains separate.
+- Added v6 test-only patch `R1-PRE-V20.72-Selective-Candidate-v6-version-guard.patch.gz` (commit `8b714ff6c0988fa378e17419398c8ec06098376bd8b264a83d270324b925deed`; blob `a00f8eca74f0e69c748041bc7b8a24e18f2da67454302cc59ecf30c6f0eb27d9`).
+- test:v242-launcher passed on final candidate and clean v5+v6 replay. No production launcher/version code changed.
+- The full aggregate npm test is rerunning after the correction; no aggregate PASS is claimed yet.
