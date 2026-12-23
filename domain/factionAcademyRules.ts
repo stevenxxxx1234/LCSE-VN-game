@@ -52,7 +52,7 @@ export function createFactionOfferFromTechniqueDefinition(input: {
       elementalAffinity: definition.elementalAffinity.filter((element): element is ElementalAffinity =>
         ELEMENTAL_AFFINITIES.includes(element as ElementalAffinity)),
     } : {}),
-    ...(definition.damageMode && ['physical', 'energy', 'hybrid'].includes(definition.damageMode)
+    ...(definition.damageMode === 'physical' || definition.damageMode === 'energy' || definition.damageMode === 'hybrid'
       ? { damageMode: definition.damageMode === 'hybrid' ? 'dual' : definition.damageMode } : {}),
     effectProfile: { ...definition.effectProfile },
     prerequisiteAbilityIds: [],
