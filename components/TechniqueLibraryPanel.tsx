@@ -51,7 +51,7 @@ const TechniqueLibraryPanel: React.FC<TechniqueLibraryPanelProps> = ({
   const [femaleOnly, setFemaleOnly] = useState(false);
   const [dualCultivation, setDualCultivation] = useState(false);
   const [elementalAffinity, setElementalAffinity] = useState<string[]>([]);
-  const [damageMode, setDamageMode] = useState<'physical' | 'energy' | 'mental' | 'hybrid' | ''>('');
+  const [damageMode, setDamageMode] = useState<'physical' | 'energy' | 'mental' | 'hybrid' | 'utility' | ''>('');
   const [physicalRatio, setPhysicalRatio] = useState(0.5);
   const [energyRatio, setEnergyRatio] = useState(0.5);
   const [selectedKey, setSelectedKey] = useState('');
@@ -333,6 +333,7 @@ const TechniqueLibraryPanel: React.FC<TechniqueLibraryPanelProps> = ({
                 {category === 'spirit_technique' && subCategory === '精神攻击'
                   ? <option value="mental">精神伤害</option>
                   : <><option value="">请选择</option><option value="physical">物理伤害</option><option value="energy">元素能量伤害</option><option value="hybrid">混合伤害</option></>}
+                  : <><option value="">请选择</option><option value="physical">物理伤害</option><option value="energy">元素能量伤害</option><option value="utility">功能型伤害</option></>}
               </select>
             </label>}
             {requiresCombatChannel && damageMode === 'hybrid' && <div className="col-span-full grid grid-cols-2 gap-2">
