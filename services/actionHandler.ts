@@ -3328,8 +3328,8 @@ export async function applyChronicleSilent(description: string) {
                     // authoritative Store/persistence error must abort this command.
                     console.warn('chronicle world-event generation', generationError);
                 }
+                const turn = storyHistory.length || 1;
                 if (events.length) {
-                    const turn = storyHistory.length || 1;
                     for (const eventDescription of events) {
                         await useWorldStore.getState()._internal_addWorldEvents(turn, [`（衍生）${eventDescription}`]);
                     }
