@@ -2943,7 +2943,7 @@ export async function processPlayerAction(prompt: string, isInteraction: boolean
 
         if (narrativeOutcome) {
             await commitTurnTransaction(transactionId!);
-            transactionId = null;
+            transactionId = undefined;
             turnCommitted = true;
 
             // Both optional projections are started independently after the narrative
@@ -2966,7 +2966,7 @@ export async function processPlayerAction(prompt: string, isInteraction: boolean
             // transaction semantics because there is no accepted story segment to retain.
             await advanceTimeAndWorld(options.hoursToAdvance);
             await commitTurnTransaction(transactionId!);
-            transactionId = null;
+            transactionId = undefined;
             turnCommitted = true;
         }
         return true;
