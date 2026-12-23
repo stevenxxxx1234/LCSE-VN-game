@@ -532,6 +532,29 @@ assert.equal(physicalUnreduced.damage, 100,
 const techniqueAttack = combatExecutor.resolveCombatAbilityAttack({ commandId: 'v335-technique-attack',
   ability: { id: 'kill_1', name: '火元攻式', category: 'technique', subCategory: '杀法', tier: 3, qualityTier: 3, damageMode: 'energy', elementalAffinity: ['火'], effectProfile: { combatChannel: 'elemental_energy' } }, attacker, defender });
 assert.ok(techniqueAttack.components[0].rawDamage > 140, 'technique attack damage scales by ability tier, quality and matching elemental aptitude');
+const femaleOnlyKillingAbility = {
+  id: 'female-only-killing', name: '女修专属火元杀式', category: 'technique', subCategory: '杀法',
+  tier: 3, qualityTier: 3, femaleOnly: true,
+  damageMode: 'energy', elementalAffinity: ['火'],
+  effectProfile: technique.createTechniqueEffectProfile({
+    category: 'technique', subCategory: '杀法', tier: 3, qualityTier: 3, combatChannel: 'elemental_energy',
+  }),
+};
+assert.throws(() => combatExecutor.resolveCombatAbilityAttack({
+  commandId: 'v335-female-only-male-block', ability: femaleOnlyKillingAbility,
+  attacker: { ...attacker, gender: '男性' }, defender,
+}), /女性专属/,
+  'pure combat execution rejects a male attacker even when an imported female-only attack reaches the resolver');
+assert.ok(combatExecutor.resolveCombatAbilityAttack({
+  commandId: 'v335-female-only-female-allow', ability: femaleOnlyKillingAbility,
+  attacker: { ...attacker, gender: '女性' }, defender,
+}).damage > 0);
+assert.throws(() => combatExecutor.resolveCombatAbilityAttack({
+  commandId: 'v335-dual-attack-block', ability: {
+    ...femaleOnlyKillingAbility, id: 'dual-attack-injected', dualCultivation: true,
+  }, attacker: { ...attacker, gender: '女性' }, defender,
+}), /DUAL_SCENE_CONTEXT_REQUIRED/,
+  'dual-marked abilities are never executable through an enemy combat channel');
 const legacyHighRankAttack = combatExecutor.resolveCombatAbilityAttack({
   commandId: 'v335-legacy-high-rank-capped-attack',
   ability: {
