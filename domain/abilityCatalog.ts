@@ -257,7 +257,12 @@ export function resolveBookAbility(item: Item): ResolvedBookAbility {
     throw new Error('书籍设置职业等阶时必须指定前置职业类别。');
   }
   const generatedTechniqueEffects = ['technique', 'spirit_technique', 'secret_art'].includes(category)
-    ? createTechniqueEffectProfile({ category, subCategory, tier: bookTier, qualityTier, combatChannel: typeof effectProfile.combatChannel === 'string' ? effectProfile.combatChannel : undefined, techniqueEffectKind: typeof effectProfile.techniqueEffectKind === 'string' ? effectProfile.techniqueEffectKind as import('./techniqueRules').TechniqueEffectKind : undefined })
+    ? createTechniqueEffectProfile({
+      category, subCategory, tier: bookTier, qualityTier,
+      combatChannel: typeof effectProfile.combatChannel === 'string' ? effectProfile.combatChannel : undefined,
+      techniqueEffectKind: typeof effectProfile.techniqueEffectKind === 'string' ? effectProfile.techniqueEffectKind as import('./techniqueRules').TechniqueEffectKind : undefined,
+      dualCultivation: supplied.dualCultivation === true || effects.dualCultivation === true,
+    })
     : {};
   const resolvedEffectProfile = { ...generatedTechniqueEffects, ...effectProfile };
   if (category === 'technique' && subCategory === '杀法' && resolvedDamageMode === 'dual') {
@@ -367,6 +372,7 @@ export function toAbilityRecord(input: {
       energyRatio: typeof techniqueEffectSource.energyRatio === 'number' ? techniqueEffectSource.energyRatio : undefined,
       techniqueEffectKind: typeof techniqueEffectSource.techniqueEffectKind === 'string'
         ? techniqueEffectSource.techniqueEffectKind as import('./techniqueRules').TechniqueEffectKind : undefined,
+      dualCultivation: definition.dualCultivation === true || existing?.dualCultivation === true,
     })
     : {};
   const candidateEffects = technique
