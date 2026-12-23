@@ -336,7 +336,7 @@ export function resolveTechniqueDefinitionVersion(
 }
 
 export interface TechniqueDefinitionReference {
-  ownerType: 'character-ability' | 'owned-book' | 'faction-course' | 'faction-library' | 'npc-memory';
+  ownerType: 'character-ability' | 'owned-book' | 'faction-course' | 'faction-library' | 'npc-memory' | 'story-archive';
   ownerId: string;
   definitionId: string;
   definitionVersion: number;
