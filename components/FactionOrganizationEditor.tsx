@@ -278,7 +278,7 @@ const FactionOrganizationEditor: React.FC<{
       </section>
 
       <section className="space-y-2 border-t border-gray-700 pt-3">
-        <div className="flex flex-wrap items-center justify-between gap-2"><div><h4 className="font-semibold text-amber-300">修行功法传承目录</h4><p className="text-xs text-gray-500">仅从统一功法库引用定义版本；名称、类别、潜力和数值效果需在功法库中建立新版本修改。</p></div><button type="button" disabled={busy || techniques.length >= 100} onClick={addTechnique} className="rounded bg-amber-700 px-3 py-1.5 text-xs text-white disabled:opacity-40">从功法库添加</button></div>
+        <div className="flex flex-wrap items-center justify-between gap-2"><div><h4 className="font-semibold text-amber-300">修行功法传承目录</h4><p className="text-xs text-gray-500">仅从统一功法库引用定义版本；名称、类别、潜力和数值效果需在功法库中建立新版本修改。</p></div><button type="button" disabled={busy || techniques.length >= 100} onClick={addTechnique} className="rounded bg-amber-700 px-3 py-1.5 text-xs text-white disabled:opacity-40">新增功法（从功法库）</button></div>
         {techniques.map(offer => {
           const canonicalDefinition = !!offer.definitionId && Number.isInteger(offer.definitionVersion);
           return <div key={offer.id} className="grid grid-cols-1 md:grid-cols-5 gap-2 rounded border border-gray-800 bg-gray-950/70 p-2">
