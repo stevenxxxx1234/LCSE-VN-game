@@ -57,6 +57,45 @@ const malformedV2 = technique.resolveTechniqueEffectProfileAtRuntime(
 );
 assert.deepEqual(malformedV2, {}, 'invalid V2 records fail closed instead of falling back to saved potential effects');
 
+const legacyHighHeartProfile = technique.createTechniqueEffectProfile({
+  category: 'technique', subCategory: '主修心法', tier: 7, qualityTier: 3, proficiency: 20,
+});
+const legacyHighHeart = {
+  id: 'legacy-high-heart', category: 'technique', subCategory: '主修心法',
+  tier: 7, qualityTier: 3, proficiency: 20, effectProfile: legacyHighHeartProfile,
+};
+const legacyProjectedHeart = technique.resolveTechniqueEffectProfileAtRuntime(legacyHighHeart, v2Context);
+const legacyExpectedHeart = technique.createTechniqueEffectProfile({
+  category: 'technique', subCategory: '主修心法', tier: 3, qualityTier: 3, proficiency: 20,
+});
+assert.deepEqual(legacyProjectedHeart, legacyExpectedHeart,
+  'legacy V1 profiles are projected at current capability without rewriting saved profile/tier');
+assert.equal(legacyHighHeart.tier, 7);
+assert.equal(legacyHighHeart.effectProfile.cultivationGrowthBonusBps, legacyHighHeartProfile.cultivationGrowthBonusBps,
+  'legacy saved tier and effect payload remain byte-for-byte unchanged by read-only projection');
+
+const legacyHighSpirit = {
+  id: 'legacy-high-spirit', category: 'spirit_technique', subCategory: '精神修炼',
+  tier: 7, qualityTier: 3, proficiency: 20,
+  effectProfile: technique.createTechniqueEffectProfile({
+    category: 'spirit_technique', subCategory: '精神修炼', tier: 7, qualityTier: 3, proficiency: 20,
+  }),
+};
+assert.deepEqual(
+  technique.resolveTechniqueEffectProfileAtRuntime(legacyHighSpirit, { cultivationTier: 6, spiritTier: 2, enlightenmentTier: 3 }),
+  technique.createTechniqueEffectProfile({ category: 'spirit_technique', subCategory: '精神修炼', tier: 2, qualityTier: 3, proficiency: 20 }),
+  'legacy spirit-method effects are capped by the lesser of cultivation and spirit capability',
+);
+const legacyLongevity = {
+  id: 'legacy-high-longevity', category: 'secret_art', subCategory: '延寿',
+  tier: 8, qualityTier: 4, proficiency: 0,
+  effectProfile: technique.createTechniqueEffectProfile({ category: 'secret_art', subCategory: '延寿', tier: 8, qualityTier: 4 }),
+};
+assert.equal(technique.resolveTechniqueEffectProfileAtRuntime(legacyLongevity, v2Context).lifespanBonusDays, 3 * 365,
+  'a saved high-tier one-time lifespan grant is capped at the effective runtime rank without mutating the save');
+assert.equal(legacyLongevity.effectProfile.lifespanBonusDays, 8 * 365);
+
+
 const heartProfile = technique.createTechniqueEffectProfile({ category: 'technique', subCategory: '主修心法', tier: 1, qualityTier: 1 });
 const spiritProfile = technique.createTechniqueEffectProfile({ category: 'spirit_technique', subCategory: '精神修炼', tier: 1, qualityTier: 1 });
 assert.equal(heartProfile.techniqueRulesetVersion, 1);
