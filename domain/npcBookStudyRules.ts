@@ -41,6 +41,8 @@ export interface NpcBookStudyGoalContract {
   dueAtWorldHours: number;
   cultivationTierAtPlanning: number;
   enlightenmentTierAtPlanning: number;
+  /** Required for spirit-technique books; optional for older non-spirit V1 contracts. */
+  spiritTierAtPlanning?: number;
   bookFingerprint: string;
 }
 
@@ -168,7 +170,8 @@ export function createNpcBookStudyGoalContract(
   if (!candidate || candidate.goalId !== goalId) return null;
   const cultivationTier = character.combatStats.cultivationLevel.tier;
   const enlightenmentTier = character.combatStats.enlightenment.tier;
-  const identity = `${character.characterId}|${goalId}|${book.id}|${createdAtWorldHours}|${candidate.bookFingerprint}|${candidate.bookTier}|${candidate.qualityTier}`;
+  const spiritTier = character.combatStats.spirit?.tier;
+  const identity = `${character.characterId}|${goalId}|${book.id}|${createdAtWorldHours}|${candidate.bookFingerprint}|${candidate.bookTier}|${candidate.qualityTier}|${Number.isInteger(spiritTier) ? spiritTier : 0}`;
   return {
     schemaVersion: 1, ruleId: NPC_BOOK_STUDY_RULESET_V1.id,
     contractId: `npc.book-study.contract:${hash(identity)}`,
@@ -178,6 +181,7 @@ export function createNpcBookStudyGoalContract(
     qualityTier: candidate.qualityTier, durationHours: candidate.durationHours,
     createdAtWorldHours, dueAtWorldHours: createdAtWorldHours + candidate.durationHours,
     cultivationTierAtPlanning: cultivationTier, enlightenmentTierAtPlanning: enlightenmentTier,
+    spiritTierAtPlanning: Number.isInteger(spiritTier) ? Number(spiritTier) : 0,
     bookFingerprint: candidate.bookFingerprint,
   };
 }
@@ -202,12 +206,17 @@ export function validateNpcBookStudyGoalContract(
     || !Number.isFinite(value.dueAtWorldHours) || Number(value.dueAtWorldHours) !== Number(value.createdAtWorldHours) + Number(value.durationHours)
     || !Number.isSafeInteger(value.cultivationTierAtPlanning) || Number(value.cultivationTierAtPlanning) < 0 || Number(value.cultivationTierAtPlanning) > 12
     || !Number.isSafeInteger(value.enlightenmentTierAtPlanning) || Number(value.enlightenmentTierAtPlanning) < 0 || Number(value.enlightenmentTierAtPlanning) > 12
+    || (value.spiritTierAtPlanning !== undefined && (!Number.isSafeInteger(value.spiritTierAtPlanning)
+      || Number(value.spiritTierAtPlanning) < 0 || Number(value.spiritTierAtPlanning) > 12))
+    || value.abilityCategory === 'spirit_technique' && !Number.isSafeInteger(value.spiritTierAtPlanning)
     || typeof value.bookFingerprint !== 'string' || !/^[0-9a-f]{16}$/.test(value.bookFingerprint)
     || typeof value.contractId !== 'string' || !/^npc\.book-study\.contract:[0-9a-f]{16}$/.test(value.contractId)
     || !Number.isFinite(nowWorldHours) || nowWorldHours < 0) {
     return { ok: false, state: 'FALSE', reason: 'NPC_BOOK_STUDY_IDENTITY_OR_TASK_CONTRACT_INVALID' };
   }
-  const identity = `${value.actorCharacterId}|${value.goalId}|${value.bookId}|${value.createdAtWorldHours}|${value.bookFingerprint}|${value.bookTier}|${value.qualityTier}`;
+  const identity = value.spiritTierAtPlanning === undefined
+    ? `${value.actorCharacterId}|${value.goalId}|${value.bookId}|${value.createdAtWorldHours}|${value.bookFingerprint}|${value.bookTier}|${value.qualityTier}`
+    : `${value.actorCharacterId}|${value.goalId}|${value.bookId}|${value.createdAtWorldHours}|${value.bookFingerprint}|${value.bookTier}|${value.qualityTier}|${value.spiritTierAtPlanning}`;
   if (value.contractId !== `npc.book-study.contract:${hash(identity)}`
     || value.goalId !== npcBookStudyGoalId(value.actorCharacterId as string, value.bookId as string)) {
     return { ok: false, state: 'CONFLICT', reason: 'NPC_BOOK_STUDY_STABLE_IDENTITY_MISMATCH' };
@@ -229,7 +238,9 @@ export function validateNpcBookStudyGoalContract(
     return { ok: false, state: 'CONFLICT', reason: 'NPC_BOOK_STUDY_BOOK_SNAPSHOT_STALE' };
   }
   if (character.combatStats.cultivationLevel.tier !== value.cultivationTierAtPlanning
-    || character.combatStats.enlightenment.tier !== value.enlightenmentTierAtPlanning) {
+    || character.combatStats.enlightenment.tier !== value.enlightenmentTierAtPlanning
+    || value.spiritTierAtPlanning !== undefined
+      && character.combatStats.spirit?.tier !== value.spiritTierAtPlanning) {
     return { ok: false, state: 'CONFLICT', reason: 'NPC_BOOK_STUDY_ACTOR_QUALIFICATION_SNAPSHOT_STALE' };
   }
   const candidate = resolveNpcBookStudyCandidate(character, [book], nowWorldHours, { checkRemainingLifespan: false });
