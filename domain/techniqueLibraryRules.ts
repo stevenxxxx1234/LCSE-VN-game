@@ -256,7 +256,7 @@ export function validateTechniqueDefinitionRecord(value: unknown): string[] {
       elementalAffinity: row.elementalAffinity,
       requiredProfessionCategory: row.requiredProfessionCategory,
       minimumProfessionTier: row.minimumProfessionTier,
-      damageMode: row.damageMode,
+      damageMode: actualDamageMode,
       combatChannel: row.combatChannel,
       physicalRatio: row.physicalRatio,
       energyRatio: row.energyRatio,
@@ -370,6 +370,10 @@ export function resolveAndValidateTechniqueDefinitionReference(
   if (matches.length !== 1) throw new Error('TECHNIQUE_DEFINITION_REFERENCE_NOT_FOUND_OR_AMBIGUOUS');
   const definition = matches[0];
   const potentialTier = row.potentialTier ?? row.bookTier ?? row.tier;
+  const rawDamageMode = row.damageMode;
+  const actualDamageMode = rawDamageMode === 'dual'
+    && (row.combatChannel === 'hybrid' || (row.effectProfile as Record<string, unknown> | undefined)?.combatChannel === 'hybrid')
+    ? 'hybrid' : rawDamageMode;
   const actual = {
     name: row.name,
     description: row.description,
