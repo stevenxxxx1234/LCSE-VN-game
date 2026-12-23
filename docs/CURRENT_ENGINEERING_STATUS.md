@@ -190,3 +190,18 @@ R2、R3 只作为比较参考，不能替代/整体合并。原始 R1 ZIP 保持
 - Confirmed scope quarantine: career skills and legacy \`combat\` skill tier are used by hiring/job qualification; the new potential/runtime split must only cover \`technique\`, \`spirit_technique\`, and \`secret_art\`.
 - The design contract records additive fields and legacy policy: potentialTier, progressionModelVersion, masteryRealm, creditedUseCount and optional explicit minimum enlightenment. Runtime projection is capped without mutating saved records. No save version bump is authorized at this point.
 - Current state: **PRE-02 SOURCE AUDIT / CONTRACT COMPLETE; IMPLEMENTATION NOT STARTED; NOT RELEASE ACCEPTED.** This is not completion of PRE-02. Continue with a focused V2 schema/migration implementation and all affected consumers only after the source-import/build baseline is restored.
+
+
+## 16. Fresh source recovery and R1 baseline verification — 2026-12-23
+
+This section supersedes earlier branch-head and local-worktree snapshots where they differ.
+
+- At the start of the fresh recovery pass, the working ref HEAD was `adc5f5cafb3a4cc5c38f6734f9f23eb5401cc3a6e1521a7424340cbce05d7ae0`; its recursive tree contained 26 entries and no game source code. The branch remains a governance/documentation tree, not a runnable game repository. `main` remains untouched.
+- The exact user-designated R1 archive was rematerialized and reverified: SHA-256 `ca012c5fc0012f5bcd605c119699377d1f90e8642aa2f7ff5ac2fc7e6130ee31`; 1,271 ZIP entries; CRC/integrity passed; 1,248 ordinary files safely extracted. Two malformed overlong non-source batch-file names were excluded from extraction.
+- R1 contains no package lock. Its package version is `20.73.72+4`, while `VERSION` remains `20.73.72.1`; preserve this discrepancy until an explicit release-version decision.
+- A fresh R1 code search found no `potentialTier`, `progressionModelVersion`, `creditedUseCount`, `TECHNIQUE_PROGRESSION_RULESET_V2`, or AbilityRecord technique `masteryRealm`. The `masteryRealm` fields found belong to the separate battle-skill progression model. The V2 progression statements in the previous chat are not verified in the currently recovered source and are not treated as implemented.
+- Targeted R1 tests freshly executed: 15 PASS (V235, V236, V238, V239, V335–V342, V360, V371, V384); V213 FAILS on the pre-existing assertion at tests/v213-domain.test.mjs:88 because its expected category list omits the existing `元素能量防御` category. This is a baseline test fixture mismatch, not a production-code change.
+- `npm run typecheck` fails with TS2688 missing `vite/client`; `npm run build` fails because Vite is not installed. Dependency installation timed out. Full browser, IndexedDB, Windows and long-horizon runtime validation remain unavailable.
+- The earlier local selective-root-fix and 59-path candidate worktrees/patches are not present in this fresh runtime. Their historical review records remain useful evidence but are not active source changes and must not be described as restored or committed.
+- Detailed evidence: `docs/engineering/R1_SOURCE_RECOVERY_CHECKPOINT_2026-12-23.md`.
+- Current engineering state: **R1 recovered locally; GitHub source import still blocked; PRE-V20.72.0; PRE-01..PRE-12 not RELEASE_ACCEPTED; no phase release.**
