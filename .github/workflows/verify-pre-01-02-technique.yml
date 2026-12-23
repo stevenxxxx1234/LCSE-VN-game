@@ -6,6 +6,7 @@ on:
       - feature/pre-01-02-technique-progression
     paths:
       - .github/workflows/verify-pre-01-02-technique.yml
+      - types.ts
       - domain/techniqueProgressionRules.ts
       - domain/abilityCatalog.ts
       - domain/abilityRules.ts
@@ -20,6 +21,7 @@ on:
       - services/abilityService.ts
       - services/factionAcademyService.ts
       - services/combatService.ts
+      - services/combatCalculator.ts
       - components/CharacterScreen.tsx
       - tests/v335-technique-runtime.test.mjs
       - tests/v336-npc-practice-rules.test.mjs
