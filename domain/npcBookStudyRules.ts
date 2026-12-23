@@ -182,7 +182,7 @@ export function createNpcBookStudyGoalContract(
     qualityTier: candidate.qualityTier, durationHours: candidate.durationHours,
     createdAtWorldHours, dueAtWorldHours: createdAtWorldHours + candidate.durationHours,
     cultivationTierAtPlanning: cultivationTier, enlightenmentTierAtPlanning: enlightenmentTier,
-    spiritTierAtPlanning: Number.isInteger(spiritTier) ? Number(spiritTier) : 0,
+    ...(Number.isInteger(spiritTier) ? { spiritTierAtPlanning: Number(spiritTier) } : {}),
     bookFingerprint: candidate.bookFingerprint,
   };
 }
