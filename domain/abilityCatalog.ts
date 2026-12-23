@@ -4,6 +4,10 @@ import { assertWorldTextAllowed } from './worldContentPolicy';
 import { createTechniqueEffectProfile, validateTechniqueEffectProfile } from './techniqueRules';
 import { appendLearningSource, compareAbilityMastery, createLearningSourceRecord, normalizeLearningSources, type LearningSourceRecord } from './learningSourceRules';
 import { migrateLegacyTechniqueForExplicitWrite, isTechniqueProgressionCategory, resolveTechniqueRuntimeState, type TechniqueCapabilityContext } from './techniqueProgressionRules';
+import {
+  resolveTechniqueDefinitionMetadata, validateTechniqueDefinitionMetadata,
+  type TechniqueDefinitionMetadata, type TechniqueEffectMode, type TechniqueEffectScope,
+} from './techniqueTemplateRules';
 
 export type AbilityCategory =
   | 'life_profession'
@@ -86,6 +90,16 @@ export interface AbilityRecord extends Skill {
   /** Successful active uses already credited to progression; never inferred from historic uses on read. */
   creditedUseCount?: number;
   minimumEnlightenmentTier?: number;
+  /** Versioned category/mode/scope contract; absent legacy data is resolved by its canonical template. */
+  templateId?: string;
+  templateVersion?: number;
+  effectMode?: TechniqueEffectMode;
+  effectScope?: TechniqueEffectScope;
+  femaleOnly?: boolean;
+  dualCultivation?: boolean;
+  femaleNpcOnly?: boolean;
+  /** Invalid/unsupported saved schema metadata is preserved as an inert, fail-closed record. */
+  techniqueMetadataInvalid?: boolean;
 }
 
 export interface ResolvedBookAbility {
@@ -108,6 +122,13 @@ export interface ResolvedBookAbility {
   requiredProfessionCategory?: AbilityCategory;
   minimumProfessionTier?: number;
   minimumEnlightenmentTier?: number;
+  templateId?: string;
+  templateVersion?: number;
+  effectMode?: TechniqueEffectMode;
+  effectScope?: TechniqueEffectScope;
+  femaleOnly?: boolean;
+  dualCultivation?: boolean;
+  femaleNpcOnly?: boolean;
 }
 
 const DEFAULT_CATEGORY_BY_BOOK: Readonly<Partial<Record<ItemType, AbilityCategory>>> = Object.freeze({
@@ -261,6 +282,16 @@ export function resolveBookAbility(item: Item): ResolvedBookAbility {
   }
   const effectErrors = validateTechniqueEffectProfile(category, subCategory, resolvedEffectProfile);
   if (effectErrors.length) throw new Error(effectErrors.join('；'));
+  const techniqueMetadata = isTechniqueProgressionCategory(category)
+    ? resolveTechniqueDefinitionMetadata({
+      category, subCategory, effectKind: resolvedEffectProfile.techniqueEffectKind,
+      effectMode: supplied.effectMode ?? effects.effectMode,
+      effectScope: supplied.effectScope ?? effects.effectScope,
+      femaleOnly: supplied.femaleOnly ?? effects.femaleOnly,
+      dualCultivation: supplied.dualCultivation ?? effects.dualCultivation,
+      femaleNpcOnly: supplied.femaleNpcOnly ?? effects.femaleNpcOnly,
+    })
+    : undefined;
   return {
     id, name, description, category, subCategory, bookTier, qualityTier,
     resourceCost: safeNonNegative(supplied.resourceCost ?? effects.resourceCost, Math.max(1, bookTier + qualityTier - 1), 10_000),
@@ -280,6 +311,7 @@ export function resolveBookAbility(item: Item): ResolvedBookAbility {
     ...(rawRequiredProfessionCategory !== undefined ? { requiredProfessionCategory: rawRequiredProfessionCategory as AbilityCategory } : {}),
     ...(rawMinimumProfessionTier !== undefined ? { minimumProfessionTier: Number(rawMinimumProfessionTier) } : {}),
     ...(rawMinimumEnlightenmentTier !== undefined ? { minimumEnlightenmentTier: Number(rawMinimumEnlightenmentTier) } : {}),
+    ...(techniqueMetadata ? techniqueMetadata : {}),
   };
 }
 
@@ -380,6 +412,15 @@ export function toAbilityRecord(input: {
     requiredProfessionCategory: upgrade ? definition.requiredProfessionCategory ?? existing?.requiredProfessionCategory : existing?.requiredProfessionCategory ?? definition.requiredProfessionCategory,
     minimumProfessionTier: upgrade ? definition.minimumProfessionTier ?? existing?.minimumProfessionTier : existing?.minimumProfessionTier ?? definition.minimumProfessionTier,
     minimumEnlightenmentTier: upgrade ? definition.minimumEnlightenmentTier ?? existing?.minimumEnlightenmentTier : existing?.minimumEnlightenmentTier ?? definition.minimumEnlightenmentTier,
+    ...(technique ? {
+      templateId: definition.templateId ?? existing?.templateId,
+      templateVersion: definition.templateVersion ?? existing?.templateVersion,
+      effectMode: definition.effectMode ?? existing?.effectMode,
+      effectScope: definition.effectScope ?? existing?.effectScope,
+      femaleOnly: definition.femaleOnly ?? existing?.femaleOnly ?? false,
+      dualCultivation: definition.dualCultivation ?? existing?.dualCultivation ?? false,
+      femaleNpcOnly: definition.femaleNpcOnly ?? existing?.femaleNpcOnly ?? false,
+    } : {}),
   };
 }
 
