@@ -10,6 +10,8 @@ on:
       - domain/techniqueProgressionRules.ts
       - domain/techniqueTemplateRules.ts
       - domain/techniqueLibraryRules.ts
+      - domain/gameCommand.ts
+      - stores/useWorldStore.ts
       - domain/abilityCatalog.ts
       - domain/abilityRules.ts
       - domain/techniqueRules.ts
@@ -19,6 +21,7 @@ on:
       - domain/npcInsightRules.ts
       - domain/npcBookStudyRules.ts
       - domain/factionAcademyRules.ts
+      - domain/factionLibraryRules.ts
       - domain/v213ModelExtensions.ts
       - services/abilityService.ts
       - services/factionAcademyService.ts
@@ -37,6 +40,7 @@ on:
       - tests/v388-faction-technique-potential-eligibility.test.mjs
       - tests/v389-technique-template-contract.test.mjs
       - tests/v390-technique-library-rules.test.mjs
+      - tests/v391-technique-library-cross-path-integration.test.mjs
       - package.json
   workflow_dispatch:
 
@@ -104,6 +108,9 @@ jobs:
 
       - name: Run V390 canonical technique library contract
         run: npm run test:v390-technique-library
+
+      - name: Run V391 library acquisition cross-path integration
+        run: npm run test:v391-technique-library-integration
 
       - name: Run existing technique, NPC, mode and persistence regression gates
         shell: bash
