@@ -234,8 +234,9 @@ export function validateTechniqueDefinitionRecord(value: unknown): string[] {
   if (typeof row.definitionId !== 'string' || !/^[a-zA-Z0-9:_-]{8,180}$/.test(row.definitionId)) errors.push('功法定义 ID 无效。');
   if (!Number.isSafeInteger(row.definitionVersion) || Number(row.definitionVersion) < 1) errors.push('功法定义版本无效。');
   if (row.libraryRulesetId !== TECHNIQUE_LIBRARY_RULESET_V1.id) errors.push('功法库规则版本无效。');
+  let rebuilt: TechniqueDefinitionRecord | undefined;
   try {
-    buildTechniqueDefinition({
+    rebuilt = buildTechniqueDefinition({
       definitionId: row.definitionId || '',
       definitionVersion: row.definitionVersion || 0,
       name: row.name || '',
@@ -262,15 +263,32 @@ export function validateTechniqueDefinitionRecord(value: unknown): string[] {
       energyRatio: row.energyRatio,
       source: row.source,
       createdAtWorldHours: row.createdAtWorldHours ?? 0,
+      updatedAtWorldHours: row.updatedAtWorldHours,
       createdBy: row.createdBy,
       status: row.status,
     });
   } catch (error) {
     errors.push(error instanceof Error ? error.message : String(error));
   }
+  if (rebuilt) {
+    for (const key of [
+      'definitionId', 'definitionVersion', 'libraryRulesetId', 'templateId', 'templateVersion',
+      'name', 'description', 'category', 'subCategory', 'potentialTier', 'qualityTier',
+      'minimumCultivationTier', 'minimumEnlightenmentTier', 'minimumAptitudeTier',
+      'requiredProfessionCategory', 'minimumProfessionTier', 'elementalAffinity',
+      'damageMode', 'combatChannel', 'physicalRatio', 'energyRatio',
+      'effectMode', 'effectScope', 'femaleOnly', 'dualCultivation', 'femaleNpcOnly',
+      'techniqueEffectKind', 'effectProfile', 'status', 'source',
+      'createdAtWorldHours', 'updatedAtWorldHours', 'createdBy',
+    ] as const) {
+      if (stableReferenceValue((row as Record<string, unknown>)[key])
+        !== stableReferenceValue((rebuilt as unknown as Record<string, unknown>)[key])) {
+        errors.push(`功法定义字段篡改或与规则派生不一致：${key}`);
+      }
+    }
+  }
   return errors;
 }
-
 export function resolveTechniqueDefinitionVersion(
   definitions: readonly TechniqueDefinitionRecord[],
   definitionId: string,
