@@ -108,6 +108,10 @@ export function techniqueRuntimeSlotForAbility(ability: Record<string, unknown>)
 }
 
 export function techniqueLoadoutSlotForAbility(ability: Record<string, unknown>): TechniqueLoadoutSlot | null {
+  const profile = record(ability.effectProfile);
+  const dualOnly = ability.dualCultivation === true || ability.subCategory === '双修'
+    || profile.techniqueEffectKind === 'dualCultivation';
+  if (dualOnly) return null;
   const slot = techniqueRuntimeSlotForAbility(ability);
   return slot === 'killing' || slot === 'movement' || slot === 'defense' || slot === 'auxiliary' || slot === 'secretArt' ? slot : null;
 }
@@ -212,6 +216,7 @@ export function calculateTechniqueMasteryBonusBps(input: { tier: number; quality
 export function createTechniqueEffectProfile(input: {
   category: string; subCategory: string; tier: number; qualityTier: number; proficiency?: number;
   combatChannel?: string; physicalRatio?: number; energyRatio?: number; techniqueEffectKind?: TechniqueEffectKind;
+  dualCultivation?: boolean;
 }): Record<string, number | string | boolean> {
   const profile: Record<string, number | string | boolean> = {
     techniqueRulesetVersion: TECHNIQUE_RULESET_V1.version,
@@ -220,6 +225,12 @@ export function createTechniqueEffectProfile(input: {
   const growth = calculateTechniqueMasteryBonusBps({ tier: input.tier, qualityTier: input.qualityTier, proficiency: input.proficiency, kind: 'growth' });
   const combat = calculateTechniqueMasteryBonusBps({ tier: input.tier, qualityTier: input.qualityTier, proficiency: input.proficiency, kind: 'combat' });
   if (input.category === 'technique' && input.subCategory === '主修心法') profile.cultivationGrowthBonusBps = growth;
+  if (input.category === 'technique' && input.subCategory === '主修心法' && input.dualCultivation === true) {
+    // A dual-marked female heart keeps ordinary cultivation growth and a
+    // separate scene-only multiplier; both use the frozen growth rule pack.
+    profile.dualCultivationGrowthBonusBps = growth;
+    profile.genderRestriction = 'female-npc-only';
+  }
   if (input.category === 'spirit_technique' && input.subCategory === '精神修炼') profile.spiritGrowthBonusBps = growth;
   if ((input.category === 'technique' || input.category === 'combat') && input.subCategory === '防御') profile.externalDefenseBonusBps = combat;
   if (input.category === 'spirit_technique' && input.subCategory === '精神防御') profile.internalDefenseBonusBps = combat;
@@ -356,6 +367,8 @@ export function resolveTechniqueEffectProfileAtRuntime(
     qualityTier: boundedInt(ability.qualityTier, 1, 1, 5),
     proficiency: effectiveProficiency,
     techniqueEffectKind: saved.techniqueEffectKind as TechniqueEffectKind | undefined,
+    dualCultivation: ability.dualCultivation === true
+      || record(ability.effectProfile).dualCultivation === true,
     combatChannel: typeof saved.combatChannel === 'string' ? saved.combatChannel : undefined,
     physicalRatio: typeof saved.physicalRatio === 'number' ? saved.physicalRatio : undefined,
     energyRatio: typeof saved.energyRatio === 'number' ? saved.energyRatio : undefined,
@@ -469,10 +482,15 @@ export function resolveTechniqueRuntimeBonuses(character: Record<string, unknown
     if (!techniqueProgressionCategory && profile.techniqueRulesetVersion === undefined) {
       profile = record(createTechniqueEffectProfile({ category: String(ability.category), subCategory: String(ability.subCategory), tier: Number(ability.tier), qualityTier: Number(ability.qualityTier), proficiency: Number(ability.proficiency), techniqueEffectKind: profile.techniqueEffectKind as TechniqueEffectKind | undefined }));
     } else if (profile.techniqueRulesetVersion !== TECHNIQUE_RULESET_V1.version) continue;
-    // Female-only dual-cultivation records from legacy/imported data must not
-    // grant a runtime benefit to a male character. Learning/equip services also
-    // enforce the stronger female-NPC-only identity boundary.
-    if (profile.techniqueEffectKind === 'dualCultivation' && !isFemaleGenderLabel(character.gender)) continue;
+    const dualMarked = ability.dualCultivation === true || ability.subCategory === '双修'
+      || profile.techniqueEffectKind === 'dualCultivation';
+    const dualMainHeart = dualMarked && ability.category === 'technique' && ability.subCategory === '主修心法';
+    // Dual auxiliary/secret arts are absent from ordinary passive projections.
+    // A dual-marked main heart is the documented exception: its ordinary
+    // cultivation growth remains active, while its separate dual field is not.
+    if (dualMarked && !dualMainHeart) continue;
+    const femaleOnly = ability.femaleOnly === true || dualMarked;
+    if (femaleOnly && !isFemaleGenderLabel(character.gender)) continue;
     const activeSlot = techniqueLoadoutSlotForAbility(ability);
     for (const key of ADDITIVE_EFFECT_KEYS) {
       // Killing methods are active attacks, not passive character-wide buffs.
@@ -505,13 +523,13 @@ export function resolveDualCultivationSceneBonusBps(
     const profile = record(resolveTechniqueEffectProfileAtRuntime(ability, context));
     if (profile.techniqueRulesetVersion !== undefined
       && profile.techniqueRulesetVersion !== TECHNIQUE_RULESET_V1.version) continue;
+    const isDualMainHeart = ability.category === 'technique'
+      && ability.subCategory === '主修心法' && ability.dualCultivation === true;
     const isDualAuxiliary = ability.category === 'technique'
-      && ability.subCategory === '辅助功法'
-      && profile.techniqueEffectKind === 'dualCultivation';
+      && ability.subCategory === '辅助功法' && profile.techniqueEffectKind === 'dualCultivation';
     const isDualSecretArt = ability.category === 'secret_art'
-      && ability.subCategory === '双修'
-      && profile.techniqueEffectKind === 'dualCultivation';
-    if (!(isDualAuxiliary || isDualSecretArt)
+      && ability.subCategory === '双修' && profile.techniqueEffectKind === 'dualCultivation';
+    if (!(isDualMainHeart || isDualAuxiliary || isDualSecretArt)
       || profile.genderRestriction !== 'female-npc-only') continue;
     const value = profile.dualCultivationGrowthBonusBps;
     if (typeof value === 'number' && Number.isInteger(value) && value >= 0) {
