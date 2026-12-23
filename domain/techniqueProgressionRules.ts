@@ -275,12 +275,14 @@ export function migrateLegacyTechniqueForExplicitWrite(input: {
   }
   const potentialTier = Math.max(ability.tier, validTier(ability.potentialTier) ? ability.potentialTier : ability.tier);
   // This function is called only from an explicit authoritative write.
-  // Read-only projection never mutates the legacy record; explicit migration
-  // retains its old rank as potential and writes the capability-capped rank as
-  // the new attained/runtime tier.
+  // Read-only projection never mutates legacy data. Explicit migration preserves
+  // the historical tier as attained/stored rank and potential; the runtime
+  // resolver caps effects by the character's current capability without
+  // downgrading saved mastery. Training resumes when the character catches up.
   const proficiency = clamp(ability.proficiency, 0, 100);
-  const runtimeTier = Math.min(ability.tier, ceiling, potentialTier);
-  const isAtCeiling = runtimeTier >= Math.min(potentialTier, ceiling);
+  const runtimeTier = ability.tier;
+  const effectiveRuntimeTier = Math.min(runtimeTier, ceiling, potentialTier);
+  const isAtCeiling = effectiveRuntimeTier >= Math.min(potentialTier, ceiling);
   const masteryRealm: TechniqueMasteryRealm = isAtCeiling && proficiency >= 100 ? 5 : realmFromProficiency(proficiency);
   return {
     ...ability,
