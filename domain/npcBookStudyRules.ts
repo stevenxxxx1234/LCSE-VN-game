@@ -170,8 +170,9 @@ export function createNpcBookStudyGoalContract(
   if (!candidate || candidate.goalId !== goalId) return null;
   const cultivationTier = character.combatStats.cultivationLevel.tier;
   const enlightenmentTier = character.combatStats.enlightenment.tier;
-  const spiritTier = character.combatStats.spirit?.tier;
-  const identity = `${character.characterId}|${goalId}|${book.id}|${createdAtWorldHours}|${candidate.bookFingerprint}|${candidate.bookTier}|${candidate.qualityTier}|${Number.isInteger(spiritTier) ? spiritTier : 0}`;
+  const spiritTier = candidate.abilityCategory === 'spirit_technique'
+    ? character.combatStats.spirit?.tier : undefined;
+  const identity = `${character.characterId}|${goalId}|${book.id}|${createdAtWorldHours}|${candidate.bookFingerprint}|${candidate.bookTier}|${candidate.qualityTier}${spiritTier !== undefined ? `|${spiritTier}` : ''}`;
   return {
     schemaVersion: 1, ruleId: NPC_BOOK_STUDY_RULESET_V1.id,
     contractId: `npc.book-study.contract:${hash(identity)}`,
