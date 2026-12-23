@@ -248,7 +248,7 @@ export function normalizeWorldEvents(value: unknown, label = '世界事件存档
 export interface SnapshotPersistentGraph {
   worldEvents: WorldEvent[];
   relationEdges: Record<string, NormalizedRelationEdge>;
-  journal: { goals: Array<Record<string, any>>; rumors: Array<Record<string, any>>; trackedGoalId: string | null };
+  journal: { goals: Goal[]; rumors: Rumor[]; trackedGoalId: string | null };
   eroticCards: Record<string, EroticStatusCard>;
 }
 
