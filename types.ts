@@ -395,6 +395,8 @@ export interface CombatStats {
     baseHitRate: number;
     baseExternalDamageReduction: number;
     baseInternalDamageReduction: number;
+    /** Optional for legacy saves; absent energy resistance falls back to internal resistance. */
+    baseEnergyDamageReduction?: number;
     baseExternalHealth: number;
     baseInternalHealth: number;
 
@@ -406,6 +408,8 @@ export interface CombatStats {
     totalHitRate: number;
     totalExternalDamageReduction: number;
     totalInternalDamageReduction: number;
+    /** Optional for legacy saves; calculated projections always populate this channel. */
+    totalEnergyDamageReduction?: number;
     totalExternalHealth: number;
     totalInternalHealth: number;
 }
