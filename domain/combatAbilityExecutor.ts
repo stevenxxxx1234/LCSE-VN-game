@@ -40,10 +40,23 @@ function abilityScaledAttacker(attacker: CombatantSnapshot, ability: Pick<Abilit
   let effectiveTier = Number(ability.tier);
   let effectiveProfile: Record<string, unknown> = ability.effectProfile || {};
   if (isTechniqueProgressionCategory(ability.category)) {
-    const state = resolveTechniqueRuntimeState(ability as unknown as TechniqueProgressionRecord, context);
+    // Hydrated AbilityRecords normally contain proficiency, but older imported
+    // combat fixtures/saves may omit it. The legacy V1 contract defines that
+    // absence as zero progress; V2 remains strict because its progress fields
+    // are authoritative and versioned.
+    const progressionRecord = ability.progressionModelVersion === 2
+      ? ability
+      : {
+        ...ability,
+        proficiency: typeof ability.proficiency === 'number' && Number.isFinite(ability.proficiency)
+          ? ability.proficiency : 0,
+      };
+    const state = resolveTechniqueRuntimeState(progressionRecord as unknown as TechniqueProgressionRecord, context);
     if (state.effectiveRuntimeTier < 1) throw new Error('该功法当前没有可运行的修为/精神等阶。');
     effectiveTier = state.effectiveRuntimeTier;
-    effectiveProfile = resolveTechniqueEffectProfileAtRuntime(ability as unknown as Record<string, unknown>, context);
+    effectiveProfile = resolveTechniqueEffectProfileAtRuntime(
+      progressionRecord as unknown as Record<string, unknown>, context,
+    );
   }
   const abilityMultiplier = calculateAbilityAttackMultiplierBps({ tier: effectiveTier, qualityTier: Number(ability.qualityTier) }) / 10_000;
   let elementalMultiplier = 1;
