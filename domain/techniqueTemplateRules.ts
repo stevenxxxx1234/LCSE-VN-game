@@ -171,7 +171,7 @@ export function resolveTechniqueDefinitionMetadata(input: {
  */
 export function resolveTechniqueEffectModeForAbility(input: {
   category: string; subCategory: string; effectKind?: unknown;
-  effectMode?: unknown; legacy?: boolean;
+  effectMode?: unknown; dualCultivation?: boolean; legacy?: boolean;
 }): TechniqueEffectMode | null {
   const rule = resolveTechniqueTemplateRule(input.category, input.subCategory, input.effectKind);
   if (!rule) return null;
