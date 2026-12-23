@@ -3,7 +3,7 @@ import { SkillType, type Character } from '../types';
 import { ABILITY_CATEGORY_CATALOG, type AbilityCategory, type AbilityRecord } from './abilityCatalog';
 import { isTechniqueAttackCategory } from './techniqueRules';
 import { isFemaleGenderLabel } from './genderRules';
-import { calculateTechniqueProgression, isTechniqueProgressionCategory, type TechniqueCapabilityContext, type TechniqueProgressionResult, type TechniqueProgressionRecord } from './techniqueProgressionRules';
+import { calculateTechniqueProgression, isTechniqueProgressionCategory, migrateLegacyTechniqueForExplicitWrite, type TechniqueCapabilityContext, type TechniqueProgressionResult, type TechniqueProgressionRecord } from './techniqueProgressionRules';
 
 export interface AbilityLearningContext {
   enlightenmentTier: number;
@@ -52,15 +52,27 @@ export function calculateAbilityTechniqueProgression(
   ability: AbilityRecord,
   character: Character,
   hours: number,
-): TechniqueProgressionResult {
-  if (!isTechniqueProgressionCategory(ability.category) || ability.progressionModelVersion !== 2) {
-    throw new Error('TECHNIQUE_V2_PROGRESS_REQUIRED');
+): { ability: AbilityRecord; result: TechniqueProgressionResult } {
+  if (!isTechniqueProgressionCategory(ability.category)) throw new Error('TECHNIQUE_V2_PROGRESS_REQUIRED');
+  const context = buildTechniqueCapabilityContext(character);
+  const prepared = ability.progressionModelVersion === 2
+    ? ability
+    : { ...ability, ...migrateLegacyTechniqueForExplicitWrite({ ability: ability as TechniqueProgressionRecord, context }) } as AbilityRecord;
+  const result = calculateTechniqueProgression({ ability: prepared as TechniqueProgressionRecord, context, hours });
+  return { ability: prepared, result };
+}
+
+export function calculateAbilityTrainingProgression(
+  ability: AbilityRecord,
+  character: Character,
+  hours: number,
+): { ability: AbilityRecord; tier: number; proficiency: number; tierUps: number;
+  techniqueResult?: TechniqueProgressionResult } {
+  if (isTechniqueProgressionCategory(ability.category)) {
+    const prepared = calculateAbilityTechniqueProgression(ability, character, hours);
+    return { ability: prepared.ability, ...prepared.result, techniqueResult: prepared.result };
   }
-  return calculateTechniqueProgression({
-    ability: ability as TechniqueProgressionRecord,
-    context: buildTechniqueCapabilityContext(character),
-    hours,
-  });
+  return { ability, ...addTrainingProficiency(ability, hours, character.combatStats.cultivationLevel.tier) };
 }
 
 export function getAbilityTierCap(category: AbilityCategory): number {
