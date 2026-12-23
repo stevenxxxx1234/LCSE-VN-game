@@ -16,6 +16,7 @@ on:
       - services/abilityService.ts
       - components/CharacterScreen.tsx
       - tests/v387-technique-progression.test.mjs
+      - tests/v336-npc-practice-rules.test.mjs
       - package.json
   workflow_dispatch:
 
