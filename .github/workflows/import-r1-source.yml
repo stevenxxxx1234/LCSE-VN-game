@@ -107,17 +107,64 @@ jobs:
         run: |
           set -euo pipefail
           auth_header="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
-          git switch -c source/r1-v20.73.72.4
-          git add -A
-          # Preserve the archive byte-for-byte; historical whitespace is not an import failure.
-          git commit -m "baseline: import verified VN Simulator R1 source tree"
-          git -c http.extraheader="$auth_header" push origin HEAD:refs/heads/source/r1-v20.73.72.4
+          source_ref="refs/heads/source/r1-v20.73.72.4"
+          if git ls-remote --exit-code origin "$source_ref" >/dev/null 2>&1; then
+            echo "Immutable R1 source branch already exists; validating its source manifest."
+            git fetch --no-tags origin "$source_ref:refs/remotes/origin/source/r1-v20.73.72.4"
+            python - <<'PY'
+          import hashlib, json, subprocess
+          from pathlib import Path
+          manifest = json.loads(Path("docs/engineering/baseline/R1_SOURCE_MANIFEST.json").read_text(encoding="utf-8"))
+          assert manifest["source_archive_sha256"] == "ca012c5fc0012f5bcd605c119699377d1f90e8642aa2f7ff5ac2fc7e6130ee31"
+          remote = subprocess.check_output(["git", "show", "refs/remotes/origin/source/r1-v20.73.72.4:docs/engineering/baseline/R1_SOURCE_MANIFEST.json"], text=True)
+          remote_manifest = json.loads(remote)
+          assert remote_manifest["source_archive_sha256"] == manifest["source_archive_sha256"]
+          assert remote_manifest["file_count"] == manifest["file_count"] == 1250
+          print("Existing immutable source branch matches the exact R1 archive and file count.")
+          PY
+            git switch -C source/r1-v20.73.72.4 refs/remotes/origin/source/r1-v20.73.72.4
+          else
+            git switch -c source/r1-v20.73.72.4
+            git add -A
+            # Preserve the archive byte-for-byte; historical whitespace is not an import failure.
+            git commit -m "baseline: import verified VN Simulator R1 source tree"
+            git -c http.extraheader="$auth_header" push origin HEAD:refs/heads/source/r1-v20.73.72.4
+          fi
 
       - name: Replay recovered selective candidate patches on isolated branch
         shell: bash
         run: |
           set -euo pipefail
           git switch -c candidate/pre-v20.72-r1-selective
+          python - <<'PY'
+          import gzip, hashlib, pathlib, sys
+          root = pathlib.Path("docs/engineering/patches")
+          names = [
+              "R1-PRE-V20.72-Selective-Candidate.patch.gz",
+              "R1-PRE-V20.72-Selective-Candidate-v2-delta.patch.gz",
+              "R1-PRE-V20.72-Selective-Candidate-v3-energy-defense.patch.gz",
+              "R1-PRE-V20.72-Selective-Candidate-v4-test-and-version-delta.patch.gz",
+              "R1-PRE-V20.72-Selective-Candidate-v5-save-preflight-guard.patch.gz",
+              "R1-PRE-V20.72-Selective-Candidate-v6-version-guard.patch.gz",
+              "R1-PRE-V20.72-Selective-Candidate-v7-v249-version-guard.patch.gz",
+              "R1-PRE-V20.72-Selective-Candidate-v8-persisted-db-test-guards.patch.gz",
+              "R1-PRE-V20.72-Selective-Candidate-v9-save-restore-test-guards.patch.gz",
+              "R1-PRE-V20.72-Selective-Candidate-v10-relationship-and-persistence-guards.patch.gz",
+              "R1-PRE-V20.72-Selective-Candidate-v11-persisted-provenance-wrapper-guards.patch.gz",
+          ]
+          failures = []
+          for name in names:
+              data = (root / name).read_bytes()
+              digest = hashlib.sha256(data).hexdigest()
+              try:
+                  patch = gzip.decompress(data)
+                  print(f"PATCH_GZIP_OK {name} compressed={len(data)} expanded={len(patch)} sha256={digest}", flush=True)
+              except Exception as exc:
+                  failures.append((name, digest, repr(exc)))
+                  print(f"PATCH_GZIP_INVALID {name} sha256={digest} error={exc!r}", flush=True)
+          if failures:
+              raise SystemExit("Corrupt candidate patch artifacts: " + "; ".join(x[0] for x in failures))
+          PY
           python - <<'PY'
           import gzip, pathlib, subprocess
           root = pathlib.Path("docs/engineering/patches")
@@ -136,6 +183,7 @@ jobs:
           ]
           for name in names:
               patch = gzip.decompress((root / name).read_bytes())
+              print(f"APPLY_PATCH {name} bytes={len(patch)}", flush=True)
               subprocess.run(["git", "apply", "--check", "-"], input=patch, check=True)
               subprocess.run(["git", "apply", "--index", "-"], input=patch, check=True)
           PY
