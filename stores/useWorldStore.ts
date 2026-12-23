@@ -27,7 +27,8 @@ interface WorldState {
     worldEvents: WorldEvent[];
     /** Canonical versioned technique definitions; learned abilities and faction offers store definitionId/version snapshots. */
     techniqueLibrary: TechniqueDefinitionRecord[];
-    createTechniqueDefinition: (input: Omit<CreateTechniqueDefinitionInput, 'definitionId'> & { definitionId?: string }) => Promise<TechniqueDefinitionRecord>;\n    createTechniqueDefinitionsBulk: (inputs: readonly (Omit<CreateTechniqueDefinitionInput, 'definitionId'> & { definitionId?: string })[]) => Promise<TechniqueDefinitionRecord[]>;
+    createTechniqueDefinition: (input: Omit<CreateTechniqueDefinitionInput, 'definitionId'> & { definitionId?: string }) => Promise<TechniqueDefinitionRecord>;
+    createTechniqueDefinitionsBulk: (inputs: readonly (Omit<CreateTechniqueDefinitionInput, 'definitionId'> & { definitionId?: string })[]) => Promise<TechniqueDefinitionRecord[]>;
     updateTechniqueDefinition: (definitionId: string, expectedVersion: number, patch: Partial<Omit<CreateTechniqueDefinitionInput, 'definitionId' | 'definitionVersion' | 'createdAtWorldHours' | 'updatedAtWorldHours' | 'createdBy' | 'source'>>, updatedAtWorldHours: number) => Promise<TechniqueDefinitionRecord>;
     duplicateTechniqueDefinition: (definitionId: string, newDefinitionId?: string, createdAtWorldHours?: number) => Promise<TechniqueDefinitionRecord>;
     retireTechniqueDefinition: (definitionId: string, expectedVersion: number, updatedAtWorldHours: number) => Promise<TechniqueDefinitionRecord>;
