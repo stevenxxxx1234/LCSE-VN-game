@@ -274,9 +274,13 @@ export function migrateLegacyTechniqueForExplicitWrite(input: {
     throw new Error('TECHNIQUE_LEGACY_MIGRATION_CONTEXT_INVALID');
   }
   const potentialTier = Math.max(ability.tier, validTier(ability.potentialTier) ? ability.potentialTier : ability.tier);
-  const runtimeTier = Math.max(1, Math.min(ability.tier, ceiling || ability.tier));
+  // Preserve the historical stored rank exactly. Runtime projection is capped
+  // by the character's present capability; migration must not rewrite/downgrade
+  // the saved record merely because the character currently has lower stats.
+  const runtimeTier = ability.tier;
   const proficiency = clamp(ability.proficiency, 0, 100);
-  const isAtCeiling = runtimeTier >= Math.min(potentialTier, ceiling || potentialTier);
+  const effectiveRuntimeTier = Math.min(runtimeTier, ceiling, potentialTier);
+  const isAtCeiling = effectiveRuntimeTier >= Math.min(potentialTier, ceiling);
   const masteryRealm: TechniqueMasteryRealm = isAtCeiling && proficiency >= 100 ? 5 : realmFromProficiency(proficiency);
   return {
     ...ability,
