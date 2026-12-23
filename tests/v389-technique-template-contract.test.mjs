@@ -69,7 +69,7 @@ assert.throws(() => templates.resolveTechniqueDefinitionMetadata({
 }), /模板结构版本不受支持/);
 assert.throws(() => templates.resolveTechniqueDefinitionMetadata({
   category: 'spirit_technique', subCategory: '探查与屏蔽探查',
-}), /模板未注册/);
+}), /TECHNIQUE_TEMPLATE_NOT_REGISTERED/);
 
 const validFemaleOnly = templates.validateTechniqueDefinitionMetadata({
   category: 'technique', subCategory: '杀法',
