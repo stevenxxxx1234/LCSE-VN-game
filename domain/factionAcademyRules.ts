@@ -546,9 +546,15 @@ export function resolveFactionStudy(input: {
   if (!enrolled) return { ok: false, reason: '必须先申请并加入该组织，才能学习其课程。', studyDays: 0, annualStudyTierUsed: currentYearUsedTier };
   const category = ABILITY_CATEGORY_CATALOG.find(row => row.id === offer.category);
   if (!category) return { ok: false, reason: '课程能力类别不存在。', studyDays: 0, annualStudyTierUsed: currentYearUsedTier };
-  if (character.combatStats.enlightenment.tier < offer.tier) return { ok: false, reason: `悟性不足：学习 ${offer.tier} 阶课程至少需要 ${offer.tier} 阶悟性。`, studyDays: 0, annualStudyTierUsed: currentYearUsedTier };
+  const techniqueOffer = ['technique', 'spirit_technique', 'secret_art'].includes(offer.category);
+  const enlightenmentRequirement = offer.minimumEnlightenmentTier ?? (techniqueOffer ? 0 : offer.tier);
+  if (character.combatStats.enlightenment.tier < enlightenmentRequirement) {
+    return { ok: false, reason: `悟性不足：该课程明确要求至少 ${enlightenmentRequirement} 阶悟性。`, studyDays: 0, annualStudyTierUsed: currentYearUsedTier };
+  }
   const categoryRequiresCultivation = !!category?.requiresCultivation;
-  const cultivationRequirement = Math.max(categoryRequiresCultivation || offer.requiresCultivation ? offer.tier : 0, offer.minimumCultivationTier || 0);
+  const implicitCultivationRequirement = categoryRequiresCultivation || offer.requiresCultivation
+    ? (techniqueOffer ? 1 : offer.tier) : 0;
+  const cultivationRequirement = Math.max(implicitCultivationRequirement, offer.minimumCultivationTier || 0);
   if (character.combatStats.cultivationLevel.tier < cultivationRequirement) return { ok: false, reason: `修为不足：该课程要求至少 ${cultivationRequirement} 阶。`, studyDays: 0, annualStudyTierUsed: currentYearUsedTier };
   if (offer.minimumAptitudeTier) {
     const aptitudeTiers = [character.combatStats.cultivationAptitude, character.combatStats.spiritAptitude,
@@ -578,7 +584,7 @@ export function resolveFactionStudy(input: {
     if (missing.length) return { ok: false, reason: `缺少课程前置能力：${missing.join('、')}。`, studyDays: 0, annualStudyTierUsed: currentYearUsedTier };
   }
   if (offer.requiredProfessionCategory) {
-    const requiredProfessionTier = Math.max(1, offer.minimumProfessionTier || offer.tier);
+    const requiredProfessionTier = Math.max(1, offer.minimumProfessionTier || (techniqueOffer ? 1 : offer.tier));
     const requiredProfession = ABILITY_CATEGORY_CATALOG.find(row => row.id === offer.requiredProfessionCategory);
     const eligible = character.skills.some(skill => {
       const ability = skill as AbilityRecord;
@@ -590,7 +596,9 @@ export function resolveFactionStudy(input: {
     });
     if (!eligible) return { ok: false, reason: `缺少 ${offer.requiredProfessionCategory} ${requiredProfessionTier} 阶有效职业能力。`, studyDays: 0, annualStudyTierUsed: currentYearUsedTier };
   }
-  if (existing && compareAbilityMastery(existing, { tier: offer.tier, qualityTier: offer.qualityTier }) <= 0) {
+  if (existing && compareAbilityMastery(existing, {
+    tier: offer.tier, potentialTier: techniqueOffer ? offer.tier : undefined, qualityTier: offer.qualityTier,
+  }) <= 0) {
     return { ok: false, reason: '已经掌握同等或更高等阶、品质的能力，无需重复学习。', studyDays: 0, annualStudyTierUsed: currentYearUsedTier };
   }
   const annualCap = Math.max(0, character.combatStats.enlightenment.tier);
