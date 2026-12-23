@@ -299,3 +299,21 @@ To avoid creating duplicate rank authorities, the implementation must use this m
 - New tier-7 potential books create `tier = 1`, `potentialTier = 7`; the current character capability limits execution and training to `min(potentialTier, capabilityTier)`.
 - For a legacy record without `potentialTier`, the saved `tier` is interpreted as its legacy potential ceiling. A pure resolver derives `effectiveRuntimeTier = min(legacyTier, capabilityTier)` without mutating the stored record. On the first explicit write only, the versioned migration writes `potentialTier = legacyTier` and `tier = effectiveRuntimeTier`, with backup, transaction and readback.
 - `masteryStage` is a derived display state from `proficiency`: 初境/中境/后境/大圆满 correspond to the existing four 25-point bands. The extra 超然境 is **not** inferred from proficiency 100 alone: it requires runtime rank equal to the corresponding character capability tier plus a separately specified deterministic transcendence condition. That condition and whether it consumes additional progress/time must be calibrated and explicitly approved before implementation; no new coefficient is assumed here.
+
+
+### II.3.1 Dual-only skill generic-use leak — confirmed R1 call path
+
+The current CharacterScreen renders a generic “施展/执行” action for every ability. That action calls `actionHandler.useAbility` → `services/abilityService.useAbility`. The service checks that the user is a female NPC (and not the protagonist) through `assertDualCultivationAccess`, but it does not verify that the current authoritative scene is a dual-cultivation scene or that the protagonist is the permitted target. `validateAbilityUse` also treats dual-only records as non-attack abilities, so a female NPC's dual-only ability can pass the generic resource/cooldown check, increment `uses`, and return its effect profile outside the dual scene.
+
+This is a real PRE-04 gap in untouched R1, not a UI wording issue. The candidate must close it without changing either existing mode dispatcher or rewriting the dual scene:
+
+1. The generic `useAbility` path must hard-reject any `dualCultivation` record with a stable `DUAL_SCENE_CONTEXT_REQUIRED` result.
+2. CharacterScreen must not present the ordinary generic-use action as executable for a dual-only record; it may show a clear “仅双修场景可用” explanation.
+3. The existing dual interaction path must obtain a server/domain-issued scene context from its already-existing authoritative participant/scene state. A caller-supplied boolean or AI-generated text is not sufficient.
+4. A dedicated scene resolver must verify the female NPC identity, male protagonist target, current scene ID, selected ability ID, participation set, duration, and scene mode before calculating any dual bonus.
+5. The scene transaction must apply each participant's deterministic growth result once, with idempotency, preconditions, commit and readback. A female participant's technique cannot target another female NPC; ordinary romance/interaction scenes do not activate dual effects.
+6. Dual-only values must never enter `calculateCombatStats`, passive EP, ordinary movement, defense or any generic additive stat projection.
+
+The equipment/loadout flag is not itself the effect. A dual-only ability may remain discoverable in its dedicated category if the existing design requires it, but its ordinary “use” and general runtime projections must remain inert. The actual dual-scene path is the only permitted effect consumer.
+
+No change to this behavior is included in the current R1 candidate patchset yet; PRE-04 remains NOT_ACCEPTED.
