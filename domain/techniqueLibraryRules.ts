@@ -499,6 +499,109 @@ export function resolveAndValidateTechniqueDefinitionReference(
   return definition;
 }
 
+/**
+ * Validate the immutable identity portion of a learned character AbilityRecord.
+ *
+ * A learned ability's effectProfile is a live runtime projection recalculated
+ * from attained rank/proficiency. It is intentionally NOT the same payload as
+ * the library definition's potential-tier profile. Books/course snapshots must
+ * continue using resolveAndValidateTechniqueDefinitionReference (full snapshot
+ * equality); character abilities use this narrower contract and verify that
+ * the referenced immutable definition still exists and that authored metadata,
+ * eligibility and execution channel still match.
+ */
+export function resolveAndValidateTechniqueAbilityReference(
+  definitions: readonly TechniqueDefinitionRecord[],
+  ability: unknown,
+): TechniqueDefinitionRecord | null {
+  if (!ability || typeof ability !== 'object' || Array.isArray(ability)) return null;
+  const row = ability as Record<string, unknown>;
+  const hasId = row.definitionId !== undefined;
+  const hasVersion = row.definitionVersion !== undefined;
+  if (!hasId && !hasVersion) return null;
+  if (!hasId || !hasVersion || typeof row.definitionId !== 'string' || !row.definitionId.trim()
+    || !Number.isSafeInteger(row.definitionVersion) || Number(row.definitionVersion) < 1) {
+    throw new Error('TECHNIQUE_ABILITY_REFERENCE_INVALID');
+  }
+  const matches = definitions.filter(definition =>
+    definition.definitionId === row.definitionId && definition.definitionVersion === row.definitionVersion);
+  if (matches.length !== 1) throw new Error('TECHNIQUE_ABILITY_REFERENCE_NOT_FOUND_OR_AMBIGUOUS');
+  const definition = matches[0];
+  const profile = row.effectProfile && typeof row.effectProfile === 'object' && !Array.isArray(row.effectProfile)
+    ? row.effectProfile as Record<string, unknown> : {};
+  const expectedProfile = definition.effectProfile || {};
+  const rawDamageMode = row.damageMode;
+  const actualChannel = row.combatChannel ?? profile.combatChannel;
+  const expectedChannel = definition.combatChannel ?? expectedProfile.combatChannel;
+  const actualDamageMode = rawDamageMode === 'dual' && actualChannel === 'hybrid'
+    ? 'hybrid'
+    : rawDamageMode === undefined && (actualChannel === 'mental' || actualChannel === 'utility')
+      ? actualChannel : rawDamageMode;
+  const expectedDamageMode = definition.damageMode === undefined && expectedChannel === 'mental'
+    || definition.damageMode === undefined && expectedChannel === 'utility'
+    ? expectedChannel : definition.damageMode;
+  const actual = {
+    name: row.name,
+    description: row.description,
+    category: row.category,
+    subCategory: row.subCategory,
+    potentialTier: row.potentialTier ?? row.bookTier ?? row.tier,
+    qualityTier: row.qualityTier,
+    templateId: row.templateId,
+    templateVersion: row.templateVersion,
+    effectMode: row.effectMode,
+    effectScope: row.effectScope,
+    femaleOnly: row.femaleOnly ?? false,
+    dualCultivation: row.dualCultivation ?? false,
+    femaleNpcOnly: row.femaleNpcOnly ?? false,
+    minimumCultivationTier: row.minimumCultivationTier,
+    minimumEnlightenmentTier: row.minimumEnlightenmentTier,
+    minimumAptitudeTier: row.minimumAptitudeTier ?? 1,
+    requiredProfessionCategory: row.requiredProfessionCategory,
+    minimumProfessionTier: row.minimumProfessionTier,
+    elementalAffinity: row.elementalAffinity || [],
+    damageMode: actualDamageMode,
+    combatChannel: actualChannel,
+    physicalRatio: row.physicalRatio ?? profile.physicalRatio,
+    energyRatio: row.energyRatio ?? profile.energyRatio,
+    techniqueEffectKind: row.techniqueEffectKind ?? profile.techniqueEffectKind,
+  };
+  const expected = {
+    name: definition.name,
+    description: definition.description,
+    category: definition.category,
+    subCategory: definition.subCategory,
+    potentialTier: definition.potentialTier,
+    qualityTier: definition.qualityTier,
+    templateId: definition.templateId,
+    templateVersion: definition.templateVersion,
+    effectMode: definition.effectMode,
+    effectScope: definition.effectScope,
+    femaleOnly: definition.femaleOnly,
+    dualCultivation: definition.dualCultivation,
+    femaleNpcOnly: definition.femaleNpcOnly,
+    minimumCultivationTier: definition.minimumCultivationTier,
+    minimumEnlightenmentTier: definition.minimumEnlightenmentTier,
+    minimumAptitudeTier: definition.minimumAptitudeTier ?? 1,
+    requiredProfessionCategory: definition.requiredProfessionCategory,
+    minimumProfessionTier: definition.minimumProfessionTier,
+    elementalAffinity: definition.elementalAffinity || [],
+    damageMode: expectedDamageMode,
+    combatChannel: expectedChannel,
+    physicalRatio: definition.physicalRatio ?? expectedProfile.physicalRatio,
+    energyRatio: definition.energyRatio ?? expectedProfile.energyRatio,
+    techniqueEffectKind: definition.techniqueEffectKind ?? expectedProfile.techniqueEffectKind,
+  };
+  const actualSnapshot = actual as Record<string, unknown>;
+  const expectedSnapshot = expected as Record<string, unknown>;
+  const mismatchedField = Object.keys(expectedSnapshot).find(key =>
+    stableReferenceValue(actualSnapshot[key]) !== stableReferenceValue(expectedSnapshot[key]));
+  if (mismatchedField) {
+    throw new Error(`TECHNIQUE_ABILITY_REFERENCE_SNAPSHOT_MISMATCH:${mismatchedField}`);
+  }
+  return definition;
+}
+
 function bookTypeForTechniqueCategory(category: string): ItemType {
   switch (category) {
     case 'technique': return ItemType.TECHNIQUE_BOOK;
