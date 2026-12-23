@@ -12,6 +12,7 @@ on:
       - domain/*.ts
       - domain/lcse/*.ts
       - audit/*.ts
+      - stores/*.ts
       - services/*.ts
   workflow_dispatch:
 
@@ -61,6 +62,8 @@ jobs:
               "domain/characterSaveMigration.ts",
               "domain/lcse/professionHireShadowRuntime.ts",
               "audit/turnLog.ts",
+              "stores/useLcseRuntimeStore.ts",
+              "stores/useSystemInventoryStore.ts",
               "services/actionHandler.ts",
               "services/combatDispositionService.ts",
               "services/itemTransactionService.ts",
