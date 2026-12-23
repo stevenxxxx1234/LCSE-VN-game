@@ -8,7 +8,7 @@ import { calculateTechniqueProgression, isTechniqueProgressionCategory, type Tec
 export interface AbilityLearningContext {
   enlightenmentTier: number;
   cultivationTier: number;
-  spiritTier: number;
+  spiritTier?: number;
   learnedAbilityIds: readonly string[];
   aptitudeTiers?: readonly number[];
   elementalAffinities?: readonly string[];
