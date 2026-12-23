@@ -2331,7 +2331,7 @@ export async function startGame(characterDesc: string, worldDesc: string, templa
                 await synchronizeRelationEdgesFromCharacters();
 
                 if (Array.isArray(storySegment.itemsInScene) && storySegment.itemsInScene.length > 0) {
-                    const processedItems = storySegment.itemsInScene.map(itemDesc => {
+                    const processedItems = storySegment.itemsInScene.map((itemDesc: NonNullable<StorySegment['itemsInScene']>[number]) => {
                         const { stats, value, charmBonus } = systemCalculator.calculateItemStats(itemDesc);
                         return { ...itemDesc, id: crypto.randomUUID(), stats, value, charmBonus } as Item;
                     });
@@ -2797,7 +2797,7 @@ async function processNarrativeAction(prompt: string, isInteraction: boolean, op
     }
     
     if (nextSegment.itemsInScene && nextSegment.itemsInScene.length > 0) {
-        const processedItems = nextSegment.itemsInScene.map(itemDesc => {
+        const processedItems = nextSegment.itemsInScene.map((itemDesc: NonNullable<StorySegment['itemsInScene']>[number]) => {
             const { stats, value, charmBonus, eroticTags } = systemCalculator.calculateItemStats(itemDesc);
             return { ...itemDesc, id: crypto.randomUUID(), stats, value, charmBonus, eroticTags } as Item;
         });
