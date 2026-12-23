@@ -554,14 +554,15 @@ export const useCharacterStore = create<CharacterState>()(
                 const previousSkillResources = (previousCombatResources || {}) as NonNullable<Character['combatResources']> & { currentSkillEnergy?: number; skillEnergyMax?: number };
                 const currentSkillEnergy = Number.isFinite(previousSkillResources.currentSkillEnergy)
                     ? Math.max(0, Math.min(skillEnergyMax, previousSkillResources.currentSkillEnergy!)) : skillEnergyMax;
-                finalCharacter.combatResources = {
+                const combatResources: NonNullable<Character['combatResources']> = {
                     currentExternalHealth: Number.isFinite(previousCombatResources?.currentExternalHealth)
                         ? Math.max(0, Math.min(maxExternal, previousCombatResources!.currentExternalHealth)) : maxExternal,
                     currentInternalHealth: Number.isFinite(previousCombatResources?.currentInternalHealth)
                         ? Math.max(0, Math.min(maxInternal, previousCombatResources!.currentInternalHealth)) : maxInternal,
                     currentSkillEnergy, skillEnergyMax,
-                } as Character['combatResources'];
-                finalCharacter.combatStatus = (finalCharacter.combatResources.currentExternalHealth <= 0 || finalCharacter.combatResources.currentInternalHealth <= 0)
+                };
+                finalCharacter.combatResources = combatResources;
+                finalCharacter.combatStatus = (combatResources.currentExternalHealth <= 0 || combatResources.currentInternalHealth <= 0)
                     ? 'defeated' : (merged.combatStatus === 'defeated' ? 'defeated' : 'active');
                 finalCharacter.lifespanDays = calculateLifespan(finalCharacter);
                 finalCharacter.charm = calculateCharm(finalCharacter);
@@ -603,33 +604,43 @@ export const useCharacterStore = create<CharacterState>()(
 
             _internal_addOrUpdateCharacter: (char) => {
                 assertAuthoritativeWriteContext('创建或更新角色');
-                // Existing identities must be addressed by CharacterId. A name-only upsert is
-                // always a new identity attempt and ECS will reject a colliding display name.
-                const existing = (char.characterId ? ecsManager.getComponent<Character>(char.characterId, 'character') : undefined) || {};
-                if (existing.characterId) {
-                    assertCharacterDeathTransitionAllowed(existing, { lifeStatus: char.lifeStatus, preventDeath: char.preventDeath });
-                    assertCharacterPolicyMutationAllowed(existing, { preventDeath: char.preventDeath, protagonistExclusive: char.protagonistExclusive });
-                    assertExclusivePolicyTargetAllowed(existing, get().protagonistId, { protagonistExclusive: char.protagonistExclusive });
+                // Existing identities must be addressed by CharacterId. Keep the
+                // absence of an entity distinct from an existing-but-partial legacy row.
+                const existingCharacter = char.characterId
+                    ? ecsManager.getComponent<Character>(char.characterId, 'character')
+                    : undefined;
+                if (existingCharacter) {
+                    assertCharacterDeathTransitionAllowed(existingCharacter, { lifeStatus: char.lifeStatus, preventDeath: char.preventDeath });
+                    assertCharacterPolicyMutationAllowed(existingCharacter, { preventDeath: char.preventDeath, protagonistExclusive: char.protagonistExclusive });
+                    assertExclusivePolicyTargetAllowed(existingCharacter, get().protagonistId, { protagonistExclusive: char.protagonistExclusive });
                 }
                 if (char.relationships !== undefined || char.affinities !== undefined) {
-                    const candidate = { ...existing, ...char } as Character;
-                    assertCharacterRelationshipProjectionAllowed(candidate, get().getAllCharacters().filter(row => row.characterId !== existing.characterId), get().protagonistId,
+                    const candidate = { ...(existingCharacter || {}), ...char } as Character;
+                    assertCharacterRelationshipProjectionAllowed(candidate,
+                        get().getAllCharacters().filter(row => row.characterId !== existingCharacter?.characterId),
+                        get().protagonistId,
                         { relationships: char.relationships ?? candidate.relationships, affinities: char.affinities ?? candidate.affinities });
                 }
-                if (existing.characterId && char.name !== existing.name) {
+                if (existingCharacter && char.name !== existingCharacter.name) {
                     throw new Error('角色显示姓名不能通过 upsert 修改；请使用按 CharacterId 的正式重命名命令');
                 }
-                const uniqueName = existing.characterId
-                    ? existing.name
+                const uniqueName = existingCharacter
+                    ? existingCharacter.name
                     : assertUniqueCharacterDisplayName(get().getAllCharacters(), char.name);
-                const inputWithStableId = { ...char, name: uniqueName, characterId: existing.characterId || createCharacterId(), preventDeath: existing.characterId ? existing.preventDeath === true : false, protagonistExclusive: existing.characterId ? existing.protagonistExclusive === true : false };
-                const finalChar = get().sanitizeAndCalculateStats(inputWithStableId, existing);
-                const isExisting = !!existing.characterId;
+                const inputWithStableId = {
+                    ...char,
+                    name: uniqueName,
+                    characterId: existingCharacter?.characterId || createCharacterId(),
+                    preventDeath: existingCharacter ? existingCharacter.preventDeath === true : false,
+                    protagonistExclusive: existingCharacter ? existingCharacter.protagonistExclusive === true : false,
+                };
+                const finalChar = get().sanitizeAndCalculateStats(inputWithStableId, existingCharacter || {});
+                const isExisting = !!existingCharacter;
                 const targetId = finalChar.characterId!;
                 const command = createGameCommand({
                     commandType: isExisting ? 'character.update' : 'character.create', targetId,
                     expectedWorldVersion: useGameStore.getState().worldVersion || 0,
-                    expectedEntityVersion: isExisting ? (existing.entityVersion || 0) : null,
+                    expectedEntityVersion: isExisting ? (existingCharacter.entityVersion || 0) : null,
                     origin: 'character-store:upsert', parameters: { displayName: finalChar.name },
                 });
                 gameCommandExecutor.execute(command, {
@@ -637,7 +648,7 @@ export const useCharacterStore = create<CharacterState>()(
                     getEntityVersion: id => ecsManager.getComponent<Character>(id, 'character')?.entityVersion,
                     incrementWorldVersion: () => useGameStore.getState()._incrementWorldVersion(),
                 }, () => {
-                    const committed = { ...finalChar, entityVersion: isExisting ? (existing.entityVersion || 0) + 1 : 1 };
+                    const committed = { ...finalChar, entityVersion: isExisting ? (existingCharacter.entityVersion || 0) + 1 : 1 };
                     ecsManager.addEntity({ id: targetId, components: { character: committed } });
                     set(state => ({ version: state.version + 1 }));
                 });
