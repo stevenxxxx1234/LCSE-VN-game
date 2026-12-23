@@ -1,0 +1,286 @@
+import type { AbilityCategory } from './abilityCatalog';
+
+export const TECHNIQUE_PROGRESSION_RULESET_V2 = Object.freeze({
+  id: 'technique-progression-v2',
+  version: 2,
+  minTier: 1,
+  maxTier: 12,
+  maxTrainingHours: 24,
+  pointsPerRuntimeRank: 100,
+  basePointsPerHour: 1,
+  enlightenmentBonusBpsPerTier: 1_000,
+  rankGapBonusBpsPerTier: 2_000,
+  successfulActiveUseCredit: 1,
+  supernalEffectMultiplierBps: 12_500,
+} as const);
+
+export type TechniqueMasteryRealm = 1 | 2 | 3 | 4 | 5;
+export type TechniqueCategory = Extract<AbilityCategory, 'technique' | 'spirit_technique' | 'secret_art'>;
+
+export interface TechniqueProgressionRecord {
+  id?: string;
+  category: string;
+  subCategory?: string;
+  tier: number;
+  potentialTier?: number;
+  progressionModelVersion?: number;
+  proficiency: number;
+  subTier?: number;
+  masteryRealm?: number;
+  uses?: number;
+  creditedUseCount?: number;
+  qualityTier?: number;
+  effectProfile?: Record<string, unknown>;
+}
+
+export interface TechniqueCapabilityContext {
+  cultivationTier: number;
+  spiritTier?: number;
+  enlightenmentTier: number;
+}
+
+export interface TechniqueRuntimeState {
+  model: 'legacy-v1' | 'v2';
+  potentialTier: number;
+  storedRuntimeTier: number;
+  effectiveRuntimeTier: number;
+  effectiveCeiling: number;
+  proficiency: number;
+  masteryRealm: TechniqueMasteryRealm;
+  isAtCapabilityCeiling: boolean;
+  needsRolloverPersistence: boolean;
+  canTrain: boolean;
+}
+
+export interface TechniqueProgressionResult {
+  tier: number;
+  potentialTier: number;
+  proficiency: number;
+  masteryRealm: TechniqueMasteryRealm;
+  subTier: 1 | 2 | 3 | 4;
+  creditedUseCount: number;
+  usesCredited: number;
+  tierUps: number;
+  progressGained: number;
+  effectiveCeiling: number;
+  needsRolloverPersistence: boolean;
+}
+
+function validTier(value: unknown): value is number {
+  return Number.isInteger(value) && Number(value) >= TECHNIQUE_PROGRESSION_RULESET_V2.minTier
+    && Number(value) <= TECHNIQUE_PROGRESSION_RULESET_V2.maxTier;
+}
+
+function validRankInput(value: unknown): value is number {
+  return Number.isInteger(value) && Number(value) >= 0 && Number(value) <= TECHNIQUE_PROGRESSION_RULESET_V2.maxTier;
+}
+
+function clamp(value: number, low: number, high: number): number {
+  return Math.max(low, Math.min(high, value));
+}
+
+function roundHundredth(value: number): number {
+  return Math.round((value + Number.EPSILON) * 100) / 100;
+}
+
+export function isTechniqueProgressionCategory(category: unknown): category is TechniqueCategory {
+  return category === 'technique' || category === 'spirit_technique' || category === 'secret_art';
+}
+
+export function resolveTechniqueCapabilityCeiling(
+  category: unknown,
+  context: Pick<TechniqueCapabilityContext, 'cultivationTier' | 'spiritTier'>,
+): number {
+  if (!isTechniqueProgressionCategory(category) || !validRankInput(context.cultivationTier)) return 0;
+  if (category === 'spirit_technique') {
+    if (!validRankInput(context.spiritTier)) return 0;
+    return Math.min(context.cultivationTier, context.spiritTier);
+  }
+  return context.cultivationTier;
+}
+
+function realmFromProficiency(proficiency: number): 1 | 2 | 3 | 4 {
+  if (proficiency >= 75) return 4;
+  if (proficiency >= 50) return 3;
+  if (proficiency >= 25) return 2;
+  return 1;
+}
+
+/**
+ * Read-only projection. Legacy rows retain their original stored tier and profile;
+ * this function never migrates, writes or downgrades a save.
+ */
+export function resolveTechniqueRuntimeState(
+  ability: TechniqueProgressionRecord,
+  context: TechniqueCapabilityContext,
+): TechniqueRuntimeState {
+  if (!isTechniqueProgressionCategory(ability.category)
+    || !validTier(ability.tier)
+    || !Number.isFinite(ability.proficiency)
+    || ability.proficiency < 0 || ability.proficiency > 100
+    || !validRankInput(context.cultivationTier)
+    || !validRankInput(context.enlightenmentTier)) {
+    throw new Error('TECHNIQUE_RUNTIME_STATE_INVALID');
+  }
+  const legacy = ability.progressionModelVersion !== TECHNIQUE_PROGRESSION_RULESET_V2.version;
+  const savedPotential = validTier(ability.potentialTier) ? ability.potentialTier : ability.tier;
+  const categoryCeiling = resolveTechniqueCapabilityCeiling(ability.category, context);
+  const effectiveCeiling = Math.min(savedPotential, categoryCeiling);
+  const storedRuntimeTier = ability.tier;
+  const savedRealm = ability.masteryRealm;
+  let effectiveRuntimeTier = Math.min(storedRuntimeTier, effectiveCeiling);
+  let proficiency = clamp(ability.proficiency, 0, 100);
+  let masteryRealm: TechniqueMasteryRealm = legacy
+    ? (ability.subTier === 4 ? 4 : realmFromProficiency(proficiency))
+    : (Number.isInteger(savedRealm) && Number(savedRealm) >= 1 && Number(savedRealm) <= 5
+      ? Number(savedRealm) as TechniqueMasteryRealm : realmFromProficiency(proficiency));
+  let needsRolloverPersistence = false;
+
+  if (!legacy && effectiveCeiling > 0 && storedRuntimeTier < effectiveCeiling
+    && ((masteryRealm === 5) || (proficiency >= 100 && masteryRealm === 4))) {
+    effectiveRuntimeTier = storedRuntimeTier + 1;
+    proficiency = 0;
+    masteryRealm = 1;
+    needsRolloverPersistence = true;
+  } else if (!legacy && effectiveCeiling > 0 && effectiveRuntimeTier === effectiveCeiling
+    && proficiency >= 100 && masteryRealm >= 4) {
+    masteryRealm = 5;
+  }
+
+  const isAtCapabilityCeiling = effectiveCeiling > 0 && effectiveRuntimeTier >= effectiveCeiling;
+  if (legacy) {
+    masteryRealm = realmFromProficiency(proficiency);
+  }
+  return {
+    model: legacy ? 'legacy-v1' : 'v2',
+    potentialTier: savedPotential,
+    storedRuntimeTier,
+    effectiveRuntimeTier,
+    effectiveCeiling,
+    proficiency,
+    masteryRealm,
+    isAtCapabilityCeiling,
+    needsRolloverPersistence,
+    canTrain: !legacy && effectiveCeiling > 0 && storedRuntimeTier <= categoryCeiling
+      && !(isAtCapabilityCeiling && masteryRealm === 5 && !needsRolloverPersistence),
+  };
+}
+
+/**
+ * V2 deterministic progress candidate. The base calibration is 1 point/hour,
+ * +10% for each enlightenment rank above one, +20% for each supported-rank
+ * gap, and one point per newly credited successful active use. These are
+ * versioned candidate coefficients; balance acceptance is separate from
+ * deterministic correctness.
+ */
+export function calculateTechniqueProgression(input: {
+  ability: TechniqueProgressionRecord;
+  context: TechniqueCapabilityContext;
+  hours: number;
+}): TechniqueProgressionResult {
+  const { ability, context, hours } = input;
+  if (!Number.isInteger(hours) || hours < 1 || hours > TECHNIQUE_PROGRESSION_RULESET_V2.maxTrainingHours) {
+    throw new Error('TECHNIQUE_TRAINING_HOURS_INVALID');
+  }
+  if (ability.progressionModelVersion !== TECHNIQUE_PROGRESSION_RULESET_V2.version
+    || !validTier(ability.potentialTier)
+    || !validTier(ability.tier)
+    || !Number.isFinite(ability.proficiency) || ability.proficiency < 0 || ability.proficiency > 100
+    || !validRankInput(context.cultivationTier) || !validRankInput(context.enlightenmentTier)
+    || (ability.category === 'spirit_technique' && !validRankInput(context.spiritTier))) {
+    throw new Error('TECHNIQUE_V2_RECORD_OR_CONTEXT_INVALID');
+  }
+  const uses = ability.uses ?? 0;
+  const credited = ability.creditedUseCount ?? 0;
+  if (!Number.isInteger(uses) || uses < 0 || !Number.isInteger(credited) || credited < 0 || credited > uses) {
+    throw new Error('TECHNIQUE_USE_CREDIT_WATERMARK_INVALID');
+  }
+  const state = resolveTechniqueRuntimeState(ability, context);
+  if (state.effectiveCeiling <= 0 || ability.tier > state.effectiveCeiling) {
+    throw new Error('TECHNIQUE_RUNTIME_CEILING_NOT_REACHED');
+  }
+  const profile = ability.effectProfile || {};
+  const isActiveTechnique = (ability.category === 'technique' && ability.subCategory === '杀法')
+    || (ability.category === 'spirit_technique' && ability.subCategory === '精神攻击')
+    || (ability.category === 'secret_art' && ability.subCategory === '爆发绝招');
+  const usesCredited = isActiveTechnique ? uses - credited : 0;
+  const baseRate = TECHNIQUE_PROGRESSION_RULESET_V2.basePointsPerHour
+    * (1 + Math.max(0, context.enlightenmentTier - 1)
+      * TECHNIQUE_PROGRESSION_RULESET_V2.enlightenmentBonusBpsPerTier / 10_000);
+  const gap = Math.max(0, state.effectiveCeiling - state.effectiveRuntimeTier);
+  const gapMultiplier = 1 + gap * TECHNIQUE_PROGRESSION_RULESET_V2.rankGapBonusBpsPerTier / 10_000;
+  const timeProgress = baseRate * gapMultiplier * hours;
+  const progressGained = roundHundredth(timeProgress
+    + usesCredited * TECHNIQUE_PROGRESSION_RULESET_V2.successfulActiveUseCredit);
+  let tier = state.effectiveRuntimeTier;
+  let proficiency = state.proficiency;
+  let masteryRealm = state.masteryRealm;
+  let tierUps = Math.max(0, state.effectiveRuntimeTier - state.storedRuntimeTier);
+
+  // A 100-point bar advances rank with overflow carry, but only inside the
+  // effective ceiling. At the ceiling, a completed bar unlocks 超然境 and is
+  // retained until the character's supported ceiling rises.
+  let remaining = roundHundredth(progressGained);
+  while (remaining > 0 && tier < state.effectiveCeiling) {
+    const needed = Math.max(0, 100 - proficiency);
+    const applied = Math.min(remaining, needed);
+    proficiency = roundHundredth(proficiency + applied);
+    remaining = roundHundredth(remaining - applied);
+    if (proficiency >= 100 && tier < state.effectiveCeiling) {
+      tier += 1;
+      tierUps += 1;
+      proficiency = 0;
+      masteryRealm = 1;
+    }
+  }
+  if (tier >= state.effectiveCeiling) {
+    proficiency = Math.min(100, roundHundredth(proficiency + remaining));
+    if (proficiency >= 100) masteryRealm = 5;
+    else masteryRealm = realmFromProficiency(proficiency);
+  } else {
+    masteryRealm = realmFromProficiency(proficiency);
+  }
+  return {
+    tier,
+    potentialTier: state.potentialTier,
+    proficiency,
+    masteryRealm,
+    subTier: Math.min(4, Math.max(1, Math.floor(proficiency / 25) + 1)) as 1 | 2 | 3 | 4,
+    creditedUseCount: isActiveTechnique ? uses : credited,
+    usesCredited,
+    tierUps,
+    progressGained,
+    effectiveCeiling: state.effectiveCeiling,
+    needsRolloverPersistence: state.needsRolloverPersistence,
+  };
+}
+
+export function migrateLegacyTechniqueForExplicitWrite(input: {
+  ability: TechniqueProgressionRecord;
+  context: TechniqueCapabilityContext;
+}): TechniqueProgressionRecord & {
+  progressionModelVersion: 2;
+  potentialTier: number;
+  masteryRealm: TechniqueMasteryRealm;
+  creditedUseCount: number;
+} {
+  const { ability, context } = input;
+  if (!isTechniqueProgressionCategory(ability.category) || !validTier(ability.tier)
+    || ability.progressionModelVersion === TECHNIQUE_PROGRESSION_RULESET_V2.version) {
+    throw new Error('TECHNIQUE_LEGACY_MIGRATION_NOT_APPLICABLE');
+  }
+  const ceiling = resolveTechniqueCapabilityCeiling(ability.category, context);
+  const potentialTier = Math.max(ability.tier, validTier(ability.potentialTier) ? ability.potentialTier : ability.tier);
+  const runtimeTier = Math.max(1, Math.min(ability.tier, ceiling || ability.tier));
+  const proficiency = clamp(ability.proficiency, 0, 100);
+  const isAtCeiling = runtimeTier >= Math.min(potentialTier, ceiling || potentialTier);
+  const masteryRealm: TechniqueMasteryRealm = isAtCeiling && proficiency >= 100 ? 5 : realmFromProficiency(proficiency);
+  return {
+    ...ability,
+    tier: runtimeTier,
+    potentialTier,
+    progressionModelVersion: 2,
+    masteryRealm,
+    creditedUseCount: Number.isInteger(ability.uses) && Number(ability.uses) >= 0 ? Number(ability.uses) : 0,
+  };
+}
