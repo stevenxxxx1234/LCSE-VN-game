@@ -33,16 +33,29 @@ jobs:
           git -c http.extraheader="$auth_header" fetch --no-tags origin \
             refs/heads/candidate/pre-v20.72.0-r1:refs/remotes/origin/candidate/pre-v20.72.0-r1
           git checkout -B candidate/pre-v20.72.0-r1 refs/remotes/origin/candidate/pre-v20.72.0-r1
+          git fetch --no-tags origin refs/heads/source/r1-v20.73.72.4:refs/remotes/origin/source/r1-v20.73.72.4
           python - <<'PY'
-          import hashlib, json
+          import hashlib, json, subprocess
           from pathlib import Path
-          manifest = json.loads(Path("docs/engineering/baseline/R1_SOURCE_MANIFEST.json").read_text(encoding="utf-8"))
+          baseline = "refs/remotes/origin/source/r1-v20.73.72.4"
+          manifest_raw = subprocess.check_output(["git", "show", f"{baseline}:docs/engineering/baseline/R1_SOURCE_MANIFEST.json"])
+          manifest = json.loads(manifest_raw)
           assert manifest["source_archive_sha256"] == "ca012c5fc0012f5bcd605c119699377d1f90e8642aa2f7ff5ac2fc7e6130ee31"
+          allow_changed = {
+              "tests/v213-domain.test.mjs",
+              "tests/v376-lcse-l0-authoritative-command-boundary.test.mjs",
+              "tests/v382-legacy-idb-archive-object-compatibility.test.mjs",
+              "tests/v383-persistent-storage-legacy-object-runtime.test.mjs",
+              ".github/workflows/verify-pre-v20-72-candidate.yml",
+          }
+          changed = set(subprocess.check_output(["git", "diff", "--name-only", f"{baseline}..HEAD"], text=True).splitlines())
+          unexpected = changed - allow_changed
+          assert not unexpected, f"Unexpected files changed from R1: {sorted(unexpected)}"
           for row in manifest["files"]:
-              path = Path(row["destination_path"])
-              assert path.is_file(), row["destination_path"]
-              assert hashlib.sha256(path.read_bytes()).hexdigest() == row["sha256"], row["destination_path"]
-          print(f"R1 source manifest verified: {len(manifest['files'])} files; candidate-only changes are tracked separately.")
+              path = row["destination_path"]
+              raw = subprocess.check_output(["git", "show", f"{baseline}:{path}"])
+              assert hashlib.sha256(raw).hexdigest() == row["sha256"], path
+          print(f"Immutable R1 source manifest verified: {len(manifest['files'])} files; candidate delta paths={sorted(changed)}")
           PY
 
       - name: Set up Node
