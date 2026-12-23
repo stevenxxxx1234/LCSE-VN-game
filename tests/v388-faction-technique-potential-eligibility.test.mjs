@@ -1,0 +1,85 @@
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+require('../.test-build/domain/v213ModelExtensions.js');
+const { resolveFactionStudy } = require('../.test-build/domain/factionAcademyRules.js');
+
+const character = {
+  characterId: 'npc_rank3_high_wisdom',
+  name: '三阶修行者',
+  age: 28,
+  gender: '男性',
+  lifeStatus: 'alive',
+  skills: [],
+  combatStats: {
+    cultivationLevel: { tier: 3, subTier: 2 },
+    spirit: { tier: 3, subTier: 2 },
+    enlightenment: { tier: 7, subTier: 1 },
+    cultivationAptitude: { tier: 3 },
+    spiritAptitude: { tier: 3 },
+    enlightenmentAptitude: { tier: 4 },
+    strengthAptitude: { tier: 2 },
+    agilityAptitude: { tier: 2 },
+    constitutionAptitude: { tier: 2 },
+    goldAffinityAptitude: { tier: 2 },
+    woodAffinityAptitude: { tier: 1 },
+    waterAffinityAptitude: { tier: 1 },
+    fireAffinityAptitude: { tier: 1 },
+    earthAffinityAptitude: { tier: 1 },
+    windAffinityAptitude: { tier: 1 },
+    thunderAffinityAptitude: { tier: 1 },
+  },
+};
+const faction = {
+  id: 'faction_technique_academy',
+  name: '万法学宫',
+  tier: 7,
+  enrollments: [{
+    characterId: character.characterId,
+    joinedAtHours: 0,
+    annualStudyYear: 0,
+    annualStudyTierUsed: 0,
+  }],
+};
+const offer = {
+  id: 'offer_rank7_heart',
+  abilityId: 'technique:rank7-heart',
+  name: '七阶心法典籍',
+  description: '用于测试潜力与学习门槛分离。',
+  category: 'technique',
+  subCategory: '主修心法',
+  tier: 7,
+  qualityTier: 3,
+  tuition: 0,
+  requiresCultivation: true,
+};
+
+const accepted = resolveFactionStudy({
+  character, faction, offer, currentYear: 0, currentYearUsedTier: 0,
+});
+assert.equal(accepted.ok, true,
+  'a rank-3 cultivator with sufficient explicit enlightenment and annual curriculum budget may study a rank-7 potential heart method');
+assert.equal(accepted.studyDays, 7, 'course duration remains tied to the source offer potential tier');
+assert.equal(accepted.annualStudyTierUsed, 7, 'annual academy study budget continues to account for curriculum tier');
+
+const cultivationGate = resolveFactionStudy({
+  character, faction, offer: { ...offer, minimumCultivationTier: 4 },
+  currentYear: 0, currentYearUsedTier: 0,
+});
+assert.equal(cultivationGate.ok, false, 'an explicitly authored minimum cultivation gate remains authoritative');
+assert.match(cultivationGate.reason, /修为不足/);
+
+const enlightenmentGate = resolveFactionStudy({
+  character, faction, offer: { ...offer, minimumEnlightenmentTier: 8 },
+  currentYear: 0, currentYearUsedTier: 0,
+});
+assert.equal(enlightenmentGate.ok, false, 'an explicitly authored minimum enlightenment gate remains authoritative');
+assert.match(enlightenmentGate.reason, /悟性不足/);
+
+const exhaustedBudget = resolveFactionStudy({
+  character, faction, offer, currentYear: 0, currentYearUsedTier: 8,
+});
+assert.equal(exhaustedBudget.ok, false, 'potential tier remains the deterministic curriculum duration and annual budget cost');
+assert.match(exhaustedBudget.reason, /年度课程总等阶预算不足/);
+
+console.log('V388 faction technique potential/eligibility separation — PASS');
