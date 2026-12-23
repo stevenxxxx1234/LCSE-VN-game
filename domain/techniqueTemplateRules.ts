@@ -126,6 +126,7 @@ export function resolveTechniqueDefinitionMetadata(input: {
   const effectScope = input.effectScope === undefined ? rule.defaultScope : input.effectScope;
   const femaleOnly = input.femaleOnly === true;
   const inferredDual = input.dualCultivation === true
+    || input.effectKind === 'dualCultivation'
     || rule.defaultScope === 'dual_scene' && input.dualCultivation === undefined;
   const dualCultivation = inferredDual;
   const femaleNpcOnly = input.femaleNpcOnly === true
