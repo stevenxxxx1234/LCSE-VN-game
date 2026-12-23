@@ -8,7 +8,7 @@ import type { CreateTechniqueDefinitionInput, TechniqueDefinitionReference } fro
 import { parseTechniqueDefinitionBatchJson } from '../domain/techniqueLibraryImportRules';
 import { generateTechniqueDefinitionSuggestions } from '../services/aiService';
 import { useSettingsStore } from '../stores/useSettingsStore';
-import { buildTechniqueExampleCreateInput, listTechniqueTemplateExamples } from '../domain/techniqueTemplateExamples';
+import { buildTechniqueExampleCreateInput, listTechniqueTemplateExamples, type TechniqueTemplateExample, type TechniqueTemplateExampleInput, type TechniqueTemplateExampleRecord } from '../domain/techniqueTemplateExamples';
 
 interface TechniqueLibraryPanelProps {
   onClose: () => void;
@@ -26,6 +26,14 @@ const TechniqueLibraryPanel: React.FC<TechniqueLibraryPanelProps> = ({
   onClose, onSelectDefinition, selectionMode = false,
 }) => {
   const definitions = useWorldStore(state => state.techniqueLibrary || []);
+  const templateExamples = useWorldStore(state => state.techniqueTemplateExamples || []);
+  const createTemplateExample = useWorldStore(state => state.createTechniqueTemplateExample);
+  const updateTemplateExample = useWorldStore(state => state.updateTechniqueTemplateExample);
+  const duplicateTemplateExample = useWorldStore(state => state.duplicateTechniqueTemplateExample);
+  const setTemplateExampleLocked = useWorldStore(state => state.setTechniqueTemplateExampleLocked);
+  const retireTemplateExample = useWorldStore(state => state.retireTechniqueTemplateExample);
+  const deleteTemplateExample = useWorldStore(state => state.deleteTechniqueTemplateExample);
+  const getTemplateExampleReferences = useWorldStore(state => state.getTechniqueTemplateExampleReferences);
   const createDefinition = useWorldStore(state => state.createTechniqueDefinition);
   const createDefinitionsBulk = useWorldStore(state => state.createTechniqueDefinitionsBulk);
   const updateDefinition = useWorldStore(state => state.updateTechniqueDefinition);
@@ -63,12 +71,23 @@ const TechniqueLibraryPanel: React.FC<TechniqueLibraryPanelProps> = ({
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [selectedExampleId, setSelectedExampleId] = useState('');
+  const [exampleReferences, setExampleReferences] = useState<TechniqueDefinitionRecord[]>([]);
   const [bulkSource, setBulkSource] = useState<'manual' | 'ai-assisted'>('manual');
   const [bulkJson, setBulkJson] = useState(JSON.stringify([{
     name: '清心归元诀', description: '循序调息，提升自身修为。', category: 'technique',
     subCategory: '主修心法', potentialTier: 4, qualityTier: 3,
   }], null, 2));
 
+  const templateExampleRows = useMemo(
+    () => listTechniqueTemplateExamples(undefined, templateExamples),
+    [templateExamples],
+  );
+  const selectedExample = useMemo(
+    () => templateExampleRows.find(row => row.exampleId === selectedExampleId) || null,
+    [templateExampleRows, selectedExampleId],
+  );
+  const selectedExampleIsPersisted = !!selectedExample
+    && templateExamples.some(row => row.exampleId === selectedExample.exampleId && row.exampleVersion === selectedExample.exampleVersion);
   const selected = useMemo(() => definitions.find(row =>
     `${row.definitionId}@${row.definitionVersion}` === selectedKey) || null, [definitions, selectedKey]);
   const categoryDefinition = ABILITY_CATEGORY_CATALOG.find(row => row.id === category);
@@ -190,7 +209,7 @@ const TechniqueLibraryPanel: React.FC<TechniqueLibraryPanelProps> = ({
   };
 
   const applyTemplateExample = () => {
-    const example = listTechniqueTemplateExamples().find(row => row.exampleId === selectedExampleId);
+    const example = templateExampleRows.find(row => row.exampleId === selectedExampleId);
     if (!example) return;
     try {
       const input = buildTechniqueExampleCreateInput(example, makeDefinitionId(), now);
@@ -217,6 +236,125 @@ const TechniqueLibraryPanel: React.FC<TechniqueLibraryPanelProps> = ({
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : String(reason));
     }
+  };
+
+  const buildCurrentTemplateExampleInput = (): TechniqueTemplateExampleInput => {
+    const template = resolveTechniqueTemplateRule(category, subCategory, activeEffectKind);
+    if (!template) throw new Error('当前功法类别未注册模板，不能保存范例。');
+    const isDual = dualCultivation || activeEffectKind === 'dualCultivation' || subCategory === '双修';
+    const normalizedMode = template.allowedModes.includes(effectMode) ? effectMode : template.defaultMode;
+    return {
+      name: name.trim(),
+      description: description.trim(),
+      category,
+      subCategory,
+      potentialTier,
+      qualityTier,
+      effectKind: activeEffectKind as TechniqueTemplateExampleInput['effectKind'],
+      effectMode: normalizedMode,
+      effectScope: template.defaultScope,
+      femaleOnly: femaleOnly || isDual,
+      dualCultivation: isDual,
+      femaleNpcOnly: isDual,
+      minimumCultivationTier: minimumCultivationTier ? Number(minimumCultivationTier) : undefined,
+      minimumEnlightenmentTier: minimumEnlightenmentTier ? Number(minimumEnlightenmentTier) : undefined,
+      minimumAptitudeTier: minimumAptitudeTier ? Number(minimumAptitudeTier) : undefined,
+      requiredProfessionCategory: requiredProfessionCategory || undefined,
+      minimumProfessionTier: minimumProfessionTier ? Number(minimumProfessionTier) : undefined,
+      elementalAffinity: elementalAffinity.length ? [...elementalAffinity] : undefined,
+      damageMode: requiresCombatChannel ? damageMode || undefined : undefined,
+      combatChannel: requiresCombatChannel && damageMode === 'physical' ? 'physical'
+        : requiresCombatChannel && damageMode === 'energy' ? 'elemental_energy'
+          : requiresCombatChannel && damageMode === 'mental' ? 'mental'
+            : requiresCombatChannel && damageMode === 'hybrid' ? 'hybrid'
+              : requiresCombatChannel && damageMode === 'utility' ? 'utility' : undefined,
+      physicalRatio: requiresCombatChannel && damageMode === 'hybrid' ? physicalRatio : undefined,
+      energyRatio: requiresCombatChannel && damageMode === 'hybrid' ? energyRatio : undefined,
+    };
+  };
+
+  const refreshTemplateExampleReferences = async (exampleId: string) => {
+    try {
+      const refs = await getTemplateExampleReferences(exampleId);
+      setExampleReferences(refs);
+    } catch (reason) {
+      setExampleReferences([]);
+      setError(reason instanceof Error ? reason.message : String(reason));
+    }
+  };
+
+  const duplicateSelectedTemplateExample = async () => {
+    if (!selectedExample) return;
+    setBusy(true); setError(''); setMessage('');
+    try {
+      const duplicate = await duplicateTemplateExample(selectedExample, undefined, now);
+      setSelectedExampleId(duplicate.exampleId);
+      setMessage(`已复制为可编辑范例 ${duplicate.exampleId}@v${duplicate.exampleVersion}；原范例保持不变。`);
+      await refreshTemplateExampleReferences(duplicate.exampleId);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : String(reason));
+    } finally { setBusy(false); }
+  };
+
+  const saveTemplateExampleVersion = async () => {
+    if (!selectedExample || !selectedExampleIsPersisted || selectedExample.locked) return;
+    setBusy(true); setError(''); setMessage('');
+    try {
+      const patchInput = buildCurrentTemplateExampleInput();
+      const updated = await updateTemplateExample(
+        selectedExample.exampleId,
+        selectedExample.exampleVersion,
+        { kind: selectedExample.kind, title: selectedExample.title, input: patchInput },
+        now,
+      );
+      setMessage(`已保存范例新版本 ${updated.exampleId}@v${updated.exampleVersion}；旧版本保留为只读历史。`);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : String(reason));
+    } finally { setBusy(false); }
+  };
+
+  const toggleTemplateExampleLock = async () => {
+    if (!selectedExample || !selectedExampleIsPersisted) return;
+    setBusy(true); setError(''); setMessage('');
+    try {
+      const updated = await setTemplateExampleLocked(
+        selectedExample.exampleId,
+        selectedExample.exampleVersion,
+        !selectedExample.locked,
+        now,
+      );
+      setMessage(updated === selectedExample
+        ? '范例锁定状态未变化。'
+        : `范例 ${updated.exampleId}@v${updated.exampleVersion} 已${updated.locked ? '锁定' : '解锁'}。`);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : String(reason));
+    } finally { setBusy(false); }
+  };
+
+  const retireSelectedTemplateExample = async () => {
+    if (!selectedExample || !selectedExampleIsPersisted) return;
+    setBusy(true); setError(''); setMessage('');
+    try {
+      const retired = await retireTemplateExample(selectedExample.exampleId, selectedExample.exampleVersion, now);
+      setMessage(`范例已退役，记录版本 ${retired.exampleId}@v${retired.exampleVersion} 保留。`);
+      setSelectedExampleId('');
+      setExampleReferences([]);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : String(reason));
+    } finally { setBusy(false); }
+  };
+
+  const deleteSelectedTemplateExample = async () => {
+    if (!selectedExample || !selectedExampleIsPersisted || exampleReferences.length > 0) return;
+    setBusy(true); setError(''); setMessage('');
+    try {
+      await deleteTemplateExample(selectedExample.exampleId);
+      setMessage(`未被功法定义引用的范例 ${selectedExample.exampleId} 已删除。`);
+      setSelectedExampleId('');
+      setExampleReferences([]);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : String(reason));
+    } finally { setBusy(false); }
   };
 
   const improveBulkDefinitionsWithAi = async () => {
@@ -312,13 +450,26 @@ const TechniqueLibraryPanel: React.FC<TechniqueLibraryPanelProps> = ({
             <div className="mb-3 space-y-2 rounded border border-slate-800 bg-slate-950/60 p-3">
                <div className="text-sm font-semibold text-violet-200">版本化模板范例</div>
                <p className="text-[11px] leading-5 text-slate-400">范例按模板身份和版本固定管理。女性专属非双修与双修范例分开；载入只填充编辑器，不会自动创建或修改定义。</p>
-               <select value={selectedExampleId} onChange={event => setSelectedExampleId(event.target.value)} className="w-full rounded border border-slate-700 bg-slate-950 p-2 text-xs">
+               <select value={selectedExampleId} onChange={event => { setSelectedExampleId(event.target.value); setExampleReferences([]); }} className="w-full rounded border border-slate-700 bg-slate-950 p-2 text-xs">
                  <option value="">选择一个模板范例…</option>
                  {listTechniqueTemplateExamples().map(example => <option key={example.exampleId} value={example.exampleId}>
                    {example.kind === 'female-exclusive' ? '女性专属非双修' : example.kind === 'dual-cultivation' ? '双修专属' : '普通'} · {example.title} · v{example.exampleVersion}
                  </option>)}
                </select>
                <button type="button" disabled={busy || !selectedExampleId} onClick={applyTemplateExample} className="w-full rounded bg-violet-800 px-3 py-2 text-xs disabled:opacity-40">载入范例到编辑器</button>
+             {selectedExample && <div className="space-y-2 rounded bg-slate-950/70 p-2 text-[11px] text-slate-300">
+               <div>版本：v{selectedExample.exampleVersion} · {selectedExample.status || 'active'} · {selectedExample.locked ? '锁定' : '可编辑'} · {selectedExampleIsPersisted ? '自定义范例' : '系统默认范例'}</div>
+               <div>模板：{selectedExample.expectedTemplateId} · 类型：{selectedExample.kind === 'dual-cultivation' ? '双修专属' : selectedExample.kind === 'female-exclusive' ? '女性专属非双修' : '普通'}</div>
+               {selectedExampleIsPersisted && <div className="flex flex-wrap gap-2">
+                 <button type="button" disabled={busy || selectedExample.locked} onClick={() => void saveTemplateExampleVersion()} className="rounded bg-indigo-800 px-2 py-1 disabled:opacity-40">保存当前编辑器为新范例版本</button>
+                 <button type="button" disabled={busy} onClick={() => void toggleTemplateExampleLock()} className="rounded bg-slate-700 px-2 py-1">{selectedExample.locked ? '解锁' : '锁定'}</button>
+                 <button type="button" disabled={busy} onClick={() => void retireSelectedTemplateExample()} className="rounded bg-amber-900 px-2 py-1">退役范例</button>
+                 <button type="button" disabled={busy || exampleReferences.length > 0} onClick={() => void deleteSelectedTemplateExample()} className="rounded bg-red-900 px-2 py-1 disabled:opacity-40">删除未引用范例</button>
+               </div>}
+               <button type="button" disabled={busy} onClick={() => void duplicateSelectedTemplateExample()} className="rounded bg-violet-950 px-2 py-1">复制为独立可编辑范例</button>
+               {selectedExampleIsPersisted && <button type="button" disabled={busy} onClick={() => void refreshTemplateExampleReferences(selectedExample.exampleId)} className="rounded bg-slate-800 px-2 py-1">检查范例引用</button>}
+               {exampleReferences.length > 0 && <div>引用数量：{exampleReferences.length}；删除已阻止。</div>}
+             </div>}
              </div>
              <div className="text-sm font-semibold text-cyan-200">批量导入功法定义</div>
             <p className="text-[11px] leading-5 text-slate-400">导入 JSON 数组（1–100 项）。只接受模板字段与资格条件；效果数值、模板身份和作用域由固定规则生成，不接受外部 effectProfile。整批校验通过后一次性写入，任一项失败则整批不写入。</p>
