@@ -433,6 +433,8 @@ export function toAbilityRecord(input: {
     minimumProfessionTier: upgrade ? definition.minimumProfessionTier ?? existing?.minimumProfessionTier : existing?.minimumProfessionTier ?? definition.minimumProfessionTier,
     minimumEnlightenmentTier: upgrade ? definition.minimumEnlightenmentTier ?? existing?.minimumEnlightenmentTier : existing?.minimumEnlightenmentTier ?? definition.minimumEnlightenmentTier,
     ...(technique ? {
+      definitionId: definition.definitionId ?? existing?.definitionId,
+      definitionVersion: definition.definitionVersion ?? existing?.definitionVersion,
       templateId: definition.templateId ?? existing?.templateId,
       templateVersion: definition.templateVersion ?? existing?.templateVersion,
       effectMode: definition.effectMode ?? existing?.effectMode,
@@ -489,8 +491,12 @@ export function normalizeAbilityList(values: readonly unknown[], nowHours = 0): 
     const proficiency = safeNonNegative(raw.proficiency, safeNonNegative(raw.currentEP, 0, 100), 100);
     const effectProfile = sanitizeEffectProfile(raw.effectProfile);
     const techniqueCategory = isTechniqueProgressionCategory(category);
+    const hasDefinitionRef = raw.definitionId !== undefined || raw.definitionVersion !== undefined;
+    const definitionRefValid = !hasDefinitionRef
+      || typeof raw.definitionId === 'string' && /^[a-zA-Z0-9:_-]{8,180}$/.test(raw.definitionId)
+        && Number.isSafeInteger(raw.definitionVersion) && Number(raw.definitionVersion) >= 1;
     let techniqueMetadata: ReturnType<typeof resolveTechniqueDefinitionMetadata> | undefined;
-    let techniqueMetadataInvalid = false;
+    let techniqueMetadataInvalid = techniqueCategory && !definitionRefValid;
     if (techniqueCategory) {
       try {
         techniqueMetadata = resolveTechniqueDefinitionMetadata({
@@ -550,6 +556,9 @@ export function normalizeAbilityList(values: readonly unknown[], nowHours = 0): 
       ...(Number.isInteger(raw.minimumEnlightenmentTier) && Number(raw.minimumEnlightenmentTier) >= MIN_PROGRESSION_TIER && Number(raw.minimumEnlightenmentTier) <= MAX_CULTIVATION_TIER
         ? { minimumEnlightenmentTier: Number(raw.minimumEnlightenmentTier) } : {}),
       learningSources: normalizeLearningSources(raw.learningSources),
+      ...(definitionRefValid && typeof raw.definitionId === 'string' ? {
+        definitionId: raw.definitionId, definitionVersion: Number(raw.definitionVersion),
+      } : {}),
       ...(techniqueMetadata ? techniqueMetadata : {}),
       ...(techniqueMetadataInvalid ? { techniqueMetadataInvalid: true } : {}),
     });
