@@ -315,6 +315,25 @@ const maleFemaleHeartBonuses = technique.resolveTechniqueRuntimeBonuses({
 });
 assert.equal(maleFemaleHeartBonuses.cultivationGrowthBonusBps, 0,
   'female-only dual-heart state cannot be used as a male character passive');
+const ordinaryFemaleHeart = {
+  ...femaleDualHeartRecord,
+  id: 'technique:ordinary-female-heart',
+  dualCultivation: false,
+  femaleNpcOnly: false,
+  effectProfile: technique.createTechniqueEffectProfile({
+    category: 'technique', subCategory: '主修心法', tier: 1, qualityTier: 4,
+  }),
+};
+assert.equal(technique.resolveTechniqueRuntimeBonuses({
+  ...baseCharacter, gender: '男性', skills: [ordinaryFemaleHeart],
+  activeCultivationMethodId: ordinaryFemaleHeart.id,
+}).cultivationGrowthBonusBps, 0,
+  'non-dual female-exclusive main hearts are also blocked from male selected-method projection');
+assert.ok(technique.resolveTechniqueRuntimeBonuses({
+  ...baseCharacter, gender: '女性', skills: [ordinaryFemaleHeart],
+  activeCultivationMethodId: ordinaryFemaleHeart.id,
+}).cultivationGrowthBonusBps > 0,
+  'female-exclusive non-dual main hearts retain ordinary self-cultivation for female characters');
 
 const dualGrowthProfile = technique.createTechniqueEffectProfile({ category: 'technique', subCategory: '辅助功法', tier: 3, qualityTier: 3, techniqueEffectKind: 'dualCultivation' });
 const dualGrowthAbility = { id: 'aux_dual_growth', category: 'technique', subCategory: '辅助功法', tier: 3, qualityTier: 3, proficiency: 0, effectProfile: dualGrowthProfile };
