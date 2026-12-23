@@ -262,13 +262,13 @@ export function validateNpcPracticeGoalContract(
       ? calculateAbilityTrainingProgression(ability, character, 1)
       : addTrainingProficiency(ability, 1, cultivationTier);
   } catch { return { ok: false, reason: 'NPC_PRACTICE_PROGRESSION_RULE_REJECTED' }; }
+  const techniqueResult = v2 ? (plan as ReturnType<typeof calculateAbilityTrainingProgression>).techniqueResult : undefined;
   if (plan.tier !== value.expectedTierAfter || plan.proficiency !== value.expectedProficiencyAfter
     || (plan.tier === ability.tier && plan.proficiency === ability.proficiency)
-    || (v2 && 'techniqueResult' in plan && (
-      plan.techniqueResult?.potentialTier !== value.expectedPotentialTierAfter
-      || plan.techniqueResult?.masteryRealm !== value.expectedMasteryRealmAfter
-      || plan.techniqueResult?.creditedUseCount !== value.expectedCreditedUseCountAfter
-    ))) {
+    || (v2 && (!techniqueResult
+      || techniqueResult.potentialTier !== value.expectedPotentialTierAfter
+      || techniqueResult.masteryRealm !== value.expectedMasteryRealmAfter
+      || techniqueResult.creditedUseCount !== value.expectedCreditedUseCountAfter))) {
     return { ok: false, reason: 'NPC_PRACTICE_RESULT_CONTRACT_MISMATCH' };
   }
   return { ok: true, contract: value as NpcPracticeGoalContract, ability };
