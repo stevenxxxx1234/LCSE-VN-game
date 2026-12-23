@@ -287,3 +287,11 @@ This section supersedes earlier branch-head and local-worktree snapshots where t
 - main ref at checkpoint: `e6c9a085861e43e7f9871f45ef429711f18a555f18adece3bb81692a60a4e16b`
 - Source baseline branch `source/r1-v20.73.72.4` is not yet created; it is created only by the verified import workflow after the exact archive is uploaded.
 - No code has been merged into main; all current work is isolated to the governance branch and local R1 patch candidate.
+
+
+## 24. Source-import workflow trigger hardening
+
+- The R1 import workflow now triggers automatically on a push to `work/pre-v20.72.0-preparatory-r1` that adds an `incoming/*.zip` file. Manual dispatch remains configured where available.
+- This avoids relying exclusively on workflow_dispatch, which may not be exposed for a workflow that has not been merged to the repository's default branch.
+- The workflow still imports only the exact expected archive, creates the isolated `source/r1-v20.73.72.4` branch and leaves main untouched.
+- The archive is removed from the source branch's final tree but remains in the work-branch upload commit history. This is explicitly documented; no archive has been uploaded yet.
