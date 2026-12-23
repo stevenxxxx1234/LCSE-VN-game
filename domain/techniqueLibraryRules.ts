@@ -131,8 +131,16 @@ function validateInput(input: CreateTechniqueDefinitionInput): void {
   if (input.damageMode === 'physical' && input.combatChannel !== 'physical'
     || input.damageMode === 'mental' && input.combatChannel !== 'mental'
     || input.damageMode === 'hybrid' && input.combatChannel !== 'hybrid'
-    || input.damageMode === 'energy' as never) {
+    || input.damageMode === 'energy' && !['elemental_energy', 'pure_energy'].includes(String(input.combatChannel))) {
     throw new Error('TECHNIQUE_DAMAGE_CHANNEL_MISMATCH');
+  }
+  const activeCombat = (input.category === 'technique' && input.subCategory === '杀法')
+    || (input.category === 'spirit_technique' && input.subCategory === '精神攻击')
+    || (input.category === 'secret_art' && input.subCategory === '爆发绝招'
+      && (input.effectMode ?? 'active') === 'active');
+  if (!activeCombat && (input.damageMode !== undefined || input.combatChannel !== undefined
+    || input.physicalRatio !== undefined || input.energyRatio !== undefined)) {
+    throw new Error('TECHNIQUE_NON_COMBAT_TEMPLATE_HAS_ATTACK_PAYLOAD');
   }
   if (input.physicalRatio !== undefined && (!Number.isFinite(input.physicalRatio) || input.physicalRatio < 0 || input.physicalRatio > 1)) {
     throw new Error('TECHNIQUE_PHYSICAL_RATIO_INVALID');
