@@ -424,7 +424,8 @@ function isTechniquePotentialReadbackValid(
       buildTechniqueCapabilityContext(character),
     );
     return runtime.model === 'v2' && runtime.effectiveCeiling > 0
-      && ability.tier <= runtime.effectiveCeiling
+      && runtime.effectiveRuntimeTier >= 1
+      && runtime.effectiveRuntimeTier <= runtime.effectiveCeiling
       && runtime.potentialTier >= potentialTier;
   } catch {
     return false;
