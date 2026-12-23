@@ -23,10 +23,12 @@ interface LcseRuntimeState {
   getRunByIdempotency: (operationType: string, idempotencyKey: string) => LcseOperationRun | undefined;
 }
 
+type PersistedLcseRuntimeState = { runs: LcseOperationRun[]; hydrationError?: string };
+
 export const useLcseRuntimeStore = create<LcseRuntimeState>()(
-  persist(
+  persist<LcseRuntimeState, [], [], PersistedLcseRuntimeState>(
     (set, get) => ({
-      runs: [],
+      runs: [] as LcseOperationRun[],
       hydrationError: undefined,
       upsertRun: run => {
         if (get().hydrationError) throw new Error('LCSE 运行存档校验失败；在恢复有效存档前禁止覆盖原始记录。');
@@ -82,7 +84,7 @@ export const useLcseRuntimeStore = create<LcseRuntimeState>()(
         },
         removeItem: async name => { await idbStorage.removeItem(name); },
       },
-      partialize: state => ({ runs: state.runs }) as LcseRuntimeState,
+      partialize: state => ({ runs: state.runs }),
       version: LCSE_RUNTIME_PERSIST_VERSION,
     },
   ),
