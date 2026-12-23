@@ -32,7 +32,7 @@ export function createFactionOfferFromTechniqueDefinition(input: {
   if (!Number.isSafeInteger(input.tuition) || input.tuition < 0) throw new Error('FACTION_TECHNIQUE_TUITION_INVALID');
   const offer: FactionLearningOffer = {
     id: input.offerId || `faction:${input.factionId}:techdef:${definition.definitionId}:v${definition.definitionVersion}`,
-    abilityId: `technique:${definition.definitionId}`,
+    abilityId: definition.definitionId,
     definitionId: definition.definitionId,
     definitionVersion: definition.definitionVersion,
     name: definition.name,
