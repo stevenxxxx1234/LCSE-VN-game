@@ -1,3 +1,60 @@
+# 当前状态追加核验 — 2026-12-23 16:29 UTC
+
+> 本追加段优先于下方较早时间形成的快照；下方历史记录保留其当时事实，不应作为当前 candidate 状态使用。
+
+## A. 当前 Git refs
+
+- `main`: `2659b0fcbf41c81fafcbbf29ba2f47ebf12599d7e7d5a42cde8a5a556863971c`（三份 R1/R2/R3 ZIP 原件入口）。
+- `source/r1-v20.73.72.4`: `fd8edb9dd04cfcde7d7c34d610c4218bbf58503c7188b3dc99d3c7a4d3d6deee`（R1 原始代码只读基线，1,250 文件逐项哈希核验通过）。
+- `candidate/pre-v20.72.0-r1`: 业务候选代码当前基于 `b9de3f162a7159ed34ecd628caf96dfed8b1b52b96308b2096c1eacc67dc150e`；紧随其后的 `f02ca3aab18281c92756bfde5d75cf4123c836115ddbe8ebc082d352688397ac` 仅将 typecheck/build/22 项测试改成真正阻断式 CI 门禁，不改变游戏源码。
+- `work/pre-v20.72.0-preparatory-r1`: `ca444f3ec0ca60c85b633d50ccdf70f43a109428e5efa015b93a7f416356c742`（恢复/项目治理分支，不能作为游戏功能候选）。
+- `research/preparatory-audit-r1-2026-12-23`: `32dfbb57bfada2f07108ce4e4bd4b05ff800b18f7269dfa6256d8331276a6c6f`。
+
+## B. R1-derived candidate 已完成的真实代码修复
+
+所有业务代码只提交到 `candidate/pre-v20.72.0-r1`，原始 R1 分支未改写。主要根因修复包括：
+
+1. SetupScreen 模板合成引用了回调外的 `template` 变量；修为使用当前模板参数和规范化后的非空快照。
+2. `applyChronicleSilent` 的事件回放轮次变量声明在条件块内部，却在后续 NPC 记录路径引用；将其提升到共享作用域。
+3. 俘虏释放/赎金结算中捕获状态可空和快照引用不一致；明确捕获初始状态、提交时重新读取并校验归属与 captureId。
+4. NPC 招聘薪酬投影依赖角色稳定身份；对缺失身份且仍有有效雇佣合同的记录 fail-closed，命令身份使用已校验的 characterId。
+5. 叙事 action proposal 与 TurnAuditEntry 契约不一致；将审计意图作为有界文本写入，审计记录不冒充领域事务提交凭证。
+6. 旧角色迁移接口过度要求任意字符串索引签名；收窄到实际使用的 name/characterId。
+7. 角色 upsert 将“没有实体”与“空对象”混为一谈；改为区分真实已存在角色，保留稳定 ID、姓名唯一性、死亡/专属策略、关系投影验证和 Command 执行顺序。
+8. 角色装备/职业日程/战斗资源的类型模型与实际运行扩展字段不一致；显式约束边界类型，保留装备数值、NPC schedule 与技能能量的原运行字段。
+9. 势力初始资本使用的经济账本对象未初始化 ledger；构造完整账本后再走 appendEconomyLedger，不绕过账本。
+10. 回退快照的 Goal/Rumor 被泛化成 Record 数组；恢复为 Goal[]/Rumor[]，不改变存档归一规则。
+11. 初始生成数据的 isFollowed 是游戏内管理字段；剥离 provider 值后返回受信任的 false，而不让 AI 决定该内部标记。
+12. LCSE runtime / system inventory persisted state 明确标注持久化类型，避免空数组推断为 never[]，不持久化 Store 方法。
+13. R1 测试原来硬编码开发机器的全局 TypeScript 绝对路径；改为使用项目本地依赖。v213 两个过期分类断言对照 R1 实际 AbilityCatalog 更新为当前实际分类，没有更改游戏分类逻辑。
+
+没有改写双模式路由、人物关系单一权威数据、情爱和剧情规则、内容禁令、战斗数值规则或既有玩法行为；候选的 22 项防护/回归测试包括双模式与单一关系系统保护集。
+
+## C. 当前已真实通过的候选验证
+
+GitHub Actions run `51381693683`，commit `b9de3f162a7159ed34ecd628caf96dfed8b1b52b96308b2096c1eacc67dc150e`：
+- R1 immutable manifest 校验通过；
+- npm dependency install 通过（R1 无 lockfile，因此本轮不生成未经审查的 lockfile）；
+- 完整 TypeScript 检查：日志没有 TS 诊断；
+- Vite 生产构建通过（`✓ built in 4.17s`）；
+- 22/22 项 focused protection/regression scripts PASS；
+- artifact 上传通过。
+
+紧接着的 `f02ca3a...` 把上述三道验证由 `continue-on-error` 改为 fail-fast / blocking gate。其 Actions run `51382013838` 在此快照形成时仍在执行，必须读取最终 run/job 结果后才可标记门禁提交通过。
+
+## D. 当前不能声称的事项
+
+- 尚未完成浏览器真实交互、Windows 环境、旧存档导入/恢复实测、长时间 WorldTick 或 Playwright E2E。
+- 没有证明所有既有游戏流程均无回归；22 项为重点专项，不是全量 `test:*` 套件。
+- 没有生成正式阶段 ZIP，也没有将 candidate 合入 `main`。
+- PRE-01 至 PRE-12 仍无 RELEASE_ACCEPTED；尤其 PRE-01/02 的功法潜力/运行等阶、阶段熟练度尚未完成全消费者迁移。V20.72.0—V20.80.0 尚未启动阶段交付。
+- 历史选择性候选补丁 v1 gzip 资产的登记 SHA 与仓库内容不符、压缩流损坏；v2-v11 是增量补丁，不可跳过 v1。当前 candidate 是在 R1 上重新审查后的新修复链，不是“成功重放旧 v1-v11”。
+- 当前 npm install 仍非 lockfile 可复现；需在完成依赖/许可证/版本策略评估后建立受控 lockfile。
+
+后续工程顺序：先完成本轮 blocking CI run，再做浏览器运行与存档回归；只有这些验收通过，才能给出 V20.72.0 阶段前置工程候选。PRE-01/02 之后仍必须基于 technique 所有写入源、学习/悟道/训练/装备/战斗/NPC 世界 Tick/势力学院/存档迁移全路径做成一个版本闭环，不能只改单个算法或 UI。
+
+---
+
 # GitHub 源码恢复与当前真实工程状态 — 2026-12-23
 
 > 本文是按 GitHub refs、源码清单和 GitHub Actions 实际结果形成的当前事实快照。它优先于此前文档中“R1 尚未导入 GitHub”“main 只有 LICENSE”“最新 HEAD 尚未更新”等旧状态描述。历史审计仍保留其当时有效的观察，不追溯改写历史。
