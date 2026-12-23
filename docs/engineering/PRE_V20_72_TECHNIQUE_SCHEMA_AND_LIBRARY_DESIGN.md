@@ -317,3 +317,19 @@ This is a real PRE-04 gap in untouched R1, not a UI wording issue. The candidate
 The equipment/loadout flag is not itself the effect. A dual-only ability may remain discoverable in its dedicated category if the existing design requires it, but its ordinary “use” and general runtime projections must remain inert. The actual dual-scene path is the only permitted effect consumer.
 
 No change to this behavior is included in the current R1 candidate patchset yet; PRE-04 remains NOT_ACCEPTED.
+
+
+### II.3.2 Female-NPC main-heart insight path is not yet dual-aware
+
+R1's `resolveNpcInsightCandidate` emits the same `technique:主修心法` candidate for male and female NPCs. Its female-only branching currently adds only auxiliary `dualCultivation` and `secret_art:双修` candidates. `createInsightDraft` also creates the main-heart record without a female-only/dual marker, and the current learning/effect validators have no typed main-heart dual-state contract.
+
+Target behavior from the stage specification:
+
+- Male protagonist and male NPC main-heart insight remains ordinary, non-dual.
+- Female NPC main-heart insight must use the female dual-heart template: `femaleOnly=true`, `dualCultivation=true`, and `effectMode=state`.
+- The main-heart method remains the NPC's own cultivation method. Its ordinary `cultivationGrowthBonusBps` continues to affect only that female NPC's own cultivation progression.
+- Its additional `dualCultivationGrowthBonusBps` is scene-only and is consumed only by the validated dual-scene resolver. It must not be included in ordinary passive EP or combat-stat projection.
+- No active or passive attack skill is allowed on a main-heart method, including a dual-marked female main-heart method.
+- The shared learning, activation, loadout and save migration validators must recognize this special case without changing the existing dual-mode entry or narrative rules.
+
+This is an additional PRE-01/03 generation gap and a PRE-04 scene-consumer dependency; it is not implemented by the current R1 candidate patchset.
