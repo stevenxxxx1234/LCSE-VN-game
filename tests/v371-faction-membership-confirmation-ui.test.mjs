@@ -1,0 +1,37 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+const characterPanel = fs.readFileSync(new URL('../components/OrganizationAffiliationPanel.tsx', import.meta.url), 'utf8');
+const factionPanel = fs.readFileSync(new URL('../components/FactionScreen.tsx', import.meta.url), 'utf8');
+const editor = fs.readFileSync(new URL('../components/FactionOrganizationEditor.tsx', import.meta.url), 'utf8');
+const service = fs.readFileSync(new URL('../services/factionIdentityService.ts', import.meta.url), 'utf8');
+assert.match(characterPanel, /退出势力/);
+assert.match(characterPanel, /leaveFactionMembership\(/);
+assert.match(characterPanel, /memberCharacterIds.*includes/u, 'exit action uses stable membership IDs');
+assert.match(characterPanel, /roleKind === 'member'/u, 'exit action accepts formal membership assignments even when custom display labels are used');
+assert.match(characterPanel, /enrollments.*some/u, 'exit action also recognizes an approved enrollment as membership');
+assert.match(characterPanel, /sameNameCount === 1/u, 'legacy name-only membership is accepted only with unique character identity');
+assert.doesNotMatch(characterPanel, /roleTitles\.includes\(defaultFactionRoleTitle\('member'\)\)/u, 'display labels are not used as authoritative membership evidence');
+assert.match(characterPanel, /return isMember\s*\?/, 'show the exit affordance to every formal member, including NPC members');
+assert.match(characterPanel, /disabled=\{busyFactionId !== null \|\| !!exitBlockedReason\}/, 'show the action as disabled with an explanation when existing service guards block it');
+assert.match(characterPanel, /leaveFactionMembership\(/, 'the existing authoritative leave service remains the only mutation path');
+assert.match(characterPanel, /role="dialog"[\s\S]*?确认退出/);
+assert.match(factionPanel, /setJoinConfirmVisible\(true\)/);
+assert.match(factionPanel, /resolveFactionAdmission\(protagonist, selectedFaction\)/);
+assert.match(factionPanel, /确认并提交申请/);
+assert.match(editor, /deriveFactionRoster\(liveFaction, characters\)/);
+assert.match(editor, /expelFactionMember\(/);
+assert.match(editor, /现有势力成员名册/);
+assert.match(editor, /确认逐出/);
+assert.match(service, /export async function leaveFactionMembership/);
+assert.match(service, /export async function expelFactionMember/);
+for (const functionName of ['leaveFactionMembership', 'expelFactionMember']) {
+  const start = service.indexOf(`export async function ${functionName}`);
+  assert.ok(start >= 0);
+  const end = service.indexOf('\n}\n', start);
+  const body = service.slice(start, end >= 0 ? end : undefined);
+  assert.match(body, /withOrganizationTransaction/);
+  assert.match(body, /ownerCharacterId|controllerCharacterId/);
+  assert.match(body, /activeContracts/);
+  assert.match(body, /_internal_setCountries/);
+}
+console.log('V371 faction membership workflows: voluntary exit, confirmed application, manager roster/expulsion and protected leadership/employment invariants passed.');

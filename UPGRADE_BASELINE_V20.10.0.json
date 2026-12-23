@@ -1,0 +1,183 @@
+{
+  "product": "VN Simulator",
+  "version": "20.10.0",
+  "baseline_version": "20.9.0",
+  "release_type": "source-install-package; ten automated suites and clean-extract validation passed; P0 was explicitly out of scope per user instruction",
+  "baseline_archive": "VN-Simulator-V20.9.0-Windows-Source-Install.zip",
+  "baseline_archive_sha256": "14b9cc6b108d119bced93519ccbb99c663d05470cdf7bf4ef77966c4f8520f74",
+  "architecture_documents": [
+    "动态世界游戏系统架构设计方案.docx",
+    "游戏内容完整优化表.docx",
+    "框架.docx"
+  ],
+  "iteration_scope": [
+    "P1 inventory instance ID uniqueness and fail-closed ownership validation",
+    "P1 command-mediated inventory add/rename/remove normalization",
+    "P1 stable CharacterId equipment targeting with legacy unique-name fallback",
+    "P2 aptitude tier validation constrained to 1..5",
+    "P2 passive EP growth finite-time and overflow guards while preserving approved valid growth formula",
+    "P2 finite-only equipment-derived combat bonuses",
+    "P3 item/book/equipment ownership boundary audit; learned ability model intentionally not fabricated"
+  ],
+  "save_compatibility": {
+    "schema_version": 21,
+    "new_required_persisted_fields": false,
+    "breaking_migration": false,
+    "numeric_ep_rewritten": false
+  },
+  "item_ownership_policy": {
+    "incoming_batch_duplicate_id": "reject entire batch before mutation",
+    "existing_exact_duplicate": "collapse exact byte/JSON-equivalent instance duplicates during inventory hydration or next write",
+    "existing_same_id_different_data": "preserve existing data and reject unsafe writes; no guess/overwrite",
+    "duplicate_bag_and_equipped_reference": "reject equipment mutation",
+    "duplicate_equipped_reference": "reject equipment mutation",
+    "readding_same_existing_instance": "idempotent no-op",
+    "equipment_target": "prefer stable CharacterId; ambiguous legacy name rejected"
+  },
+  "aptitude_policy": {
+    "valid_tiers": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "invalid_tier_fallback": 1,
+    "canonical_name_required": true,
+    "growth_formula_preserved": true,
+    "passive_ep_per_hour": {
+      "cultivation": 0.01,
+      "spirit": 0.005
+    },
+    "valid_growth_multipliers": {
+      "1": 1.0,
+      "2": 1.5,
+      "3": 2.0,
+      "4": 2.5,
+      "5": 3.0
+    },
+    "invalid_hours": "return null; no negative/NaN/Infinity time gains",
+    "invalid_or_missing_ep": "fallback to validated saved tier/sub-tier projection; explicit zero remains authoritative",
+    "overflow": "reject result"
+  },
+  "p1_p2_p3_status": {
+    "P1": "partial; item/ownership write slice hardened, full single authoritative Kernel and cross-store ACID still incomplete",
+    "P2": "partial; aptitude and passive growth hardening, full progression formula set and 12-tier cap decision still open",
+    "P3": "partial; inventory/equipment identity hardened, learned skill/technique/ultimate mastery and study/activation lifecycle not complete"
+  },
+  "protected_file_hashes": {
+    "services/relationshipSync.ts": {
+      "sha256_v20_9_0": "ae564b4f7c9d2d03dec89e036510c58ed427873ba66ef15ceb229677268062cf",
+      "sha256_v20_10_0": "ae564b4f7c9d2d03dec89e036510c58ed427873ba66ef15ceb229677268062cf",
+      "unchanged": true
+    },
+    "services/interactionEngine.ts": {
+      "sha256_v20_9_0": "25c4b33d564497201e030dcc3f9056def45c25e63bbd405cd7513eeda569d8f5",
+      "sha256_v20_10_0": "25c4b33d564497201e030dcc3f9056def45c25e63bbd405cd7513eeda569d8f5",
+      "unchanged": true
+    },
+    "stores/useRelationStore.ts": {
+      "sha256_v20_9_0": "1b0dd7a8f797d4054e21c4fad1eedc899ef28ac9fc2ab04d4b8ea7eeaf851d5a",
+      "sha256_v20_10_0": "1b0dd7a8f797d4054e21c4fad1eedc899ef28ac9fc2ab04d4b8ea7eeaf851d5a",
+      "unchanged": true
+    },
+    "services/dualModeValidator.ts": {
+      "sha256_v20_9_0": "9ed03d518a63cf391c71c1aef2e1d77e08bbfe186a75b8a6c390e62a4020fcee",
+      "sha256_v20_10_0": "9ed03d518a63cf391c71c1aef2e1d77e08bbfe186a75b8a6c390e62a4020fcee",
+      "unchanged": true
+    },
+    "services/eroticStatusProtocol.ts": {
+      "sha256_v20_9_0": "aca3f98bf9d814690cdc4a53d4b4995a805bf3fcf590cc0a6f0717a5d7928082",
+      "sha256_v20_10_0": "aca3f98bf9d814690cdc4a53d4b4995a805bf3fcf590cc0a6f0717a5d7928082",
+      "unchanged": true
+    },
+    "content/rules/eroticInteractionRules.ts": {
+      "sha256_v20_9_0": "9e7da4b2e8ce963130c06d709a5e2901cf1766366cf56886c40725cb41145680",
+      "sha256_v20_10_0": "9e7da4b2e8ce963130c06d709a5e2901cf1766366cf56886c40725cb41145680",
+      "unchanged": true
+    },
+    "content/rules/storyInteractionRules.ts": {
+      "sha256_v20_9_0": "6029c05e32e0be9db476cd29597fa3a28a7d749b7fc9e150facc13359da78783",
+      "sha256_v20_10_0": "6029c05e32e0be9db476cd29597fa3a28a7d749b7fc9e150facc13359da78783",
+      "unchanged": true
+    },
+    "prompts/eroticInteractionRules.ts": {
+      "sha256_v20_9_0": "9e7da4b2e8ce963130c06d709a5e2901cf1766366cf56886c40725cb41145680",
+      "sha256_v20_10_0": "9e7da4b2e8ce963130c06d709a5e2901cf1766366cf56886c40725cb41145680",
+      "unchanged": true
+    },
+    "prompts/storyInteractionRules.ts": {
+      "sha256_v20_9_0": "6029c05e32e0be9db476cd29597fa3a28a7d749b7fc9e150facc13359da78783",
+      "sha256_v20_10_0": "6029c05e32e0be9db476cd29597fa3a28a7d749b7fc9e150facc13359da78783",
+      "unchanged": true
+    },
+    "components/EroticPactPanel.tsx": {
+      "sha256_v20_9_0": "d77b136a431b2f828d9a2bc314aa785660ab2d1ccf47aafcaad656fceb176a59",
+      "sha256_v20_10_0": "d77b136a431b2f828d9a2bc314aa785660ab2d1ccf47aafcaad656fceb176a59",
+      "unchanged": true
+    },
+    "components/EroticStatusModal.tsx": {
+      "sha256_v20_9_0": "f2090662ff1a42f69993652a3e0d86235620a647701c75dba4179f00c8a914fb",
+      "sha256_v20_10_0": "f2090662ff1a42f69993652a3e0d86235620a647701c75dba4179f00c8a914fb",
+      "unchanged": true
+    },
+    "stores/useEroticStatusStore.ts": {
+      "sha256_v20_9_0": "f7dff6808604c5b9ba75068c8b0398dceec67dee5023abdf2b6608ebc32630e9",
+      "sha256_v20_10_0": "f7dff6808604c5b9ba75068c8b0398dceec67dee5023abdf2b6608ebc32630e9",
+      "unchanged": true
+    },
+    "components/EroticInteractionPanel.tsx": {
+      "sha256_v20_9_0": "b6dc0234c1bec822400e78d391e4dc8ce0cec52b07b157a36557fb29ac804b11",
+      "sha256_v20_10_0": "b6dc0234c1bec822400e78d391e4dc8ce0cec52b07b157a36557fb29ac804b11",
+      "unchanged": true
+    },
+    "types.ts": {
+      "sha256_v20_9_0": "e083855776f12d1d0c798ad1208c7b6a9207698d550b910767c7caca6195a5c0",
+      "sha256_v20_10_0": "e083855776f12d1d0c798ad1208c7b6a9207698d550b910767c7caca6195a5c0",
+      "unchanged": true
+    }
+  },
+  "added_paths": [
+    "domain/aptitudeRules.ts",
+    "domain/itemOwnership.ts",
+    "tests/clean-test-build.mjs",
+    "tests/v210-aptitude-growth.test.mjs",
+    "tests/v210-item-ownership.test.mjs",
+    "RELEASE_NOTES_V20.10.0.md",
+    "ARCHITECTURE_IMPLEMENTATION_STATUS_V20.10.0.md",
+    "ARCHITECTURE_ROADMAP_V20.10.0.md",
+    "UPGRADE_BASELINE_V20.10.0.json",
+    "FILES_CHANGED_V20.10.0.txt"
+  ],
+  "modified_paths": [
+    "README.md",
+    "VERSION",
+    "domain/equipmentRules.ts",
+    "domain/version.ts",
+    "package.json",
+    "services/actionHandler.ts",
+    "services/systemCalculator.ts",
+    "stores/useCharacterStore.ts",
+    "stores/useInventoryStore.ts"
+  ],
+  "deleted_paths": [],
+  "validation": {
+    "npm_test": "PASS: 10 suites (turn snapshot, game action, V20.3 domain, V20.4 contracts, V20.5 economy, V20.7 scheduler, V20.8 numeric, V20.9 command, V20.10 ownership, V20.10 aptitude growth)",
+    "strict_typecheck_item_ownership": "PASS: domain/itemOwnership.ts and domain/equipmentRules.ts compiled with strict TypeScript",
+    "strict_typecheck_aptitude_growth": "PASS: domain/aptitudeRules.ts, numericRulePack.ts, genderUtils.ts and systemCalculator.ts compiled with strict TypeScript",
+    "ts_tsx_syntax_transpile": "PASS: 96 non-declaration TS/TSX files, 0 syntax diagnostics and 0 transpile failures",
+    "protected_files": "PASS: 14 relationship/mode/adult/core type files byte-identical to V20.9.0",
+    "clean_extract_package_smoke": "PASS: final V20.10.0 source ZIP verified for integrity, extracted to a fresh directory, and all 10 npm test suites passed from clean test-build state",
+    "P0_full_project_build": "NOT RUN: explicitly out of scope per this iteration instruction",
+    "windows_runtime": "NOT RUN: explicitly out of scope per this iteration instruction",
+    "browser_ui_e2e": "NOT RUN: explicitly out of scope per this iteration instruction",
+    "ai_provider_e2e": "NOT RUN: explicitly out of scope per this iteration instruction"
+  },
+  "known_limitations": [
+    "P1 remains a staged migration across multiple persisted Zustand stores; this is not a single physical ACID database.",
+    "P2 still requires a final signed-off decision on 12th-tier EP cap (195,312,500 versus the legacy Framework.docx 976,562,500) before any value remapping.",
+    "P3 still lacks distinct mastered ability records and complete book learning/study/training/activation/use/teaching transactions.",
+    "P4 full turn combat, P5 complete economy, and P6 autonomous NPC/world simulation remain incomplete.",
+    "P0 production build and real runtime certification were intentionally not part of this iteration."
+  ]
+}

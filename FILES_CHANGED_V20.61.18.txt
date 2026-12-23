@@ -1,0 +1,24 @@
+VN Simulator V20.61.18 source delta relative to V20.61.17
+
+MODIFIED
+- services/authoritativeRelationshipService.ts
+- services/actionHandler.ts
+- package.json (one additive test:v292 script only)
+
+ADDED
+- domain/relationshipPairMutation.ts
+- tests/v292-relationship-pair-parent-atomicity.test.mjs
+- tests/v292-relationship-pair-parent-atomicity-source-guards.test.mjs
+- V20.61.18-BASELINE-AUDIT.md
+- V20.61.18-SOURCE-DIFF-AUDIT.log
+- V20.61.18-PROTECTED-MECHANISM-AUDIT.md
+- V20.61.18-PROTECTED-FILE-HASHES.log
+- V20.61.18-RELEASE-NOTES.md
+- V20.61.18-CODEBASE-HANDOFF-AUDIT.md
+- V20.61.18-TEST-RESULTS.log
+- V20.61.18-SYNTAX-DIAGNOSTICS.log
+- V20.61.18-ACCEPTANCE-SUMMARY.txt
+- NEXT-ROUND-PLAN-V20.61.19.md
+
+REMOVED
+- None

@@ -1,0 +1,197 @@
+{
+  "product": "VN Simulator",
+  "version": "20.17.0",
+  "previous_version": "20.16.0",
+  "baseline_archive": "VN-Simulator-V20.16.0-Windows-Source-Install.zip",
+  "baseline_sha256": "d24a7d7201308032c8865c76c0525a013cd0435d514fe75532fdbeae6bb9d52e",
+  "architecture_documents": [
+    {
+      "name": "动态世界游戏系统架构设计方案.docx",
+      "library_file_id": "libfile_e38314538f3c8191a6bf4fee5e221b0f",
+      "version_id": "1"
+    },
+    {
+      "name": "游戏内容完整优化表.docx",
+      "library_file_id": "libfile_e238088651fc819182f8876fbb25bf32",
+      "version_id": "1"
+    },
+    {
+      "name": "框架.docx",
+      "library_file_id": "libfile_7c8c5cd0acdc8191ac1a79fadedc2482",
+      "version_id": "1"
+    }
+  ],
+  "reviewed_previous_release_documents": [
+    "RELEASE_NOTES_V20.16.0.md",
+    "ARCHITECTURE_IMPLEMENTATION_STATUS_V20.16.0.md",
+    "ARCHITECTURE_ROADMAP_V20.16.0.md",
+    "P1_AUTHORITATIVE_WRITE_AUDIT_V20.16.0.md",
+    "UPGRADE_BASELINE_V20.16.0.json",
+    "FILES_CHANGED_V20.16.0.txt"
+  ],
+  "schema_version": 25,
+  "ep_cap": 195312500,
+  "mode_contract": {
+    "ui_erotic": "情爱交互模式",
+    "game_action_value_erotic": "erotic",
+    "ui_story": "剧情互动模式",
+    "game_action_value_story": "story",
+    "relationship_storage": "one shared RelationEdge graph; Character arrays are compatibility projections",
+    "mode_selection_mutates_relationship": false,
+    "normalRelations_or_eroticRelations_created": false
+  },
+  "scope": [
+    "restore instruction modal for left erotic and right story shortcut panels",
+    "preserve original shortcut base prompts and submit only after confirmation",
+    "ensure cancel/escape/backdrop close causes no game action or world time advance",
+    "add duplicate-submit lock and inline validation/submission errors",
+    "store directional affinity track extensions on the same shared RelationEdge",
+    "rename shared relationship edges while preserving bidirectional values and tracks",
+    "route follow/unfollow/gender-change/character-rename writes through authoritative mutation snapshots",
+    "synchronize character identity projections, faction memberships/applications, both UI target selectors and erotic cards on rename"
+  ],
+  "save_compatibility": {
+    "schema_version": 25,
+    "new_save_keys": false,
+    "new_required_fields": false,
+    "relationship_edge_track_properties": "optional additive properties; legacy edges hydrate on next relationship projection reconciliation",
+    "ep_cap_preserved": true
+  },
+  "protected_files": {
+    "services/relationshipSync.ts": {
+      "sha256_v20_16_0": "ae564b4f7c9d2d03dec89e036510c58ed427873ba66ef15ceb229677268062cf",
+      "sha256_v20_17_0": "ae564b4f7c9d2d03dec89e036510c58ed427873ba66ef15ceb229677268062cf",
+      "unchanged": true
+    },
+    "services/interactionEngine.ts": {
+      "sha256_v20_16_0": "25c4b33d564497201e030dcc3f9056def45c25e63bbd405cd7513eeda569d8f5",
+      "sha256_v20_17_0": "25c4b33d564497201e030dcc3f9056def45c25e63bbd405cd7513eeda569d8f5",
+      "unchanged": true
+    },
+    "stores/useRelationStore.ts": {
+      "sha256_v20_16_0": "1b0dd7a8f797d4054e21c4fad1eedc899ef28ac9fc2ab04d4b8ea7eeaf851d5a",
+      "sha256_v20_17_0": "1b0dd7a8f797d4054e21c4fad1eedc899ef28ac9fc2ab04d4b8ea7eeaf851d5a",
+      "unchanged": true
+    },
+    "services/dualModeValidator.ts": {
+      "sha256_v20_16_0": "9ed03d518a63cf391c71c1aef2e1d77e08bbfe186a75b8a6c390e62a4020fcee",
+      "sha256_v20_17_0": "9ed03d518a63cf391c71c1aef2e1d77e08bbfe186a75b8a6c390e62a4020fcee",
+      "unchanged": true
+    },
+    "services/eroticStatusProtocol.ts": {
+      "sha256_v20_16_0": "aca3f98bf9d814690cdc4a53d4b4995a805bf3fcf590cc0a6f0717a5d7928082",
+      "sha256_v20_17_0": "aca3f98bf9d814690cdc4a53d4b4995a805bf3fcf590cc0a6f0717a5d7928082",
+      "unchanged": true
+    },
+    "content/rules/eroticInteractionRules.ts": {
+      "sha256_v20_16_0": "9e7da4b2e8ce963130c06d709a5e2901cf1766366cf56886c40725cb41145680",
+      "sha256_v20_17_0": "9e7da4b2e8ce963130c06d709a5e2901cf1766366cf56886c40725cb41145680",
+      "unchanged": true
+    },
+    "content/rules/storyInteractionRules.ts": {
+      "sha256_v20_16_0": "6029c05e32e0be9db476cd29597fa3a28a7d749b7fc9e150facc13359da78783",
+      "sha256_v20_17_0": "6029c05e32e0be9db476cd29597fa3a28a7d749b7fc9e150facc13359da78783",
+      "unchanged": true
+    },
+    "prompts/eroticInteractionRules.ts": {
+      "sha256_v20_16_0": "9e7da4b2e8ce963130c06d709a5e2901cf1766366cf56886c40725cb41145680",
+      "sha256_v20_17_0": "9e7da4b2e8ce963130c06d709a5e2901cf1766366cf56886c40725cb41145680",
+      "unchanged": true
+    },
+    "prompts/storyInteractionRules.ts": {
+      "sha256_v20_16_0": "6029c05e32e0be9db476cd29597fa3a28a7d749b7fc9e150facc13359da78783",
+      "sha256_v20_17_0": "6029c05e32e0be9db476cd29597fa3a28a7d749b7fc9e150facc13359da78783",
+      "unchanged": true
+    },
+    "components/EroticPactPanel.tsx": {
+      "sha256_v20_16_0": "d77b136a431b2f828d9a2bc314aa785660ab2d1ccf47aafcaad656fceb176a59",
+      "sha256_v20_17_0": "d77b136a431b2f828d9a2bc314aa785660ab2d1ccf47aafcaad656fceb176a59",
+      "unchanged": true
+    },
+    "components/EroticStatusModal.tsx": {
+      "sha256_v20_16_0": "f2090662ff1a42f69993652a3e0d86235620a647701c75dba4179f00c8a914fb",
+      "sha256_v20_17_0": "f2090662ff1a42f69993652a3e0d86235620a647701c75dba4179f00c8a914fb",
+      "unchanged": true
+    },
+    "stores/useEroticStatusStore.ts": {
+      "sha256_v20_16_0": "f7dff6808604c5b9ba75068c8b0398dceec67dee5023abdf2b6608ebc32630e9",
+      "sha256_v20_17_0": "f7dff6808604c5b9ba75068c8b0398dceec67dee5023abdf2b6608ebc32630e9",
+      "unchanged": true
+    },
+    "components/EroticInteractionPanel.tsx": {
+      "sha256_v20_16_0": "b6dc0234c1bec822400e78d391e4dc8ce0cec52b07b157a36557fb29ac804b11",
+      "sha256_v20_17_0": "b6dc0234c1bec822400e78d391e4dc8ce0cec52b07b157a36557fb29ac804b11",
+      "unchanged": true
+    },
+    "types.ts": {
+      "sha256_v20_16_0": "e083855776f12d1d0c798ad1208c7b6a9207698d550b910767c7caca6195a5c0",
+      "sha256_v20_17_0": "e083855776f12d1d0c798ad1208c7b6a9207698d550b910767c7caca6195a5c0",
+      "unchanged": true
+    }
+  },
+  "changed_paths": {
+    "added": 12,
+    "modified": 12,
+    "deleted": 0,
+    "added_paths": [
+      "ARCHITECTURE_IMPLEMENTATION_STATUS_V20.17.0.md",
+      "ARCHITECTURE_ROADMAP_V20.17.0.md",
+      "FILES_CHANGED_V20.17.0.txt",
+      "MODE_RELATIONSHIP_INVARIANCE_AUDIT_V20.17.0.md",
+      "P1_AUTHORITATIVE_WRITE_AUDIT_V20.17.0.md",
+      "RELEASE_NOTES_V20.17.0.md",
+      "UPGRADE_BASELINE_V20.17.0.json",
+      "components/EroticShortcutPanel.tsx",
+      "components/InteractionInstructionDialog.tsx",
+      "domain/interactionInstruction.ts",
+      "tests/v217-authoritative-character.test.mjs",
+      "tests/v217-mode-dialog.test.mjs"
+    ],
+    "modified_paths": [
+      "README.md",
+      "VERSION",
+      "components/CharacterScreen.tsx",
+      "components/GameScreen.tsx",
+      "components/StoryInteractionPanel.tsx",
+      "domain/gameActionContract.ts",
+      "domain/relationshipProjection.ts",
+      "domain/version.ts",
+      "package.json",
+      "services/actionHandler.ts",
+      "services/authoritativeRelationshipService.ts",
+      "stores/useInteractionStore.ts"
+    ],
+    "deleted_paths": []
+  },
+  "validation": {
+    "npm_test_groups": 19,
+    "npm_test": "PASS: all 19 npm test script groups passed on final source after the dispatch-result fix; includes mode/dialog, shared relationship invariance, P1 character source guards, domain regression suites.",
+    "typescript_version": "5.8.3",
+    "typescript_ts_tsx_syntax_scan_files": 132,
+    "syntax_diagnostics": 0,
+    "syntax_transpile_failures": 0,
+    "protected_files": "PASS: 14/14 byte-identical to V20.16.0",
+    "full_application_typecheck": "BLOCKED: TS2688 missing vite/client type dependency",
+    "production_build": "not run per user P0 skip instruction",
+    "windows_runtime": "not run per user P0 skip instruction",
+    "browser_e2e": "not run per user P0 skip instruction",
+    "clean_extract_package_smoke": "PASS: final ZIP CRC checked; extracted into a clean directory; all 19 npm test groups passed; VERSION/package/APP_VERSION confirmed 20.17.0 and Schema 25."
+  },
+  "known_limitations": [
+    "P1 remains partial: not every synchronous character Store/ECS/init write path has been migrated to an independent authoritative command snapshot; cross-Store snapshot coordination is not physical ACID",
+    "Real browser IndexedDB quota/storage/process-kill/concurrent-tab restart fault injection is not completed",
+    "P3 ruins, complete dynamic book catalog/market and professional service marketplace UI remain incomplete",
+    "P4 learned skill/technique moves, costs, cooldowns and full effect resolution remain incomplete",
+    "P5 enterprise production/inventory/sales/cashflow, complete hiring market and stock issuance/matching/pricing remain incomplete",
+    "P6 NPC goals/memories are not yet an autonomous domain-action execution pipeline",
+    "P2 automatic heirs, estate disputes and full event UI remain deferred per user priority order"
+  ],
+  "next_order": [
+    "P1 authoritative writes",
+    "P3 learning ecosystem",
+    "P4 skill/technique combat",
+    "P5 enterprise economy",
+    "P6 autonomous world",
+    "P2 inheritance last"
+  ]
+}

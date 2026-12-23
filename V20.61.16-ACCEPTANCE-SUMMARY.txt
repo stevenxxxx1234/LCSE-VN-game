@@ -1,0 +1,28 @@
+VN SIMULATOR V20.61.16 ACCEPTANCE SUMMARY
+
+Baseline: V20.61.15 Relationship Evidence Gating Candidate
+Baseline SHA-256: 5ee03469ed53dc2afd114c02191fd4c8a75ef14d552eb3c4a4155f95fbceeb39
+Baseline ZIP CRC: PASS
+Baseline members: 754
+
+Final worktree source diff:
+  Modified: 2 (domain/relationshipEvidence.ts, package.json)
+  Added: 5 (V20.61.16-BASELINE-AUDIT.md, V20.61.16-FULL-TEST-EXECUTION-DETAILS.log, V20.61.16-TEST-RESULTS.log, tests/v290-relationship-evidence-scope-source-guards.test.mjs, tests/v290-relationship-evidence-scope.test.mjs)
+  Removed: 0
+  Existing production TS/TSX: 200
+  Modified existing production TS/TSX: 1
+
+Package metadata:
+  Internal package version unchanged: 20.52.0
+  Dependencies/devDependencies unchanged: True
+  Existing scripts unchanged: True
+  Additive test scripts: 1
+  Final test:* scripts: 96
+
+Working-tree tests: 96/96 PASS; 0 FAIL
+Protected modules: 25/25 byte-identical
+Changed TS strict dependency-subset compile: PASS via V289 and V290 test scripts
+
+Not established: full project dependency-complete strict tsc; authentic user save round-trip; IndexedDB crash recovery; Browser E2E; Vite production build; real AI Provider semantic behavior.
+
+The independently extracted final ZIP verification is reported separately against the exact final ZIP SHA-256.

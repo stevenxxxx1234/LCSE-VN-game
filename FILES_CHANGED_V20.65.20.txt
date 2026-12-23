@@ -1,0 +1,16 @@
+Modified:
+package.json
+Added:
+src/FILES_CHANGED_V20.65.20.txt
+src/NEXT-ROUND-PLAN-V20.65.30.md
+src/V20.65.20-FILE-DIFF.log
+src/V20.65.20-FINAL-ACCEPTANCE.md
+src/V20.65.20-PROTECTED-FILE-HASHES.log
+src/V20.65.20-RELEASE-NOTES.md
+src/V20.65.20-STRUCTURAL-COMPUTATION-ORCHESTRATION-ARCHITECTURE.md
+src/V20.65.20-TEST-RESULTS.log
+src/domain/lcse/metaLogic.ts
+src/domain/lcse/thinkGraph.ts
+src/tests/v303-think-graph-nmind-source-guards.test.mjs
+src/tests/v303-think-graph-nmind.test.mjs
+Removed:

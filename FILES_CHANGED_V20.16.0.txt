@@ -1,0 +1,53 @@
+# V20.16.0 文件变更清单
+
+基线：V20.15.0
+新增 15 项、修改 22 项、删除 0 项。
+
+## 新增
+- ARCHITECTURE_IMPLEMENTATION_STATUS_V20.16.0.md
+- ARCHITECTURE_ROADMAP_V20.16.0.md
+- FILES_CHANGED_V20.16.0.txt
+- P1_AUTHORITATIVE_WRITE_AUDIT_V20.16.0.md
+- RELEASE_NOTES_V20.16.0.md
+- UPGRADE_BASELINE_V20.16.0.json
+- domain/domainEventRecovery.ts
+- domain/relationshipProjection.ts
+- domain/storageReadPolicy.ts
+- domain/transactionBoundary.ts
+- services/authoritativeCharacterService.ts
+- services/authoritativeRelationshipService.ts
+- tests/v216-authoritative-boundary.test.mjs
+- tests/v216-journal-recovery.test.mjs
+- tests/v216-source-audit.test.mjs
+
+## 修改
+- App.tsx
+- README.md
+- VERSION
+- components/CharacterScreen.tsx
+- components/ChronicleScreen.tsx
+- components/FactionScreen.tsx
+- domain/gameCommand.ts
+- domain/version.ts
+- package.json
+- services/actionHandler.ts
+- services/authoritativeMutation.ts
+- services/characterLifecycle.ts
+- services/domainEventJournal.ts
+- services/factionAcademyService.ts
+- services/factionLibraryService.ts
+- services/persistentStorage.ts
+- services/professionalService.ts
+- services/templateApplier.ts
+- stores/useCharacterStore.ts
+- stores/useGameStore.ts
+- stores/useTurnHistoryStore.ts
+- stores/useWorldStore.ts
+
+## 删除
+- 无
+
+## 说明
+- 本清单由 V20.15.0 ZIP 干净解压目录与本版工作区逐字节比较生成。
+- 排除 node_modules、.git、.test-build、dist 与临时文件。
+- 14 个关系/双模式/成人保护文件均逐字节一致。

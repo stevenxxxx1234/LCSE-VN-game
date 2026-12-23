@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+const source = readFileSync(new URL('../components/CharacterScreen.tsx', import.meta.url), 'utf8');
+const panel = source.slice(source.indexOf('const CombatRoundPanel:'), source.indexOf('const ProfessionPanel:'));
+assert.match(panel, /normalizeAbilityList\(character\.skills/u, 'UI derives choices only from actor-owned learned abilities');
+assert.match(panel, /Number\.isInteger\(ability\.slotIndex\)/u, 'only explicitly slotted abilities are selectable');
+assert.match(panel, /resolveCombatAbilityProfile\(ability\)\.isAttack/u, 'utility/unresolved abilities are not offered as attacks');
+assert.match(panel, /abilityId: selectedAbilityId/u, 'selected AbilityId is sent to authoritative combat service');
+assert.match(panel, /defenderAction/u, 'existing defender action remains passed');
+assert.match(panel, /commandId: `combat-round:/u, 'each action receives a command identity');
+assert.match(panel, /基础物理攻击（不消耗技能能量）/u, 'legacy physical action remains the no-selection option');
+assert.match(panel, /result\.abilityAttack/u, 'UI displays authoritative ability result');
+assert.doesNotMatch(panel, /damageType\s*:/u, 'UI does not author damage channel or damage type');
+assert.match(panel, /setDefenderAction/u, 'existing defender action selector remains intact');
+console.log('V20.68.3 combat UI source contract: learned/slotted attack selection, legacy physical fallback, defender action and authoritative result display passed.');

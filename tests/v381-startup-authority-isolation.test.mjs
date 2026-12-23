@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { resolveIdbOnlyStoredValue } from '../.test-build/domain/storageReadPolicy.js';
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const storage = fs.readFileSync(path.join(root, 'services/persistentStorage.ts'), 'utf8');
+const archive = fs.readFileSync(path.join(root, 'services/storyArchiveRepository.ts'), 'utf8');
+assert.equal(resolveIdbOnlyStoredValue('visualNovelStoryArchive_v1', null, false), null, 'missing v10 authority must not resurrect a stale localStorage archive');
+assert.equal(resolveIdbOnlyStoredValue('visualNovelStoryArchive_v1', '{"schemaVersion":2}', false), '{"schemaVersion":2}');
+assert.equal(resolveIdbOnlyStoredValue('visualNovelStoryArchive_v1', 'stale', true), null, 'tombstone remains authoritative');
+assert.match(storage, /if \(isIdbOnlyKey\(name\)\)\s*\{[\s\S]*?resolveIdbOnlyStoredValue\(name, fromIdb\.value, fromIdb\.tombstoned\)/);
+assert.doesNotMatch(storage, /if \(isIdbOnlyKey\(name\)\)\s*\{[\s\S]{0,500}?idbSet\(name, legacyMirror\)/, 'no localStorage promotion for IDB-only records');
+assert.match(archive, /const currentRaw = await readRaw\(STORY_ARCHIVE_MANIFEST_KEY\)/);
+console.log('PASS V381 startup authority isolation: stale localStorage archive/journal mirrors cannot be promoted into v10 authority');

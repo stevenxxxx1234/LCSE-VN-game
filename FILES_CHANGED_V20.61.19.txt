@@ -1,0 +1,30 @@
+VN Simulator V20.61.19 source delta relative to V20.61.18
+
+MODIFIED
+- services/authoritativeRelationshipService.ts
+- package.json (two additive test scripts only)
+
+ADDED PRODUCTION DOMAIN
+- domain/relationshipPairPreconditions.ts
+
+ADDED TESTS
+- tests/v293-relationship-pair-preconditions.test.mjs
+- tests/v293-relationship-pair-preconditions-source-guards.test.mjs
+- tests/v294-relationship-event-rollback-semantics.test.mjs
+- tests/v294-relationship-event-rollback-source-guards.test.mjs
+
+ADDED AUDIT / HANDOFF
+- V20.61.19-BASELINE-AUDIT.md
+- V20.61.19-SOURCE-DIFF-AUDIT.log
+- V20.61.19-PROTECTED-MECHANISM-AUDIT.md
+- V20.61.19-PROTECTED-FILE-HASHES.log
+- V20.61.19-CALLER-AND-READER-CROSSWALK.md
+- V20.61.19-TEST-RESULTS.log
+- V20.61.19-SYNTAX-DIAGNOSTICS.log
+- V20.61.19-RELEASE-NOTES.md
+- V20.61.19-CODEBASE-HANDOFF-AUDIT.md
+- V20.61.19-ACCEPTANCE-SUMMARY.txt
+- NEXT-ROUND-PLAN-V20.61.20.md
+
+REMOVED
+- None

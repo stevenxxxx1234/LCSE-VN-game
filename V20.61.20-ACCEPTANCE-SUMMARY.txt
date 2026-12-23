@@ -1,0 +1,13 @@
+VN Simulator V20.61.20 — Acceptance Summary
+
+Baseline V20.61.19 SHA-256: 74cc434481d8872cdb82c8e0e05c2c668746a2afe804dc68b57fe8c6c307b57a
+Baseline ZIP integrity: 811 members; CRC PASS; no duplicates; independent extract 811/811 match.
+Baseline regression: 100/100 test:* scripts PASS.
+Final worktree regression: 101/101 test:* scripts PASS.
+V295 targeted strict TypeScript compilation and both differential/source-guard tests: PASS.
+Protected source files: 25/25 byte-identical.
+Production source modifications: none.
+Package metadata: one additive test script; package version 20.52.0 unchanged.
+Production Zustand/IndexedDB E2E, browser restart, authentic save round-trip, full project typecheck and live AI Provider: NOT RUN / NOT ESTABLISHED.
+Vite: intentionally skipped.
+This acceptance is limited to the tests and archive checks listed; it is not an assertion of absolute bug-free behavior.

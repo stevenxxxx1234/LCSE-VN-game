@@ -1,0 +1,10 @@
+VN Simulator V20.61.8 Acceptance Summary
+
+Baseline: V20.61.7 Relationship Cardinality Readiness Candidate
+Baseline ZIP SHA-256: de2ca76b3f67e3aa542e3b6d5799a00bf3f80736def705f3e09c20136dea2767
+Baseline archive files: 712; baseline tests: 87/87 PASS
+Existing TS/TSX files unchanged: 197/197
+Modified working tree tests: 88/88 PASS; failures 0; timeouts 0
+Production changes: none. New module is read-only and has no production imports.
+No WorldId/ResetEpoch/PairId/RelationId minted; no save migration; no authority switch.
+Real legacy save validation, Vite build, browser E2E and real IndexedDB crash recovery are not claimed.

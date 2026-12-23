@@ -1,0 +1,136 @@
+{
+  "product": "VN Simulator",
+  "version": "20.12.0",
+  "baseline_version": "20.11.0",
+  "baseline_archive": "VN-Simulator-V20.11.0-Windows-Source-Install.zip",
+  "baseline_archive_sha256": "d197c6657524451d57630ccac06424484a3ce581b341d3b369339b36065a3a49",
+  "architecture_documents": {
+    "动态世界游戏系统架构设计方案.docx": {
+      "sha256": "7ccf178a169bd172247d7983fd516b3ca1ae851bb6190b964f61f4f8f5192f44",
+      "reviewed": true
+    },
+    "游戏内容完整优化表.docx": {
+      "sha256": "63ced56f62e4768be7a6da2b2b4c2c8dadecf3cbffa9ef62db5a01a668b779ff",
+      "reviewed": true
+    },
+    "框架.docx": {
+      "sha256": "547d14573459fd883d0f5563934759fbe5e32c1d2876cb2aa649f95fe4aa7c1a",
+      "reviewed": true
+    }
+  },
+  "user_scope_order": [
+    "P1 authoritative kernel",
+    "P2 numeric rules",
+    "P3 items/skills/techniques/equipment",
+    "P4 deterministic combat",
+    "P5 careers/economy/assets",
+    "P6 autonomous NPC/dynamic world"
+  ],
+  "iteration_scope": [
+    "compound item transaction for pickup/equip/unequip/transfer/sale",
+    "NPC personal item containers with save/rollback/reset/delete guards",
+    "enlightenment derived EP plus manual adjustment synchronization",
+    "lifespan rank-12 magnitude correction and deterministic book study duration",
+    "formal ability category catalog, book learning, proficiency, quality promotion, combat slots, resource/cooldown, forget and teach"
+  ],
+  "p1_p2_p3_status": {
+    "P1": "Implemented for the five listed item operations; not a single physical ACID database and not all domain writes are migrated.",
+    "P2": "Enlightenment manual EP adjustment, lifespan formula safety and book reading rule implemented; universal manual EP protocol and lifespan expiry lifecycle remain incomplete.",
+    "P3": "Ability taxonomy and core learning/training/slot/resource/forget/teach loop implemented; life-skill production/job/investment and deterministic combat effects remain P5/P4."
+  },
+  "numeric_policy": {
+    "max_tier": 12,
+    "max_ep": 195312500,
+    "976562500": "treated as the 13th x5 value; no existing EP migration",
+    "lifespan_tier_12_bonus_years": 100000,
+    "book_study_days": "equal to book tier; rarity affects quality only"
+  },
+  "save_compatibility": {
+    "schema_version": 22,
+    "new_key": "visualNovelCharacterInventories_v1",
+    "legacy_missing_key": "defaults to empty personal-container map",
+    "existing_ep_rewritten": false
+  },
+  "protected_file_hashes": {
+    "services/relationshipSync.ts": {
+      "sha256_v20_11_0": "ae564b4f7c9d2d03dec89e036510c58ed427873ba66ef15ceb229677268062cf",
+      "sha256_v20_12_0": "ae564b4f7c9d2d03dec89e036510c58ed427873ba66ef15ceb229677268062cf",
+      "unchanged": true
+    },
+    "services/interactionEngine.ts": {
+      "sha256_v20_11_0": "25c4b33d564497201e030dcc3f9056def45c25e63bbd405cd7513eeda569d8f5",
+      "sha256_v20_12_0": "25c4b33d564497201e030dcc3f9056def45c25e63bbd405cd7513eeda569d8f5",
+      "unchanged": true
+    },
+    "stores/useRelationStore.ts": {
+      "sha256_v20_11_0": "1b0dd7a8f797d4054e21c4fad1eedc899ef28ac9fc2ab04d4b8ea7eeaf851d5a",
+      "sha256_v20_12_0": "1b0dd7a8f797d4054e21c4fad1eedc899ef28ac9fc2ab04d4b8ea7eeaf851d5a",
+      "unchanged": true
+    },
+    "services/dualModeValidator.ts": {
+      "sha256_v20_11_0": "9ed03d518a63cf391c71c1aef2e1d77e08bbfe186a75b8a6c390e62a4020fcee",
+      "sha256_v20_12_0": "9ed03d518a63cf391c71c1aef2e1d77e08bbfe186a75b8a6c390e62a4020fcee",
+      "unchanged": true
+    },
+    "services/eroticStatusProtocol.ts": {
+      "sha256_v20_11_0": "aca3f98bf9d814690cdc4a53d4b4995a805bf3fcf590cc0a6f0717a5d7928082",
+      "sha256_v20_12_0": "aca3f98bf9d814690cdc4a53d4b4995a805bf3fcf590cc0a6f0717a5d7928082",
+      "unchanged": true
+    },
+    "content/rules/eroticInteractionRules.ts": {
+      "sha256_v20_11_0": "9e7da4b2e8ce963130c06d709a5e2901cf1766366cf56886c40725cb41145680",
+      "sha256_v20_12_0": "9e7da4b2e8ce963130c06d709a5e2901cf1766366cf56886c40725cb41145680",
+      "unchanged": true
+    },
+    "content/rules/storyInteractionRules.ts": {
+      "sha256_v20_11_0": "6029c05e32e0be9db476cd29597fa3a28a7d749b7fc9e150facc13359da78783",
+      "sha256_v20_12_0": "6029c05e32e0be9db476cd29597fa3a28a7d749b7fc9e150facc13359da78783",
+      "unchanged": true
+    },
+    "prompts/eroticInteractionRules.ts": {
+      "sha256_v20_11_0": "9e7da4b2e8ce963130c06d709a5e2901cf1766366cf56886c40725cb41145680",
+      "sha256_v20_12_0": "9e7da4b2e8ce963130c06d709a5e2901cf1766366cf56886c40725cb41145680",
+      "unchanged": true
+    },
+    "prompts/storyInteractionRules.ts": {
+      "sha256_v20_11_0": "6029c05e32e0be9db476cd29597fa3a28a7d749b7fc9e150facc13359da78783",
+      "sha256_v20_12_0": "6029c05e32e0be9db476cd29597fa3a28a7d749b7fc9e150facc13359da78783",
+      "unchanged": true
+    },
+    "components/EroticPactPanel.tsx": {
+      "sha256_v20_11_0": "d77b136a431b2f828d9a2bc314aa785660ab2d1ccf47aafcaad656fceb176a59",
+      "sha256_v20_12_0": "d77b136a431b2f828d9a2bc314aa785660ab2d1ccf47aafcaad656fceb176a59",
+      "unchanged": true
+    },
+    "components/EroticStatusModal.tsx": {
+      "sha256_v20_11_0": "f2090662ff1a42f69993652a3e0d86235620a647701c75dba4179f00c8a914fb",
+      "sha256_v20_12_0": "f2090662ff1a42f69993652a3e0d86235620a647701c75dba4179f00c8a914fb",
+      "unchanged": true
+    },
+    "stores/useEroticStatusStore.ts": {
+      "sha256_v20_11_0": "f7dff6808604c5b9ba75068c8b0398dceec67dee5023abdf2b6608ebc32630e9",
+      "sha256_v20_12_0": "f7dff6808604c5b9ba75068c8b0398dceec67dee5023abdf2b6608ebc32630e9",
+      "unchanged": true
+    },
+    "components/EroticInteractionPanel.tsx": {
+      "sha256_v20_11_0": "b6dc0234c1bec822400e78d391e4dc8ce0cec52b07b157a36557fb29ac804b11",
+      "sha256_v20_12_0": "b6dc0234c1bec822400e78d391e4dc8ce0cec52b07b157a36557fb29ac804b11",
+      "unchanged": true
+    },
+    "types.ts": {
+      "sha256_v20_11_0": "e083855776f12d1d0c798ad1208c7b6a9207698d550b910767c7caca6195a5c0",
+      "sha256_v20_12_0": "e083855776f12d1d0c798ad1208c7b6a9207698d550b910767c7caca6195a5c0",
+      "unchanged": true
+    }
+  },
+  "verification": {
+    "npm_test_suites": 12,
+    "npm_test": "passed",
+    "typescript_ts_tsx_syntax_scan_files": 199,
+    "syntax_diagnostics": 0,
+    "full_app_typecheck": "not run successfully: dependencies absent and offline npm cache incomplete",
+    "production_build": "not certified",
+    "windows_runtime": "not tested",
+    "browser_e2e": "not tested; P0 skip instruction retained"
+  }
+}

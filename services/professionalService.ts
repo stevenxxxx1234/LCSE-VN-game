@@ -1,0 +1,397 @@
+import { MAX_PROGRESSION_TIER, MIN_PROGRESSION_TIER } from '../domain/numericRulePack';
+import type { Character, Country, Profession } from '../types';
+import { SkillType } from '../types';
+import '../domain/v214ModelExtensions';
+import type { ServiceReceiptRecord } from '../domain/v214ModelExtensions';
+import { appendEconomyLedger, settleMonthlySalary } from '../domain/economy';
+import { assertWorldTextAllowed } from '../domain/worldContentPolicy';
+import { isProfessionLinkedToSkill, validateProfessionRoleSkill, validateFactionJobOpening, calculateOneMonthPayrollCommitment } from '../domain/professionRules';
+import { executeAuthoritativeMutation } from './authoritativeMutation';
+import { useCharacterStore } from '../stores/useCharacterStore';
+import { useGameStore } from '../stores/useGameStore';
+import { useWorldStore } from '../stores/useWorldStore';
+import { allWorldFactions, mapWorldFactions } from '../domain/worldTerritory';
+
+function findCharacter(id: string): Character {
+  const matches = useCharacterStore.getState().getAllCharacters().filter(row => row.characterId === id);
+  if (matches.length !== 1) throw new Error(matches.length ? '服务参与者身份不唯一' : '找不到服务参与者');
+  return matches[0];
+}
+
+function locateFaction(countries: readonly Country[], factionId: string) {
+  const matches = allWorldFactions(countries).filter(row => row.id === factionId).map(faction => ({ countryId: '', cityId: '', faction }));
+  if (matches.length > 1) throw new Error(`招聘单位 ID ${factionId} 不唯一，已拒绝雇佣操作`);
+  return matches[0] || null;
+}
+
+
+export function validateProfessionSchedule(schedule: unknown): unknown {
+  if (schedule === undefined || schedule === null) return undefined;
+  if (!schedule || typeof schedule !== 'object' || Array.isArray(schedule) || !Array.isArray((schedule as any).blocks)) {
+    throw new Error('岗位排班表结构无效');
+  }
+  const blocks = (schedule as any).blocks;
+  if (blocks.length > 64) throw new Error('岗位排班表超过 64 个时段');
+  const normalized = blocks.map((block: any) => {
+    if (!block || !Array.isArray(block.daysOfWeek) || block.daysOfWeek.length < 1 || block.daysOfWeek.length > 7
+      || block.daysOfWeek.some((day: unknown) => !Number.isInteger(day) || (day as number) < 0 || (day as number) > 6)
+      || new Set(block.daysOfWeek).size !== block.daysOfWeek.length
+      || !Number.isInteger(block.startHour) || block.startHour < 0 || block.startHour > 23
+      || !Number.isInteger(block.endHour) || block.endHour < 0 || block.endHour > 24 || block.startHour === block.endHour) {
+      throw new Error('岗位排班时段必须具有合法星期与起止小时');
+    }
+    return { ...block, activity: assertWorldTextAllowed(String(block.activity || '工作'), '岗位排班活动') };
+  });
+  return { ...schedule as object, blocks: normalized };
+}
+
+/** Creates a real employment contract and joins the employee to the hiring faction. */
+export async function hireCharacterToFaction(input: {
+  contractId: string; characterId: string; factionId: string; skillId: string;
+  positionName: string; description: string; annualSalary: number; tier: number; schedule?: unknown;
+  requiredSkillCategory?: string; requiredSkillSubCategory?: string; jobOpeningId?: string; expectedWorldVersion?: number;
+}): Promise<Profession> {
+  if (!input.contractId?.trim() || !input.factionId?.trim()) throw new Error('雇佣合同与势力 ID 不能为空');
+  if (!Number.isSafeInteger(input.annualSalary) || input.annualSalary < 0) throw new Error('年薪必须为非负安全整数');
+  if (!Number.isInteger(input.tier) || input.tier < MIN_PROGRESSION_TIER || input.tier > MAX_PROGRESSION_TIER) throw new Error('岗位等阶必须为 1 至 12 阶');
+  const name = assertWorldTextAllowed(input.positionName.trim(), '岗位名称');
+  const description = assertWorldTextAllowed(input.description.trim(), '岗位说明');
+  if (!name || !description) throw new Error('岗位名称与说明不能为空');
+  const employee = findCharacter(input.characterId);
+  if (employee.lifeStatus === 'deceased') throw new Error('已故角色不能入职');
+  const allCharacters = useCharacterStore.getState().getAllCharacters();
+  const skill = employee.skills.find((row: any) => row.id === input.skillId) as any;
+  const requiredSkillCategory = input.requiredSkillCategory || skill?.category;
+  const requiredSkillSubCategory = input.requiredSkillSubCategory || skill?.subCategory;
+  if (typeof requiredSkillCategory !== 'string' || typeof requiredSkillSubCategory !== 'string' || !requiredSkillSubCategory.trim()) {
+    throw new Error('新雇佣合同必须绑定明确的技能类别与专业方向。');
+  }
+  const schedule = validateProfessionSchedule(input.schedule);
+  const skillQualification = validateProfessionRoleSkill({ skill, minimumTier: input.tier,
+    requiredCategory: requiredSkillCategory, requiredSubCategory: requiredSkillSubCategory,
+    characterCultivationTier: employee.combatStats.cultivationLevel.tier });
+  if (!skillQualification.ok) throw new Error(skillQualification.reason || '角色技能不满足岗位要求。');
+  if (allCharacters.some(row => row.characterId !== employee.characterId && row.professions.some(profession => profession.id === input.contractId))) {
+    throw new Error('合同 ID 已被其他角色使用');
+  }
+  const existing = employee.professions.find(row => row.id === input.contractId);
+  if (existing) {
+    if (existing.contractStatus !== 'terminated' && existing.employerFactionId === input.factionId
+      && existing.jobOpeningId === input.jobOpeningId && existing.name === name && existing.description === description
+      && existing.annualSalary === input.annualSalary && existing.tier === input.tier
+      && existing.linkedSkillId === input.skillId && existing.linkedSkillCategory === requiredSkillCategory
+      && existing.linkedSkillSubCategory === requiredSkillSubCategory
+      && JSON.stringify(existing.schedule ?? null) === JSON.stringify(schedule ?? null)) return existing;
+    throw new Error('合同 ID 已存在且内容不一致');
+  }
+  const initialCountries = useWorldStore.getState().countries;
+  const found = locateFaction(initialCountries, input.factionId);
+  if (!found) throw new Error('招聘单位不存在');
+  if (found.faction.tier < input.tier) throw new Error('组织等阶不足以设立该等阶岗位');
+  const employerBalance = found.faction.assets?.currency ?? 0;
+  const committedPayroll = calculateOneMonthPayrollCommitment(allCharacters, input.factionId, input.annualSalary);
+  if (!Number.isSafeInteger(employerBalance) || employerBalance < committedPayroll) {
+    throw new Error(`招聘单位资金不足以覆盖现有及新合同的一个月工资承诺（需要 ${committedPayroll}）。`);
+  }
+  const jobOpening = input.jobOpeningId ? (found.faction.jobOpenings || []).find(row => row.id === input.jobOpeningId) : undefined;
+  if (input.jobOpeningId) {
+    if (!jobOpening || validateFactionJobOpening(jobOpening).length || !jobOpening.active || jobOpening.openingsRemaining <= 0) throw new Error('该招聘岗位不存在、已关闭或名额已满。');
+    if (jobOpening.title !== name || jobOpening.description !== description || jobOpening.annualSalary !== input.annualSalary
+      || jobOpening.positionTier !== input.tier || jobOpening.requiredSkillCategory !== requiredSkillCategory
+      || jobOpening.requiredSkillSubCategory !== requiredSkillSubCategory) throw new Error('岗位合同参数与公开招聘条件不一致。');
+  }
+  const now = useGameStore.getState().gameTimeInHours;
+  let preparedHire: { profession: Profession; expectedEntityVersion: number } | null = null;
+  const committedProfession = await executeAuthoritativeMutation({
+    mode: 'story', commandType: 'profession.hire', actorId: employee.characterId!, targetId: employee.characterId!,
+    commandId: `profession-hire:${input.contractId}`, origin: 'profession:hire',
+    ...(input.expectedWorldVersion !== undefined ? { expectedWorldVersion: input.expectedWorldVersion } : {}),
+    parameters: { contractId: input.contractId, factionId: input.factionId, skillId: input.skillId, requiredSkillCategory, requiredSkillSubCategory, jobOpeningId: input.jobOpeningId || null, tier: input.tier, annualSalary: input.annualSalary, positionName: name, description, ...(schedule ? { schedule } : {}) },
+    beforeExecute: async () => {
+      const latestEmployee = findCharacter(employee.characterId!);
+      const latestCountries = useWorldStore.getState().countries;
+      const latestFaction = locateFaction(latestCountries, input.factionId);
+      const latestSkill = latestEmployee.skills.find((row: any) => row.id === input.skillId) as any;
+      const latestSkillQualification = validateProfessionRoleSkill({ skill: latestSkill, minimumTier: input.tier,
+        requiredCategory: requiredSkillCategory, requiredSubCategory: requiredSkillSubCategory,
+        characterCultivationTier: latestEmployee.combatStats.cultivationLevel.tier });
+      const latestEmployerBalance = latestFaction?.faction.assets?.currency ?? 0;
+      const latestPayrollCommitment = latestFaction ? calculateOneMonthPayrollCommitment(useCharacterStore.getState().getAllCharacters(), input.factionId, input.annualSalary) : Number.MAX_SAFE_INTEGER;
+      const latestOpening = input.jobOpeningId ? latestFaction?.faction.jobOpenings?.find(row => row.id === input.jobOpeningId) : undefined;
+      const openingInvalid = !!input.jobOpeningId && (!latestOpening || validateFactionJobOpening(latestOpening).length > 0
+        || !latestOpening.active || latestOpening.openingsRemaining <= 0 || latestOpening.title !== name
+        || latestOpening.description !== description || latestOpening.annualSalary !== input.annualSalary
+        || latestOpening.positionTier !== input.tier || latestSkill?.tier < latestOpening.minimumSkillTier
+        || latestOpening.requiredSkillCategory !== requiredSkillCategory
+        || latestOpening.requiredSkillSubCategory !== requiredSkillSubCategory
+        || latestSkill?.category !== requiredSkillCategory || latestSkill?.subCategory !== requiredSkillSubCategory);
+      if (!latestFaction || latestEmployee.lifeStatus === 'deceased' || !latestSkillQualification.ok || openingInvalid || latestFaction.faction.tier < input.tier
+        || !Number.isSafeInteger(latestEmployerBalance) || latestEmployerBalance < latestPayrollCommitment
+        || latestEmployee.professions.some(row => row.id === input.contractId)) {
+        throw new Error('正式入职前岗位、技能、雇主资金或角色状态发生变化');
+      }
+      const committedProfession: Profession = {
+        id: input.contractId, name, description, type: latestSkill.type, tier: input.tier,
+        annualSalary: input.annualSalary, employerName: latestFaction.faction.name,
+        employerFactionId: input.factionId, ...(input.jobOpeningId ? { jobOpeningId: input.jobOpeningId } : {}), linkedSkillId: input.skillId,
+        linkedSkillCategory: requiredSkillCategory as any,
+        linkedSkillSubCategory: requiredSkillSubCategory,
+        salaryLastSettledAtHours: now, salaryFractionalRemainder: 0,
+        contractStatus: 'active', ...(schedule ? { schedule } : {}),
+      };
+      const updatedCountries = mapWorldFactions(latestCountries, faction => faction.id === input.factionId
+        ? { ...faction, members: [...new Set([...(faction.members || []), latestEmployee.name])],
+            memberCharacterIds: [...new Set([...(faction.memberCharacterIds || []), latestEmployee.characterId!])],
+            enrollments: (faction.enrollments || []).some(row => row.characterId === latestEmployee.characterId) ? faction.enrollments || []
+              : [...(faction.enrollments || []), { characterId: latestEmployee.characterId!, joinedAtHours: useGameStore.getState().gameTimeInHours, annualStudyYear: Math.floor(useGameStore.getState().gameTimeInHours / (365 * 24)), annualStudyTierUsed: 0 }],
+            ...(input.jobOpeningId ? { jobOpenings: (faction.jobOpenings || []).map(opening => opening.id === input.jobOpeningId ? { ...opening, openingsRemaining: Math.max(0, opening.openingsRemaining - 1), active: opening.openingsRemaining > 1 } : opening) } : {}),
+          } : faction);
+      await useWorldStore.getState()._internal_setCountries(updatedCountries);
+      const committedFaction = locateFaction(useWorldStore.getState().countries || [], input.factionId);
+      if (!committedFaction || !(committedFaction.faction.memberCharacterIds || []).includes(latestEmployee.characterId!)
+        || !(committedFaction.faction.enrollments || []).some(row => row.characterId === latestEmployee.characterId)) {
+        throw new Error('雇佣组织成员关系未能完整写入，入职已回滚。');
+      }
+      if (input.jobOpeningId) {
+        const committedOpening = (committedFaction.faction.jobOpenings || []).find(row => row.id === input.jobOpeningId);
+        if (!committedOpening || committedOpening.openingsRemaining !== Math.max(0, (latestOpening?.openingsRemaining ?? 0) - 1)) {
+          throw new Error('招聘岗位名额未能正确扣减，入职已回滚。');
+        }
+      }
+      preparedHire = { profession: committedProfession, expectedEntityVersion: latestEmployee.entityVersion || 0 };
+    },
+    mutate: () => {
+      const prepared = preparedHire;
+      if (!prepared) throw new Error('雇佣前置写入尚未完成，拒绝提交合同。');
+      const latestEmployee = findCharacter(employee.characterId!);
+      if (latestEmployee.lifeStatus === 'deceased' || (latestEmployee.entityVersion || 0) !== prepared.expectedEntityVersion
+        || latestEmployee.professions.some(row => row.id === input.contractId)) {
+        throw new Error('角色身份、版本或雇佣合同在正式提交时发生变化，入职已回滚。');
+      }
+      const latestSkill = latestEmployee.skills.find((row: any) => row.id === input.skillId) as any;
+      const latestSkillQualification = validateProfessionRoleSkill({ skill: latestSkill, minimumTier: input.tier,
+        requiredCategory: requiredSkillCategory, requiredSubCategory: requiredSkillSubCategory,
+        characterCultivationTier: latestEmployee.combatStats.cultivationLevel.tier });
+      if (!latestSkillQualification.ok) throw new Error('正式写入前岗位所需技能已不再满足，入职已回滚。');
+      useCharacterStore.getState()._internal_updateCharacter(employee.characterId!, {
+        professions: [...latestEmployee.professions, prepared.profession],
+      }, { origin: 'profession:hire-contract', parameters: { contractId: input.contractId, factionId: input.factionId } });
+      return prepared.profession;
+    },
+  });
+  return committedProfession;
+}
+
+/** Ends an employment contract; later payroll advances stop at the termination point. */
+export async function terminateProfessionContract(characterId: string, contractId: string): Promise<void> {
+  const employee = findCharacter(characterId);
+  const contract = employee.professions.find(row => row.id === contractId);
+  if (!contract || contract.contractStatus === 'terminated') return;
+  if (employee.lifeStatus === 'deceased') throw new Error('已故角色不能主动终止雇佣合同');
+  const now = useGameStore.getState().gameTimeInHours;
+  let preparedTermination: {
+    expectedEntityVersion: number;
+    currencyBefore: number;
+    nextAssets: Character['assets'];
+    professions: Profession[];
+    paid: number;
+  } | null = null;
+  await executeAuthoritativeMutation({
+    mode: 'story', commandType: 'profession.terminate', actorId: employee.characterId!, targetId: employee.characterId!,
+    commandId: `profession-terminate:${contractId}:${now}`, origin: 'profession:terminate',
+    parameters: { contractId, terminatedAtHours: now },
+    beforeExecute: async () => {
+      const current = findCharacter(employee.characterId!);
+      const activeContract = current.professions.find(row => row.id === contractId);
+      if (!activeContract || activeContract.contractStatus === 'terminated') throw new Error('待终止的雇佣合同已不存在或已终止');
+      if (current.lifeStatus === 'deceased') throw new Error('已故角色不能主动终止雇佣合同');
+      if (useGameStore.getState().gameTimeInHours !== now) throw new Error('结算期间世界时间发生变化，请重新提交终止合同操作。');
+      const last = Number.isFinite(activeContract.salaryLastSettledAtHours)
+        ? Math.max(0, activeContract.salaryLastSettledAtHours!) : now;
+      const salary = settleMonthlySalary({ annualSalary: activeContract.annualSalary, lastSettledAtHours: last,
+        nowHours: now, fractionalRemainder: Number.isFinite(activeContract.salaryFractionalRemainder) ? activeContract.salaryFractionalRemainder : 0 });
+      let nextCountries = useWorldStore.getState().countries;
+      let nextCurrency = current.assets.currency;
+      let nextAssets = current.assets;
+      if (salary.paid > 0) {
+        if (activeContract.employerFactionId) {
+          const employer = locateFaction(nextCountries, activeContract.employerFactionId);
+          if (!employer) throw new Error('雇主组织已不存在，无法结清工资，合同保持有效');
+          const balance = employer.faction.assets?.currency ?? 0;
+          if (!Number.isSafeInteger(balance) || balance < salary.paid) throw new Error('雇主资金不足以结清已到期工资，合同保持有效并保留欠薪');
+          const after = balance - salary.paid;
+          const employerLedgerId = `salary-termination:${employee.characterId}:${contractId}:${now}:employer`;
+          if (((employer.faction.assets as any)?.ledger || []).some((entry: any) => entry.id === employerLedgerId)) {
+            throw new Error('雇主工资账本已存在相同结算记录，拒绝重复扣款。');
+          }
+          const employerEntry = { id: employerLedgerId, kind: 'salary' as const,
+            occurredAtHours: now, amount: -salary.paid, currencyBefore: balance, currencyAfter: after,
+            description: `终止合同前结清 ${employee.characterId} 的已到期工资`, referenceId: `${contractId}:${now}`,
+            counterpartyCharacterId: employee.characterId!, counterpartyFactionId: activeContract.employerFactionId };
+          nextCountries = mapWorldFactions(nextCountries, faction => faction.id === activeContract.employerFactionId
+            ? { ...faction, assets: appendEconomyLedger({ ...(faction.assets || {}), currency: after } as any, [employerEntry]) } : faction);
+          await useWorldStore.getState()._internal_setCountries(nextCountries);
+          const committedEmployer = locateFaction(useWorldStore.getState().countries || [], activeContract.employerFactionId);
+          const employerDebitRows = ((committedEmployer?.faction.assets as any)?.ledger || [])
+            .filter((entry: any) => entry.id === employerLedgerId);
+          if (!committedEmployer || committedEmployer.faction.assets?.currency !== after
+            || employerDebitRows.length !== 1 || employerDebitRows[0].kind !== 'salary'
+            || employerDebitRows[0].amount !== -salary.paid || employerDebitRows[0].currencyBefore !== balance
+            || employerDebitRows[0].currencyAfter !== after || employerDebitRows[0].referenceId !== `${contractId}:${now}`
+            || employerDebitRows[0].counterpartyCharacterId !== employee.characterId) {
+            throw new Error('雇主工资扣款记录未能完整写入，合同终止已回滚。');
+          }
+        }
+        nextCurrency += salary.paid;
+        if (!Number.isSafeInteger(nextCurrency)) throw new Error('终止结算后的角色资金超出安全整数范围');
+        const employeeLedgerId = `salary-termination:${employee.characterId}:${contractId}:${now}:employee`;
+        if ((current.assets.ledger || []).some(entry => entry.id === employeeLedgerId)) throw new Error('员工工资账本已存在相同结算记录，拒绝重复入账。');
+        const employeeEntry = { id: employeeLedgerId, kind: 'salary' as const,
+          occurredAtHours: now, amount: salary.paid, currencyBefore: current.assets.currency, currencyAfter: nextCurrency,
+          description: `终止合同前结清 ${activeContract.name} 的 ${salary.periodsPaid} 个已到期工资周期`, referenceId: `${contractId}:${now}`,
+          ...(activeContract.employerFactionId ? { counterpartyFactionId: activeContract.employerFactionId } : {}) };
+        nextAssets = appendEconomyLedger({ ...current.assets, currency: nextCurrency }, [employeeEntry]);
+      }
+      const professions = current.professions.map(row => row.id === contractId ? {
+        ...row, salaryLastSettledAtHours: salary.nextSettledAtHours, salaryFractionalRemainder: salary.fractionalRemainder,
+        contractStatus: 'terminated' as const,
+      } : row);
+      preparedTermination = { expectedEntityVersion: current.entityVersion || 0, currencyBefore: current.assets.currency,
+        nextAssets, professions, paid: salary.paid };
+    },
+    mutate: () => {
+      const prepared = preparedTermination;
+      if (!prepared) throw new Error('合同终止的工资预结算尚未完成，拒绝提交。');
+      const current = findCharacter(employee.characterId!);
+      const activeContract = current.professions.find(row => row.id === contractId);
+      if (!activeContract || activeContract.contractStatus === 'terminated' || current.lifeStatus === 'deceased'
+        || (current.entityVersion || 0) !== prepared.expectedEntityVersion || current.assets.currency !== prepared.currencyBefore) {
+        throw new Error('合同、角色或资金在正式终止时发生变化，操作已回滚。');
+      }
+      useCharacterStore.getState()._internal_updateCharacter(employee.characterId!, {
+        assets: prepared.nextAssets, professions: prepared.professions,
+      }, { origin: 'profession:terminate-contract', parameters: { contractId, paidBeforeTermination: prepared.paid, terminatedAtHours: now } });
+
+      // The write adapter is not its own proof of success. Re-read the employee
+      // from the authoritative Character Store and verify the terminal contract,
+      // salary cursor/remainder and (when due) the exact credit ledger row before
+      // allowing GameCommand/TurnTransaction to commit the paired faction debit.
+      const committedEmployee = findCharacter(employee.characterId!);
+      const committedContract = committedEmployee.professions.find(row => row.id === contractId);
+      if (!committedContract || committedContract.contractStatus !== 'terminated'
+        || committedContract.salaryLastSettledAtHours !== prepared.professions.find(row => row.id === contractId)?.salaryLastSettledAtHours
+        || committedContract.salaryFractionalRemainder !== prepared.professions.find(row => row.id === contractId)?.salaryFractionalRemainder
+        || committedEmployee.assets.currency !== prepared.nextAssets.currency) {
+        throw new Error('员工合同终止或工资余额回读失败，已拒绝提交并回滚。');
+      }
+      if (prepared.paid > 0) {
+        const employeeLedgerId = `salary-termination:${employee.characterId}:${contractId}:${now}:employee`;
+        const matchingCredits = (committedEmployee.assets.ledger || []).filter(entry => entry.id === employeeLedgerId);
+        if (matchingCredits.length !== 1 || matchingCredits[0].kind !== 'salary'
+          || matchingCredits[0].amount !== prepared.paid
+          || matchingCredits[0].currencyBefore !== prepared.currencyBefore
+          || matchingCredits[0].currencyAfter !== prepared.nextAssets.currency
+          || matchingCredits[0].occurredAtHours !== now
+          || matchingCredits[0].referenceId !== `${contractId}:${now}`
+          || (committedContract.employerFactionId && matchingCredits[0].counterpartyFactionId !== committedContract.employerFactionId)) {
+          throw new Error('员工工资结算账本回读失败，已拒绝提交并回滚。');
+        }
+      }
+    },
+  });
+}
+
+
+export interface DeliverProfessionalServiceInput {
+  receiptId: string;
+  providerCharacterId: string;
+  clientCharacterId: string;
+  professionId: string;
+  skillId: string;
+  title: string;
+  description: string;
+  fee: number;
+  minimumSkillTier?: number;
+}
+
+/** Real service transaction: verifies profession + skill, transfers money, and stores receipts on both parties. */
+export async function deliverProfessionalService(input: DeliverProfessionalServiceInput): Promise<ServiceReceiptRecord> {
+  if (!input.receiptId?.trim()) throw new Error('服务收据 ID 不能为空');
+  if (input.providerCharacterId === input.clientCharacterId) throw new Error('角色不能向自己出售服务');
+  if (!Number.isSafeInteger(input.fee) || input.fee < 0) throw new Error('服务费用必须为非负安全整数');
+  const title = assertWorldTextAllowed(input.title.trim(), '服务标题');
+  const description = assertWorldTextAllowed(input.description.trim(), '服务说明');
+  if (!title || !description) throw new Error('服务标题和说明不能为空');
+  const provider = findCharacter(input.providerCharacterId);
+  const client = findCharacter(input.clientCharacterId);
+  const existingProvider = (provider.serviceHistory || []).find(row => row.id === input.receiptId);
+  const existingClient = (client.serviceHistory || []).find(row => row.id === input.receiptId);
+  if (existingProvider || existingClient) {
+    if (!existingProvider || !existingClient || JSON.stringify(existingProvider) !== JSON.stringify(existingClient)) {
+      throw new Error('服务收据 ID 已使用但双方记录不一致，拒绝重复扣款');
+    }
+    if (existingProvider.providerCharacterId !== provider.characterId || existingProvider.clientCharacterId !== client.characterId
+      || existingProvider.skillId !== input.skillId || existingProvider.title !== input.title.trim()
+      || existingProvider.description !== input.description.trim() || existingProvider.fee !== input.fee
+      || (existingProvider.professionId !== undefined && existingProvider.professionId !== input.professionId)
+      || (existingProvider.minimumSkillTier !== undefined && existingProvider.minimumSkillTier !== (input.minimumSkillTier ?? 1))) {
+      throw new Error('服务收据 ID 已绑定不同交易内容，拒绝将新交易伪装成旧交易重放');
+    }
+    return existingProvider;
+  }
+  if (provider.lifeStatus === 'deceased' || client.lifeStatus === 'deceased') throw new Error('已故角色不能提供或购买服务');
+  const skill = provider.skills.find((row: any) => row.id === input.skillId);
+  const minTier = input.minimumSkillTier ?? 1;
+  if (!Number.isInteger(minTier) || minTier < MIN_PROGRESSION_TIER || minTier > MAX_PROGRESSION_TIER) throw new Error('服务最低技能等阶无效');
+  if (!skill || skill.type !== SkillType.LIFE || !Number.isInteger(skill.tier) || skill.tier < minTier) throw new Error('服务提供者缺少满足等阶要求的生活职业技能');
+  const profession = provider.professions.find(row => row.id === input.professionId && row.contractStatus !== 'terminated');
+  if (!profession || !isProfessionLinkedToSkill(profession, skill as any)) {
+    throw new Error('服务提供者的在职合同未绑定该生活职业技能，或技能专业方向不匹配');
+  }
+  if (!Number.isSafeInteger(client.assets.currency) || client.assets.currency < input.fee) throw new Error('客户资金不足');
+  const providerCurrency = provider.assets.currency;
+  const providerAfter = providerCurrency + input.fee;
+  if (!Number.isSafeInteger(providerAfter)) throw new Error('服务收入超出资金安全整数范围');
+  const now = useGameStore.getState().gameTimeInHours;
+  const receipt: ServiceReceiptRecord = {
+    id: input.receiptId, providerCharacterId: provider.characterId!, clientCharacterId: client.characterId!,
+    skillId: skill.id, title, description, fee: input.fee, deliveredAtHours: now, status: 'delivered',
+    professionId: input.professionId, minimumSkillTier: minTier,
+  };
+  return executeAuthoritativeMutation({
+    mode: 'story', commandType: 'economy.service.deliver', actorId: provider.characterId!, targetId: client.characterId!,
+    commandId: `service:${receipt.id}`, origin: 'economy:service-delivery',
+    parameters: { receiptId: receipt.id, providerId: provider.characterId, clientId: client.characterId, skillId: skill.id,
+      professionId: input.professionId, title, description, fee: input.fee, minimumSkillTier: minTier },
+    mutate: () => {
+      const latestProvider = findCharacter(provider.characterId!);
+      const latestClient = findCharacter(client.characterId!);
+      const latestSkill = latestProvider.skills.find((row: any) => row.id === input.skillId);
+      const latestProfession = latestProvider.professions.find(row => row.id === input.professionId && row.contractStatus !== 'terminated');
+      if (latestProvider.lifeStatus === 'deceased' || latestClient.lifeStatus === 'deceased'
+        || !latestSkill || latestSkill.type !== SkillType.LIFE || latestSkill.tier < minTier
+        || !latestProfession || !isProfessionLinkedToSkill(latestProfession, latestSkill as any)) {
+        throw new Error('服务交付前服务资格或参与者状态发生变化');
+      }
+      if (!Number.isSafeInteger(latestClient.assets.currency) || latestClient.assets.currency < input.fee) throw new Error('服务交付前客户资金已变化');
+      const latestProviderAfter = latestProvider.assets.currency + input.fee;
+      if (!Number.isSafeInteger(latestProviderAfter)) throw new Error('服务收入超出资金安全整数范围');
+      const latestClientAfter = latestClient.assets.currency - input.fee;
+      const providerEntry = { id: `service:${receipt.id}:provider`, kind: 'service' as const, occurredAtHours: now,
+        amount: input.fee, currencyBefore: latestProvider.assets.currency, currencyAfter: latestProviderAfter,
+        description: `交付服务：${title}`, referenceId: receipt.id, counterpartyCharacterId: latestClient.characterId! };
+      const clientEntry = { id: `service:${receipt.id}:client`, kind: 'service' as const, occurredAtHours: now,
+        amount: -input.fee, currencyBefore: latestClient.assets.currency, currencyAfter: latestClientAfter,
+        description: `购买服务：${title}`, referenceId: receipt.id, counterpartyCharacterId: latestProvider.characterId! };
+      const providerAssets = appendEconomyLedger({ ...latestProvider.assets, currency: latestProviderAfter }, [providerEntry]);
+      const clientAssets = appendEconomyLedger({ ...latestClient.assets, currency: latestClientAfter }, [clientEntry]);
+      useCharacterStore.getState()._internal_updateCharacter(provider.characterId!, {
+        assets: providerAssets, serviceHistory: [...(latestProvider.serviceHistory || []), receipt].slice(-500),
+      }, { origin: 'economy:service-provider-credit', parameters: { receiptId: receipt.id, fee: input.fee } });
+      useCharacterStore.getState()._internal_updateCharacter(client.characterId!, {
+        assets: clientAssets, serviceHistory: [...(latestClient.serviceHistory || []), receipt].slice(-500),
+      }, { origin: 'economy:service-client-debit', parameters: { receiptId: receipt.id, fee: input.fee } });
+      return receipt;
+    },
+  });
+}

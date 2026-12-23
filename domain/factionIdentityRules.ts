@@ -1,0 +1,278 @@
+import { allWorldFactions, findWorldFactionLocations } from './worldTerritory';
+/** Stable organization identity graph. Additive only: keep legacy display-name and member arrays intact. */
+import type { Character, Country, Faction } from '../types';
+import type { Profession } from '../types';
+import './v213ModelExtensions';
+import './v215ModelExtensions';
+
+export type FactionRoleKind = 'member' | 'leader' | 'owner' | 'controller' | 'manager' | 'supervisor' | 'executive' | 'custom' | 'employee';
+export interface FactionRoleAssignment {
+  characterId: string;
+  characterName: string;
+  roleKind: Exclude<FactionRoleKind, 'employee'>;
+  title: string;
+  assignedAtHours?: number;
+  source?: 'manual' | 'admission' | 'employment' | 'ownership' | 'migration';
+}
+export interface FactionRosterEntry {
+  characterId: string | null;
+  characterName: string;
+  character: Character | null;
+  roleTitles: string[];
+  sourceKinds: string[];
+  unresolvedLegacy: boolean;
+}
+export interface CharacterFactionAffiliation {
+  factionId: string;
+  factionName: string;
+  organizationType?: string;
+  tier: number;
+  countryName: string;
+  cityName: string;
+  roleTitles: string[];
+  professionTitles: string[];
+  status: 'active' | 'asset-unlinked';
+}
+
+declare module '../types' {
+  interface Faction {
+    /** Stable character identity references. Names remain compatibility/display projections only. */
+    leaderCharacterId?: string;
+    ownerCharacterId?: string;
+    controllerCharacterId?: string;
+    roleAssignments?: FactionRoleAssignment[];
+  }
+}
+
+const ROLE_LABELS: Record<FactionRoleKind, string> = {
+  member: '成员', leader: '掌控人', owner: '所有者', controller: '掌控人',
+  manager: '主管/经理', supervisor: '主管', executive: '管理层', custom: '组织身份', employee: '雇员',
+};
+
+export function defaultFactionRoleTitle(roleKind: FactionRoleKind): string {
+  return ROLE_LABELS[roleKind] || '组织身份';
+}
+
+function cleanRoleAssignments(faction: Faction): FactionRoleAssignment[] {
+  const rows = Array.isArray(faction.roleAssignments) ? faction.roleAssignments : [];
+  return rows.filter((row): row is FactionRoleAssignment => !!row
+    && typeof row.characterId === 'string' && !!row.characterId.trim()
+    && typeof row.characterName === 'string' && !!row.characterName.trim()
+    && ['member', 'leader', 'owner', 'controller', 'manager', 'supervisor', 'executive', 'custom'].includes(row.roleKind)
+    && typeof row.title === 'string' && !!row.title.trim());
+}
+
+/** Assigns a stable-ID role and keeps legacy member/name projections synchronized. */
+export function assignFactionRole(
+  faction: Faction,
+  character: Pick<Character, 'characterId' | 'name'>,
+  roleKind: Exclude<FactionRoleKind, 'employee'>,
+  title = defaultFactionRoleTitle(roleKind),
+  assignedAtHours?: number,
+  source: FactionRoleAssignment['source'] = 'manual',
+): Faction {
+  if (!character.characterId?.trim()) throw new Error('组织身份分配必须使用稳定 CharacterId。');
+  if (!character.name?.trim()) throw new Error('组织身份分配缺少角色姓名。');
+  if (!title.trim()) throw new Error('组织身份名称不能为空。');
+  const singletonField = roleKind === 'leader' ? 'leaderCharacterId'
+    : roleKind === 'owner' ? 'ownerCharacterId'
+      : roleKind === 'controller' ? 'controllerCharacterId' : null;
+  let assignments = cleanRoleAssignments(faction);
+  if (singletonField) assignments = assignments.filter(row => row.roleKind !== roleKind || row.characterId === character.characterId);
+  const existingIndex = assignments.findIndex(row => row.characterId === character.characterId && row.roleKind === roleKind);
+  const nextAssignment: FactionRoleAssignment = {
+    characterId: character.characterId,
+    characterName: character.name,
+    roleKind,
+    title: title.trim(),
+    ...(assignedAtHours !== undefined ? { assignedAtHours } : {}),
+    source,
+  };
+  if (existingIndex >= 0) assignments[existingIndex] = nextAssignment;
+  else assignments.push(nextAssignment);
+
+  const ids = [...new Set([...(faction.memberCharacterIds || []), character.characterId])];
+  const names = [...new Set([...(faction.members || []), character.name])];
+  return {
+    ...faction,
+    members: names,
+    memberCharacterIds: ids,
+    roleAssignments: assignments,
+    ...(singletonField ? { [singletonField]: character.characterId } : {}),
+    ...(roleKind === 'leader' ? { leader: character.name } : {}),
+  } as Faction;
+}
+
+export function clearFactionRole(
+  faction: Faction,
+  roleKind: 'leader' | 'owner' | 'controller',
+): Faction {
+  const field = roleKind === 'leader' ? 'leaderCharacterId' : roleKind === 'owner' ? 'ownerCharacterId' : 'controllerCharacterId';
+  return {
+    ...faction,
+    [field]: undefined,
+    ...(roleKind === 'leader' ? { leader: '' } : {}),
+    roleAssignments: cleanRoleAssignments(faction).filter(row => row.roleKind !== roleKind),
+  } as Faction;
+}
+
+function uniqueCharacterByName(name: string, characters: readonly Character[]): Character | null {
+  const normalized = name.trim();
+  if (!normalized) return null;
+  const hits = characters.filter(character => character.name.trim() === normalized);
+  return hits.length === 1 ? hits[0] : null;
+}
+
+function pushRole(map: Map<string, FactionRosterEntry>, character: Character | null, characterId: string | null,
+  characterName: string, role: string, source: string, unresolvedLegacy = false): void {
+  const key = characterId || `legacy:${characterName}`;
+  const existing = map.get(key) || {
+    characterId, characterName, character, roleTitles: [], sourceKinds: [], unresolvedLegacy,
+  };
+  if (!existing.roleTitles.includes(role)) existing.roleTitles.push(role);
+  if (!existing.sourceKinds.includes(source)) existing.sourceKinds.push(source);
+  existing.character = existing.character || character;
+  existing.characterId = existing.characterId || characterId;
+  existing.unresolvedLegacy = existing.unresolvedLegacy && unresolvedLegacy;
+  map.set(key, existing);
+}
+
+/** Convert legacy leader semantics into the canonical controller role without losing the referenced person. */
+export function normalizeLegacyFactionLeadership<T extends Faction>(faction: T): T {
+  const legacyId = (faction as any).leaderCharacterId as string | undefined;
+  const legacyName = typeof faction.leader === 'string' ? faction.leader.trim() : '';
+  const controllerId = (faction as any).controllerCharacterId as string | undefined;
+  const assignments = cleanRoleAssignments(faction).map(row => row.roleKind === 'leader'
+    ? { ...row, roleKind: 'controller' as const, title: '掌控人', source: row.source || 'migration' as const } : row);
+  const legacyAssignmentId = assignments.find(row => row.roleKind === 'controller')?.characterId;
+  const migratedId = controllerId || legacyId || legacyAssignmentId;
+  if (migratedId && !assignments.some(row => row.roleKind === 'controller' && row.characterId === migratedId)) {
+    assignments.push({ characterId: migratedId, characterName: legacyName || migratedId, roleKind: 'controller', title: '掌控人', source: 'migration' });
+  }
+  return { ...faction, leader: migratedId ? '' : legacyName, leaderCharacterId: undefined, controllerCharacterId: migratedId, roleAssignments: assignments } as T;
+}
+
+/**
+ * Builds a roster from canonical IDs, explicit roles and profession contracts.
+ * Legacy names are resolved only when unique; name collisions are never merged.
+ */
+export function deriveFactionRoster(faction: Faction, characters: readonly Character[]): FactionRosterEntry[] {
+  faction = normalizeLegacyFactionLeadership(faction);
+  const result = new Map<string, FactionRosterEntry>();
+  const byId = new Map(characters.filter(row => row.characterId).map(row => [row.characterId!, row]));
+  for (const assignment of cleanRoleAssignments(faction)) {
+    const character = byId.get(assignment.characterId) || null;
+    pushRole(result, character, assignment.characterId, character?.name || assignment.characterName,
+      assignment.title, 'role-assignment', !character);
+  }
+  for (const id of faction.memberCharacterIds || []) {
+    const character = byId.get(id) || null;
+    pushRole(result, character, id, character?.name || id, defaultFactionRoleTitle('member'), 'member-id', !character);
+  }
+  for (const [roleKind, id] of [
+    ['controller', faction.controllerCharacterId], ['owner', faction.ownerCharacterId],
+  ] as const) {
+    if (!id) continue;
+    const character = byId.get(id) || null;
+    pushRole(result, character, id, character?.name || id, defaultFactionRoleTitle(roleKind), roleKind, !character);
+  }
+  for (const character of characters) {
+    for (const profession of character.professions || []) {
+      if (profession.employerFactionId !== faction.id || profession.contractStatus === 'terminated') continue;
+      pushRole(result, character, character.characterId || null, character.name,
+        `${profession.name}（在职）`, 'profession-contract');
+    }
+  }
+  for (const legacyName of faction.members || []) {
+    const resolved = uniqueCharacterByName(legacyName, characters);
+    pushRole(result, resolved, resolved?.characterId || null, resolved?.name || legacyName,
+      defaultFactionRoleTitle('member'), 'legacy-name', !resolved);
+  }
+  if (faction.leader && !faction.leaderCharacterId && !faction.controllerCharacterId) {
+    const resolved = uniqueCharacterByName(faction.leader, characters);
+    pushRole(result, resolved, resolved?.characterId || null, resolved?.name || faction.leader,
+      defaultFactionRoleTitle('controller'), 'legacy-leader-migrated', !resolved);
+  }
+  return [...result.values()].sort((a, b) => a.characterName.localeCompare(b.characterName, 'zh-Hans'));
+}
+
+export function deriveCharacterFactionAffiliations(
+  countries: readonly Country[], character: Character, allCharacters: readonly Character[],
+): CharacterFactionAffiliation[] {
+  const result = new Map<string, CharacterFactionAffiliation>();
+  const characterId = character.characterId;
+  const add = (faction: Faction, countryName: string, cityName: string, role: string, profession?: Profession) => {
+    const current = result.get(faction.id) || {
+      factionId: faction.id, factionName: faction.name, organizationType: faction.organizationType,
+      tier: faction.tier, countryName, cityName, roleTitles: [], professionTitles: [], status: 'active' as const,
+    };
+    if (role && !current.roleTitles.includes(role)) current.roleTitles.push(role);
+    if (profession && !current.professionTitles.includes(`${profession.name}（${profession.contractStatus === 'terminated' ? '已离职' : '在职'}）`)) {
+      current.professionTitles.push(`${profession.name}（${profession.contractStatus === 'terminated' ? '已离职' : '在职'}）`);
+    }
+    result.set(faction.id, current);
+  };
+  for (const location of findWorldFactionLocations(countries)) {
+    const faction = location.faction;
+    const countryName = location.country.name;
+    const cityName = location.city?.name || location.country.name;
+    const assigned = cleanRoleAssignments(faction).filter(row => row.characterId === characterId);
+    assigned.forEach(row => add(faction, countryName, cityName, row.title));
+    if (characterId && (faction.memberCharacterIds || []).includes(characterId)) add(faction, countryName, cityName, defaultFactionRoleTitle('member'));
+    if (characterId && (faction.controllerCharacterId === characterId || faction.leaderCharacterId === characterId)) add(faction, countryName, cityName, defaultFactionRoleTitle('controller'));
+    if (characterId && faction.ownerCharacterId === characterId) add(faction, countryName, cityName, defaultFactionRoleTitle('owner'));
+    if (characterId && faction.controllerCharacterId === characterId) add(faction, countryName, cityName, defaultFactionRoleTitle('controller'));
+    // Safe legacy display-name fallback is allowed only when the name maps to
+    // exactly one live identity; stable ID data always takes precedence.
+    if (allCharacters.filter(row => row.name.trim() === character.name.trim()).length === 1) {
+      if ((faction.members || []).some(name => name.trim() === character.name.trim())) add(faction, countryName, cityName, defaultFactionRoleTitle('member'));
+      if (faction.leader === character.name && (!faction.leaderCharacterId || faction.leaderCharacterId === characterId)) {
+        add(faction, countryName, cityName, defaultFactionRoleTitle('controller'));
+      }
+    }
+    for (const profession of character.professions || []) {
+      if (profession.employerFactionId === faction.id) add(faction, countryName, cityName,
+        profession.contractStatus === 'terminated' ? '曾任职' : '雇员', profession);
+      else if (!profession.employerFactionId && profession.employerName === faction.name) {
+        const sameNameEmployers = allWorldFactions(countries)
+          .filter(row => row.name === profession.employerName);
+        if (sameNameEmployers.length === 1) add(faction, countryName, cityName, '雇员（旧合同名称匹配）', profession);
+      }
+    }
+  }
+  for (const owned of character.assets?.ownedFactions || []) {
+    if (result.has(owned.id)) {
+      const canonical = allWorldFactions(countries)
+        .find(faction => faction.id === owned.id);
+      // The world registry is authoritative once the same FactionId is linked.
+      // An old embedded asset mirror must not keep showing a former owner after
+      // the canonical owner has changed.
+      if (!canonical?.ownerCharacterId || canonical.ownerCharacterId === characterId) {
+        add({ ...owned, ownerCharacterId: characterId }, '', '', defaultFactionRoleTitle('owner'));
+      }
+      continue;
+    }
+    const legacyRoles = new Set<string>(['资产所有者（尚未挂接世界势力名录）']);
+    if (characterId && (owned.controllerCharacterId === characterId || owned.leaderCharacterId === characterId)) legacyRoles.add(defaultFactionRoleTitle('controller'));
+    if (characterId && owned.ownerCharacterId === characterId) legacyRoles.add(defaultFactionRoleTitle('owner'));
+    if (characterId && owned.controllerCharacterId === characterId) legacyRoles.add(defaultFactionRoleTitle('controller'));
+    for (const assignment of cleanRoleAssignments(owned)) {
+      if (assignment.characterId === characterId) legacyRoles.add(assignment.title);
+    }
+    if (owned.leader === character.name
+      && allCharacters.filter(row => row.name.trim() === character.name.trim()).length === 1
+      && !owned.leaderCharacterId && !owned.controllerCharacterId) legacyRoles.add(defaultFactionRoleTitle('controller'));
+    result.set(`legacy-owned:${owned.id}`, {
+      factionId: owned.id, factionName: owned.name, tier: owned.tier,
+      countryName: '', cityName: '', roleTitles: [...legacyRoles],
+      professionTitles: [], status: 'asset-unlinked',
+    });
+  }
+  return [...result.values()].sort((a, b) => a.factionName.localeCompare(b.factionName, 'zh-Hans'));
+}
+
+export function updateFactionLeaderDisplay(faction: Faction, characters: readonly Character[]): Faction {
+  const owner = faction.controllerCharacterId || faction.leaderCharacterId;
+  const controller = owner ? characters.find(row => row.characterId === owner) : null;
+  return { ...faction, leader: controller?.name || '' };
+}

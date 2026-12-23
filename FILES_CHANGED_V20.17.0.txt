@@ -1,0 +1,39 @@
+# V20.17.0 文件变更清单
+
+基线：V20.16.0；新增 12 项、修改 12 项、删除 0 项。
+
+## 新增
+- ARCHITECTURE_IMPLEMENTATION_STATUS_V20.17.0.md
+- ARCHITECTURE_ROADMAP_V20.17.0.md
+- FILES_CHANGED_V20.17.0.txt
+- MODE_RELATIONSHIP_INVARIANCE_AUDIT_V20.17.0.md
+- P1_AUTHORITATIVE_WRITE_AUDIT_V20.17.0.md
+- RELEASE_NOTES_V20.17.0.md
+- UPGRADE_BASELINE_V20.17.0.json
+- components/EroticShortcutPanel.tsx
+- components/InteractionInstructionDialog.tsx
+- domain/interactionInstruction.ts
+- tests/v217-authoritative-character.test.mjs
+- tests/v217-mode-dialog.test.mjs
+
+## 修改
+- README.md
+- VERSION
+- components/CharacterScreen.tsx
+- components/GameScreen.tsx
+- components/StoryInteractionPanel.tsx
+- domain/gameActionContract.ts
+- domain/relationshipProjection.ts
+- domain/version.ts
+- package.json
+- services/actionHandler.ts
+- services/authoritativeRelationshipService.ts
+- stores/useInteractionStore.ts
+
+## 删除
+- 无
+
+## 说明
+- 按 V20.16.0 官方 ZIP 解压目录与 V20.17.0 项目文件逐字节比较生成。
+- 排除 node_modules、.test-build、dist、coverage 和 .git 等生成/依赖目录。
+- 14 个关系/双模式/成人规则保护文件保持字节级一致。

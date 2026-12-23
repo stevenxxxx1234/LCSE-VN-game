@@ -1,0 +1,16 @@
+VN Simulator V20.61.19 Acceptance Summary
+
+Sole baseline: V20.61.18 ZIP SHA-256 8cd8814353f96407c3a5b8da181b94bfebb93380c878f35964f889f510b7f528
+Baseline archive: 794 members, CRC PASS, 0 duplicates, independent extraction 794/794 match.
+Pre-edit regression baseline: 98/98 test:* scripts PASS.
+Final working tree: 100/100 test:* scripts PASS, 0 FAIL.
+Targeted: V293 and V294 PASS; V291/V292 PASS; existing V239 dual-mode and other protected regressions included in full suite.
+Protected files: 24/25 byte-identical; sole intentional change services/authoritativeRelationshipService.ts.
+Internal package version: 20.52.0 unchanged.
+No dependencies changed. No original files removed.
+
+Main result: stable CharacterId + entityVersion + exact name + worldVersion preconditions are checked before the relationship pair projection writes. Pair endpoint readback now resolves by CharacterId. Existing RelationEdge display-name key and gameplay rules remain unchanged. Event tests verify pending -> rolled_back/committed transitions, command-cache recovery and retry semantics.
+
+Limitations: no production Zustand/IndexedDB adapter E2E, no browser crash/restart test, no authentic save round-trip, no live AI Provider test, no full-project TypeScript typecheck. A targeted service typecheck was blocked by missing Zustand dependencies/type declarations. Vite intentionally skipped.
+
+This acceptance means the listed source/test/archive checks passed; it is not a claim of absolute bug-free behavior.

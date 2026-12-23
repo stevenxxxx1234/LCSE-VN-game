@@ -1,0 +1,191 @@
+{
+  "product": "VN Simulator",
+  "version": "20.16.0",
+  "previous_version": "20.15.0",
+  "baseline_archive": "VN-Simulator-V20.15.0-Windows-Source-Install.zip",
+  "baseline_archive_sha256": "f4970a54fa89affa8c4e4f82504889f4717451015971ac9b06d681aaf025276d",
+  "reference_documents": [
+    {
+      "name": "动态世界游戏系统架构设计方案.docx",
+      "library_file_id": "libfile_e38314538f3c8191a6bf4fee5e221b0f",
+      "version_id": "1"
+    },
+    {
+      "name": "游戏内容完整优化表.docx",
+      "library_file_id": "libfile_e238088651fc819182f8876fbb25bf32",
+      "version_id": "1"
+    },
+    {
+      "name": "框架.docx",
+      "library_file_id": "libfile_7c8c5cd0acdc8191ac1a79fadedc2482",
+      "version_id": "1"
+    }
+  ],
+  "reviewed_previous_release_documents": [
+    "RELEASE_NOTES_V20.15.0.md",
+    "ARCHITECTURE_IMPLEMENTATION_STATUS_V20.15.0.md",
+    "ARCHITECTURE_ROADMAP_V20.15.0.md",
+    "UPGRADE_BASELINE_V20.15.0.json",
+    "FILES_CHANGED_V20.15.0.txt"
+  ],
+  "schema_version": 25,
+  "ep_cap": 195312500,
+  "upgrade_scope": [
+    "central authoritative mutation coordinator with command preflight and transaction lifecycle",
+    "world event, rumor, country/faction and cultivation-map writes routed through async GameCommand adapters",
+    "world time advancement as one authoritative parent transaction",
+    "bidirectional character relationships reconciled into the single shared RelationEdge projection",
+    "character sheet edits wrapped in cross-store snapshots",
+    "IndexedDB read/write/delete failures propagate; deletion tombstones prevent stale mirror resurrection",
+    "corrupt event journal is quarantined and startup is blocked instead of hydrating an empty command cache",
+    "failure-injection and restart-recovery boundary tests"
+  ],
+  "user_priority_order": [
+    "P1 authoritative writes",
+    "P3 ruins, complete book marketplace and professional service marketplace UI",
+    "P4 learned skills/techniques in deterministic combat",
+    "P5 enterprise production, inventory, sales, cashflow, hiring and stock matching",
+    "P6 autonomous NPC work/trading/production/organization actions",
+    "P2 inheritance lifecycle deferred until foundations stabilize"
+  ],
+  "inheritance_scope": "deferred per user instruction; no new heir selection, estate UI or dispute lifecycle in this release",
+  "protected_files": {
+    "services/relationshipSync.ts": {
+      "sha256_v20_15_0": "ae564b4f7c9d2d03dec89e036510c58ed427873ba66ef15ceb229677268062cf",
+      "sha256_v20_16_0": "ae564b4f7c9d2d03dec89e036510c58ed427873ba66ef15ceb229677268062cf",
+      "unchanged": true
+    },
+    "services/interactionEngine.ts": {
+      "sha256_v20_15_0": "25c4b33d564497201e030dcc3f9056def45c25e63bbd405cd7513eeda569d8f5",
+      "sha256_v20_16_0": "25c4b33d564497201e030dcc3f9056def45c25e63bbd405cd7513eeda569d8f5",
+      "unchanged": true
+    },
+    "stores/useRelationStore.ts": {
+      "sha256_v20_15_0": "1b0dd7a8f797d4054e21c4fad1eedc899ef28ac9fc2ab04d4b8ea7eeaf851d5a",
+      "sha256_v20_16_0": "1b0dd7a8f797d4054e21c4fad1eedc899ef28ac9fc2ab04d4b8ea7eeaf851d5a",
+      "unchanged": true
+    },
+    "services/dualModeValidator.ts": {
+      "sha256_v20_15_0": "9ed03d518a63cf391c71c1aef2e1d77e08bbfe186a75b8a6c390e62a4020fcee",
+      "sha256_v20_16_0": "9ed03d518a63cf391c71c1aef2e1d77e08bbfe186a75b8a6c390e62a4020fcee",
+      "unchanged": true
+    },
+    "services/eroticStatusProtocol.ts": {
+      "sha256_v20_15_0": "aca3f98bf9d814690cdc4a53d4b4995a805bf3fcf590cc0a6f0717a5d7928082",
+      "sha256_v20_16_0": "aca3f98bf9d814690cdc4a53d4b4995a805bf3fcf590cc0a6f0717a5d7928082",
+      "unchanged": true
+    },
+    "content/rules/eroticInteractionRules.ts": {
+      "sha256_v20_15_0": "9e7da4b2e8ce963130c06d709a5e2901cf1766366cf56886c40725cb41145680",
+      "sha256_v20_16_0": "9e7da4b2e8ce963130c06d709a5e2901cf1766366cf56886c40725cb41145680",
+      "unchanged": true
+    },
+    "content/rules/storyInteractionRules.ts": {
+      "sha256_v20_15_0": "6029c05e32e0be9db476cd29597fa3a28a7d749b7fc9e150facc13359da78783",
+      "sha256_v20_16_0": "6029c05e32e0be9db476cd29597fa3a28a7d749b7fc9e150facc13359da78783",
+      "unchanged": true
+    },
+    "prompts/eroticInteractionRules.ts": {
+      "sha256_v20_15_0": "9e7da4b2e8ce963130c06d709a5e2901cf1766366cf56886c40725cb41145680",
+      "sha256_v20_16_0": "9e7da4b2e8ce963130c06d709a5e2901cf1766366cf56886c40725cb41145680",
+      "unchanged": true
+    },
+    "prompts/storyInteractionRules.ts": {
+      "sha256_v20_15_0": "6029c05e32e0be9db476cd29597fa3a28a7d749b7fc9e150facc13359da78783",
+      "sha256_v20_16_0": "6029c05e32e0be9db476cd29597fa3a28a7d749b7fc9e150facc13359da78783",
+      "unchanged": true
+    },
+    "components/EroticPactPanel.tsx": {
+      "sha256_v20_15_0": "d77b136a431b2f828d9a2bc314aa785660ab2d1ccf47aafcaad656fceb176a59",
+      "sha256_v20_16_0": "d77b136a431b2f828d9a2bc314aa785660ab2d1ccf47aafcaad656fceb176a59",
+      "unchanged": true
+    },
+    "components/EroticStatusModal.tsx": {
+      "sha256_v20_15_0": "f2090662ff1a42f69993652a3e0d86235620a647701c75dba4179f00c8a914fb",
+      "sha256_v20_16_0": "f2090662ff1a42f69993652a3e0d86235620a647701c75dba4179f00c8a914fb",
+      "unchanged": true
+    },
+    "stores/useEroticStatusStore.ts": {
+      "sha256_v20_15_0": "f7dff6808604c5b9ba75068c8b0398dceec67dee5023abdf2b6608ebc32630e9",
+      "sha256_v20_16_0": "f7dff6808604c5b9ba75068c8b0398dceec67dee5023abdf2b6608ebc32630e9",
+      "unchanged": true
+    },
+    "components/EroticInteractionPanel.tsx": {
+      "sha256_v20_15_0": "b6dc0234c1bec822400e78d391e4dc8ce0cec52b07b157a36557fb29ac804b11",
+      "sha256_v20_16_0": "b6dc0234c1bec822400e78d391e4dc8ce0cec52b07b157a36557fb29ac804b11",
+      "unchanged": true
+    },
+    "types.ts": {
+      "sha256_v20_15_0": "e083855776f12d1d0c798ad1208c7b6a9207698d550b910767c7caca6195a5c0",
+      "sha256_v20_16_0": "e083855776f12d1d0c798ad1208c7b6a9207698d550b910767c7caca6195a5c0",
+      "unchanged": true
+    }
+  },
+  "validation": {
+    "automated_test_groups": 18,
+    "automated_tests": "PASS: all 18 npm test command groups, including new V20.16 transaction lifecycle, authoritative source audit and event journal recovery suites",
+    "typescript_version": "5.8.3",
+    "typescript_ts_tsx_syntax_scan_files": 129,
+    "syntax_diagnostics": 0,
+    "syntax_transpile_failures": 0,
+    "full_application_typecheck": "BLOCKED: TS2688 missing vite/client type dependency",
+    "production_build": "not run per user P0 skip instruction",
+    "windows_runtime": "not run per user P0 skip instruction",
+    "browser_e2e": "not run per user P0 skip instruction",
+    "clean_extract_package_smoke": "PASS: final V20.16.0 ZIP extracted to a fresh directory; VERSION/package/schema verified; all 18 npm test command groups passed."
+  },
+  "known_limitations": [
+    "P1 remains partial: several synchronous character Store callers and initialization/direct projection paths need a full write-callsite audit; application-level multi-Store snapshot coordination is not physical ACID",
+    "Real browser IndexedDB quota/storage fault and process-kill/restart injection are not verified",
+    "P3 ruins, full book catalog/market and professional service marketplace UI remain incomplete",
+    "P4 learned combat skill/technique moves, costs, cooldowns and full effects remain incomplete",
+    "P5 full enterprise production/inventory/sales/cashflow and stock issuance/matching/pricing remain incomplete",
+    "P6 NPC intents and memories are not yet a complete autonomous action execution pipeline",
+    "P2 automatic heirs, estate distribution disputes and full event UI remain deferred per user instruction"
+  ],
+  "file_changes": {
+    "added": 15,
+    "modified": 22,
+    "deleted": 0,
+    "changed_paths": [
+      "ARCHITECTURE_IMPLEMENTATION_STATUS_V20.16.0.md",
+      "ARCHITECTURE_ROADMAP_V20.16.0.md",
+      "P1_AUTHORITATIVE_WRITE_AUDIT_V20.16.0.md",
+      "RELEASE_NOTES_V20.16.0.md",
+      "UPGRADE_BASELINE_V20.16.0.json",
+      "FILES_CHANGED_V20.16.0.txt",
+      "domain/domainEventRecovery.ts",
+      "domain/relationshipProjection.ts",
+      "domain/storageReadPolicy.ts",
+      "domain/storageReadPolicy.ts",
+      "domain/transactionBoundary.ts",
+      "services/authoritativeCharacterService.ts",
+      "services/authoritativeRelationshipService.ts",
+      "tests/v216-authoritative-boundary.test.mjs",
+      "tests/v216-journal-recovery.test.mjs",
+      "tests/v216-source-audit.test.mjs",
+      "App.tsx",
+      "README.md",
+      "VERSION",
+      "components/CharacterScreen.tsx",
+      "components/ChronicleScreen.tsx",
+      "components/FactionScreen.tsx",
+      "domain/gameCommand.ts",
+      "domain/version.ts",
+      "package.json",
+      "services/actionHandler.ts",
+      "services/authoritativeMutation.ts",
+      "services/characterLifecycle.ts",
+      "services/domainEventJournal.ts",
+      "services/factionAcademyService.ts",
+      "services/factionLibraryService.ts",
+      "services/persistentStorage.ts",
+      "services/professionalService.ts",
+      "services/templateApplier.ts",
+      "stores/useCharacterStore.ts",
+      "stores/useGameStore.ts",
+      "stores/useTurnHistoryStore.ts",
+      "stores/useWorldStore.ts"
+    ]
+  }
+}

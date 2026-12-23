@@ -1,0 +1,157 @@
+import type { Country, GamePhase, Goal, Item, StorySegment, WorldEvent, EroticStatusCard, Rumor } from '../types';
+import type { LcseRuntimeSnapshot } from '../domain/lcse/persistence';
+import { validateLcseRuntimeSnapshot } from '../domain/lcse/persistence';
+import { validateWorldTickRuntimeState, type WorldTickRuntimeState } from '../domain/worldTickRuntime';
+
+export type GameTurnMode = 'story' | 'interaction' | 'cruise';
+export type GameTurnSnapshotStatus = 'pending' | 'committed' | 'restoring';
+
+/** Shared undo contract. Keep this independent of Zustand so it can be validated in isolation. */
+export interface GameTurnSnapshot {
+    id: string;
+    mode: GameTurnMode;
+    createdAt: number;
+    status: GameTurnSnapshotStatus;
+    /** Internal rollback checkpoint merged into a surrounding user action; never shown as a separate Undo entry. */
+    internalCheckpoint?: boolean;
+    game: {
+        gamePhase: GamePhase;
+        storyHistory: StorySegment[];
+        gameTimeInHours: number;
+        startYear: number;
+        lastNpcUpdateInHours: number;
+        /** Optional for compatibility with V20.2 and earlier turn snapshots. */
+        worldVersion?: number;
+        isStoryCruising: boolean;
+    };
+    characters: { protagonistId: string | null; ecsState: Record<string, unknown> };
+    inventory: { inventory: Item[] };
+    /** Added in V20.12; optional so older rollback snapshots remain readable. */
+    characterInventories?: { inventories: Record<string, Item[]> };
+    /** Added with the system-owned item pool; absent in older snapshots. */
+    systemInventory?: { inventory: Item[] };
+    world: { worldEvents: WorldEvent[]; countries: Country[]; cultivationSystemMap: Record<string, number>; worldTickRuntime?: WorldTickRuntimeState };
+    relations: { edges: Record<string, unknown> };
+    journal: { goals: Goal[]; rumors: Rumor[]; trackedGoalId: string | null };
+    eroticStatus: { cards: Record<string, EroticStatusCard> };
+    /** Immutable transcript archive generation/cursor; optional for pre-v2 snapshots. */
+    storyArchiveGenerationId?: string;
+    storyArchiveCursor?: number;
+    /** Legacy single-array archive cursor retained for old turn snapshots only. */
+    storyArchiveLength?: number;
+    interaction: { interactionTargets: string[]; storyInteractionTargets: string[]; lastInteractionPrompt: string };
+    /** Optional for V20.64 and earlier snapshots; contains no transient Permit tokens. */
+    lcseRuntime?: LcseRuntimeSnapshot;
+}
+
+const MODES: readonly GameTurnMode[] = ['story', 'interaction', 'cruise'];
+const STATUSES: readonly GameTurnSnapshotStatus[] = ['pending', 'committed', 'restoring'];
+
+function isRecord(value: unknown): value is Record<string, any> {
+    return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isFiniteNumber(value: unknown): value is number {
+    return typeof value === 'number' && Number.isFinite(value);
+}
+
+function isStringArray(value: unknown): value is string[] {
+    return Array.isArray(value) && value.every(item => typeof item === 'string');
+}
+
+/** Validate the complete rollback envelope before any live store is mutated. */
+export function validateTurnSnapshotShape(value: unknown): value is GameTurnSnapshot {
+    if (!isRecord(value)) return false;
+    if (typeof value.id !== 'string' || !value.id.trim()) return false;
+    if (!MODES.includes(value.mode)) return false;
+    if (!STATUSES.includes(value.status)) return false;
+    if (!isFiniteNumber(value.createdAt)) return false;
+    if (value.internalCheckpoint !== undefined && typeof value.internalCheckpoint !== 'boolean') return false;
+
+    const game = value.game;
+    if (!isRecord(game)
+        || typeof game.gamePhase !== 'string'
+        || !Array.isArray(game.storyHistory)
+        || !isFiniteNumber(game.gameTimeInHours) || game.gameTimeInHours < 0
+        || !isFiniteNumber(game.startYear)
+        || !isFiniteNumber(game.lastNpcUpdateInHours) || game.lastNpcUpdateInHours < 0
+        || (game.worldVersion !== undefined && (!Number.isSafeInteger(game.worldVersion) || game.worldVersion < 0))
+        || typeof game.isStoryCruising !== 'boolean') return false;
+
+    const characters = value.characters;
+    if (!isRecord(characters)
+        || !(characters.protagonistId === null || typeof characters.protagonistId === 'string')
+        || !isRecord(characters.ecsState)) return false;
+    const seenCharacterIds = new Set<string>();
+    for (const [entityId, entity] of Object.entries(characters.ecsState)) {
+        if (!isRecord(entity) || entity.id !== entityId || !isRecord(entity.components)
+            || !isRecord(entity.components.character)
+            || typeof entity.components.character.name !== 'string') return false;
+        const characterId = entity.components.character.characterId;
+        if (characterId !== undefined) {
+            if (typeof characterId !== 'string' || !/^char_[A-Za-z0-9_-]{8,80}$/.test(characterId) || seenCharacterIds.has(characterId)) return false;
+            seenCharacterIds.add(characterId);
+        }
+        const entityVersion = entity.components.character.entityVersion;
+        if (entityVersion !== undefined && (!Number.isSafeInteger(entityVersion) || entityVersion < 0)) return false;
+    }
+    if (characters.protagonistId) {
+        const matchesStableId = Object.values(characters.ecsState).some(entity =>
+            isRecord(entity) && isRecord(entity.components) && isRecord(entity.components.character)
+            && entity.components.character.characterId === characters.protagonistId
+        );
+        const matchesLegacyNameKey = Object.prototype.hasOwnProperty.call(characters.ecsState, characters.protagonistId);
+        if (!matchesStableId && !matchesLegacyNameKey) return false;
+    }
+
+    if (!isRecord(value.inventory) || !Array.isArray(value.inventory.inventory)) return false;
+    if (value.systemInventory !== undefined && (!isRecord(value.systemInventory) || !Array.isArray(value.systemInventory.inventory))) return false;
+    if (value.characterInventories !== undefined) {
+        if (!isRecord(value.characterInventories) || !isRecord(value.characterInventories.inventories)) return false;
+        for (const [characterId, items] of Object.entries(value.characterInventories.inventories)) {
+            if (typeof characterId !== 'string' || !characterId.trim() || characterId.length > 256 || !Array.isArray(items)) return false;
+        }
+    }
+    const world = value.world;
+    if (!isRecord(world) || !Array.isArray(world.worldEvents) || !Array.isArray(world.countries)
+        || !isRecord(world.cultivationSystemMap)
+        || !Object.values(world.cultivationSystemMap).every(isFiniteNumber)
+        || (world.worldTickRuntime !== undefined && !validateWorldTickRuntimeState(world.worldTickRuntime).valid)) return false;
+
+    if (!isRecord(value.relations) || !isRecord(value.relations.edges)) return false;
+    const journal = value.journal;
+    if (!isRecord(journal) || !Array.isArray(journal.goals) || !Array.isArray(journal.rumors)
+        || !(journal.trackedGoalId === null || typeof journal.trackedGoalId === 'string')) return false;
+    if (!isRecord(value.eroticStatus) || !isRecord(value.eroticStatus.cards)) return false;
+    if (value.storyArchiveLength !== undefined
+        && (!Number.isSafeInteger(value.storyArchiveLength) || value.storyArchiveLength < 0)) return false;
+    if ((value.storyArchiveGenerationId === undefined) !== (value.storyArchiveCursor === undefined)) return false;
+    if (value.storyArchiveGenerationId !== undefined
+        && (typeof value.storyArchiveGenerationId !== 'string' || !value.storyArchiveGenerationId.trim()
+            || !Number.isSafeInteger(value.storyArchiveCursor) || Number(value.storyArchiveCursor) < 0)) return false;
+    if (value.lcseRuntime !== undefined && !validateLcseRuntimeSnapshot(value.lcseRuntime).valid) return false;
+    const interaction = value.interaction;
+    if (!isRecord(interaction) || !isStringArray(interaction.interactionTargets)
+        || !isStringArray(interaction.storyInteractionTargets)
+        || typeof interaction.lastInteractionPrompt !== 'string') return false;
+
+    return true;
+}
+
+export function assertValidTurnSnapshot(value: unknown): asserts value is GameTurnSnapshot {
+    if (!validateTurnSnapshotShape(value)) {
+        throw new Error('回退快照结构不完整或数据损坏，已拒绝恢复');
+    }
+}
+
+export function selectLatestCommittedSnapshot<T extends { status: GameTurnSnapshotStatus; internalCheckpoint?: boolean }>(snapshots: readonly T[]): T | undefined {
+    for (let index = snapshots.length - 1; index >= 0; index -= 1) {
+        if (snapshots[index].status === 'committed' && !snapshots[index].internalCheckpoint) return snapshots[index];
+    }
+    return undefined;
+}
+
+export function appendBoundedSnapshot<T>(snapshots: readonly T[], snapshot: T, limit: number): T[] {
+    if (!Number.isInteger(limit) || limit < 1) throw new Error('快照保留数量必须为正整数');
+    return [...snapshots, snapshot].slice(-limit);
+}

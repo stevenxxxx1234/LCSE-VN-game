@@ -1,0 +1,16 @@
+VN Simulator V20.61.18 acceptance summary
+
+Baseline: V20.61.17 Relationship Pair Readback Candidate
+Baseline SHA-256: 2432f816bd8a426401e83b0633ca48b82a56787bcae49d911285b0b3aafab0b1
+Baseline CRC: PASS; 780 archive members; no duplicate members.
+Baseline regression before edits: 97/97 PASS.
+
+Issue addressed:
+A pair write nested in a parent transaction could partially mutate A/B/Edge projections, then have its error swallowed by a per-pair catch. The parent might subsequently commit the partial state. V20.61.18 tags failures during the ordered production write/readback sequence and propagates them through Story/generated candidate catches whenever a parent transaction is active. The parent rollback then restores the parent snapshot. Preflight errors remain isolatable.
+
+Final tests: 98/98 PASS, 0 FAIL.
+Targeted strict TypeScript helper compile: PASS.
+Protected files: 23/25 byte-identical; the two intentional changes are the relationship writer and its two candidate-ingress catch sites.
+Internal package version: 20.52.0 (unchanged).
+
+Unverified: full-project tsc, Vite build (intentionally skipped), production Zustand/IndexedDB E2E, browser crash recovery, real-save round-trip, live AI Provider behavior.

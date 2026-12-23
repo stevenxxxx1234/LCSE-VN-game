@@ -1,0 +1,61 @@
+V20.12.0 变更清单（相对 V20.11.0）
+
+新增：
+- domain/attributeRules.ts
+- domain/itemTransaction.ts
+- domain/abilityCatalog.ts
+- domain/abilityRules.ts
+- services/itemTransactionService.ts
+- services/abilityService.ts
+- stores/useCharacterInventoryStore.ts
+- tests/v212-domain.test.mjs
+- RELEASE_NOTES_V20.12.0.md
+- ARCHITECTURE_IMPLEMENTATION_STATUS_V20.12.0.md
+- ARCHITECTURE_ROADMAP_V20.12.0.md
+- UPGRADE_BASELINE_V20.12.0.json
+- FILES_CHANGED_V20.12.0.txt
+
+修改：
+- VERSION
+- package.json
+- README.md
+- domain/version.ts
+- domain/gameCommand.ts
+- domain/itemOwnership.ts
+- domain/equipmentRules.ts
+- domain/saveBundleContract.ts
+- services/actionHandler.ts
+- services/characterLifecycle.ts
+- services/persistentStorage.ts
+- services/systemCalculator.ts
+- services/turnSnapshotContract.ts
+- services/turnTransaction.ts
+- stores/useCharacterStore.ts
+- stores/useInventoryStore.ts
+- components/CharacterScreen.tsx
+- components/InventoryScreen.tsx
+
+修复与约束：
+- 统一拾取/装备/卸装/转移/出售物品的复合命令执行和回滚边界。
+- 增加 NPC 个人容器唯一所有权检查、持久化、快照、存档、世界重置与删除保护。
+- 修复 NPC 个人容器新开局残留问题。
+- 修复 item transaction state 的 expectedWorldVersion 返回类型。
+- 修复 turnTransaction 对 GameTurnMode/GameTurnSnapshot/Character 的类型导入位置。
+- 悟性手动 EP 调整、寿命 12 阶数量级、书籍研修时间规则。
+- 技能/功法分类、学习、训练、激活、资源消耗、遗忘、传授基础流程。
+
+未改动（保护文件）：
+- services/relationshipSync.ts
+- services/interactionEngine.ts
+- stores/useRelationStore.ts
+- services/dualModeValidator.ts
+- services/eroticStatusProtocol.ts
+- content/rules/eroticInteractionRules.ts
+- content/rules/storyInteractionRules.ts
+- prompts/eroticInteractionRules.ts
+- prompts/storyInteractionRules.ts
+- components/EroticPactPanel.tsx
+- components/EroticStatusModal.tsx
+- stores/useEroticStatusStore.ts
+- components/EroticInteractionPanel.tsx
+- types.ts

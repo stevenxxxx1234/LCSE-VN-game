@@ -1,0 +1,14 @@
+VN Simulator V20.61.16 source delta relative to V20.61.15
+
+MODIFIED
+- domain/relationshipEvidence.ts
+- package.json (one additive test:v290 script only)
+
+ADDED
+- tests/v290-relationship-evidence-scope.test.mjs
+- tests/v290-relationship-evidence-scope-source-guards.test.mjs
+
+REMOVED
+- None
+
+Protected gameplay/service/store/persistence modules: unchanged.

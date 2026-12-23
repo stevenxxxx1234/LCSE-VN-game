@@ -1,0 +1,48 @@
+# V20.14.0 文件变更清单
+
+基线：V20.13.0；新增 14 项、修改 19 项、删除 0 项。
+
+## 新增
+- ARCHITECTURE_IMPLEMENTATION_STATUS_V20.14.0.md
+- ARCHITECTURE_ROADMAP_V20.14.0.md
+- RELEASE_NOTES_V20.14.0.md
+- UPGRADE_BASELINE_V20.14.0.json
+- domain/combatRoundRules.ts
+- domain/craftingRules.ts
+- domain/inheritanceRules.ts
+- domain/npcAgentRules.ts
+- domain/v214ModelExtensions.ts
+- services/assetTradingService.ts
+- services/authoritativeMutation.ts
+- services/inheritanceService.ts
+- services/professionalService.ts
+- tests/v214-domain.test.mjs
+
+## 修改
+- README.md
+- VERSION
+- components/CharacterScreen.tsx
+- components/InventoryScreen.tsx
+- domain/attributeRules.ts
+- domain/economy.ts
+- domain/factionAcademyRules.ts
+- domain/gameCommand.ts
+- domain/saveBundleContract.ts
+- domain/version.ts
+- package.json
+- services/abilityService.ts
+- services/actionHandler.ts
+- services/combatService.ts
+- services/factionAcademyService.ts
+- services/itemTransactionService.ts
+- stores/useCharacterStore.ts
+- tests/v212-domain.test.mjs
+- tests/v213-domain.test.mjs
+
+## 删除
+- 无
+
+## 说明
+- 本清单按 V20.13.0 ZIP 解压目录与 V20.14.0 项目文件逐字节比较生成。
+- 不包含 node_modules、.git、.test-build、dist 等生成/依赖目录。
+- 本清单本身和其他本版发布说明均随安装包保存。

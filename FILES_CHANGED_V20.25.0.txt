@@ -1,0 +1,39 @@
+# VN Simulator V20.25.0 文件变更清单
+
+基线：V20.24.0
+
+新增：15 个；修改：12 个；删除：0 个。
+
+## 新增文件
+- ARCHITECTURE_IMPLEMENTATION_STATUS_V20.25.0.md
+- ARCHITECTURE_ROADMAP_V20.25.0.md
+- COMBAT_RULES_DESIGN_V20.25.0.md
+- FILES_CHANGED_V20.25.0.txt
+- INSTALL_CHECKLIST_V20.25.0.md
+- OPTIMIZATION_PHASE_ROADMAP_V20.25.0.md
+- P1_WRITE_PATH_REGISTER_V20.25.0.json
+- P1_WRITE_PATH_REGISTER_V20.25.0.md
+- UPGRADE_BASELINE_V20.25.0.json
+- RELEASE_NOTES_V20.25.0.md
+- WORLD_MAP_TERRITORY_DESIGN_V20.25.0.md
+- domain/combatAbilityRules.ts
+- domain/worldGraphRules.ts
+- tests/v225-combat-world-source-guards.test.mjs
+- tests/v225-world-graph-combat-channel.test.mjs
+
+## 修改文件
+- README.md
+- VERSION
+- components/CharacterScreen.tsx
+- domain/abilityCatalog.ts
+- domain/combatRoundRules.ts
+- domain/factionAcademyRules.ts
+- domain/factionLibraryRules.ts
+- domain/version.ts
+- package.json
+- services/abilityService.ts
+- services/combatService.ts
+- stores/useWorldStore.ts
+
+## 删除文件
+- 无

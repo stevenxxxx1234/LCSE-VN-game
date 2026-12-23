@@ -1,0 +1,15 @@
+VERSION
+README.md
+package.json
+domain/version.ts
+services/factionLibraryService.ts
+services/professionalService.ts
+tests/v220-p1-write-boundary.test.mjs
+tests/v221-faction-library-purchase.test.mjs
+tests/scan-await-context.cjs
+RELEASE_NOTES_V20.20.1.md
+P1_AUTHORITATIVE_WRITE_AUDIT_V20.20.1.md
+ARCHITECTURE_IMPLEMENTATION_STATUS_V20.20.1.md
+ARCHITECTURE_ROADMAP_V20.20.1.md
+UPGRADE_BASELINE_V20.20.1.json
+FILES_CHANGED_V20.20.1.txt

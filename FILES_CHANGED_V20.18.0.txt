@@ -1,0 +1,37 @@
+VN Simulator V20.18.0 changes vs V20.17.0
+
+NEW (7):
+- ARCHITECTURE_IMPLEMENTATION_STATUS_V20.18.0.md
+- ARCHITECTURE_ROADMAP_V20.18.0.md
+- FILES_CHANGED_V20.18.0.txt
+- MODE_AND_IDENTITY_AUDIT_V20.18.0.md
+- RELEASE_NOTES_V20.18.0.md
+- UPGRADE_BASELINE_V20.18.0.json
+- tests/v218-identity-and-track-regression.test.mjs
+
+MODIFIED (5):
+- README.md
+- VERSION
+- package.json
+- services/actionHandler.ts
+- services/characterLifecycle.ts
+
+DELETED: 0
+
+PROTECTED (14 files byte-identical to V20.17.0):
+- services/relationshipSync.ts
+- services/interactionEngine.ts
+- stores/useRelationStore.ts
+- services/dualModeValidator.ts
+- services/eroticStatusProtocol.ts
+- content/rules/eroticInteractionRules.ts
+- content/rules/storyInteractionRules.ts
+- prompts/eroticInteractionRules.ts
+- prompts/storyInteractionRules.ts
+- components/EroticPactPanel.tsx
+- components/EroticStatusModal.tsx
+- stores/useEroticStatusStore.ts
+- components/EroticInteractionPanel.tsx
+- types.ts
+
+No relationship calculation formula, mode prompt, or mode validation rule was changed.

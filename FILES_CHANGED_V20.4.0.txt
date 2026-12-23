@@ -1,0 +1,55 @@
+VN Simulator V20.4.0 changed files vs V20.3.0
+
+NEW:
+- domain/domainEvent.ts
+- domain/saveBundleContract.ts
+- services/domainEventJournal.ts
+- tests/v204-domain.test.mjs
+- RELEASE_NOTES_V20.4.0.md
+- ARCHITECTURE_IMPLEMENTATION_STATUS_V20.4.0.md
+- UPGRADE_BASELINE_V20.4.0.json
+- FILES_CHANGED_V20.4.0.txt
+
+MODIFIED:
+- App.tsx
+- README.md
+- VERSION
+- components/SettingsModal.tsx
+- components/SetupScreen.tsx
+- domain/gameCommand.ts
+- domain/version.ts
+- execution/postcheck.ts
+- package.json
+- services/persistentStorage.ts
+- services/turnSnapshotContract.ts
+- services/turnTransaction.ts
+- stores/useCharacterStore.ts
+- stores/useInventoryStore.ts
+- stores/useJournalStore.ts
+- stores/useRelationStore.ts (IndexedDB persist adapter only)
+- stores/useWorldStore.ts
+- tests/turnSnapshotContract.test.mjs
+
+audit notes:
+- Protagonist pointer uses stable CharacterId with legacy-name hydration compatibility.
+- World and Journal write actions now use GameCommand.
+- Durable DomainEvent Journal records only currently migrated command paths.
+- Save bundle v2 covers the defined current game keys, known legacy key migration, checksum validation, pre-import backup, and atomic IndexedDB key replacement.
+- API credentials and media binaries are not exported.
+- Full Canonical Game State, full domain event sourcing, all-store ACID, full skill/technique combat and autonomous NPC simulation remain incomplete.
+
+Protected files vs V20.3.0:
+- types.ts: SHA-256 unchanged
+- services/relationshipSync.ts: SHA-256 unchanged
+- services/interactionEngine.ts: SHA-256 unchanged
+- stores/useRelationStore.ts: only storage adapter changed to idbStorage; no relation schema/calculation/logic change
+- services/dualModeValidator.ts: SHA-256 unchanged
+- services/eroticStatusProtocol.ts: SHA-256 unchanged
+- content/rules/eroticInteractionRules.ts: SHA-256 unchanged
+- content/rules/storyInteractionRules.ts: SHA-256 unchanged
+- prompts/eroticInteractionRules.ts: SHA-256 unchanged
+- prompts/storyInteractionRules.ts: SHA-256 unchanged
+- components/EroticPactPanel.tsx: SHA-256 unchanged
+- components/EroticStatusModal.tsx: SHA-256 unchanged
+- stores/useEroticStatusStore.ts: SHA-256 unchanged
+- components/EroticInteractionPanel.tsx: SHA-256 unchanged

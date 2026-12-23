@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+const domain = readFileSync(new URL('../domain/structureContractSnapshot.ts', import.meta.url), 'utf8');
+const service = readFileSync(new URL('../services/structureContractSnapshotService.ts', import.meta.url), 'utf8');
+for (const name of ['readPlayerInventory', 'readCharacterInventories', 'readSystemInventory', 'readCharacters']) assert.ok(domain.includes(name), `missing source ${name}`);
+for (const store of ['useInventoryStore', 'useCharacterInventoryStore', 'useSystemInventoryStore', 'useCharacterStore', 'useWorldStore', 'useRelationStore']) assert.ok(service.includes(store), `missing Store ${store}`);
+assert.ok(service.includes('hasHydrated'), 'hydration readiness must be checked');
+assert.ok(service.includes('isTurnTransactionActive'), 'active turn transaction must block capture');
+assert.ok(service.includes('worldVersion'), 'world version boundary must be observed');
+assert.doesNotMatch(service, /\.setState\s*\(/, 'capture adapter must not write Stores');
+assert.doesNotMatch(service, /\.(reset|_internal_[A-Za-z0-9_]+)\s*\(/, 'capture adapter must not invoke Store actions');
+assert.doesNotMatch(domain, /\.sort\s*\(|\.splice\s*\(|\.push\s*\(/, 'snapshot collector must not mutate caller arrays');
+console.log('V20.58.4 structure snapshot source guards passed (read-only, hydration-aware, complete item-container coverage).');

@@ -1,0 +1,13 @@
+VN Simulator V20.40.0 acceptance summary
+
+Baseline: V20.39.0 exact source archive (SHA-256 53d3cadc61c8d88d5a269467fd6e6f3800aba89a4c64752cecaaafb49ac83078).
+Historical comparison: V20.1.0, V20.10.0, V20.37.0, V20.38.0 and V20.39.0.
+Main repair: restore immediate erotic video start after request validation and before processPlayerAction/AI dispatch.
+Video matcher: unchanged existing two-Han search, no-match whole-library random fallback, third+ whole-library random selection.
+Same-scene session: preserves play count and played IDs for a stable scene location; committed segment binds context without second selection.
+Dual mode: story/erotic action routing and AI/prompt/validator/transaction internals remain unchanged.
+Tests: 45 package test tasks passed across staged execution; aggregate npm test process exceeded execution window after V20.33, with remaining tests separately run and passed.
+Syntax scan: 161 TS/TSX files, 0 diagnostics.
+Clean-extract ZIP CRC and focused video/dual-mode tests: PASS.
+Typecheck/build: blocked by missing vite/client types and vite executable.
+Windows runtime E2E: not certified.

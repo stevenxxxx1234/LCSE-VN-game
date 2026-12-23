@@ -1,0 +1,355 @@
+{
+  "product": "VN Simulator",
+  "version": "V20.32.0",
+  "release_type": "Windows source install package",
+  "baseline_version": "V20.31.0",
+  "baseline_archive": "VN-Simulator-V20.31.0-Windows-Source-Install.zip",
+  "baseline_archive_sha256": "2a10b09cf7389965df3957fa267982bb9fa37509bc9d8622e21da0bf05052dec",
+  "priority_sequence": [
+    "P1-A",
+    "P1-B",
+    "P1-C",
+    "P1-D",
+    "P1-E",
+    "P1-F",
+    "P3",
+    "P4",
+    "P5",
+    "P6",
+    "P2"
+  ],
+  "design_sources": [
+    "动态世界游戏系统架构设计方案.docx",
+    "游戏内容完整优化表.docx"
+  ],
+  "design_principles": [
+    "唯一权威游戏状态",
+    "稳定 CharacterId 与全名唯一索引",
+    "AI 只能提出语义候选，不得绕过领域规则",
+    "写入前验证与幂等/事务边界",
+    "导入/恢复预检必须先于实时状态覆盖",
+    "关系投影对称一致",
+    "正常死亡与全维删除语义分离"
+  ],
+  "implemented_scope": [
+    "全局姓名 NFKC/大小写/空白规范化唯一性：新建、改名、ECS 索引、旧档迁移、主存档与 undo snapshot preflight",
+    "全维删除后的姓名释放与跨域引用清理；普通死亡继续保留姓名和历史",
+    "存活角色总登记，名称/简介/相关人物搜索，性别与修为最低等阶过滤，CharacterId 面板导航",
+    "确认式禁止死亡开关、权威服务、寿命边界延寿/修行推进和底层死亡写入保护",
+    "女性 NPC 主角专属政策、既有男性关系清理、关系投影/相识/AI affinity proposal 约束",
+    "已关注/陌生详情按钮文案和对应操作切换，原女性-only 情爱交互路径不变",
+    "Save schema 25 -> 26，package/app version 20.32.0"
+  ],
+  "unchanged_contracts": [
+    "V20.31 基线列出的14个保护文件字节级一致",
+    "情爱交互动作仍只允许女性 NPC",
+    "普通死亡人物不因禁止死亡被复活",
+    "全维删除才释放姓名；普通死亡继续保留人物历史/遗产语义",
+    "已关注与陌生分类沿用互斥 isFollowed 状态"
+  ],
+  "tests": {
+    "full_npm_test": {
+      "status": "passed",
+      "groups": 33,
+      "log": "VN-Simulator-V20.32.0-Source-Test.log"
+    },
+    "clean_extract_npm_test": {
+      "status": "passed",
+      "groups": 33,
+      "exit_code": 0,
+      "log": "VN-Simulator-V20.32.0-Clean-Extract-Test.log"
+    },
+    "typescript_syntax": {
+      "status": "passed",
+      "files": 157,
+      "diagnostics": 0,
+      "log": "VN-Simulator-V20.32.0-TypeScript-Syntax-Scan.log"
+    },
+    "async_context": {
+      "status": "passed",
+      "files": 157,
+      "violations": 0,
+      "log": "VN-Simulator-V20.32.0-Async-Context-Scan.log"
+    },
+    "protected_files": {
+      "status": "passed",
+      "passed": 14,
+      "total": 14
+    },
+    "typecheck": {
+      "status": "blocked_environment",
+      "reason": "TS2688: Cannot find type definition file for vite/client",
+      "log": "VN-Simulator-V20.32.0-Typecheck-Build-Status.log"
+    },
+    "production_build": {
+      "status": "blocked_environment",
+      "reason": "vite: not found",
+      "log": "VN-Simulator-V20.32.0-Typecheck-Build-Status.log"
+    }
+  },
+  "changed_paths": [
+    {
+      "status": "added",
+      "path": "ARCHITECTURE_IMPLEMENTATION_STATUS_V20.32.0.md"
+    },
+    {
+      "status": "added",
+      "path": "ARCHITECTURE_ROADMAP_V20.32.0.md"
+    },
+    {
+      "status": "added",
+      "path": "CHARACTER_IDENTITY_POLICY_AUDIT_V20.32.0.md"
+    },
+    {
+      "status": "added",
+      "path": "INSTALL_CHECKLIST_V20.32.0.md"
+    },
+    {
+      "status": "added",
+      "path": "OPTIMIZATION_PHASE_ROADMAP_V20.32.0.md"
+    },
+    {
+      "status": "modified",
+      "path": "README.md"
+    },
+    {
+      "status": "added",
+      "path": "RELEASE_NOTES_V20.32.0.md"
+    },
+    {
+      "status": "modified",
+      "path": "VERSION"
+    },
+    {
+      "status": "modified",
+      "path": "components/CharacterScreen.tsx"
+    },
+    {
+      "status": "added",
+      "path": "domain/characterIdentityRules.ts"
+    },
+    {
+      "status": "added",
+      "path": "domain/characterPolicyRules.ts"
+    },
+    {
+      "status": "added",
+      "path": "domain/characterPurgeRules.ts"
+    },
+    {
+      "status": "modified",
+      "path": "domain/characterSaveMigration.ts"
+    },
+    {
+      "status": "modified",
+      "path": "domain/lifeCycleRules.ts"
+    },
+    {
+      "status": "modified",
+      "path": "domain/saveBundleContract.ts"
+    },
+    {
+      "status": "modified",
+      "path": "domain/saveBundlePreflight.ts"
+    },
+    {
+      "status": "modified",
+      "path": "domain/v214ModelExtensions.ts"
+    },
+    {
+      "status": "modified",
+      "path": "domain/version.ts"
+    },
+    {
+      "status": "modified",
+      "path": "package.json"
+    },
+    {
+      "status": "modified",
+      "path": "services/actionHandler.ts"
+    },
+    {
+      "status": "modified",
+      "path": "services/authoritativeRelationshipService.ts"
+    },
+    {
+      "status": "modified",
+      "path": "services/characterLifecycle.ts"
+    },
+    {
+      "status": "added",
+      "path": "services/characterPolicyService.ts"
+    },
+    {
+      "status": "modified",
+      "path": "services/ecsManager.ts"
+    },
+    {
+      "status": "modified",
+      "path": "services/geminiProvider.ts"
+    },
+    {
+      "status": "modified",
+      "path": "services/openAICompatibleProvider.ts"
+    },
+    {
+      "status": "modified",
+      "path": "stores/useCharacterStore.ts"
+    },
+    {
+      "status": "modified",
+      "path": "tests/v212-domain.test.mjs"
+    },
+    {
+      "status": "modified",
+      "path": "tests/v213-domain.test.mjs"
+    },
+    {
+      "status": "modified",
+      "path": "tests/v214-domain.test.mjs"
+    },
+    {
+      "status": "modified",
+      "path": "tests/v218-identity-and-track-regression.test.mjs"
+    },
+    {
+      "status": "modified",
+      "path": "tests/v226-p1ab-identity-clock.test.mjs"
+    },
+    {
+      "status": "modified",
+      "path": "tests/v228-save-preflight-source-guards.test.mjs"
+    },
+    {
+      "status": "modified",
+      "path": "tests/v228-save-preflight.test.mjs"
+    },
+    {
+      "status": "added",
+      "path": "tests/v232-character-policy-source-guards.test.mjs"
+    },
+    {
+      "status": "added",
+      "path": "tests/v232-character-policy.test.mjs"
+    }
+  ],
+  "protected_file_hashes": {
+    "services/relationshipSync.ts": {
+      "sha256_v20_31_0": "ae564b4f7c9d2d03dec89e036510c58ed427873ba66ef15ceb229677268062cf",
+      "sha256_v20_32_0": "ae564b4f7c9d2d03dec89e036510c58ed427873ba66ef15ceb229677268062cf",
+      "unchanged_from_v20_31": true
+    },
+    "services/interactionEngine.ts": {
+      "sha256_v20_31_0": "25c4b33d564497201e030dcc3f9056def45c25e63bbd405cd7513eeda569d8f5",
+      "sha256_v20_32_0": "25c4b33d564497201e030dcc3f9056def45c25e63bbd405cd7513eeda569d8f5",
+      "unchanged_from_v20_31": true
+    },
+    "stores/useRelationStore.ts": {
+      "sha256_v20_31_0": "1b0dd7a8f797d4054e21c4fad1eedc899ef28ac9fc2ab04d4b8ea7eeaf851d5a",
+      "sha256_v20_32_0": "1b0dd7a8f797d4054e21c4fad1eedc899ef28ac9fc2ab04d4b8ea7eeaf851d5a",
+      "unchanged_from_v20_31": true
+    },
+    "services/dualModeValidator.ts": {
+      "sha256_v20_31_0": "9ed03d518a63cf391c71c1aef2e1d77e08bbfe186a75b8a6c390e62a4020fcee",
+      "sha256_v20_32_0": "9ed03d518a63cf391c71c1aef2e1d77e08bbfe186a75b8a6c390e62a4020fcee",
+      "unchanged_from_v20_31": true
+    },
+    "services/eroticStatusProtocol.ts": {
+      "sha256_v20_31_0": "aca3f98bf9d814690cdc4a53d4b4995a805bf3fcf590cc0a6f0717a5d7928082",
+      "sha256_v20_32_0": "aca3f98bf9d814690cdc4a53d4b4995a805bf3fcf590cc0a6f0717a5d7928082",
+      "unchanged_from_v20_31": true
+    },
+    "content/rules/eroticInteractionRules.ts": {
+      "sha256_v20_31_0": "9e7da4b2e8ce963130c06d709a5e2901cf1766366cf56886c40725cb41145680",
+      "sha256_v20_32_0": "9e7da4b2e8ce963130c06d709a5e2901cf1766366cf56886c40725cb41145680",
+      "unchanged_from_v20_31": true
+    },
+    "content/rules/storyInteractionRules.ts": {
+      "sha256_v20_31_0": "6029c05e32e0be9db476cd29597fa3a28a7d749b7fc9e150facc13359da78783",
+      "sha256_v20_32_0": "6029c05e32e0be9db476cd29597fa3a28a7d749b7fc9e150facc13359da78783",
+      "unchanged_from_v20_31": true
+    },
+    "prompts/eroticInteractionRules.ts": {
+      "sha256_v20_31_0": "9e7da4b2e8ce963130c06d709a5e2901cf1766366cf56886c40725cb41145680",
+      "sha256_v20_32_0": "9e7da4b2e8ce963130c06d709a5e2901cf1766366cf56886c40725cb41145680",
+      "unchanged_from_v20_31": true
+    },
+    "prompts/storyInteractionRules.ts": {
+      "sha256_v20_31_0": "6029c05e32e0be9db476cd29597fa3a28a7d749b7fc9e150facc13359da78783",
+      "sha256_v20_32_0": "6029c05e32e0be9db476cd29597fa3a28a7d749b7fc9e150facc13359da78783",
+      "unchanged_from_v20_31": true
+    },
+    "components/EroticPactPanel.tsx": {
+      "sha256_v20_31_0": "d77b136a431b2f828d9a2bc314aa785660ab2d1ccf47aafcaad656fceb176a59",
+      "sha256_v20_32_0": "d77b136a431b2f828d9a2bc314aa785660ab2d1ccf47aafcaad656fceb176a59",
+      "unchanged_from_v20_31": true
+    },
+    "components/EroticStatusModal.tsx": {
+      "sha256_v20_31_0": "f2090662ff1a42f69993652a3e0d86235620a647701c75dba4179f00c8a914fb",
+      "sha256_v20_32_0": "f2090662ff1a42f69993652a3e0d86235620a647701c75dba4179f00c8a914fb",
+      "unchanged_from_v20_31": true
+    },
+    "stores/useEroticStatusStore.ts": {
+      "sha256_v20_31_0": "f7dff6808604c5b9ba75068c8b0398dceec67dee5023abdf2b6608ebc32630e9",
+      "sha256_v20_32_0": "f7dff6808604c5b9ba75068c8b0398dceec67dee5023abdf2b6608ebc32630e9",
+      "unchanged_from_v20_31": true
+    },
+    "components/EroticInteractionPanel.tsx": {
+      "sha256_v20_31_0": "b6dc0234c1bec822400e78d391e4dc8ce0cec52b07b157a36557fb29ac804b11",
+      "sha256_v20_32_0": "b6dc0234c1bec822400e78d391e4dc8ce0cec52b07b157a36557fb29ac804b11",
+      "unchanged_from_v20_31": true
+    },
+    "types.ts": {
+      "sha256_v20_31_0": "e083855776f12d1d0c798ad1208c7b6a9207698d550b910767c7caca6195a5c0",
+      "sha256_v20_32_0": "e083855776f12d1d0c798ad1208c7b6a9207698d550b910767c7caca6195a5c0",
+      "unchanged_from_v20_31": true
+    }
+  },
+  "source_inventory": {
+    "file_count_excluding_node_modules_test_build_dist": 432,
+    "extension_counts": {
+      ".md": 140,
+      ".js": 2,
+      ".txt": 33,
+      ".json": 41,
+      ".bat": 7,
+      ".tsx": 33,
+      ".ts": 124,
+      ".html": 1,
+      ".css": 1,
+      "[no extension]": 2,
+      ".sh": 1,
+      ".mjs": 46,
+      ".cjs": 1
+    }
+  },
+  "release_archive": {
+    "filename": "VN-Simulator-V20.32.0-Windows-Source-Install.zip",
+    "sha256": "See adjacent VN-Simulator-V20.32.0-SHA256.txt sidecar (not embedded to avoid self-reference)",
+    "size_bytes": 1039890,
+    "file_count": 432,
+    "zip_entries": 444,
+    "zip_root": "src/",
+    "crc": "passed"
+  },
+  "remaining_priority_status": {
+    "P1-A": "partial: name migration, save/undo preflight; media full browser round-trip and broad parent transaction audit remain",
+    "P1-B": "partial: registry, identity policies and deletion reference scrub implemented; world position, scheduler and complete lifecycle/parent write path remain",
+    "P1-C": "pending: system inventory, recycle/cleanup, item creation and relationship-authorized transfer not implemented",
+    "P1-D": "pending: joined/cohabitation and directional relationship tag management not implemented",
+    "P1-E": "pending: complete scene-level NPC social intent enforcement and action proposal pipeline remain",
+    "P1-F": "partial: semantic save/undo preflight; browser IndexedDB, multi-tab and crash/quota E2E remain",
+    "P3": "pending",
+    "P4": "partial",
+    "P5": "partial",
+    "P6": "partial",
+    "P2": "last"
+  },
+  "known_limitations": [
+    "No full Windows real-device E2E or browser IndexedDB/multi-tab/crash/quota test was run",
+    "npm run typecheck blocked by unavailable vite/client type definition in container",
+    "npm run build blocked by unavailable vite executable in container",
+    "P1-C/P1-D requested system inventory, item transfer, system creation, joined/cohabitation and relationship tags are not part of this release",
+    "P1-E complex free-form narrative generation is not fully enforceable by relationship-edge validation alone"
+  ]
+}

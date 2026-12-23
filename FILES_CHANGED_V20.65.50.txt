@@ -1,0 +1,30 @@
+V20.65.50 — Files Changed
+
+Added source/test:
+- domain/lcse/persistedProvenance.ts
+- domain/lcse/professionHireProvenance.ts
+- services/indexedDbCore.ts
+- services/indexedDbProvenanceReader.ts
+- services/lcse/persistedProvenanceResolver.ts
+- tests/v306-persisted-provenance-resolver.test.mjs
+
+Modified existing:
+- domain/lcse/persistence.ts
+- domain/transitionSpecification.ts
+- package.json
+- services/domainEventJournal.ts
+- services/persistentStorage.ts
+- tests/v216-source-audit.test.mjs
+- tests/v296-transaction-rename-boundary-source-guards.test.mjs
+
+Added delivery records:
+- NEXT-ROUND-PLAN-V20.65.60.md
+- V20.65.50-FINAL-ACCEPTANCE.md
+- V20.65.50-PERSISTED-PROVENANCE-ARCHITECTURE.md
+- V20.65.50-PROTECTED-FILE-HASHES.log
+- V20.65.50-RELEASE-NOTES.md
+- V20.65.50-TEST-RESULTS.log
+- V20.65.50-FILE-DIFF.log
+- FILES_CHANGED_V20.65.50.txt
+
+No deleted files. No new dependencies. Application package version metadata remains 20.52.0.

@@ -1,0 +1,27 @@
+VN Simulator V20.61.15 Acceptance Summary
+
+Candidate: Relationship Evidence Gating Candidate
+Baseline: V20.61.14 Relationship Candidate Batching Candidate
+
+Completed:
+- Re-verified V20.61.14 baseline SHA-256 and ZIP CRC before edits.
+- Re-extracted the baseline independently and audited source changes against it.
+- Reviewed Story, NPC generation, template bootstrap, no-template opening, manual UI edit and authoritative pair-writer paths.
+- Added a bounded pure evidence triage gate to the common AI relationship proposal validator.
+- Preserved previous free-string candidate/type contract and all known 32-label, 64-input, pair-batching and marriage semantics.
+- 26/26 focused regression tests passed on the working tree.
+- Full release regression: all 95/95 `test:*` scripts passed from five isolated independent extractions of the exact final candidate ZIP (19 scripts per worker; 0 failures).
+- Changed TypeScript sources: 0 syntax diagnostics.
+- 25/25 selected gameplay/provider/service/Store/save protected source files are byte-identical to V20.61.14.
+- Of 199 pre-existing production TS/TSX files, 198 are byte-identical and only domain/relationshipPresentation.ts was narrowly modified; one pure domain TS helper was added.
+- No protected gameplay/provider/service/Store/save source was modified.
+
+Scope limits:
+- This is a candidate engineering snapshot, not a claim of semantic proof or full game-runtime certification.
+- The complete 95-script test:* suite was not rerun as a whole in this round.
+- Real legacy-save compatibility, browser IndexedDB crash recovery, Browser E2E, full project strict typecheck, Vite build and live AI-provider behavior remain unverified.
+
+Decision:
+- No reproduced defect remains in the changed scope and the focused regressions pass.
+- Deliver as a candidate ZIP with explicit verification limits.
+- Continue in V20.61; do not advance to V20.62 or change relation persistence schema.

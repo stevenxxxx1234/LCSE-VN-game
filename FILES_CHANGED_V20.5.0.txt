@@ -1,0 +1,48 @@
+VN Simulator V20.5.0 changed paths vs V20.4.0
+
+NEW:
+- ARCHITECTURE_IMPLEMENTATION_STATUS_V20.5.0.md
+- FILES_CHANGED_V20.5.0.txt
+- RELEASE_NOTES_V20.5.0.md
+- UPGRADE_BASELINE_V20.5.0.json
+- domain/economy.ts
+- tests/v205-domain.test.mjs
+
+MODIFIED:
+- README.md
+- VERSION
+- components/InventoryScreen.tsx
+- domain/gameCommand.ts
+- domain/version.ts
+- package.json
+- services/actionHandler.ts
+- services/systemCalculator.ts
+- types.ts
+
+ECONOMY CHANGES:
+- Time-slice invariant passive-income accrual with optional PlayerAssets.incomeAccrualRemainder.
+- New GameCommand types economy.item.sell and economy.income.settle.
+- Item sale validates ownership/duplicate equipment state and commits currency + inventory removal in a shared turn snapshot transaction.
+- UI disables repeated sell submission and closes only after success.
+- Legacy protagonist display-name compatibility and missing-currency fallback are retained.
+
+PROTECTED (byte-identical to V20.4.0):
+- services/relationshipSync.ts
+- services/interactionEngine.ts
+- stores/useRelationStore.ts
+- services/dualModeValidator.ts
+- services/eroticStatusProtocol.ts
+- content/rules/eroticInteractionRules.ts
+- content/rules/storyInteractionRules.ts
+- prompts/eroticInteractionRules.ts
+- prompts/storyInteractionRules.ts
+- components/EroticPactPanel.tsx
+- components/EroticStatusModal.tsx
+- stores/useEroticStatusStore.ts
+- components/EroticInteractionPanel.tsx
+
+NOTES:
+- Existing sale ratio of 75% preserved.
+- Save schema remains 21; remainder is an optional field stored inside the existing character assets state.
+- No separate relationship model or new mode rules introduced.
+- Full economy, purchase/shop, wages, stocks, asset ownership market, full typecheck/build, and Windows/browser E2E remain incomplete/unverified.

@@ -1,0 +1,19 @@
+Changed/new files relative to V20.71.85 baseline:
+FILES_CHANGED_V20.71.86.txt
+V20.71.86-BASELINE-AUDIT.md
+V20.71.86-FINAL-ACCEPTANCE.md
+V20.71.86-LCSE-ROADMAP-CROSSWALK.md
+V20.71.86-NEXT-ROUND-PLAN.md
+V20.71.86-PROTECTED-FILE-HASHES.log
+V20.71.86-RELEASE-NOTES.md
+V20.71.86-TEST-RESULTS.log
+VERSION
+domain/factionPayroll.ts
+domain/version.ts
+package.json
+services/actionHandler.ts
+tests/v255-faction-payroll.test.mjs
+tests/v255c-payroll-transaction-integration.test.mjs
+tests/v354-faction-payroll-readback.test.mjs
+
+Changed/new file count: 16

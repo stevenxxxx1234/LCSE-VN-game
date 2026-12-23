@@ -1,0 +1,20 @@
+VN Simulator V20.61.21 — Acceptance Summary
+
+Release: VN-Simulator-V20.61.21-Transaction-Rename-Boundary-Candidate.zip
+Baseline: V20.61.20 Relationship Reader Contract Candidate
+Baseline SHA-256: 5abac96f43541c5e1fa5a42b55985c3de8c3ef764016c7a6a1c8a499ba223f14
+
+Baseline verification: 827 members; 0 duplicates; CRC PASS; independent extraction 827/827 hashes matched.
+Baseline regression: 101/101 test:* scripts PASS.
+Worktree regression: 102/102 test:* scripts PASS.
+Independently extracted final ZIP regression: 102/102 test:* scripts PASS.
+Final archive: 843 files; 0 duplicate members; CRC PASS; independent extraction 843/843 hashes matched.
+Protected source files: 25/25 unchanged from V20.61.20.
+Production TS/JS changes: 0.
+Existing files modified: package.json only (one additive test script).
+Existing files removed: 0.
+Internal package version: 20.52.0 unchanged.
+
+V296 includes directed-value rename differential tests and static transaction/journal/rename source guards. It does not execute a real browser IndexedDB failure path.
+
+Not performed: real IndexedDB fault injection, Zustand Store E2E, browser crash/restart, authentic save round-trip, full-project typecheck, live AI Provider, Vite build. No absolute bug-free claim is made.

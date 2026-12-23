@@ -1,0 +1,15 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+const root = new URL('../', import.meta.url);
+const game = fs.readFileSync(new URL('components/GameScreen.tsx', root), 'utf8');
+const store = fs.readFileSync(new URL('stores/useInteractionStore.ts', root), 'utf8');
+const handler = fs.readFileSync(new URL('services/actionHandler.ts', root), 'utf8');
+assert.match(game, /handleStoryAction\s*=\s*\(prompt:[\s\S]*?dispatchGameAction\(\{ mode: 'story'/);
+assert.match(game, /handleInteractionSubmit[\s\S]*?runEroticAction\(interactionPrompt\.trim\(\)/);
+assert.match(game, /runEroticAction[\s\S]*?triggerEroticVideoFromUi\([\s\S]*?prompt, targets[\s\S]*?handleInteractionAction\(prompt/);
+assert.doesNotMatch(game, /bindSceneVideoToSegment|syncVideoForScene/);
+assert.match(store, /handleInteractionAction:\s*async[\s\S]*?dispatchGameAction\(\{ mode: 'erotic'/);
+assert.match(handler, /return processPlayerAction\(request\.prompt, request\.mode === 'erotic'/);
+assert.match(handler, /isInteractionSegment:\s*isInteraction/);
+assert.doesNotMatch(game, /if \(!isInteracting \|\| !lastSegment\.isInteractionSegment\)/);
+console.log('PASS: V20.37 two-mode dispatch paths retained; uploaded video is UI-owned and independent of AI/game dispatch.');

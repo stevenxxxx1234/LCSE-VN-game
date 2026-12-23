@@ -1,0 +1,50 @@
+import assert from 'node:assert/strict';
+import { buildNpcJobApplication, createNpcJobApplicationId, findExistingNpcJobApplication, NPC_JOB_APPLICATION_RULESET_V1 } from '../.test-build/domain/npcJobApplicationRules.js';
+
+assert.equal(NPC_JOB_APPLICATION_RULESET_V1.maxSubmissionsPerWorldTick, 4, 'world-tick submission budget is bounded');
+const candidate = { factionId: 'faction-a', factionName: '协会', factionTier: 3, openingId: 'opening-a', title: '分析师',
+  description: '负责分析', annualSalary: 12000, positionTier: 2, skillId: 'skill-a', skillTier: 3,
+  requiredSkillCategory: 'life_profession', requiredSkillSubCategory: '金融投资' };
+const id = createNpcJobApplicationId({ characterId: 'char-a', factionId: 'faction-a', jobOpeningId: 'opening-a', submittedAtHours: 72 });
+assert.equal(id, createNpcJobApplicationId({ characterId: 'char-a', factionId: 'faction-a', jobOpeningId: 'opening-a', submittedAtHours: 72 }), 'same task inputs produce stable identity');
+assert.notEqual(id, createNpcJobApplicationId({ characterId: 'char-a', factionId: 'faction-a', jobOpeningId: 'opening-a', submittedAtHours: 73 }), 'new world-time attempt gets a new identity');
+assert.throws(() => createNpcJobApplicationId({ characterId: '', factionId: 'faction-a', jobOpeningId: 'opening-a', submittedAtHours: 1 }));
+const app = buildNpcJobApplication({ applicationId: id, characterId: 'char-a', characterName: 'NPC甲', factionId: 'faction-a', candidate, submittedAtHours: 72 });
+assert.equal(app.schemaVersion, 1);
+assert.equal(app.status, 'pending');
+assert.equal(app.characterId, 'char-a');
+assert.equal(app.factionId, 'faction-a');
+assert.equal(app.jobOpeningId, 'opening-a');
+assert.equal(app.annualSalarySnapshot, 12000);
+assert.equal(app.decidedAtHours, undefined, 'submission is not a decision');
+assert.equal(findExistingNpcJobApplication([app], 'char-a', 'opening-a'), app, 'pending application prevents duplicate open application');
+assert.equal(findExistingNpcJobApplication([{ ...app, status: 'rejected' }], 'char-a', 'opening-a'), undefined, 'rejected application does not block a later attempt');
+assert.equal(findExistingNpcJobApplication([{ ...app, status: 'withdrawn' }], 'char-a', 'opening-a'), undefined);
+assert.throws(() => buildNpcJobApplication({ applicationId: id, characterId: 'char-a', characterName: 'NPC甲', factionId: 'wrong', candidate, submittedAtHours: 72 }));
+
+import fs from 'node:fs';
+const service = fs.readFileSync('services/npcJobApplicationService.ts', 'utf8');
+const handler = fs.readFileSync('services/actionHandler.ts', 'utf8');
+const normalize = fs.readFileSync('domain/factionAcademyRules.ts', 'utf8');
+const snapshot = fs.readFileSync('domain/factionSnapshotRules.ts', 'utf8');
+const lifecycle = fs.readFileSync('services/characterLifecycle.ts', 'utf8');
+assert.match(service, /executeAuthoritativeMutation/);
+assert.match(service, /validateFactionJobOpening/);
+assert.match(service, /validateProfessionRoleSkill/);
+assert.match(service, /calculateOneMonthPayrollCommitment/);
+assert.match(service, /_internal_setCountries/);
+assert.match(service, /求职申请权威状态回读不一致/);
+assert.match(service, /jobApplications/);
+assert.doesNotMatch(service, /openingsRemaining\s*[-=]/, 'application does not reserve or decrement vacancies');
+assert.doesNotMatch(service, /memberCharacterIds\s*:/, 'application does not add faction membership');
+assert.doesNotMatch(service, /professions\s*:/, 'application does not create an employment contract');
+assert.match(handler, /submitNpcJobApplication/);
+assert.match(handler, /jobApplication\?\.status === 'already_pending'/, 'existing applications have a distinct truthful status');
+assert.match(handler, /本轮未提交申请/, 'budget/protagonist deferral is not mislabeled as an existing application');
+assert.match(handler, /jobSearch\.candidates\[0\]/);
+assert.match(handler, /npcJobApplicationsSubmitted < NPC_JOB_APPLICATION_RULESET_V1\.maxSubmissionsPerWorldTick/);
+assert.match(normalize, /const jobApplications/);
+assert.match(snapshot, /jobApplications/);
+assert.match(lifecycle, /const jobApplications =/);
+assert.match(lifecycle, /jobApplications, enrollments/);
+console.log('V357 NPC job application rules/source guards passed');

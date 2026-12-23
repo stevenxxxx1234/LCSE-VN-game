@@ -1,0 +1,28 @@
+Modified existing files:
+VERSION
+package.json
+domain/version.ts
+services/actionHandler.ts
+domain/gameCommand.ts
+domain/v213ModelExtensions.ts
+domain/factionAcademyRules.ts
+domain/factionSnapshotRules.ts
+tests/v335-technique-runtime.test.mjs
+
+Added source/test files:
+domain/npcJobEmployerReviewRules.ts
+services/npcJobEmployerReviewService.ts
+tests/v365-npc-employer-review.test.mjs
+tests/v365-npc-employer-review-runtime.test.mjs
+
+Added release/audit documents:
+V20.73.72.1-BASELINE-AUDIT.md
+V20.73.72.1-RELEASE-NOTES.md
+V20.73.72.1-ROADMAP-CROSSWALK.md
+V20.73.72.1-NEXT-ROUND-PLAN.md
+V20.73.72.1-TEST-RESULTS.log
+V20.73.72.1-ACCEPTANCE-STATUS.md
+release-docs/V20.73.72.1/PROTECTED-FILE-HASHES.md
+
+Deleted files: none.
+Save schema: unchanged (28).

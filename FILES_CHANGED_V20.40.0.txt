@@ -1,0 +1,35 @@
+VN Simulator V20.40.0 — source delta vs V20.39.0
+
+MODIFIED
+- VERSION
+- package.json
+- domain/version.ts
+- services/actionHandler.ts — pre-AI video start after validated erotic request; stop speculative session on failed action
+- stores/useInteractionStore.ts — action-start video session and post-commit context binding; existing selector retained
+- components/GameScreen.tsx — bind committed erotic segment without selecting another clip; protect pending pre-start session from unrelated rerenders
+
+ADDED
+- tests/v240-video-trigger-timing.test.mjs
+- RELEASE_NOTES_V20.40.0.md
+- ARCHITECTURE_IMPLEMENTATION_STATUS_V20.40.0.md
+- OPTIMIZATION_PHASE_ROADMAP_V20.40.0.md
+- FILES_CHANGED_V20.40.0.txt
+- V20.40.0_ACCEPTANCE_SUMMARY.txt
+- V20.40.0-TEST-RESULTS.log
+- V20.40.0-TypeScript-Syntax-Scan.log
+- V20.40.0-BUILD-LIMITATIONS.log
+- V20.40.0-Clean-Extract-Acceptance.log
+- V20.40.0-Protected-File-Audit.log
+
+UNCHANGED PROTECTED FILES
+- services/aiService.ts
+- services/dualModeValidator.ts
+- prompts/eroticInteractionRules.ts
+- prompts/storyInteractionRules.ts
+- components/EroticInteractionPanel.tsx
+- components/EroticShortcutPanel.tsx
+- domain/gameActionContract.ts
+- stores/useGameStore.ts
+- services/turnTransaction.ts
+
+NO OTHER GAMEPLAY SUBSYSTEMS MODIFIED

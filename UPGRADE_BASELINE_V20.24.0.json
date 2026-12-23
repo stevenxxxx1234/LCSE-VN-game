@@ -1,0 +1,186 @@
+{
+  "product": "VN Simulator",
+  "version": "20.24.0",
+  "release_type": "p1-faction-identity-and-organization-management",
+  "baseline_version": "20.23.0",
+  "baseline_archive": "VN-Simulator-V20.23.0-Windows-Source-Install.zip",
+  "baseline_archive_sha256": "adb4d94f76ac3c7b56271caef32092c52f55c175ede21e77f1991a51bfdae9c6",
+  "architecture_documents": [
+    "动态世界游戏系统架构设计方案.docx",
+    "游戏内容完整优化表.docx",
+    "框架.docx"
+  ],
+  "priority_sequence": [
+    "P1",
+    "P3",
+    "P4",
+    "P5",
+    "P6",
+    "P2"
+  ],
+  "scope": [
+    "Add stable-ID organization identity projection for Faction roster and Character affiliation profile",
+    "Support membership, leader, owner, controller, manager, supervisor, executive and custom organization roles",
+    "Add faction organization editor for name, tier, description, leader/owner/controller and techniques/courses",
+    "Generate NPC from faction editor and assign stable CharacterId into the selected faction",
+    "Register legacy assets.ownedFactions under the same FactionId with explicit country/city selection; never merge by display name",
+    "Route faction/map mutations through authoritative GameCommand and transaction boundary; protect referenced faction deletion and city movement",
+    "Sync faction rename to linked profession employer display names and legacy organization mirrors by FactionId",
+    "Purge organization role references when a character is permanently deleted",
+    "Preserve V20.23 scene+filename-only video matching and V20.22 portrait library behavior"
+  ],
+  "save_schema_version": 25,
+  "ep_cap": 195312500,
+  "indexeddb_media_schema_version": 6,
+  "verification": {
+    "npm_test": "passed_full_chain_single_invocation",
+    "async_context_scan": {
+      "files": 145,
+      "violations": 0
+    },
+    "syntax_transpile_scan": {
+      "files": 144,
+      "diagnostics": 0
+    },
+    "protected_file_hashes": "14_of_14_unchanged",
+    "npm_run_typecheck": "blocked_TS2688_missing_vite_client_types",
+    "npm_run_build": "blocked_vite_not_installed",
+    "package_lock": "not_generated_not_fabricated",
+    "browser_indexeddb": "not_verified",
+    "multi_tab_concurrency": "not_verified",
+    "windows_e2e": "not_verified"
+  },
+  "test_groups_passed": [
+    "turn-snapshot",
+    "game-action",
+    "domain-v203",
+    "v204-contracts",
+    "v205-contracts",
+    "v207-scheduler",
+    "v208-numeric",
+    "v209-command",
+    "v210-item-ownership",
+    "v210-aptitude-growth",
+    "v211-foundation",
+    "v212-domain",
+    "v213-domain",
+    "v214-domain",
+    "v215-foundation",
+    "v216-authoritative",
+    "v216-source-audit",
+    "v216-journal-recovery",
+    "v217-contracts",
+    "v218-identity-track",
+    "v220-p1-write-boundary",
+    "v221-faction-library-purchase",
+    "v221-await-context",
+    "v221-media",
+    "v222-media-library-matching",
+    "v224-faction-identity"
+  ],
+  "protected_file_hashes": {
+    "services/relationshipSync.ts": {
+      "sha256_v20_23_0": "ae564b4f7c9d2d03dec89e036510c58ed427873ba66ef15ceb229677268062cf",
+      "sha256_v20_24_0": "ae564b4f7c9d2d03dec89e036510c58ed427873ba66ef15ceb229677268062cf",
+      "unchanged": true
+    },
+    "services/interactionEngine.ts": {
+      "sha256_v20_23_0": "25c4b33d564497201e030dcc3f9056def45c25e63bbd405cd7513eeda569d8f5",
+      "sha256_v20_24_0": "25c4b33d564497201e030dcc3f9056def45c25e63bbd405cd7513eeda569d8f5",
+      "unchanged": true
+    },
+    "stores/useRelationStore.ts": {
+      "sha256_v20_23_0": "1b0dd7a8f797d4054e21c4fad1eedc899ef28ac9fc2ab04d4b8ea7eeaf851d5a",
+      "sha256_v20_24_0": "1b0dd7a8f797d4054e21c4fad1eedc899ef28ac9fc2ab04d4b8ea7eeaf851d5a",
+      "unchanged": true
+    },
+    "services/dualModeValidator.ts": {
+      "sha256_v20_23_0": "9ed03d518a63cf391c71c1aef2e1d77e08bbfe186a75b8a6c390e62a4020fcee",
+      "sha256_v20_24_0": "9ed03d518a63cf391c71c1aef2e1d77e08bbfe186a75b8a6c390e62a4020fcee",
+      "unchanged": true
+    },
+    "services/eroticStatusProtocol.ts": {
+      "sha256_v20_23_0": "aca3f98bf9d814690cdc4a53d4b4995a805bf3fcf590cc0a6f0717a5d7928082",
+      "sha256_v20_24_0": "aca3f98bf9d814690cdc4a53d4b4995a805bf3fcf590cc0a6f0717a5d7928082",
+      "unchanged": true
+    },
+    "content/rules/eroticInteractionRules.ts": {
+      "sha256_v20_23_0": "9e7da4b2e8ce963130c06d709a5e2901cf1766366cf56886c40725cb41145680",
+      "sha256_v20_24_0": "9e7da4b2e8ce963130c06d709a5e2901cf1766366cf56886c40725cb41145680",
+      "unchanged": true
+    },
+    "content/rules/storyInteractionRules.ts": {
+      "sha256_v20_23_0": "6029c05e32e0be9db476cd29597fa3a28a7d749b7fc9e150facc13359da78783",
+      "sha256_v20_24_0": "6029c05e32e0be9db476cd29597fa3a28a7d749b7fc9e150facc13359da78783",
+      "unchanged": true
+    },
+    "prompts/eroticInteractionRules.ts": {
+      "sha256_v20_23_0": "9e7da4b2e8ce963130c06d709a5e2901cf1766366cf56886c40725cb41145680",
+      "sha256_v20_24_0": "9e7da4b2e8ce963130c06d709a5e2901cf1766366cf56886c40725cb41145680",
+      "unchanged": true
+    },
+    "prompts/storyInteractionRules.ts": {
+      "sha256_v20_23_0": "6029c05e32e0be9db476cd29597fa3a28a7d749b7fc9e150facc13359da78783",
+      "sha256_v20_24_0": "6029c05e32e0be9db476cd29597fa3a28a7d749b7fc9e150facc13359da78783",
+      "unchanged": true
+    },
+    "components/EroticPactPanel.tsx": {
+      "sha256_v20_23_0": "d77b136a431b2f828d9a2bc314aa785660ab2d1ccf47aafcaad656fceb176a59",
+      "sha256_v20_24_0": "d77b136a431b2f828d9a2bc314aa785660ab2d1ccf47aafcaad656fceb176a59",
+      "unchanged": true
+    },
+    "components/EroticStatusModal.tsx": {
+      "sha256_v20_23_0": "f2090662ff1a42f69993652a3e0d86235620a647701c75dba4179f00c8a914fb",
+      "sha256_v20_24_0": "f2090662ff1a42f69993652a3e0d86235620a647701c75dba4179f00c8a914fb",
+      "unchanged": true
+    },
+    "stores/useEroticStatusStore.ts": {
+      "sha256_v20_23_0": "f7dff6808604c5b9ba75068c8b0398dceec67dee5023abdf2b6608ebc32630e9",
+      "sha256_v20_24_0": "f7dff6808604c5b9ba75068c8b0398dceec67dee5023abdf2b6608ebc32630e9",
+      "unchanged": true
+    },
+    "components/EroticInteractionPanel.tsx": {
+      "sha256_v20_23_0": "b6dc0234c1bec822400e78d391e4dc8ce0cec52b07b157a36557fb29ac804b11",
+      "sha256_v20_24_0": "b6dc0234c1bec822400e78d391e4dc8ce0cec52b07b157a36557fb29ac804b11",
+      "unchanged": true
+    },
+    "types.ts": {
+      "sha256_v20_23_0": "e083855776f12d1d0c798ad1208c7b6a9207698d550b910767c7caca6195a5c0",
+      "sha256_v20_24_0": "e083855776f12d1d0c798ad1208c7b6a9207698d550b910767c7caca6195a5c0",
+      "unchanged": true
+    }
+  },
+  "changed_paths": {
+    "added": 13,
+    "modified": 9,
+    "deleted": 0,
+    "added_paths": [
+      "ARCHITECTURE_IMPLEMENTATION_STATUS_V20.24.0.md",
+      "ARCHITECTURE_ROADMAP_V20.24.0.md",
+      "FILES_CHANGED_V20.24.0.txt",
+      "INSTALL_CHECKLIST_V20.24.0.md",
+      "OPTIMIZATION_PHASE_ROADMAP_V20.24.0.md",
+      "P1_ORGANIZATION_IDENTITY_AUDIT_V20.24.0.md",
+      "RELEASE_NOTES_V20.24.0.md",
+      "components/FactionOrganizationEditor.tsx",
+      "components/OrganizationAffiliationPanel.tsx",
+      "domain/factionIdentityRules.ts",
+      "services/factionIdentityService.ts",
+      "tests/v224-faction-identity-source-guards.test.mjs",
+      "tests/v224-faction-identity.test.mjs"
+    ],
+    "modified_paths": [
+      "README.md",
+      "VERSION",
+      "components/CharacterScreen.tsx",
+      "components/FactionScreen.tsx",
+      "domain/factionAcademyRules.ts",
+      "domain/version.ts",
+      "package.json",
+      "services/actionHandler.ts",
+      "services/characterLifecycle.ts"
+    ],
+    "deleted_paths": []
+  },
+  "release_archive_sha256": "See external VN-Simulator-V20.24.0-SHA256.txt; archive hash is intentionally not self-embedded."
+}

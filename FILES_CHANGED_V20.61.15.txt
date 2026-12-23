@@ -1,0 +1,29 @@
+VN Simulator V20.61.15 — Files Changed
+
+Baseline: VN-Simulator-V20.61.14-Relationship-Candidate-Batching-Candidate.zip
+
+Modified:
+- domain/relationshipPresentation.ts
+  - Add conservative relationship evidence triage before accepting AI-generated relationship proposals.
+- package.json
+  - Add test:v289-relationship-evidence-classification.
+
+Added:
+- domain/relationshipEvidence.ts
+  - Bounded, deterministic ambiguity-cue classifier. It preserves the existing free-string candidate contract and does not create relation identities or mutate stores.
+- tests/v289-relationship-evidence-classification.test.mjs
+- tests/v289-relationship-evidence-classification-source-guards.test.mjs
+- FILES_CHANGED_V20.61.15.txt
+- NEXT-ROUND-PLAN-V20.61.16.md
+- V20.61.15-ACCEPTANCE-SUMMARY.txt
+- V20.61.15-BASELINE-AUDIT.md
+- V20.61.15-CODEBASE-HANDOFF-AUDIT.md
+- V20.61.15-PROTECTED-MECHANISM-AUDIT.md
+- V20.61.15-RELEASE-NOTES.md
+- V20.61.15-SOURCE-DIFF-AUDIT.log
+- V20.61.15-SYNTAX-DIAGNOSTICS.log
+- V20.61.15-TEST-RESULTS.log
+
+Removed: none.
+
+Protected gameplay/provider files were not edited. No dependency, devDependency, package version, save schema, Store schema, AI prompt, mode routing, affinity formula, marriage predicate or lifecycle rule was changed.

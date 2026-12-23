@@ -1,0 +1,50 @@
+{
+  "version": "20.14.0",
+  "previous_version": "20.13.0",
+  "baseline": "VN-Simulator-V20.13.0-Windows-Source-Install.zip",
+  "baseline_sha256": "7113d4a141f0e7c66d16c30d620b03e338af58b17be642dcd61f8a5abb9646da",
+  "baseline_zip_path_in_work_session": "/mnt/data/v214-input/VN-Simulator-V20.13.0-Windows-Source-Install.zip",
+  "reference_documents": [
+    {
+      "name": "动态世界游戏系统架构设计方案.docx",
+      "library_file_id": "libfile_e38314538f3c8191a6bf4fee5e221b0f",
+      "version_id": "1"
+    },
+    {
+      "name": "游戏内容完整优化表.docx",
+      "library_file_id": "libfile_e238088651fc819182f8876fbb25bf32",
+      "version_id": "1"
+    },
+    {
+      "name": "框架.docx",
+      "library_file_id": "libfile_7c8c5cd0acdc8191ac1a79fadedc2482",
+      "version_id": "1"
+    }
+  ],
+  "schema_version": 24,
+  "protected_files_unchanged": [
+    "services/relationshipSync.ts",
+    "services/interactionEngine.ts",
+    "stores/useRelationStore.ts",
+    "services/dualModeValidator.ts",
+    "services/eroticStatusProtocol.ts",
+    "content/rules/eroticInteractionRules.ts",
+    "content/rules/storyInteractionRules.ts",
+    "prompts/eroticInteractionRules.ts",
+    "prompts/storyInteractionRules.ts",
+    "components/EroticPactPanel.tsx",
+    "components/EroticStatusModal.tsx",
+    "stores/useEroticStatusStore.ts",
+    "components/EroticInteractionPanel.tsx",
+    "types.ts"
+  ],
+  "validation": {
+    "automated_test_suites_passed": 14,
+    "typescript_syntax_scan_files": 118,
+    "typescript_syntax_diagnostics": 0,
+    "application_typecheck": "blocked: missing vite/client type dependency",
+    "production_build": "not run per user P0 skip",
+    "windows_runtime": "not run per user P0 skip",
+    "browser_e2e": "not run per user P0 skip"
+  }
+}

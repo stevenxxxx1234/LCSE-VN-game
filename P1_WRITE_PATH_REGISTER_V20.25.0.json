@@ -1,0 +1,39 @@
+{
+  "version": "20.25.0",
+  "baseline": "20.24.0",
+  "phase": "P1-B",
+  "status": "partial",
+  "rules": [
+    "A GameCommandExecutor invocation is not by itself proof of a durable cross-store transaction.",
+    "Low-level _internal_* store methods require an active parent transaction unless explicitly documented as a standalone authoritative command.",
+    "Stable IDs are authoritative; display names are presentation-only and legacy fallback must be unique.",
+    "AI providers can produce candidates only; the Game Domain validates and commits authoritative state."
+  ],
+  "write_paths": [
+    {"domain":"Character", "entry_points":["stores/useCharacterStore.ts::_internal_setProtagonist","stores/useCharacterStore.ts::_internal_addOrUpdateCharacter","stores/useCharacterStore.ts::_internal_updateCharacter","services/authoritativeCharacterService.ts::updateCharacterAuthoritatively"], "boundary":"GameCommandExecutor; standalone edits use executeAuthoritativeMutation", "status":"partial", "risk":"Low-level synchronous store methods do not create their own durable parent snapshot; every call site must be proven to join a parent transaction."},
+    {"domain":"Character lifecycle", "entry_points":["stores/useCharacterStore.ts::_internal_removeCharacter","services/characterLifecycle.ts::purgeCharacterCompletely"], "boundary":"characterLifecycle outer executeAuthoritativeMutation; low-level store command", "status":"partial", "risk":"All deletion entry points must use full lifecycle purge; direct low-level deletion can omit cross-domain references."},
+    {"domain":"Character rename", "entry_points":["stores/useCharacterStore.ts::_internal_renameCharacter","services/characterLifecycle.ts","services/authoritativeCharacterService.ts"], "boundary":"authoritative lifecycle command and media recovery", "status":"partial", "risk":"Some adapters remain name-first; convert standard APIs to CharacterId and require unique fallback."},
+    {"domain":"Country/City/Faction graph", "entry_points":["stores/useWorldStore.ts::_internal_setCountries","services/factionIdentityService.ts","services/templateApplier.ts","services/factionAcademyService.ts","services/factionLibraryService.ts","services/professionalService.ts"], "boundary":"normalizeWorldGraphIds then commitWorldCommand/executeAuthoritativeMutation", "status":"partial_improved", "risk":"Cross-tab version conflicts and legacy save migrations require browser E2E."},
+    {"domain":"World events", "entry_points":["stores/useWorldStore.ts::_internal_addWorldEvents","stores/useWorldStore.ts::addRumorEvent","stores/useWorldStore.ts::confirmWorldEvent","stores/useWorldStore.ts::confirmAllRumors"], "boundary":"commitWorldCommand", "status":"partial", "risk":"Must reconcile with story history, journal, quest and undo snapshots."},
+    {"domain":"GameClock", "entry_points":["stores/useGameStore.ts::_advanceTime","stores/useGameStore.ts::_setLastNpcUpdate","services/actionHandler.ts::advanceTimeAndWorldCore","services/actionHandler.ts::advanceTimeAndWorld"], "boundary":"world.advance parent executeAuthoritativeMutation wraps the simulation core", "status":"partial", "risk":"Internal setters remain callable; static call-site guards and crash injection are required."},
+    {"domain":"NPC schedule", "entry_points":["domain/worldScheduler.ts::planNpcScheduleUpdates","services/actionHandler.ts::_internal_checkAndTriggerMonthlyNpcUpdate","services/actionHandler.ts::advanceTimeAndWorldCore"], "boundary":"world.advance parent transaction", "status":"partial", "risk":"Need prove catch-up, schedule changes, death and salary are time-slice invariant."},
+    {"domain":"Relationship", "entry_points":["services/authoritativeRelationshipService.ts::syncRelationshipPair","services/authoritativeRelationshipService.ts::synchronizeRelationEdgesFromCharacters","services/interactionEngine.ts","services/relationshipSync.ts"], "boundary":"authoritativeRelationshipService mutation plus in-parent legacy reconciliation", "status":"partial", "risk":"Protected legacy files retain direct compatibility writes; outer action transaction and reconciliation must remain mandatory."},
+    {"domain":"Inventory/equipment", "entry_points":["services/itemTransactionService.ts","domain/itemOwnership.ts","domain/equipmentRules.ts","stores/useInventoryStore.ts","stores/useCharacterInventoryStore.ts"], "boundary":"item transaction / authoritative mutation; detailed path matrix pending", "status":"partial", "risk":"Cross-store bag, equipment, stats and event atomicity belongs to P1-C."},
+    {"domain":"Economy/assets/contracts", "entry_points":["services/assetTradingService.ts","services/professionalService.ts","services/factionLibraryService.ts","services/factionAcademyService.ts","services/actionHandler.ts::advanceTimeAndWorldCore"], "boundary":"authoritative mutation and world.advance parent; double-entry ledger helpers", "status":"partial", "risk":"Cross-character, faction inventory, money and payroll atomicity belongs to P1-C."},
+    {"domain":"Goals/memories/quests/story history", "entry_points":["domain/npcAgentRules.ts","services/actionHandler.ts","stores/useInteractionStore.ts","stores/useJournalStore.ts"], "boundary":"caller-dependent parent transaction", "status":"partial", "risk":"P1-D/P1-E must prove full-turn undo restores all projections and references."},
+    {"domain":"AI action proposals", "entry_points":["services/geminiProvider.ts","services/openAICompatibleProvider.ts","domain/actionProposal.ts","services/actionHandler.ts"], "boundary":"provider output → validation/proposal → authoritative game command", "status":"partial", "risk":"Every generation scenario needs schema allowlist, stale-world rejection and idempotent commit."},
+    {"domain":"Persistence/recovery", "entry_points":["services/turnTransaction.ts","domain/domainEventRecovery.ts","services/dbService.ts","services/persistentStorage.ts"], "boundary":"snapshot, journal, commit barrier and recovery", "status":"partial", "risk":"P1-F browser crash, multi-tab, quota and migration E2E are not yet validated."}
+  ],
+  "v20_25_delta": [
+    "Normalize missing legacy CountryId/CityId/FactionId deterministically before world graph commit.",
+    "Reject duplicate world entity IDs and malformed graph nodes; preserve duplicate display names.",
+    "Use CharacterId-only combat participant lookup."
+  ],
+  "next": [
+    "P1-B: finish Character store call-site audit, CharacterId-first service APIs, and GameClock write restrictions.",
+    "P1-C: full bag/equipment/skill/currency/inventory/asset/contract cross-store transaction matrix.",
+    "P1-D: relation/event/journal/quest/memory/story history consistency and undo recovery.",
+    "P1-E: NPC action proposals, scheduler execution and domain-verified action commits.",
+    "P1-F: browser crash, multi-tab, quota, import/export and migration verification."
+  ]
+}

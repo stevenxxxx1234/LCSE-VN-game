@@ -1,0 +1,31 @@
+VN Simulator V20.61.21 source delta relative to V20.61.20
+
+MODIFIED EXISTING FILE
+- package.json (one additive test:v296-transaction-rename-boundaries script only)
+
+ADDED TESTS
+- tests/v296-relationship-rename-differential.test.mjs
+- tests/v296-transaction-rename-boundary-source-guards.test.mjs
+
+ADDED AUDIT / HANDOFF
+- V20.61.21-BASELINE-AUDIT.md
+- V20.61.21-EVENT-JOURNAL-FAILURE-BOUNDARY-AUDIT.md
+- V20.61.21-RENAME-LIFECYCLE-AUDIT.md
+- V20.61.21-PROTECTED-MECHANISM-AUDIT.md
+- V20.61.21-PROTECTED-FILE-HASHES.log
+- V20.61.21-SOURCE-DIFF-AUDIT.log
+- V20.61.21-TEST-RESULTS.log
+- V20.61.21-PREVIOUS-BASELINE-TESTS.log
+- V20.61.21-SYNTAX-DIAGNOSTICS.log
+- V20.61.21-RELEASE-NOTES.md
+- V20.61.21-CODEBASE-HANDOFF-AUDIT.md
+- V20.61.21-ACCEPTANCE-SUMMARY.txt
+- NEXT-ROUND-PLAN-V20.61.22.md
+
+REMOVED
+- None
+
+PRODUCTION SOURCE
+- No production TypeScript/JavaScript changed.
+- No dependencies changed.
+- No game mechanics, relationship schema, persistence schema or save migration changed.

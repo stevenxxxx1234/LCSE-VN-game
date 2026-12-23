@@ -1,0 +1,31 @@
+V20.30.0 compared with the exact V20.29.0 source archive extraction.
+
+Added:
+  ARCHITECTURE_IMPLEMENTATION_STATUS_V20.30.0.md
+  ARCHITECTURE_ROADMAP_V20.30.0.md
+  FILES_CHANGED_V20.30.0.txt
+  INSTALL_CHECKLIST_V20.30.0.md
+  OPTIMIZATION_PHASE_ROADMAP_V20.30.0.md
+  P1_A_EROTIC_STATUS_AUDIT_V20.30.0.md
+  P1_WRITE_PATH_REGISTER_V20.30.0.json
+  P1_WRITE_PATH_REGISTER_V20.30.0.md
+  RELEASE_NOTES_V20.30.0.md
+  UPGRADE_BASELINE_V20.30.0.json
+  tests/v230-p1a-erotic-status-preflight.test.mjs
+  tests/v230-p1a-erotic-status-source-guards.test.mjs
+
+Modified:
+  README.md
+  VERSION
+  domain/persistentGraphPreflight.ts
+  domain/saveBundlePreflight.ts
+  domain/version.ts
+  package.json
+  services/persistentStorage.ts
+  services/turnTransaction.ts
+
+Deleted: none
+
+Scope:
+  P1-A EroticStatusCard semantic preflight across SaveBundle/main state/snapshots.
+  Import-before-backup must itself pass full SaveBundle semantic validation.

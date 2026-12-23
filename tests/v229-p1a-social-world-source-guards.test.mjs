@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+const preflight = fs.readFileSync('domain/saveBundlePreflight.ts', 'utf8');
+const persistentGraph = fs.readFileSync('domain/persistentGraphPreflight.ts', 'utf8');
+const turnTransaction = fs.readFileSync('services/turnTransaction.ts', 'utf8');
+assert.ok(preflight.includes('normalizeRelationEdges'), 'main save import/export must normalize relationship edges');
+assert.ok(preflight.includes('normalizeJournalState'), 'main save import/export must validate journal IDs and tracked-goal pointer');
+assert.ok(preflight.includes('normalizeWorldEvents'), 'main save import/export must migrate and validate world events');
+assert.ok(preflight.includes('normalizeSnapshotPersistentGraph(snapshot'), 'every imported undo snapshot must receive the same social/world preflight');
+assert.ok(persistentGraph.includes('Object.create(null)'), 'normalized relationship records must safely preserve prototype-sensitive keys');
+assert.ok(persistentGraph.includes('aToB = raw.aToB === undefined ? 0 : raw.aToB'), 'legacy edge projection must define safe defaults');
+assert.ok(turnTransaction.includes('normalizeSnapshotPersistentGraph(snapshot'), 'runtime undo restore must validate social/world projections before writes');
+assert.ok(turnTransaction.indexOf('normalizeSnapshotPersistentGraph(snapshot') < turnTransaction.indexOf('ecsManager.fromJSON(ecsState'), 'undo preflight must precede ECS live-state mutation');
+assert.ok(turnTransaction.includes('persistentGraph.relationEdges'), 'undo restore must apply the validated normalized relationship projection');
+assert.ok(turnTransaction.includes('persistentGraph.journal'), 'undo restore must apply the validated normalized journal projection');
+console.log('V20.29 P1-A social/world import and runtime snapshot restore source guards passed');

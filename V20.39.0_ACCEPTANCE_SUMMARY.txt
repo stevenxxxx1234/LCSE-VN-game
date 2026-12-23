@@ -1,0 +1,16 @@
+VN Simulator V20.39.0 acceptance summary
+
+Source baseline: V20.37.0 verified Library archive
+Baseline SHA-256: 3a7fe88232c117a123499955a324a7580a84d4d51f2fccb9f89238875b8c195a
+V20.38.0 is regression reference only, not source baseline.
+
+Changes: female NPC portrait panel restored to original V20.1 full-width vertical frames; erotic video playback restored to two Han-character fuzzy lookups then whole-library random fallback; no-match fallback; continuous next; media-only switch/end; faction admission policy editor + authoritative application validation.
+
+Dual-mode flow: V20.37 story/erotic submit handlers and handleInteractionAction remain unchanged; actionHandler.ts, aiService.ts, dualModeValidator.ts, story/erotic rule prompts are byte-identical to V20.37. Video playback starts only after a committed StorySegment has isInteractionSegment=true; target selection alone does not trigger playback or AI.
+
+Full npm test: PASS, 44 test groups.
+TS/TSX syntax scan: 161 files, 0 diagnostics.
+Typecheck: BLOCKED, missing vite/client type definitions.
+Build: BLOCKED, Vite dependencies/executable unavailable; dependency installation did not complete within environment execution window.
+Windows native launch/browser IndexedDB/multi-tab/crash recovery E2E: NOT RUN.
+Package: Windows source-install ZIP, not standalone EXE.

@@ -1,0 +1,36 @@
+V20.65.60 FILE INVENTORY
+Added code/test files: 5
+Added release/acceptance documents: 8
+Modified code/test files: 4
+Modified release documents: 1
+Deleted files: 0
+New dependencies: 0
+
+[ADDED CODE/TEST FILES]
+domain/lcse/persistedProvenancePolicyRegistry.ts
+domain/lcse/professionHireAdapterVersion.ts
+services/lcse/persistedProvenanceRuntimeCore.ts
+tests/v307-persisted-provenance-policy-registry.test.mjs
+tests/v308-profession-hire-runtime-isolation.test.mjs
+
+[ADDED RELEASE DOCUMENTS]
+FILES_CHANGED_V20.65.60.txt
+NEXT-ROUND-PLAN-V20.65.70.md
+V20.65.60-FILE-DIFF.log
+V20.65.60-FINAL-ACCEPTANCE.md
+V20.65.60-PERSISTED-PROVENANCE-REGISTRY-ARCHITECTURE.md
+V20.65.60-PROTECTED-FILE-HASHES.log
+V20.65.60-RELEASE-NOTES.md
+V20.65.60-TEST-RESULTS.log
+
+[MODIFIED CODE/TEST FILES]
+domain/lcse/professionHireAdapter.ts
+package.json
+services/lcse/persistedProvenanceResolver.ts
+tests/v306-persisted-provenance-resolver.test.mjs
+
+[MODIFIED RELEASE DOCUMENTS]
+NEXT-ROUND-PLAN-V20.66.0.md
+
+[DELETED FILES]
+(none)

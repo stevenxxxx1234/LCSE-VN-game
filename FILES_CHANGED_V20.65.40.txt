@@ -1,0 +1,4 @@
+ADDED domain/lcse/professionHireShadow.ts
+ADDED domain/lcse/professionHireShadowRuntime.ts
+ADDED tests/v305-profession-hire-shadow.test.mjs
+CHANGED package.json

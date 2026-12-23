@@ -1,0 +1,16 @@
+VN Simulator V20.6.0 — 文件差异清单（对照 V20.5.0）
+
+ADDED     ARCHITECTURE_IMPLEMENTATION_STATUS_V20.6.0.md
+ADDED     FILES_CHANGED_V20.6.0.txt
+ADDED     RELEASE_NOTES_V20.6.0.md
+ADDED     UPGRADE_BASELINE_V20.6.0.json
+ADDED     tests/v206-world-scheduler.test.mjs
+MODIFIED  README.md
+MODIFIED  VERSION
+MODIFIED  domain/version.ts
+MODIFIED  domain/worldScheduler.ts
+MODIFIED  package.json
+MODIFIED  services/actionHandler.ts
+MODIFIED  types.ts
+
+无删除文件。

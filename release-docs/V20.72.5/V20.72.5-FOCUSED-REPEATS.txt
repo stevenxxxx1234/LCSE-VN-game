@@ -1,0 +1,64 @@
+RUN test:v359-scene-timeline-retention-commit #1
+
+> visual-novel-simulator@20.72.5 test:v359-scene-timeline-retention-commit
+> node tests/prepare-test-build.mjs && tsc --target ES2022 --module commonjs --moduleResolution node --lib ES2022,DOM --strict --skipLibCheck --rootDir . --outDir .test-build types.ts domain/v214ModelExtensions.ts domain/v216ModelExtensions.ts domain/characterProfileRules.ts domain/characterTimelineRules.ts domain/characterProfilePolicy.ts && node tests/v359-scene-timeline-retention-commit.test.mjs
+
+V359 scene timeline retention/commit tests passed.
+PASS test:v359-scene-timeline-retention-commit #1
+RUN test:v359-scene-timeline-retention-commit #2
+
+> visual-novel-simulator@20.72.5 test:v359-scene-timeline-retention-commit
+> node tests/prepare-test-build.mjs && tsc --target ES2022 --module commonjs --moduleResolution node --lib ES2022,DOM --strict --skipLibCheck --rootDir . --outDir .test-build types.ts domain/v214ModelExtensions.ts domain/v216ModelExtensions.ts domain/characterProfileRules.ts domain/characterTimelineRules.ts domain/characterProfilePolicy.ts && node tests/v359-scene-timeline-retention-commit.test.mjs
+
+V359 scene timeline retention/commit tests passed.
+PASS test:v359-scene-timeline-retention-commit #2
+RUN test:v359-scene-timeline-retention-commit #3
+
+> visual-novel-simulator@20.72.5 test:v359-scene-timeline-retention-commit
+> node tests/prepare-test-build.mjs && tsc --target ES2022 --module commonjs --moduleResolution node --lib ES2022,DOM --strict --skipLibCheck --rootDir . --outDir .test-build types.ts domain/v214ModelExtensions.ts domain/v216ModelExtensions.ts domain/characterProfileRules.ts domain/characterTimelineRules.ts domain/characterProfilePolicy.ts && node tests/v359-scene-timeline-retention-commit.test.mjs
+
+V359 scene timeline retention/commit tests passed.
+PASS test:v359-scene-timeline-retention-commit #3
+RUN test:v360-spirit-progression #1
+
+> visual-novel-simulator@20.72.5 test:v360-spirit-progression
+> node tests/prepare-test-build.mjs && tsc --target ES2022 --module commonjs --moduleResolution node --lib ES2022,DOM --strict --skipLibCheck --rootDir . --outDir .test-build domain/numericRulePack.ts domain/numericRuleProvenance.ts domain/aptitudeRules.ts domain/spiritProgressionRules.ts && node tests/v360-spirit-progression.test.mjs
+
+V360 cultivation-linked spirit progression tests passed.
+PASS test:v360-spirit-progression #1
+RUN test:v360-spirit-progression #2
+
+> visual-novel-simulator@20.72.5 test:v360-spirit-progression
+> node tests/prepare-test-build.mjs && tsc --target ES2022 --module commonjs --moduleResolution node --lib ES2022,DOM --strict --skipLibCheck --rootDir . --outDir .test-build domain/numericRulePack.ts domain/numericRuleProvenance.ts domain/aptitudeRules.ts domain/spiritProgressionRules.ts && node tests/v360-spirit-progression.test.mjs
+
+V360 cultivation-linked spirit progression tests passed.
+PASS test:v360-spirit-progression #2
+RUN test:v360-spirit-progression #3
+
+> visual-novel-simulator@20.72.5 test:v360-spirit-progression
+> node tests/prepare-test-build.mjs && tsc --target ES2022 --module commonjs --moduleResolution node --lib ES2022,DOM --strict --skipLibCheck --rootDir . --outDir .test-build domain/numericRulePack.ts domain/numericRuleProvenance.ts domain/aptitudeRules.ts domain/spiritProgressionRules.ts && node tests/v360-spirit-progression.test.mjs
+
+V360 cultivation-linked spirit progression tests passed.
+PASS test:v360-spirit-progression #3
+RUN test:v361-v724-followup-root-fixes #1
+
+> visual-novel-simulator@20.72.5 test:v361-v724-followup-root-fixes
+> node tests/prepare-test-build.mjs && tsc --target ES2022 --module commonjs --moduleResolution node --lib ES2022,DOM --strict --skipLibCheck --rootDir . --outDir .test-build types.ts domain/worldTerritory.ts domain/worldGraphRules.ts && node tests/v361-v724-followup-root-fixes.test.mjs
+
+V361 V20.72.5 follow-up root fixes: root geography/faction identity, setup mapping, five-round incremental repair, and filtered bulk policies — PASS
+PASS test:v361-v724-followup-root-fixes #1
+RUN test:v361-v724-followup-root-fixes #2
+
+> visual-novel-simulator@20.72.5 test:v361-v724-followup-root-fixes
+> node tests/prepare-test-build.mjs && tsc --target ES2022 --module commonjs --moduleResolution node --lib ES2022,DOM --strict --skipLibCheck --rootDir . --outDir .test-build types.ts domain/worldTerritory.ts domain/worldGraphRules.ts && node tests/v361-v724-followup-root-fixes.test.mjs
+
+V361 V20.72.5 follow-up root fixes: root geography/faction identity, setup mapping, five-round incremental repair, and filtered bulk policies — PASS
+PASS test:v361-v724-followup-root-fixes #2
+RUN test:v361-v724-followup-root-fixes #3
+
+> visual-novel-simulator@20.72.5 test:v361-v724-followup-root-fixes
+> node tests/prepare-test-build.mjs && tsc --target ES2022 --module commonjs --moduleResolution node --lib ES2022,DOM --strict --skipLibCheck --rootDir . --outDir .test-build types.ts domain/worldTerritory.ts domain/worldGraphRules.ts && node tests/v361-v724-followup-root-fixes.test.mjs
+
+V361 V20.72.5 follow-up root fixes: root geography/faction identity, setup mapping, five-round incremental repair, and filtered bulk policies — PASS
+PASS test:v361-v724-followup-root-fixes #3
+SUMMARY 9/9 PASS

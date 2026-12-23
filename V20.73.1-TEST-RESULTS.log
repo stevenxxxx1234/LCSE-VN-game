@@ -1,0 +1,26 @@
+V20.73.1 focused candidate verification
+
+PASS test:v356-npc-job-search
+PASS test:v357-npc-job-application (includes truthful feedback branch guards)
+PASS test:v358-faction-organization-repair
+PASS test:v363-startup-recovery-safety
+PASS test:v364-startup-single-flight
+PASS test:v239-dual-mode-preservation
+PASS test:v252-authoritative-version-guard
+PASS test:v352-no-food-no-stamina-policy
+PASS test:v235-global-content-policy
+PASS test:v336-npc-practice
+PASS test:v337-npc-practice-worldtick
+PASS test:v338-npc-insight-rules
+PASS test:v339-npc-insight-worldtick
+PASS test:v353-npc-social-encounter
+PASS test:v344-npc-work-attendance-execution
+PASS test:v345-npc-work-attendance-transaction
+PASS isolated TypeScript transpile of modified services/actionHandler.ts (0 diagnostics)
+
+INCOMPLETE npm test: the full serial chain exceeded the execution limit during test:v214-domain. Earlier commands through test:v213-domain had passed; this is not a full-suite pass.
+BLOCKED npm run typecheck: TS2688, missing vite/client type definition in the environment.
+BLOCKED npm run build: vite executable is not installed.
+NOT RUN browser/IndexedDB E2E, Windows startup/runtime, full save/restore E2E or external provider tests.
+
+Conclusion: focused source candidate checks passed. Production/runtime acceptance is NOT GRANTED.

@@ -1,0 +1,80 @@
+{
+  "product": "VN Simulator",
+  "version": "20.26.0",
+  "baseline_version": "20.25.0",
+  "priority_sequence": ["P1-A", "P1-B", "P1-C", "P1-D", "P1-E", "P1-F", "P3", "P4", "P5", "P6", "P2"],
+  "domains": [
+    {
+      "domain": "P1-A Character/ECS legacy identity",
+      "entry_points": ["services/ecsManager.ts::fromJSON", "domain/characterIdentity.ts::createLegacyCharacterId", "stores/useCharacterStore.ts::persist.storage.getItem"],
+      "authority": "ECS entities keyed by CharacterId; serialized legacy display names are compatibility keys only",
+      "transaction_boundary": "Hydration preflight before publishing character state; interrupted turn restore is snapshot-first",
+      "status": "partial_audit_completed_for_character_and_npc_inventory_subdomain",
+      "risks": ["Other Store/import/export legacy schemas still require a full migration audit", "Duplicate legacy display names fail closed and need explicit repair"],
+      "next_tests": ["Real browser legacy IndexedDB fixtures", "Legacy protagonist pointer by name and by ID", "Duplicate IDs/names", "Import-export-import round trip"]
+    },
+    {
+      "domain": "P1-A NPC personal inventory owner migration",
+      "entry_points": ["services/characterIdentityMigrationService.ts::migrateLegacyCharacterInventoryOwnership", "domain/characterSaveMigration.ts::migrateCharacterInventoryOwnerKeys", "services/turnTransaction.ts::applySnapshot"],
+      "authority": "NPC personal inventory owner key is CharacterId; protagonist inventory remains in global inventory store",
+      "transaction_boundary": "Preflight all owners and item-instance ownership; persist owner-key migration; restore previous map on write failure",
+      "status": "implemented_with_fail_closed_migration_and_snapshot_preflight",
+      "risks": ["Requires real IndexedDB write failure and browser crash testing"],
+      "next_tests": ["Name-key to CharacterId migration", "Unknown/ambiguous owner rejection", "Main bag/personal bag/equipment duplicate ItemInstance rejection", "Protagonist-in-NPC-bag rejection", "Persistence failure compensation"]
+    },
+    {
+      "domain": "P1-B Character authoritative writes",
+      "entry_points": ["stores/useCharacterStore.ts::_internal_setProtagonist", "_internal_addOrUpdateCharacter", "_internal_updateCharacter", "_internal_removeCharacter", "_internal_renameCharacter", "_internal_clearAllCharacters", "_internal_setCharacterImage", "services/authoritativeCharacterService.ts::updateCharacterByIdAuthoritatively", "services/actionHandler.ts::updateCharacterInfo"],
+      "authority": "CharacterId + entityVersion; names are display/unique-legacy lookup values only",
+      "transaction_boundary": "Low-level synchronous store writes require a durable parent turn snapshot; standalone edits use executeAuthoritativeMutation",
+      "status": "hardened_but_overall_p1b_partial",
+      "risks": ["Process-local active snapshot marker is not a caller-scoped capability", "Every remaining direct low-level call must be traced to an owning parent transaction", "Several internal adapters still accept unique names for compatibility"],
+      "next_tests": ["Full callsite transaction provenance audit", "Stale entityVersion rejection", "Concurrent unrelated UI action during asynchronous parent transaction", "Character lifecycle rollback across all references"]
+    },
+    {
+      "domain": "P1-B GameClock",
+      "entry_points": ["services/actionHandler.ts::advanceTimeAndWorld", "advanceTimeAndWorldCore", "stores/useGameStore.ts::_advanceTime", "_initializeGameClock", "_setLastNpcUpdate"],
+      "authority": "gameTimeInHours, startYear, lastNpcUpdateInHours, worldVersion in useGameStore",
+      "transaction_boundary": "world.advance/world.initialize parent snapshot; internal setters reject outside active snapshot",
+      "status": "clock_subdomain_hardened_but_overall_p1b_partial",
+      "risks": ["Browser crash and concurrent tab simulation not yet verified", "All future scheduler writers must remain inside authoritative world commands"],
+      "next_tests": ["Monotonic cursor", "Long and split time-slice equivalence", "Payroll and NPC schedule idempotency", "Failure injection at each world.advance child step"]
+    },
+    {
+      "domain": "P1-C Inventory/equipment/economy/contracts",
+      "entry_points": ["services/itemTransactionService.ts", "services/assetTradingService.ts", "services/professionalService.ts", "services/factionLibraryService.ts", "services/factionAcademyService.ts", "services/actionHandler.ts::advanceTimeAndWorldCore"],
+      "authority": "ItemInstance, owner, equipment slot, wallets, contracts and ledgers",
+      "transaction_boundary": "Existing command/snapshot services; full cross-store matrix not yet complete",
+      "status": "partial_not_advanced_this_release",
+      "risks": ["Cross-character/faction/inventory/ledger compensation and concurrency"],
+      "next_tests": ["No duplicate item ownership", "Wallet and mirrored ledgers conserve", "Stock/contract/salary atomicity", "Fault injection at every transaction step"]
+    },
+    {
+      "domain": "P1-D Relationships/events/history",
+      "entry_points": ["services/authoritativeRelationshipService.ts", "stores/useRelationStore.ts", "stores/useJournalStore.ts", "stores/useInteractionStore.ts", "services/turnTransaction.ts"],
+      "authority": "RelationEdge plus event/journal records; Character fields are compatibility projections",
+      "transaction_boundary": "Authoritative mutation plus parent turn snapshots where integrated",
+      "status": "partial_not_advanced_this_release",
+      "risks": ["All history, memory, goals, quests, relation and AI belief state not yet covered by one full undo/replay audit"],
+      "next_tests": ["Bidirectional relation commit/rollback", "Event and quest restore", "Memory provenance", "Undo/replay golden vectors"]
+    },
+    {
+      "domain": "P1-E NPC proposal and execution",
+      "entry_points": ["domain/actionProposal.ts", "domain/npcAgentRules.ts", "domain/worldScheduler.ts", "services/actionHandler.ts"],
+      "authority": "Only validated GameCommand/DomainEvent may change canonical NPC/world state",
+      "transaction_boundary": "Existing turn and world.advance parent transactions; not all NPC paths unified",
+      "status": "partial_not_advanced_this_release",
+      "risks": ["Legacy services/interaction engine may still make projections under a parent but lack explicit action proposal provenance"],
+      "next_tests": ["Proposal allowlist", "Reject unauthorized fields", "Idempotent NPC action", "World version conflict", "NPC action rollback"]
+    },
+    {
+      "domain": "P1-F Persistence/recovery",
+      "entry_points": ["services/turnTransaction.ts", "services/domainEventJournal.ts", "services/persistentStorage.ts", "services/dbService.ts", "domain/saveBundleContract.ts"],
+      "authority": "IndexedDB durable stores + event journal + turn snapshots",
+      "transaction_boundary": "Snapshot begin/commit/rollback, storage flush and journal reconciliation",
+      "status": "partial_not_advanced_this_release",
+      "risks": ["No real multi-tab, browser crash, quota-exhaustion or Windows E2E verification"],
+      "next_tests": ["Cross-tab conflict", "Crash at every commit barrier", "Quota exhaustion", "Import rollback", "Schema migration restart"]
+    }
+  ]
+}

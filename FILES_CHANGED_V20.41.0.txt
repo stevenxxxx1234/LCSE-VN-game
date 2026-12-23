@@ -1,0 +1,26 @@
+VN Simulator V20.41.0 changed files
+
+Modified:
+- src/services/actionHandler.ts
+- src/services/openAICompatibleProvider.ts
+- src/services/geminiProvider.ts
+- src/tests/v220-p1-write-boundary.test.mjs
+- src/package.json
+- src/domain/version.ts
+- src/VERSION
+
+Added:
+- src/domain/initialGamePayload.ts
+- src/tests/v241-regression.test.mjs
+- src/RELEASE_NOTES_V20.41.0.md
+- src/ARCHITECTURE_IMPLEMENTATION_STATUS_V20.41.0.md
+- src/OPTIMIZATION_PHASE_ROADMAP_V20.41.0.md
+- src/FILES_CHANGED_V20.41.0.txt
+- src/V20.41.0_ACCEPTANCE_SUMMARY.txt
+- src/V20.41.0-FULL-TEST-RESULTS.log
+- src/V20.41.0-TypeScript-Syntax-Scan.log
+- src/V20.41.0-BUILD-LIMITATIONS.log
+- src/V20.41.0-Clean-Extract-Acceptance.log
+- src/V20.41.0-PROTECTED-RULES-AUDIT.log
+
+No changes to the dual-mode rule documents, global world-content policy, video matcher, video UI, or interaction-mode dispatch files.

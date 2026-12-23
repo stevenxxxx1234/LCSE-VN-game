@@ -1,0 +1,26 @@
+VERSION
+package.json
+domain/version.ts
+types.ts
+domain/v214ModelExtensions.ts
+domain/craftingRules.ts
+domain/itemTransaction.ts
+domain/worldContentPolicy.ts
+services/actionHandler.ts
+services/itemTransactionService.ts
+stores/useCharacterStore.ts
+domain/consumableRules.ts [deleted]
+domain/npcNeedsState.ts [deleted]
+domain/npcNeedsProgression.ts [deleted]
+domain/npcNeedsRules.ts [deleted]
+tests/v347-npc-needs-assessment.test.mjs [deleted]
+tests/v348-npc-needs-state.test.mjs [deleted]
+tests/v349-npc-needs-progression.test.mjs [deleted]
+tests/v350-consumable-consumption.test.mjs [deleted]
+tests/v350-consumable-consumption-source-guards.test.mjs [deleted]
+tests/v352-no-food-no-stamina-policy.test.mjs [added]
+V20.71.84-BASELINE-AUDIT.md [added]
+V20.71.84-FINAL-ACCEPTANCE.md [added]
+V20.71.84-LCSE-ROADMAP-CROSSWALK.md [added]
+V20.71.84-NEXT-ROUND-PLAN.md [added]
+V20.71.84-RELEASE-NOTES.md [added]

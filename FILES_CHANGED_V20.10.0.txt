@@ -1,0 +1,41 @@
+ADDED
+- domain/aptitudeRules.ts
+- domain/itemOwnership.ts
+- tests/clean-test-build.mjs
+- tests/v210-aptitude-growth.test.mjs
+- tests/v210-item-ownership.test.mjs
+- RELEASE_NOTES_V20.10.0.md
+- ARCHITECTURE_IMPLEMENTATION_STATUS_V20.10.0.md
+- ARCHITECTURE_ROADMAP_V20.10.0.md
+- UPGRADE_BASELINE_V20.10.0.json
+- FILES_CHANGED_V20.10.0.txt
+
+MODIFIED
+- README.md
+- VERSION
+- domain/equipmentRules.ts
+- domain/version.ts
+- package.json
+- services/actionHandler.ts
+- services/systemCalculator.ts
+- stores/useCharacterStore.ts
+- stores/useInventoryStore.ts
+
+UNCHANGED PROTECTED FILES (14)
+- services/relationshipSync.ts
+- services/interactionEngine.ts
+- stores/useRelationStore.ts
+- services/dualModeValidator.ts
+- services/eroticStatusProtocol.ts
+- content/rules/eroticInteractionRules.ts
+- content/rules/storyInteractionRules.ts
+- prompts/eroticInteractionRules.ts
+- prompts/storyInteractionRules.ts
+- components/EroticPactPanel.tsx
+- components/EroticStatusModal.tsx
+- stores/useEroticStatusStore.ts
+- components/EroticInteractionPanel.tsx
+- types.ts
+
+DELETED
+- None

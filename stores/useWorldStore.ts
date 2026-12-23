@@ -1,0 +1,344 @@
+import { create } from 'zustand';
+import { persist, createJSONStorage } from 'zustand/middleware';
+import type { WorldEvent, Country } from '../types';
+import type { GameCommandType } from '../domain/gameCommand';
+import { idbStorage } from '../services/persistentStorage';
+import { getDomainEventJournalReadSnapshot } from '../services/domainEventJournal';
+import { ecsManager } from '../services/ecsManager';
+import { isValidCharacterId } from '../domain/characterIdentity';
+import { assertWorldTextAllowed, sanitizeNarrativeWorldText } from '../domain/worldContentPolicy';
+import { sanitizeFactionWorldContent } from '../domain/factionAcademyRules';
+import { mergeWorldGraphAdditions, normalizeWorldGraphIds } from '../domain/worldGraphRules';
+import '../domain/v213ModelExtensions';
+import {
+    cancelWorldScheduledTask, createEmptyWorldTickRuntimeState, enqueueWorldScheduledTask,
+    processWorldTickRuntime, transitionReadyWorldScheduledTask, validateWorldTickRuntimeState, type CreateWorldScheduledTaskInput, type WorldTickProcessSummary,
+    type WorldRuntimeEvent, type WorldTickRuntimeState,
+} from '../domain/worldTickRuntime';
+
+const SAVE_GAME_KEY = 'visualNovelWorldState_v2';
+
+interface WorldState {
+    worldEvents: WorldEvent[];
+    countries: Country[];
+    cultivationSystemMap: Record<string, number>;
+    /** Explicit world-rule flag; undefined on legacy saves falls back to the existing cultivation map. */
+    cultivationWorldEnabled?: boolean;
+    /** Typed scheduler signals/tasks; separate from narrative worldEvents. */
+    worldTickRuntime: WorldTickRuntimeState;
+    scheduleWorldTask: (input: CreateWorldScheduledTaskInput) => Promise<{ taskId: string; status: string; taskVersion: number; idempotentReplay: boolean }>;
+    cancelWorldTask: (taskId: string, reason: string) => Promise<{ taskId: string; status: string; taskVersion: number; idempotentReplay: boolean } | null>;
+    _internal_processWorldTickRuntime: (input: { tickId: string; fromWorldHours: number; toWorldHours: number }) => WorldTickProcessSummary;
+    _internal_transitionReadyWorldTask: (input: { taskId: string; action: 'start' | 'complete' | 'block'; atWorldHours: number; errorCode?: string; domainEventId?: string; resultPayload?: Record<string, unknown> }) => { taskId: string; status: string; taskVersion: number; event?: WorldRuntimeEvent };
+    _internal_addWorldEvents: (turn: number, descriptions: string[]) => Promise<void>;
+    addRumorEvent: (turn: number, description: string) => Promise<void>;
+    removeWorldEvent: (id: string) => Promise<void>;
+    confirmWorldEvent: (id: string) => Promise<void>;
+    addManualWorldEvent: (turn: number, description: string) => Promise<void>;
+    confirmAllRumors: () => Promise<string[]>;
+    _internal_applyWorldUpdate: (update: any) => Promise<void>;
+    _internal_setCultivationSystemMap: (map: Record<string, number>, enabled?: boolean) => Promise<void>;
+    _internal_setCountries: (countries: Country[]) => Promise<void>;
+    reset: () => Promise<void>;
+}
+
+const initialState = {
+    worldEvents: [] as WorldEvent[],
+    countries: [] as Country[],
+    cultivationSystemMap: {} as Record<string, number>,
+    cultivationWorldEnabled: undefined as boolean | undefined,
+    worldTickRuntime: createEmptyWorldTickRuntimeState(),
+};
+
+function newId(prefix: string): string {
+    const cryptoApi = globalThis.crypto;
+    return cryptoApi && typeof cryptoApi.randomUUID === 'function'
+        ? `${prefix}_${cryptoApi.randomUUID()}`
+        : `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 12)}`;
+}
+
+async function commitWorldCommand<T>(commandType: GameCommandType, origin: string, parameters: Record<string, unknown>, handler: () => T): Promise<T> {
+    // Every world/faction mutation gets a rollback snapshot, command identity and
+    // durable event record. Nested callers join their existing parent transaction.
+    const { executeAuthoritativeMutation } = await import('../services/authoritativeMutation');
+    return executeAuthoritativeMutation({
+        mode: 'story', commandType, actorId: 'system', origin, parameters,
+        mutate: handler,
+    });
+}
+
+function legacyEventId(event: WorldEvent, index: number): string {
+    return event.id || `legacy-${index}-${event.turn}-${(event.description || '').slice(0, 24)}`;
+}
+
+export const useWorldStore = create<WorldState>()(
+    persist(
+        (set, get) => ({
+            ...initialState,
+
+            scheduleWorldTask: async input => {
+                const currentRuntime = get().worldTickRuntime || createEmptyWorldTickRuntimeState();
+                const transitionPreview = enqueueWorldScheduledTask(currentRuntime, input);
+                // Exact replays return their original receipt even if the actor has
+                // since been removed from the live ECS registry.
+                if (transitionPreview.idempotentReplay) return {
+                    taskId: transitionPreview.task.taskId, status: transitionPreview.task.status,
+                    taskVersion: transitionPreview.task.taskVersion, idempotentReplay: true,
+                };
+                // Actor references are resolved against the live ECS identity registry.
+                // Display names and legacy aliases are deliberately not accepted here.
+                const assertActorResolved = (): void => {
+                    if (input.actorId !== 'system'
+                        && (!isValidCharacterId(input.actorId) || !ecsManager.getComponent(input.actorId, 'character'))) {
+                        throw new Error('WORLD_TASK_ACTOR_IDENTITY_UNKNOWN');
+                    }
+                };
+                assertActorResolved();
+                let committedDomainEventIds = new Set<string>();
+                if ((input.evidenceRefs || []).length > 0) {
+                    // Evidence refs are accepted only when an authoritative runtime
+                    // event or committed DomainEvent can be read back. Unknown refs
+                    // remain UNKNOWN and fail closed; they are never presumed valid.
+                    const journal = await import('../services/domainEventJournal');
+                    await journal.hydrateDomainEventJournal();
+                    await journal.flushDomainEventJournal();
+                    committedDomainEventIds = new Set(journal.getDomainEventJournalSnapshot()
+                        .filter(event => event.status === 'committed').map(event => event.eventId));
+                    const runtimeEventIds = new Set([
+                        ...currentRuntime.events.map(event => event.eventId),
+                        ...(currentRuntime.taskTombstones || []).flatMap(task => task.resultEventId ? [task.resultEventId] : []),
+                    ]);
+                    const unresolved = (input.evidenceRefs || []).filter(ref => !runtimeEventIds.has(ref) && !committedDomainEventIds.has(ref));
+                    if (unresolved.length > 0) throw new Error(`WORLD_TASK_EVIDENCE_REFERENCE_UNKNOWN:${unresolved.join(',')}`);
+                }
+                const { executeAuthoritativeMutation } = await import('../services/authoritativeMutation');
+                const requestFingerprint = transitionPreview.task.requestFingerprint;
+                return executeAuthoritativeMutation({
+                    mode: 'story', commandType: 'world.scheduled-task.enqueue', actorId: input.actorId,
+                    commandId: `world.task.enqueue:${input.idempotencyKey}`,
+                    origin: 'world-tick-runtime:schedule-task',
+                    parameters: {
+                        taskId: input.taskId, idempotencyKey: input.idempotencyKey, requestFingerprint,
+                        actorId: input.actorId, taskType: input.taskType, dueAtWorldHours: input.dueAtWorldHours,
+                    },
+                    mutate: () => {
+                        assertActorResolved();
+                        const latestRuntime = get().worldTickRuntime || createEmptyWorldTickRuntimeState();
+                        const latestRuntimeEventIds = new Set([
+                            ...latestRuntime.events.map(event => event.eventId),
+                            ...(latestRuntime.taskTombstones || []).flatMap(task => task.resultEventId ? [task.resultEventId] : []),
+                        ]);
+                        const unresolvedLatestEvidence = (input.evidenceRefs || []).filter(ref =>
+                            !latestRuntimeEventIds.has(ref) && !committedDomainEventIds.has(ref));
+                        if (unresolvedLatestEvidence.length > 0) {
+                            throw new Error(`WORLD_TASK_EVIDENCE_REFERENCE_UNKNOWN:${unresolvedLatestEvidence.join(',')}`);
+                        }
+                        const transition = enqueueWorldScheduledTask(latestRuntime, input);
+                        if (!transition.idempotentReplay) set({ worldTickRuntime: transition.state });
+                        return {
+                            taskId: transition.task.taskId, status: transition.task.status,
+                            taskVersion: transition.task.taskVersion, idempotentReplay: transition.idempotentReplay,
+                        };
+                    },
+                });
+            },
+
+            cancelWorldTask: async (taskId, reason) => {
+                const currentState = get().worldTickRuntime || createEmptyWorldTickRuntimeState();
+                const currentTask = currentState.tasks.find(task => task.taskId === taskId);
+                const archivedTask = (currentState.taskTombstones || []).find(task => task.taskId === taskId);
+                if (!currentTask) return archivedTask
+                    ? { taskId, status: archivedTask.status, taskVersion: archivedTask.taskVersion, idempotentReplay: true }
+                    : null;
+                if (['COMPLETED', 'FAILED', 'CANCELLED', 'EXPIRED', 'BLOCKED'].includes(currentTask.status)) {
+                    return { taskId, status: currentTask.status, taskVersion: currentTask.taskVersion, idempotentReplay: true };
+                }
+                const { executeAuthoritativeMutation } = await import('../services/authoritativeMutation');
+                const { useGameStore } = await import('./useGameStore');
+                const cancelAtWorldHours = useGameStore.getState().gameTimeInHours;
+                return executeAuthoritativeMutation({
+                    mode: 'story', commandType: 'world.scheduled-task.cancel', actorId: 'system',
+                    commandId: `world.task.cancel:${taskId}:${currentTask.taskVersion}`,
+                    origin: 'world-tick-runtime:cancel-task',
+                    parameters: { taskId, taskVersion: currentTask.taskVersion, reason },
+                    mutate: () => {
+                        const transition = cancelWorldScheduledTask(get().worldTickRuntime || createEmptyWorldTickRuntimeState(),
+                            taskId, cancelAtWorldHours, reason);
+                        if (!transition) return null;
+                        set({ worldTickRuntime: transition.state });
+                        return {
+                            taskId: transition.task.taskId, status: transition.task.status,
+                            taskVersion: transition.task.taskVersion, idempotentReplay: transition.idempotentReplay,
+                        };
+                    },
+                });
+            },
+
+            _internal_processWorldTickRuntime: input => {
+                const current = get().worldTickRuntime || createEmptyWorldTickRuntimeState();
+                const runtimeValidation = validateWorldTickRuntimeState(current);
+                if (!runtimeValidation.valid) {
+                    throw new Error(`WORLD_TICK_RUNTIME_STATE_INVALID:${runtimeValidation.errors.join(',')}`);
+                }
+                const journalSnapshot = getDomainEventJournalReadSnapshot();
+                const committedDomainEventIds = new Set(journalSnapshot.journal.events
+                    .filter(event => event.status === 'committed').map(event => event.eventId));
+                const runtimeEventIds = new Set([
+                    ...current.events.map(event => event.eventId),
+                    ...(current.taskTombstones || []).flatMap(task => task.resultEventId ? [task.resultEventId] : []),
+                ]);
+                const processed = processWorldTickRuntime(current, {
+                    ...input,
+                    resolveActor: actorId => actorId === 'system' ? 'TRUE'
+                        : isValidCharacterId(actorId) && ecsManager.getComponent(actorId, 'character') ? 'TRUE' : 'FALSE',
+                    resolveEvidence: refs => refs.every(ref => runtimeEventIds.has(ref)
+                        || (journalSnapshot.readiness.ready && committedDomainEventIds.has(ref))) ? 'TRUE' : 'UNKNOWN',
+                });
+                if (processed.state !== current) set({ worldTickRuntime: processed.state });
+                return processed.summary;
+            },
+            _internal_transitionReadyWorldTask: input => {
+                const current = get().worldTickRuntime || createEmptyWorldTickRuntimeState();
+                const transition = transitionReadyWorldScheduledTask(current, input);
+                if (transition.state !== current) set({ worldTickRuntime: transition.state });
+                return { taskId: transition.task.taskId, status: transition.task.status,
+                    taskVersion: transition.task.taskVersion, ...(transition.event ? { event: transition.event } : {}) };
+            },
+
+            _internal_addWorldEvents: async (turn, descriptions) => {
+                const clean = Array.isArray(descriptions) ? descriptions.filter(item => typeof item === 'string' && item.trim())
+                    .map(item => sanitizeNarrativeWorldText(item).text).filter(Boolean) : [];
+                if (clean.length === 0) return;
+                const newEvents = clean.map(description => ({ id: newId('wevt'), turn, description, status: 'player' as const }));
+                await commitWorldCommand('world.events.add', 'world-store:add-world-events', { eventIds: newEvents.map(event => event.id), count: newEvents.length }, () => {
+                    set(state => ({ worldEvents: [...state.worldEvents, ...newEvents] }));
+                });
+            },
+
+            addRumorEvent: async (turn, description) => {
+                const clean = typeof description === 'string' ? sanitizeNarrativeWorldText(description).text : '';
+                if (!clean) return;
+                const event = { id: newId('wevt'), turn, description: clean, status: 'rumor' as const };
+                await commitWorldCommand('world.events.add', 'world-store:add-rumor', { eventId: event.id, status: event.status }, () => {
+                    set(state => ({ worldEvents: [...state.worldEvents, event] }));
+                });
+            },
+
+            removeWorldEvent: async id => {
+                const matched = get().worldEvents.some((event, index) => legacyEventId(event, index) === id || event.description === id);
+                if (!matched) return;
+                await commitWorldCommand('world.events.remove', 'world-store:remove-event', { reference: id }, () => {
+                    set(state => ({
+                        worldEvents: state.worldEvents.filter((event, index) => legacyEventId(event, index) !== id && event.description !== id),
+                    }));
+                });
+            },
+
+            confirmWorldEvent: async id => {
+                const matched = get().worldEvents.some((event, index) => event.id === id || (!event.id && event.description === id)
+                    || legacyEventId(event, index) === id);
+                if (!matched) return;
+                await commitWorldCommand('world.events.confirm', 'world-store:confirm-event', { reference: id }, () => {
+                    set(state => ({
+                        worldEvents: state.worldEvents.map((event, index) =>
+                            event.id === id || legacyEventId(event, index) === id || (!event.id && event.description === id)
+                                ? { ...event, id: event.id || legacyEventId(event, index), status: 'confirmed' as const }
+                                : event,
+                        ),
+                    }));
+                });
+            },
+
+            addManualWorldEvent: async (turn, description) => {
+                const clean = typeof description === 'string' ? sanitizeNarrativeWorldText(description).text : '';
+                if (!clean) return;
+                const event = { id: newId('wevt'), turn, description: clean, status: 'rumor' as const };
+                await commitWorldCommand('world.events.add', 'world-store:add-manual-event', { eventId: event.id, status: event.status }, () => {
+                    set(state => ({ worldEvents: [...state.worldEvents, event] }));
+                });
+            },
+
+            confirmAllRumors: async () => {
+                const rumors = get().worldEvents.filter(event => (event.status || 'player') === 'rumor');
+                if (rumors.length === 0) return [];
+                return await commitWorldCommand('world.events.confirm-all', 'world-store:confirm-all-rumors', { count: rumors.length }, () => {
+                    const ids: string[] = [];
+                    set(state => ({
+                        worldEvents: state.worldEvents.map((event, index) => {
+                            if ((event.status || 'player') !== 'rumor') return event;
+                            const id = event.id || legacyEventId(event, index);
+                            ids.push(id);
+                            return { ...event, id, status: 'confirmed' as const };
+                        }),
+                    }));
+                    return ids;
+                });
+            },
+
+            _internal_applyWorldUpdate: async update => {
+                if (!update || !Array.isArray(update.newCountries)) return;
+                // Country names are presentation text, never authoritative identity.
+                // Merge by stable CountryId, accepting distinct same-name entities,
+                // ignoring exact idempotent replays, and rejecting conflicting IDs
+                // before the Store's single durable world.countries.set command.
+                const merged = mergeWorldGraphAdditions(get().countries, update.newCountries as Country[]);
+                if (merged.addedCountryIds.length === 0) return;
+                await get()._internal_setCountries(merged.countries);
+            },
+
+            _internal_setCultivationSystemMap: async (map, enabled) => {
+                const safeMap = Object.fromEntries(Object.entries(map || {}).filter(([, value]) => typeof value === 'number' && Number.isFinite(value)));
+                await commitWorldCommand('world.cultivation-map.set', 'world-store:set-cultivation-map', { keys: Object.keys(safeMap), ...(typeof enabled === 'boolean' ? { enabled } : {}) }, () => {
+                    set({ cultivationSystemMap: safeMap, ...(typeof enabled === 'boolean' ? { cultivationWorldEnabled: enabled } : {}) });
+                });
+            },
+
+            _internal_setCountries: async countries => {
+                const safeCountries = (Array.isArray(countries) ? countries : []).flatMap(country => {
+                    try {
+                        const name = assertWorldTextAllowed(String(country?.name || ''), '地域名称');
+                        const description = assertWorldTextAllowed(String(country?.description || ''), '地域简介');
+                        const rootFactions = (Array.isArray(country?.factions) ? country.factions : []).flatMap(faction => {
+                            const safeFaction = sanitizeFactionWorldContent(faction);
+                            if (!safeFaction) { console.warn('[world-content-policy] skipped root faction with prohibited identity or description'); return []; }
+                            return [safeFaction];
+                        });
+                        const cities = (Array.isArray(country?.cities) ? country.cities : []).flatMap(city => {
+                            try {
+                                const cityName = assertWorldTextAllowed(String(city?.name || ''), '城市名称');
+                                const cityDescription = assertWorldTextAllowed(String(city?.description || ''), '城市简介');
+                                const factions = (Array.isArray(city?.factions) ? city.factions : []).flatMap(faction => {
+                                    const safeFaction = sanitizeFactionWorldContent(faction);
+                                    if (!safeFaction) {
+                                        console.warn('[world-content-policy] skipped faction with prohibited identity or description');
+                                        return [];
+                                    }
+                                    return [safeFaction];
+                                });
+                                return [{ ...city, name: cityName, description: cityDescription, factions }];
+                            } catch (error) { console.warn('[world-content-policy] skipped prohibited city', error); return []; }
+                        });
+                        return [{ ...country, name, description, cities, factions: rootFactions }];
+                    } catch (error) { console.warn('[world-content-policy] skipped prohibited region', error); return []; }
+                });
+                // Stable identity is assigned/validated before authoritative commit.
+                // Duplicate IDs fail closed; duplicate display names remain legal.
+                const normalizedCountries = normalizeWorldGraphIds(safeCountries);
+                await commitWorldCommand('world.countries.set', 'world-store:set-countries', {
+                    countryIds: normalizedCountries.map(country => country.id),
+                    cityCount: normalizedCountries.reduce((sum, country) => sum + country.cities.length, 0),
+                    factionCount: normalizedCountries.reduce((sum, country) => sum + (country.factions?.length || 0) + country.cities.reduce((citySum, city) => citySum + city.factions.length, 0), 0),
+                }, () => {
+                    set({ countries: normalizedCountries });
+                });
+            },
+
+            reset: async () => {
+                await commitWorldCommand('world.reset', 'world-store:reset', { previousEvents: get().worldEvents.length, previousCountries: get().countries.length }, () => {
+                    set({ ...initialState });
+                });
+            },
+        }),
+        { name: SAVE_GAME_KEY, storage: createJSONStorage(() => idbStorage) },
+    ),
+);

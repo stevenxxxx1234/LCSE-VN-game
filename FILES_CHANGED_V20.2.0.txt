@@ -1,0 +1,40 @@
+VN Simulator V20.2.0 changed files vs V20.1.0
+
+NEW:
+- domain/gameActionContract.ts
+- tests/gameActionContract.test.mjs
+- RELEASE_NOTES_V20.2.0.md
+- ARCHITECTURE_IMPLEMENTATION_STATUS_V20.2.0.md
+- UPGRADE_BASELINE_V20.2.0.json
+- FILES_CHANGED_V20.2.0.txt
+
+MODIFIED:
+- .gitignore
+- README.md
+- VERSION
+- package.json
+- domain/version.ts
+- components/GameScreen.tsx
+- components/StoryInteractionPanel.tsx
+- components/FactionScreen.tsx
+- services/actionHandler.ts
+- stores/useInteractionStore.ts
+- tests/turnSnapshotContract.test.mjs
+
+PROTECTED (SHA-256 unchanged against V20.1.0):
+- types.ts
+- services/relationshipSync.ts
+- services/interactionEngine.ts
+- stores/useRelationStore.ts
+- services/dualModeValidator.ts
+- services/eroticStatusProtocol.ts
+- content/rules/eroticInteractionRules.ts
+- content/rules/storyInteractionRules.ts
+- prompts/eroticInteractionRules.ts
+- prompts/storyInteractionRules.ts
+- components/EroticPactPanel.tsx
+- components/EroticStatusModal.tsx
+- stores/useEroticStatusStore.ts
+- components/EroticInteractionPanel.tsx
+
+No new relationship storage or affinity model was introduced. The request contract stores only the active UI entry point, request metadata and selected target names.

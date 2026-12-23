@@ -1,0 +1,269 @@
+{
+  "product": "VN Simulator",
+  "version": "V20.35.0",
+  "release_type": "Windows source install package",
+  "baseline_version": "V20.34.0",
+  "baseline_archive": "VN-Simulator-V20.34.0-Windows-Source-Install.zip",
+  "baseline_archive_sha256": "b34cbafd05106a52b3865508021c346b57b5ed32df7e5f24f4fa4ef02726fcf4",
+  "baseline_library_status": "V20.34.0 release directory was verified empty after Library upload throttling; baseline uses the locally verified archive, not a claimed Library copy.",
+  "design_sources": [
+    "双模式完整规则.docx",
+    "动态世界游戏系统架构设计方案.docx",
+    "游戏内容完整优化表.docx"
+  ],
+  "design_principles": [
+    "Game Domain Kernel 是游戏权威状态唯一裁判",
+    "AI 生成候选必须在 Provider/应用服务/权威写入多层校验",
+    "所有结构化输出字符串与动态对象键均纳入规则扫描",
+    "违规结果 fail closed，不写入角色/世界权威状态",
+    "旧档迁移先构建完整候选状态并通过验证，再原子替换"
+  ],
+  "implemented_scope": [
+    "将双模式动物/兽类字符级禁令扩展到全游戏生成文本与结构化 JSON，包括用户指出的狐/尾字符",
+    "NFKC 规范化并移除零宽格式字符，降低不可见字符拆字绕过风险",
+    "递归校验 AI JSON 的全部字符串值和动态字典键，覆盖人物、剧情、事件、物品、技能、地图、目标/传闻、状态卡、记忆和摘要等字段",
+    "Gemini/OpenAI-compatible Provider 完整 JSON 返回校验、最多三次违规重生成、失败关闭",
+    "aiService 公共生成服务二次校验所有游戏生成结果",
+    "ActionHandler 开局/剧情/巡航/人物资料更新等权威处理前再次校验",
+    "Character Store 与 ECS 创建/更新作为最终角色写入边界",
+    "ECS 旧档人物文本按句清理；非法姓名拒绝加载；ECS 实体/姓名索引整批验证后才替换",
+    "女性人物描述字段额外执行物品/非人类比喻词和像/如/似/仿佛/好比比较词校验，避免误伤普通男性物品说明",
+    "save schema 保持 26；未新增持久化结构",
+    "女性状态卡所有嵌套描述字段在 AI 返回、事务写入与 Zustand Store/持久化写入处统一校验；旧卡 hydration 句级清理并剔除非法姓名或错配索引。",
+    "去除“马路/馬路”未写回 payload 的规范化例外；命中全局字符级禁字时直接拒绝并重生成。"
+  ],
+  "unchanged_contracts": [
+    "人物唯一姓名与稳定 CharacterId 规则不变",
+    "全维删除与正常死亡语义不变",
+    "禁止死亡/主角专属既有政策不变",
+    "已关注/陌生和女性-only 情爱交互入口不变",
+    "V20.33 双向相识关系授权快速赠送不变",
+    "V20.34 被动 affinity drift 聚合修复不变",
+    "女性 NPC 专属情爱内衣/丝袜装备槽不变",
+    "不引入新存档字段"
+  ],
+  "tests": {
+    "aggregate_npm_test": {
+      "status": "all_38_script_stages_passed_individually",
+      "detail": "The package test script contains 38 named stages (clean:test-build plus 37 test:* groups). All 38 exact stages were run individually in grouped batches; the combined regression log records each stage. This records stage-level success, not a separate single-process npm test invocation."
+    },
+    "focused_regressions": {
+      "status": "passed",
+      "groups": [
+        "v216-authoritative",
+        "v216-source-audit",
+        "v216-journal-recovery",
+        "v217-contracts",
+        "v218-identity-track",
+        "v221-await-context",
+        "v231-faction-profile",
+        "v232-character-policy",
+        "v233-item-transfer",
+        "v234-affinity-drift",
+        "v235-global-content-policy"
+      ]
+    },
+    "compatibility_regressions": {
+      "status": "passed",
+      "groups": [
+        "v213-domain",
+        "v214-domain",
+        "v215-foundation",
+        "v225-world-graph-combat",
+        "v226-p1ab",
+        "v227-world-graph-merge",
+        "v228-p1a-save-preflight",
+        "v229-p1a-social-world-preflight",
+        "v230-p1a-erotic-status-preflight"
+      ]
+    },
+    "typescript_syntax": {
+      "status": "passed",
+      "files": 158,
+      "diagnostics": 0,
+      "log": "V20.35.0-TypeScript-Syntax-Scan.log"
+    },
+    "async_context": {
+      "status": "passed",
+      "files": 159,
+      "violations": 0,
+      "log": "V20.35.0-Async-Context-Scan.log"
+    },
+    "typecheck_build": {
+      "status": "not_attempted_in_this_release",
+      "detail": "Per user direction, repetitive build-blocker checks were not rerun. This is not reported as build success."
+    },
+    "windows_browser_e2e": {
+      "status": "not_performed",
+      "detail": "No Windows real-device or browser IndexedDB/multi-tab/crash/quota E2E certification."
+    },
+    "full_regression_chain": {
+      "status": "passed",
+      "stages_expected": 38,
+      "stages_passed": 38,
+      "stages_missing": [],
+      "stages_duplicate": [],
+      "log": "V20.35.0-Full-Regression-Groups.log"
+    },
+    "protected_file_audit": {
+      "status": "passed_with_approved_exceptions",
+      "protected_files": 14,
+      "unchanged_from_v20_34": 12,
+      "changed_in_v20_35": 2,
+      "log": "V20.35.0-Protected-File-Audit.log"
+    }
+  },
+  "protected_file_hashes": {
+    "services/relationshipSync.ts": {
+      "sha256_v20_34_0": "ae564b4f7c9d2d03dec89e036510c58ed427873ba66ef15ceb229677268062cf",
+      "sha256_v20_35_0": "ae564b4f7c9d2d03dec89e036510c58ed427873ba66ef15ceb229677268062cf",
+      "unchanged_from_v20_34": true
+    },
+    "services/interactionEngine.ts": {
+      "sha256_v20_34_0": "79cb0693a29585a53a94bac5164f5c684428fe3ddd08860c25fbf3929405f87a",
+      "sha256_v20_35_0": "79cb0693a29585a53a94bac5164f5c684428fe3ddd08860c25fbf3929405f87a",
+      "unchanged_from_v20_34": true
+    },
+    "stores/useRelationStore.ts": {
+      "sha256_v20_34_0": "1b0dd7a8f797d4054e21c4fad1eedc899ef28ac9fc2ab04d4b8ea7eeaf851d5a",
+      "sha256_v20_35_0": "1b0dd7a8f797d4054e21c4fad1eedc899ef28ac9fc2ab04d4b8ea7eeaf851d5a",
+      "unchanged_from_v20_34": true
+    },
+    "services/dualModeValidator.ts": {
+      "sha256_v20_34_0": "9ed03d518a63cf391c71c1aef2e1d77e08bbfe186a75b8a6c390e62a4020fcee",
+      "sha256_v20_35_0": "5407b5c5a62932adf14958e93a245c727d3e3b0691027d3ada8951d15a6aa308",
+      "unchanged_from_v20_34": false
+    },
+    "services/eroticStatusProtocol.ts": {
+      "sha256_v20_34_0": "aca3f98bf9d814690cdc4a53d4b4995a805bf3fcf590cc0a6f0717a5d7928082",
+      "sha256_v20_35_0": "aca3f98bf9d814690cdc4a53d4b4995a805bf3fcf590cc0a6f0717a5d7928082",
+      "unchanged_from_v20_34": true
+    },
+    "content/rules/eroticInteractionRules.ts": {
+      "sha256_v20_34_0": "9e7da4b2e8ce963130c06d709a5e2901cf1766366cf56886c40725cb41145680",
+      "sha256_v20_35_0": "9e7da4b2e8ce963130c06d709a5e2901cf1766366cf56886c40725cb41145680",
+      "unchanged_from_v20_34": true
+    },
+    "content/rules/storyInteractionRules.ts": {
+      "sha256_v20_34_0": "6029c05e32e0be9db476cd29597fa3a28a7d749b7fc9e150facc13359da78783",
+      "sha256_v20_35_0": "6029c05e32e0be9db476cd29597fa3a28a7d749b7fc9e150facc13359da78783",
+      "unchanged_from_v20_34": true
+    },
+    "prompts/eroticInteractionRules.ts": {
+      "sha256_v20_34_0": "9e7da4b2e8ce963130c06d709a5e2901cf1766366cf56886c40725cb41145680",
+      "sha256_v20_35_0": "9e7da4b2e8ce963130c06d709a5e2901cf1766366cf56886c40725cb41145680",
+      "unchanged_from_v20_34": true
+    },
+    "prompts/storyInteractionRules.ts": {
+      "sha256_v20_34_0": "6029c05e32e0be9db476cd29597fa3a28a7d749b7fc9e150facc13359da78783",
+      "sha256_v20_35_0": "6029c05e32e0be9db476cd29597fa3a28a7d749b7fc9e150facc13359da78783",
+      "unchanged_from_v20_34": true
+    },
+    "components/EroticPactPanel.tsx": {
+      "sha256_v20_34_0": "d77b136a431b2f828d9a2bc314aa785660ab2d1ccf47aafcaad656fceb176a59",
+      "sha256_v20_35_0": "d77b136a431b2f828d9a2bc314aa785660ab2d1ccf47aafcaad656fceb176a59",
+      "unchanged_from_v20_34": true
+    },
+    "components/EroticStatusModal.tsx": {
+      "sha256_v20_34_0": "f2090662ff1a42f69993652a3e0d86235620a647701c75dba4179f00c8a914fb",
+      "sha256_v20_35_0": "f2090662ff1a42f69993652a3e0d86235620a647701c75dba4179f00c8a914fb",
+      "unchanged_from_v20_34": true
+    },
+    "stores/useEroticStatusStore.ts": {
+      "sha256_v20_34_0": "f7dff6808604c5b9ba75068c8b0398dceec67dee5023abdf2b6608ebc32630e9",
+      "sha256_v20_35_0": "2b04c48a56cd79f36a4cda890cb112a963315170974cb726367a8020dcf43cb1",
+      "unchanged_from_v20_34": false
+    },
+    "components/EroticInteractionPanel.tsx": {
+      "sha256_v20_34_0": "b6dc0234c1bec822400e78d391e4dc8ce0cec52b07b157a36557fb29ac804b11",
+      "sha256_v20_35_0": "b6dc0234c1bec822400e78d391e4dc8ce0cec52b07b157a36557fb29ac804b11",
+      "unchanged_from_v20_34": true
+    },
+    "types.ts": {
+      "sha256_v20_34_0": "e083855776f12d1d0c798ad1208c7b6a9207698d550b910767c7caca6195a5c0",
+      "sha256_v20_35_0": "e083855776f12d1d0c798ad1208c7b6a9207698d550b910767c7caca6195a5c0",
+      "unchanged_from_v20_34": true
+    }
+  },
+  "approved_file_exceptions": {
+    "services/interactionEngine.ts": {
+      "kind": "inherited_v20_34_approved_exception",
+      "sha256_v20_35_0": "79cb0693a29585a53a94bac5164f5c684428fe3ddd08860c25fbf3929405f87a",
+      "reason": "V20.34.0 reviewed multi-target passive affinity drift fix; unchanged in V20.35.0."
+    },
+    "services/dualModeValidator.ts": {
+      "kind": "new_v20_35_approved_exception",
+      "sha256_v20_35_0": "5407b5c5a62932adf14958e93a245c727d3e3b0691027d3ada8951d15a6aa308",
+      "reason": "V20.35.0 global dual-mode lexical-policy enforcement, including explicit user-requested 狐/尾 hard bans."
+    },
+    "stores/useEroticStatusStore.ts": {
+      "kind": "new_v20_35_approved_exception",
+      "sha256_v20_35_0": "2b04c48a56cd79f36a4cda890cb112a963315170974cb726367a8020dcf43cb1",
+      "reason": "Add a final Store-level validator and legacy-card scrub so local fallbacks or direct callers cannot persist prohibited female-description text."
+    }
+  },
+  "changed_paths": [
+    "VERSION",
+    "domain/version.ts",
+    "package.json",
+    "README.md",
+    "domain/worldContentPolicy.ts",
+    "services/dualModeValidator.ts",
+    "services/openAICompatibleProvider.ts",
+    "services/geminiProvider.ts",
+    "services/aiService.ts",
+    "services/actionHandler.ts",
+    "stores/useCharacterStore.ts",
+    "services/ecsManager.ts",
+    "tests/v217-mode-dialog.test.mjs",
+    "tests/v216-source-audit.test.mjs",
+    "tests/v235-global-world-content-policy.test.mjs",
+    "tests/v235-global-world-content-source-guards.test.mjs",
+    "RELEASE_NOTES_V20.35.0.md",
+    "GLOBAL_WORLD_CONTENT_POLICY_AUDIT_V20.35.0.md",
+    "ARCHITECTURE_IMPLEMENTATION_STATUS_V20.35.0.md",
+    "OPTIMIZATION_PHASE_ROADMAP_V20.35.0.md",
+    "INSTALL_CHECKLIST_V20.35.0.md",
+    "UPGRADE_BASELINE_V20.35.0.json",
+    "V20.35.0-Protected-File-Audit.log",
+    "V20.35.0-TypeScript-Syntax-Scan.log",
+    "V20.35.0-Async-Context-Scan.log",
+    "V20.35.0-Focused-Test.log",
+    "V20.35.0-Compatibility-Regression.log",
+    "stores/useEroticStatusStore.ts",
+    "tests/v213-domain.test.mjs",
+    "V20.35.0-Full-Regression-Groups.log",
+    "V20.35.0-ACCEPTANCE-SUMMARY.txt",
+    "FILES_CHANGED_V20.35.0.txt"
+  ],
+  "source_inventory": {
+    "file_count_excluding_node_modules_test_build_dist_git": 475,
+    "total_bytes": 2999457,
+    "extension_counts": {
+      ".bat": 7,
+      ".cjs": 1,
+      ".css": 1,
+      ".html": 1,
+      ".js": 2,
+      ".json": 44,
+      ".log": 13,
+      ".md": 157,
+      ".mjs": 50,
+      ".sh": 1,
+      ".ts": 126,
+      ".tsx": 33,
+      ".txt": 37,
+      "[no extension]": 2
+    },
+    "note": "Inventory includes release documentation and audit logs. Excludes node_modules, .test-build, dist, and .git."
+  },
+  "release_archive": {
+    "filename": "VN-Simulator-V20.35.0-Windows-Source-Install.zip",
+    "sha256": "see adjacent VN-Simulator-V20.35.0-SHA256.txt",
+    "size_bytes": 1118346,
+    "file_count": 475,
+    "zip_entries": 475,
+    "zip_root": "src/",
+    "crc": "PASS"
+  }
+}

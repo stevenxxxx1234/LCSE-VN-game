@@ -1,0 +1,267 @@
+{
+  "product": "VN Simulator",
+  "version": "V20.34.0",
+  "release_type": "Windows source install package",
+  "baseline_version": "V20.33.0",
+  "baseline_archive": "VN-Simulator-V20.33.0-Windows-Source-Install.zip",
+  "baseline_archive_sha256": "0446b9d3cb589d4c8ff9e369e745966dded41a97982ae9cd575cbec1c1bd7626",
+  "priority_sequence": [
+    "P1-A",
+    "P1-B",
+    "P1-C",
+    "P1-D",
+    "P1-E",
+    "P1-F",
+    "P3",
+    "P4",
+    "P5",
+    "P6",
+    "P2"
+  ],
+  "design_sources": [
+    "动态世界游戏系统架构设计方案.docx",
+    "游戏内容完整优化表.docx"
+  ],
+  "design_principles": [
+    "唯一权威游戏状态",
+    "稳定 CharacterId 与全名唯一索引",
+    "AI 只能提出语义候选，不得绕过领域规则",
+    "写入前验证与幂等/事务边界",
+    "导入/恢复预检必须先于实时状态覆盖",
+    "关系投影对称一致",
+    "正常死亡与全维删除语义分离"
+  ],
+  "implemented_scope": [
+    "继承 V20.32 角色身份/姓名唯一/全维删除清理/人物总登记/禁止死亡/女性 NPC 主角专属基础",
+    "继承 V20.33 双向关系授权快速赠送及提交前再次校验",
+    "P1-B: 被动 affinity drift 对同一女性多目标关系先按 CharacterId 聚合，再进行单次写入，修复旧快照逐对提交覆盖",
+    "仅漂移已有 normal track 链接；不创建陌生关系；不更改 erotic track 数值",
+    "通过 protagonist-exclusive 规则过滤非主角男性；未变化的关系记录保持投影不变",
+    "save schema 保持 26",
+    "兼容同一 targetName 同时存在 normal/erotic 两轨的既有数据：明确选择 normal 记录，保留 erotic 记录"
+  ],
+  "unchanged_contracts": [
+    "全维删除释放姓名，正常死亡仍保留历史/遗产语义",
+    "左侧情爱交互仍只对女性 NPC 可用",
+    "女性 NPC 专属情爱内衣/丝袜槽逻辑不变",
+    "V20.33 快速赠送要求双向相识/链接并于提交阶段重新验证",
+    "不增加关系标签、不自动把被动漂移当成首次相识"
+  ],
+  "tests": {
+    "aggregate_npm_test": {
+      "status": "not_claimed_as_passed",
+      "detail": "V20.34.0 的改动相关/重点历史阶段采用分组独立执行；未将一次聚合 npm test 的成功退出作为验收结论。V20.33.0 基线聚合执行曾达到容器 300 秒窗口上限并中断。"
+    },
+    "focused_regressions": {
+      "status": "passed_individually",
+      "groups": [
+        "v216-authoritative",
+        "v216-source-audit",
+        "v218-identity-track",
+        "v220-p1-write-boundary",
+        "v221-faction-library-purchase",
+        "v221-media",
+        "v222-media-library-matching",
+        "v225-world-graph-combat",
+        "v226-p1ab",
+        "v227-world-graph-merge",
+        "v228-p1a-save-preflight",
+        "v229-p1a-social-world-preflight",
+        "v230-p1a-erotic-status-preflight",
+        "v231-faction-profile",
+        "v232-character-policy",
+        "v233-item-transfer",
+        "v234-affinity-drift"
+      ]
+    },
+    "known_legacy_test_updates": {
+      "status": "updated",
+      "detail": "v218 relationship-track guard and v216 protected-source guard updated to assert the new domain aggregation policy and explicit single-file exception."
+    },
+    "typescript_syntax": {
+      "status": "passed",
+      "files": 158,
+      "diagnostics": 0,
+      "log": "VN-Simulator-V20.34.0-TypeScript-Syntax-Scan.log"
+    },
+    "async_context": {
+      "status": "passed",
+      "files": 159,
+      "violations": 0,
+      "log": "VN-Simulator-V20.34.0-Async-Context-Scan.log"
+    },
+    "typecheck": {
+      "status": "blocked_environment",
+      "reason": "Missing vite/client type definition (TS2688); React/Zustand/Vite dependencies not installed.",
+      "log": "VN-Simulator-V20.34.0-Typecheck-Build-Status.log"
+    },
+    "production_build": {
+      "status": "blocked_environment",
+      "reason": "vite executable not installed (vite: not found).",
+      "log": "VN-Simulator-V20.34.0-Typecheck-Build-Status.log"
+    },
+    "clean_extract": {
+      "status": "passed",
+      "groups": [
+        "v216-source-audit",
+        "v218-identity-track",
+        "v231-faction-profile",
+        "v232-character-policy",
+        "v233-item-transfer",
+        "v234-affinity-drift"
+      ],
+      "detail": "Clean-extracted Windows source archive: the six focused identity/policy/relationship/item regression commands passed; zip CRC passed.",
+      "log": "VN-Simulator-V20.34.0-Clean-Extract-Test.log"
+    }
+  },
+  "changed_paths": [
+    "VERSION",
+    "domain/version.ts",
+    "package.json",
+    "services/interactionEngine.ts",
+    "domain/affinityDriftRules.ts",
+    "tests/v234-affinity-drift.test.mjs",
+    "tests/v216-source-audit.test.mjs",
+    "tests/v218-identity-and-track-regression.test.mjs",
+    "README.md",
+    "RELEASE_NOTES_V20.33.0.md",
+    "RELEASE_NOTES_V20.34.0.md",
+    "P1_B_PASSIVE_AFFINITY_DRIFT_AUDIT_V20.34.0.md",
+    "OPTIMIZATION_PHASE_ROADMAP_V20.34.0.md",
+    "ARCHITECTURE_IMPLEMENTATION_STATUS_V20.34.0.md",
+    "ARCHITECTURE_ROADMAP_V20.34.0.md",
+    "INSTALL_CHECKLIST_V20.34.0.md",
+    "FILES_CHANGED_V20.34.0.txt",
+    "UPGRADE_BASELINE_V20.34.0.json",
+    "VN-Simulator-V20.34.0-Focused-Regression.log",
+    "VN-Simulator-V20.34.0-TypeScript-Syntax-Scan.log",
+    "VN-Simulator-V20.34.0-Async-Context-Scan.log",
+    "VN-Simulator-V20.34.0-Protected-File-Audit.log",
+    "VN-Simulator-V20.34.0-Typecheck-Build-Status.log"
+  ],
+  "protected_file_hashes": {
+    "services/relationshipSync.ts": {
+      "sha256_v20_33_0": "ae564b4f7c9d2d03dec89e036510c58ed427873ba66ef15ceb229677268062cf",
+      "sha256_v20_34_0": "ae564b4f7c9d2d03dec89e036510c58ed427873ba66ef15ceb229677268062cf",
+      "unchanged_from_v20_33": true
+    },
+    "services/interactionEngine.ts": {
+      "sha256_v20_33_0": "25c4b33d564497201e030dcc3f9056def45c25e63bbd405cd7513eeda569d8f5",
+      "sha256_v20_34_0": "79cb0693a29585a53a94bac5164f5c684428fe3ddd08860c25fbf3929405f87a",
+      "unchanged_from_v20_33": false
+    },
+    "stores/useRelationStore.ts": {
+      "sha256_v20_33_0": "1b0dd7a8f797d4054e21c4fad1eedc899ef28ac9fc2ab04d4b8ea7eeaf851d5a",
+      "sha256_v20_34_0": "1b0dd7a8f797d4054e21c4fad1eedc899ef28ac9fc2ab04d4b8ea7eeaf851d5a",
+      "unchanged_from_v20_33": true
+    },
+    "services/dualModeValidator.ts": {
+      "sha256_v20_33_0": "9ed03d518a63cf391c71c1aef2e1d77e08bbfe186a75b8a6c390e62a4020fcee",
+      "sha256_v20_34_0": "9ed03d518a63cf391c71c1aef2e1d77e08bbfe186a75b8a6c390e62a4020fcee",
+      "unchanged_from_v20_33": true
+    },
+    "services/eroticStatusProtocol.ts": {
+      "sha256_v20_33_0": "aca3f98bf9d814690cdc4a53d4b4995a805bf3fcf590cc0a6f0717a5d7928082",
+      "sha256_v20_34_0": "aca3f98bf9d814690cdc4a53d4b4995a805bf3fcf590cc0a6f0717a5d7928082",
+      "unchanged_from_v20_33": true
+    },
+    "content/rules/eroticInteractionRules.ts": {
+      "sha256_v20_33_0": "9e7da4b2e8ce963130c06d709a5e2901cf1766366cf56886c40725cb41145680",
+      "sha256_v20_34_0": "9e7da4b2e8ce963130c06d709a5e2901cf1766366cf56886c40725cb41145680",
+      "unchanged_from_v20_33": true
+    },
+    "content/rules/storyInteractionRules.ts": {
+      "sha256_v20_33_0": "6029c05e32e0be9db476cd29597fa3a28a7d749b7fc9e150facc13359da78783",
+      "sha256_v20_34_0": "6029c05e32e0be9db476cd29597fa3a28a7d749b7fc9e150facc13359da78783",
+      "unchanged_from_v20_33": true
+    },
+    "prompts/eroticInteractionRules.ts": {
+      "sha256_v20_33_0": "9e7da4b2e8ce963130c06d709a5e2901cf1766366cf56886c40725cb41145680",
+      "sha256_v20_34_0": "9e7da4b2e8ce963130c06d709a5e2901cf1766366cf56886c40725cb41145680",
+      "unchanged_from_v20_33": true
+    },
+    "prompts/storyInteractionRules.ts": {
+      "sha256_v20_33_0": "6029c05e32e0be9db476cd29597fa3a28a7d749b7fc9e150facc13359da78783",
+      "sha256_v20_34_0": "6029c05e32e0be9db476cd29597fa3a28a7d749b7fc9e150facc13359da78783",
+      "unchanged_from_v20_33": true
+    },
+    "components/EroticPactPanel.tsx": {
+      "sha256_v20_33_0": "d77b136a431b2f828d9a2bc314aa785660ab2d1ccf47aafcaad656fceb176a59",
+      "sha256_v20_34_0": "d77b136a431b2f828d9a2bc314aa785660ab2d1ccf47aafcaad656fceb176a59",
+      "unchanged_from_v20_33": true
+    },
+    "components/EroticStatusModal.tsx": {
+      "sha256_v20_33_0": "f2090662ff1a42f69993652a3e0d86235620a647701c75dba4179f00c8a914fb",
+      "sha256_v20_34_0": "f2090662ff1a42f69993652a3e0d86235620a647701c75dba4179f00c8a914fb",
+      "unchanged_from_v20_33": true
+    },
+    "stores/useEroticStatusStore.ts": {
+      "sha256_v20_33_0": "f7dff6808604c5b9ba75068c8b0398dceec67dee5023abdf2b6608ebc32630e9",
+      "sha256_v20_34_0": "f7dff6808604c5b9ba75068c8b0398dceec67dee5023abdf2b6608ebc32630e9",
+      "unchanged_from_v20_33": true
+    },
+    "components/EroticInteractionPanel.tsx": {
+      "sha256_v20_33_0": "b6dc0234c1bec822400e78d391e4dc8ce0cec52b07b157a36557fb29ac804b11",
+      "sha256_v20_34_0": "b6dc0234c1bec822400e78d391e4dc8ce0cec52b07b157a36557fb29ac804b11",
+      "unchanged_from_v20_33": true
+    },
+    "types.ts": {
+      "sha256_v20_33_0": "e083855776f12d1d0c798ad1208c7b6a9207698d550b910767c7caca6195a5c0",
+      "sha256_v20_34_0": "e083855776f12d1d0c798ad1208c7b6a9207698d550b910767c7caca6195a5c0",
+      "unchanged_from_v20_33": true
+    }
+  },
+  "approved_file_exceptions": {
+    "services/interactionEngine.ts": {
+      "reason": "P1-B multi-target passive affinity drift stale-snapshot overwrite fix; this is the intended code target of V20.34.0.",
+      "sha256_v20_34_0": "79cb0693a29585a53a94bac5164f5c684428fe3ddd08860c25fbf3929405f87a"
+    }
+  },
+  "source_inventory": {
+    "file_count_excluding_node_modules_test_build_dist": 458,
+    "extension_counts": {
+      ".md": 152,
+      ".js": 2,
+      ".txt": 35,
+      ".json": 43,
+      ".log": 6,
+      ".bat": 7,
+      ".tsx": 33,
+      ".ts": 126,
+      ".html": 1,
+      ".css": 1,
+      "[no extension]": 2,
+      ".sh": 1,
+      ".mjs": 48,
+      ".cjs": 1
+    }
+  },
+  "release_archive": {
+    "filename": "VN-Simulator-V20.34.0-Windows-Source-Install.zip",
+    "sha256": "See adjacent SHA256 sidecar to avoid self-reference",
+    "size_bytes": null,
+    "file_count": 458,
+    "zip_entries": 470,
+    "zip_root": "src/",
+    "crc": "passed"
+  },
+  "remaining_priority_status": {
+    "P1-A": "partial: media complete save/load/import/export round-trip and broad parent-transaction/recovery audit remain",
+    "P1-B": "partial: stable character policies retained; passive affinity drift fixed; world position/scheduler/lifecycle parent-write closure remains",
+    "P1-C": "partial: quick gift implemented; system inventory/recycle/cleanup/creation and full economic loop remain",
+    "P1-D": "partial: follow/unfollow retained; household invitations and directional multi-tag relationship UI/commands remain",
+    "P1-E": "partial: scene-level NPC proposal/validation/execution loop remains",
+    "P1-F": "partial: save/undo preflight exists; browser IndexedDB/multi-tab/crash/quota E2E remain",
+    "P3": "pending",
+    "P4": "partial",
+    "P5": "partial",
+    "P6": "partial",
+    "P2": "last"
+  },
+  "known_limitations": [
+    "No full Windows real-device E2E or browser IndexedDB/multi-tab/crash/quota testing",
+    "No successful aggregate npm test invocation within the 300-second tool window; focused stages were rerun individually",
+    "Full typecheck blocked by missing vite/client; production build blocked by missing vite executable",
+    "The 14 protected files include one explicitly approved modification: services/interactionEngine.ts; the other 13 remain unchanged"
+  ]
+}

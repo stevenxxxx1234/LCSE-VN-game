@@ -1,0 +1,28 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
+const screen = read('components/CharacterScreen.tsx');
+const service = read('services/combatService.ts');
+const round = read('domain/combatRoundRules.ts');
+const worldStore = read('stores/useWorldStore.ts');
+const abilityRules = read('domain/combatAbilityRules.ts');
+
+const panel = screen.slice(screen.indexOf('const CombatRoundPanel'), screen.indexOf('const ProfessionPanel'));
+assert.doesNotMatch(panel, /damageType|物理攻击[\s\S]*能量攻击[\s\S]*精神攻击/u, 'combat panel must not expose a damage-type override');
+assert.match(panel, /未选择技能时仍执行原有基础物理攻击/u, 'the legacy no-ability physical action remains available');
+assert.match(panel, /abilityId: selectedAbilityId/u, 'the selected learned ability is routed through the authoritative combat command');
+assert.match(panel, /resolveCombatAbilityProfile\(ability\)\.isAttack/u, 'non-attack and unresolved utility abilities are excluded from the attack selector');
+assert.match(service, /character\.characterId === identifier/);
+assert.doesNotMatch(service, /character\.name === identifier/, 'combat lookup must never fall back to non-unique names');
+assert.match(service, /damageType: DamageType\.PHYSICAL/);
+assert.doesNotMatch(service, /input\.damageType/);
+assert.doesNotMatch(round, /input\.damageType/);
+assert.match(round, /const damageType = DamageType\.PHYSICAL/);
+assert.match(worldStore, /normalizeWorldGraphIds\(safeCountries\)/);
+assert.match(abilityRules, /元素攻击必须指定至少一种元素亲和/u);
+assert.match(abilityRules, /精神攻击由精神防御与精神生命通道结算/u);
+assert.match(screen, /resolveCombatAbilityProfile\(ability\)/);
+const abilityService = read('services/abilityService.ts');
+assert.match(abilityService, /爆发绝学必须明确选择/u);
+assert.match(abilityService, /元素能量绝学必须至少指定一种元素亲和/u);
+console.log('V20.25 combat UI and authoritative identity source guards passed');

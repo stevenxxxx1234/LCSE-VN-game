@@ -1,0 +1,48 @@
+{
+  "version": "20.13.0",
+  "baselineVersion": "20.12.0",
+  "baselineArchive": "VN-Simulator-V20.12.0-Windows-Source-Install.zip",
+  "schemaVersion": 23,
+  "reviewedDocuments": [
+    "动态世界游戏系统架构设计方案.docx",
+    "游戏内容完整优化表.docx",
+    "框架.docx",
+    "ARCHITECTURE_IMPLEMENTATION_STATUS_V20.12.0.md",
+    "ARCHITECTURE_ROADMAP_V20.12.0.md"
+  ],
+  "preservedInvariants": {
+    "epTier12Cap": 195312500,
+    "sharedRelationshipModel": true,
+    "separateNormalAndEroticRelationships": false,
+    "protectedFilesByteIdentical": 14,
+    "dualModeRulesModified": false,
+    "typesTsModified": false
+  },
+  "upgradeFocus": [
+    "P1 durable persistence failure propagation and cross-store barrier",
+    "P2 unified derived EP adjustments and deterministic lifespan/one-time extension",
+    "P3 strict ability taxonomy, insight creation and faction academy ecosystem",
+    "global world setting enforcement for structured narrative fields",
+    "authoritative faction world-content sanitization for leaders, members, courses and applications"
+  ],
+  "validation": {
+    "automatedTestSuitesPassed": 13,
+    "typescriptVersion": "5.8.3",
+    "tsTsxSyntaxFilesScanned": 109,
+    "syntaxDiagnostics": 0,
+    "protectedFileSha256Matches": 14,
+    "fullProjectTypecheck": "BLOCKED: missing vite/client dependency",
+    "productionBuild": "NOT_RUN per prior P0 skip instruction",
+    "windowsRuntime": "NOT_RUN per prior P0 skip instruction",
+    "browserE2E": "NOT_RUN per prior P0 skip instruction",
+    "cleanZipExtractionTest": "PASS: clean extraction and all 13 automated test suites passed"
+  },
+  "deferred": [
+    "P1 all-domain single write kernel and physical ACID",
+    "P2 death inheritance and full event lifecycle",
+    "P3 manufacturing/service/market/ruin/store complete ecosystem",
+    "P4 deterministic turn combat",
+    "P5 full economy/career/asset ledger",
+    "P6 autonomous NPC goals/memory/factions/dynamic economy"
+  ]
+}

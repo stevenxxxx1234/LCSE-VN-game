@@ -1,0 +1,21 @@
+新增：
+domain/relationshipWorldIdentityReadiness.ts
+tests/v282-relationship-world-identity-readiness.test.mjs
+tests/v282-relationship-world-identity-readiness-source-guards.test.mjs
+
+修改：
+package.json（仅新增 test:v282-relationship-world-identity-readiness）
+
+新增文档与验收记录：
+V20.61.8-BASELINE-AUDIT.md
+RELATIONSHIP-WORLD-IDENTITY-EVIDENCE-V20.61.8.md
+RELATIONSHIP-MUTATION-AND-READBACK-MATRIX-V20.61.8.md
+RELATIONSHIP-TAG-LIFECYCLE-AND-CARDINALITY-EVIDENCE-V20.61.8.md
+V20.61.8-RELEASE-NOTES.md
+NEXT-ROUND-PLAN-V20.61.9.md
+V20.61.8-SOURCE-DIFF-AUDIT.log
+V20.61.8-PROTECTED-SOURCE-AUDIT.log
+V20.61.8-PACKAGE-METADATA-AUDIT.log
+V20.61.8-TEST-RESULTS.log
+V20.61.8-ACCEPTANCE-SUMMARY.txt
+V20.61.8-READONLY-ISOLATION-AUDIT.log

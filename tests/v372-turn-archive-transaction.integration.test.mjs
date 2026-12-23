@@ -1,0 +1,182 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import Module, { createRequire } from 'node:module';
+import ts from 'typescript';
+
+const require = createRequire(import.meta.url);
+const sourcePath = path.resolve('services/turnTransaction.ts');
+const id = 'char_12345678';
+const protagonist = { characterId: id, name: '主角', portraitUrl: null, fullBodyPortraitUrl: null };
+const ecsState = {
+  [id]: { id, components: { character: { ...protagonist, name: '主角', entityVersion: 1 } } },
+};
+const game = {
+  gamePhase: 'PLAYING', storyHistory: [{ id: 'opening', story: '开局场景' }],
+  gameTimeInHours: 10, startYear: 1, lastNpcUpdateInHours: 0, worldVersion: 1,
+  isStoryCruising: false, isLoading: false,
+  setState(patch) { Object.assign(this, patch); },
+};
+const characterState = {
+  protagonistId: id,
+  getProtagonist: () => protagonist,
+  getAllCharacters: () => [protagonist],
+  _loadCharacterPortraits: async () => {},
+};
+const archive = {
+  segments: [{ id: 'opening', story: '开局场景' }],
+  generationId: 'generation-1', worldId: 'world-1', cursor: 1, pageCount: 1, hydrated: true,
+  pendingSegments: [], pendingParticipantsBySegmentId: {}, pendingWorldTimeHoursBySegmentId: {},
+  hydrate: async () => {},
+  appendSegments(rows, context = {}) {
+    this.lastAppendContext = context;
+    const known = new Set(this.segments.map(row => row.id));
+    for (const row of rows) if (row?.id && !known.has(row.id)) { this.segments.push(structuredClone(row)); known.add(row.id); }
+    this.cursor = this.segments.length;
+    this.pageCount = Math.ceil(Math.max(0, this.cursor - 1) / 16);
+  },
+  queuePendingSegment(segment, participantIds, worldTimeHours = null) {
+    this.pendingSegments.push(structuredClone(segment));
+    this.pendingParticipantsBySegmentId[segment.id] = [...participantIds];
+    this.pendingWorldTimeHoursBySegmentId[segment.id] = worldTimeHours;
+  },
+  getPendingCommitBatch() { return { segments: [...this.pendingSegments], participantCharacterIdsBySegmentId: { ...this.pendingParticipantsBySegmentId }, worldTimeHoursBySegmentId: { ...this.pendingWorldTimeHoursBySegmentId } }; },
+  clearPendingSegments() { this.pendingSegments = []; this.pendingParticipantsBySegmentId = {}; this.pendingWorldTimeHoursBySegmentId = {}; },
+  restoreCursor: async (_generationId, cursor) => { archive.segments = archive.segments.slice(0, cursor); archive.cursor = cursor; archive.clearPendingSegments(); },
+  truncateSegments(length) { this.segments = this.segments.slice(0, Math.max(0, length)); this.cursor = this.segments.length; },
+};
+const turnHistory = {
+  snapshots: [],
+  pushSnapshot(row) { this.snapshots.push(structuredClone(row)); },
+  pushInternalSnapshot(row) { this.snapshots.push(structuredClone(row)); },
+  updateSnapshotStatus(snapshotId, status) { const row = this.snapshots.find(item => item.id === snapshotId); if (row) row.status = status; },
+  removeSnapshot(snapshotId) { this.snapshots = this.snapshots.filter(item => item.id !== snapshotId); },
+};
+const emptyStore = (state = {}) => ({
+  _state: state,
+  getState() { return this._state; },
+  setState(value) { this._state = { ...this._state, ...(typeof value === 'function' ? value(this._state) : value) }; },
+});
+const interaction = emptyStore({ interactionTargets: [], storyInteractionTargets: [], lastInteractionPrompt: '' });
+const world = emptyStore({ worldEvents: [], countries: [], cultivationSystemMap: {}, worldTickRuntime: {} });
+const journal = emptyStore({ goals: [], rumors: [], trackedGoalId: null });
+const relations = emptyStore({ edges: {} });
+const erotic = emptyStore({ cards: {} });
+const inventory = emptyStore({ inventory: [] });
+const characterInventories = emptyStore({ inventories: {} });
+const systemInventory = emptyStore({ inventory: [] });
+const stored = new Map();
+let flushFailureCount = 0;
+let ecsCurrent = structuredClone(ecsState);
+
+const stubs = {
+  '../domain/gameCommand': { gameCommandExecutor: { clearProcessCache() {} } },
+  './ecsManager': {
+    ecsManager: {
+      toJSON: () => structuredClone(ecsCurrent),
+      fromJSON: value => { ecsCurrent = structuredClone(value); },
+      getComponent: (entityId, key) => ecsCurrent[entityId]?.components?.[key] || null,
+    },
+  },
+  './persistentStorage': {
+    idbStorage: { setItem: async (key, value) => { stored.set(key, value); }, getItem: async key => stored.get(key) ?? null },
+    flushPendingStorageWrites: async () => { if (flushFailureCount > 0) { flushFailureCount--; throw new Error('injected commit persistence failure'); } },
+  },
+  './storyArchiveRepository': { assertStoryArchiveCursor: async () => {} },
+  '../stores/useCharacterStore': { useCharacterStore: { getState: () => characterState, setState: value => { Object.assign(characterState, typeof value === 'function' ? value(characterState) : value); } } },
+  '../stores/useGameStore': { useGameStore: { getState: () => game, setState: value => game.setState(typeof value === 'function' ? value(game) : value) } },
+  '../stores/useInventoryStore': { useInventoryStore: { getState: () => inventory.getState(), setState: value => inventory.setState(value) } },
+  '../stores/useWorldStore': { useWorldStore: { getState: () => world.getState(), setState: value => world.setState(value) } },
+  '../stores/useRelationStore': { useRelationStore: { getState: () => relations.getState(), setState: value => relations.setState(value) } },
+  '../stores/useJournalStore': { useJournalStore: { getState: () => journal.getState(), setState: value => journal.setState(value) } },
+  '../stores/useEroticStatusStore': { useEroticStatusStore: { getState: () => erotic.getState(), setState: value => erotic.setState(value) } },
+  '../stores/useTurnHistoryStore': { TURN_HISTORY_STORAGE_KEY: 'turn-history', useTurnHistoryStore: { getState: () => turnHistory, setState: value => Object.assign(turnHistory, typeof value === 'function' ? value(turnHistory) : value) } },
+  '../stores/useCharacterInventoryStore': { useCharacterInventoryStore: { getState: () => characterInventories.getState(), setState: value => characterInventories.setState(value) } },
+  '../stores/useSystemInventoryStore': { useSystemInventoryStore: { getState: () => systemInventory.getState(), setState: value => systemInventory.setState(value) } },
+  '../stores/useStoryArchiveStore': { useStoryArchiveStore: { getState: () => archive } },
+  '../domain/transactionBoundary': { canStartAuthoritativeTransaction: () => true },
+  '../domain/authoritativeWriteContext': { setAuthoritativeWriteContext() {} },
+  '../domain/characterSaveMigration': { migrateCharacterInventoryOwnerKeys: value => ({ inventories: value }) },
+  '../domain/characterIdentity': { createLegacyCharacterId: () => id, isValidCharacterId: value => value === id },
+  '../domain/itemOwnership': { validateUniqueItemOwnership: () => ({ ok: true }) },
+  '../domain/persistentGraphPreflight': { normalizeSnapshotPersistentGraph: snapshot => ({
+    worldEvents: snapshot.world.worldEvents,
+    relationEdges: snapshot.relations.edges,
+    journal: snapshot.journal,
+    eroticCards: snapshot.eroticStatus.cards,
+  }) },
+  '../stores/useLcseRuntimeStore': { getLcseRuntimeSnapshot: () => ({ schemaVersion: 1, runs: [] }), restoreLcseRuntimeSnapshot() {} },
+  '../execution/postcheck': { postcheckWorld: () => ({ ok: true, issues: [] }) },
+  './domainEventJournal': {
+    setDomainEventTransactionId() {},
+    setDomainEventTransactionStatus: async () => {},
+    reconcileDomainEventTransactions: async () => {},
+    flushDomainEventJournal: async () => {},
+    getDomainEventJournalSnapshot: () => [],
+  },
+  './turnSnapshotContract': { assertValidTurnSnapshot() {}, selectLatestCommittedSnapshot: rows => rows.findLast(row => row.status === 'committed') },
+  '../stores/useInteractionStore': { useInteractionStore: interaction },
+  '../domain/worldTickRuntime': { createEmptyWorldTickRuntimeState: () => ({}) },
+};
+const originalLoad = Module._load;
+Module._load = function(request, parent, isMain) {
+  if (Object.prototype.hasOwnProperty.call(stubs, request)) return stubs[request];
+  return originalLoad.call(this, request, parent, isMain);
+};
+try {
+  const source = fs.readFileSync(sourcePath, 'utf8');
+  const compiled = ts.transpileModule(source, {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true },
+  }).outputText;
+  const serviceModule = new Module(sourcePath);
+  serviceModule.filename = sourcePath;
+  serviceModule.paths = Module._nodeModulePaths(path.dirname(sourcePath));
+  serviceModule._compile(compiled, sourcePath);
+  const { beginTurnTransaction, commitTurnTransaction, rollbackTurnTransaction, hasActiveTurnTransaction } = serviceModule.exports;
+
+  const appendStory = segment => { game.storyHistory = [...game.storyHistory, segment]; };
+  const queueArchiveScene = (segment, participants = [id]) => archive.queuePendingSegment(segment, participants, game.gameTimeInHours);
+
+  const first = await beginTurnTransaction('story');
+  const scene1 = { id: 'scene-1', story: '第一轮剧情' };
+  queueArchiveScene(scene1);
+  appendStory(scene1);
+  await commitTurnTransaction(first);
+  assert.deepEqual(archive.segments.map(row => row.id), ['opening', 'scene-1']);
+
+  const second = await beginTurnTransaction('interaction');
+  const scene2 = { id: 'scene-2', story: '第二轮互动' };
+  queueArchiveScene(scene2, [id, 'char-target']);
+  appendStory(scene2);
+  await commitTurnTransaction(second);
+  assert.deepEqual(archive.segments.map(row => row.id), ['opening', 'scene-1', 'scene-2']);
+  assert.deepEqual(archive.lastAppendContext.participantCharacterIdsBySegmentId['scene-2'], [id, 'char-target']);
+  assert.equal(archive.lastAppendContext.worldTimeHoursBySegmentId['scene-2'], 10, 'scene time is captured at enqueue time rather than inferred after later updates');
+
+  // GameStore only retains the latest 80 scenes, but the per-turn queue must
+  // archive every scene produced by one long cruise action.
+  const bulk = await beginTurnTransaction('cruise');
+  const bulkScenes = Array.from({ length: 100 }, (_, index) => ({ id: `cruise-${index + 1}`, story: `巡航场景 ${index + 1}` }));
+  for (const row of bulkScenes) queueArchiveScene(row, [id, `npc-${row.id}`]);
+  game.storyHistory = [...game.storyHistory, ...bulkScenes].slice(-80);
+  await commitTurnTransaction(bulk);
+  assert.equal(archive.segments.filter(row => row.id.startsWith('cruise-')).length, 100, '100 queued cruise scenes must be archived even when GameStore retains only 80');
+  assert.deepEqual(archive.lastAppendContext.participantCharacterIdsBySegmentId['cruise-100'], [id, 'npc-cruise-100']);
+  assert.equal(archive.pendingSegments.length, 0, 'successful commit clears the per-turn queue');
+
+  const third = await beginTurnTransaction('story');
+  const scene3 = { id: 'scene-3', story: '第三轮待回滚剧情' };
+  queueArchiveScene(scene3);
+  appendStory(scene3);
+  flushFailureCount = 1;
+  await assert.rejects(commitTurnTransaction(third), /injected commit persistence failure/);
+  await rollbackTurnTransaction(third);
+  assert.deepEqual(archive.segments.map(row => row.id), ['opening', 'scene-1', 'scene-2', ...Array.from({ length: 100 }, (_, index) => `cruise-${index + 1}`)], 'rollback must truncate full transcript to snapshot cursor');
+  assert.deepEqual(game.storyHistory.map(row => row.id), Array.from({ length: 80 }, (_, index) => `cruise-${index + 21}`), 'rollback must restore the exact 80-row UI window while the independent archive retains all 100 cruise scenes');
+  assert.equal(hasActiveTurnTransaction(), false, 'completed rollback releases the transaction write context');
+  assert.equal(turnHistory.snapshots.length, 3, 'rolled-back fourth transaction does not remain as a committed Undo entry');
+
+  console.log('V372 real turnTransaction lifecycle: multiple commits append all queued scenes beyond the 80-row UI window with participant evidence; failed next commit rolls back archive cursor and GameStore together; transaction lock released.');
+} finally {
+  Module._load = originalLoad;
+}

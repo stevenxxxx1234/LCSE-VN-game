@@ -1,0 +1,37 @@
+VN Simulator V20.8.0 — Files Changed
+Baseline: V20.7.0 (official source archive SHA-256: 8e53b611a49653ef97730aaa40a951e49bbc3e6b0827ffbe39b6e472ca08de37)
+
+Added:
+  + ARCHITECTURE_IMPLEMENTATION_STATUS_V20.8.0.md
+  + ARCHITECTURE_ROADMAP_V20.8.0.md
+  + FILES_CHANGED_V20.8.0.txt
+  + RELEASE_NOTES_V20.8.0.md
+  + UPGRADE_BASELINE_V20.8.0.json
+  + domain/numericRulePack.ts
+  + tests/v208-numeric-rules.test.mjs
+
+Modified:
+  * README.md
+  * VERSION
+  * domain/version.ts
+  * package.json
+  * services/systemCalculator.ts
+
+Deleted:
+  - tests/v206-world-scheduler.test.mjs.tmp (zero-byte temporary artifact inherited from the V20.7 source package)
+
+Protected / unchanged:
+  = services/relationshipSync.ts
+  = services/interactionEngine.ts
+  = stores/useRelationStore.ts
+  = services/dualModeValidator.ts
+  = services/eroticStatusProtocol.ts
+  = content/rules/eroticInteractionRules.ts
+  = content/rules/storyInteractionRules.ts
+  = prompts/eroticInteractionRules.ts
+  = prompts/storyInteractionRules.ts
+  = components/EroticPactPanel.tsx
+  = components/EroticStatusModal.tsx
+  = stores/useEroticStatusStore.ts
+  = components/EroticInteractionPanel.tsx
+  = types.ts

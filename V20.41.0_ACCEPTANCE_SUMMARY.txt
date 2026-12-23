@@ -1,0 +1,19 @@
+V20.41.0 Acceptance Summary
+
+Status: source-level repair and regression tests passed; real Windows runtime acceptance remains pending.
+
+Root cause A — delayed erotic scene rollback:
+V20.34+ awaited AI female-NPC status-card refresh inside the still-open player-turn transaction. The status-card authoritative write joined the parent transaction; a delayed/failing write could propagate an exception and roll back the already generated story/audio. Status-card refresh now runs after successful turn commit, serialized by stable character identity, checks scene freshness, waits for transaction idle, and cannot propagate failure to the committed scene.
+
+Root cause B — new-game startup:
+V20.34+ initial-generation methods in both Gemini and OpenAI-compatible providers referenced an out-of-scope `protagonist` variable while building their return object. Both now use a shared helper that extracts the protagonist from the just-generated `gameData` response.
+
+Protected: dual-mode rule prompts, dual-mode validator, global world-content policy, story/erotic UI routing, video trigger and video matching.
+
+Tests: all 46 aggregate test tasks passed when run in two batches. The single aggregate npm test invocation exceeded the 300-second tool execution cap after the V20.34 affinity suite; all remaining suites were run separately and passed.
+
+Syntax scan: 162 TypeScript/TSX files, 0 syntax diagnostics.
+
+Build limitation: npm install timed out without creating node_modules or package-lock; typecheck blocked by missing vite/client; build blocked by missing vite executable. No Windows real-browser/AI/TTS E2E claim is made.
+
+Both generateNextGameData continuation methods remain byte-identical to V20.40.0, including existing protected protagonist fields.

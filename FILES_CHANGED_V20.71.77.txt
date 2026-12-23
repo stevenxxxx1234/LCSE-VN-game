@@ -1,0 +1,14 @@
+V20.71.77-PROTECTED-FILE-HASHES.log
+VERSION
+domain/npcWorkRules.ts
+domain/version.ts
+package.json
+services/abilityService.ts
+services/actionHandler.ts
+tests/v242-launcher-and-initialization.test.mjs
+tests/v245-video-and-narrative-isolation.test.mjs
+tests/v246-ui-position-regression.test.mjs
+tests/v249-target-video-template-regression.test.mjs
+tests/v343-npc-work-shift-rules.test.mjs
+tests/v344-npc-work-attendance-execution.test.mjs
+tests/v345-npc-work-attendance-transaction.test.mjs

@@ -1,0 +1,20 @@
+VN Simulator V20.65.30 — Files Changed
+
+MODIFIED
+- package.json — adds only test:v304-think-graph-proof-replay-bridge.
+
+ADDED
+- FILES_CHANGED_V20.65.30.txt
+- NEXT-ROUND-PLAN-V20.65.40.md
+- V20.65.30-FILE-DIFF.log
+- V20.65.30-FINAL-ACCEPTANCE.md
+- V20.65.30-PROTECTED-FILE-HASHES.log
+- V20.65.30-RELEASE-NOTES.md
+- V20.65.30-STRUCTURAL-COMPUTATION-ORCHESTRATION-BRIDGE-ARCHITECTURE.md
+- V20.65.30-TEST-RESULTS.log
+- domain/lcse/computationEvidence.ts
+- domain/lcse/thinkGraphBridge.ts
+- domain/lcse/thinkGraphChecker.ts
+- tests/v304-think-graph-proof-replay-bridge.test.mjs
+
+No existing gameplay mechanism source file was modified or removed.

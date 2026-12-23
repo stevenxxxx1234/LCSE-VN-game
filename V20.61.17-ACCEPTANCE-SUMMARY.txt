@@ -1,0 +1,25 @@
+VN SIMULATOR V20.61.17 ACCEPTANCE SUMMARY
+
+Baseline: VN-Simulator-V20.61.16-Relationship-Evidence-Scope-Candidate.zip
+Baseline SHA-256: b4a2ca7be724a575810603b5df5396e328204ad93bade17ce705bb0c93369b9f
+
+Change scope:
+- services/authoritativeRelationshipService.ts: added pair projection readback assertion inside the existing authoritative mutation callback.
+- domain/relationshipPairReadback.ts: new pure read-only three-projection consistency checker.
+- package.json: one additive V291 test script; version remains 20.52.0.
+- Added V291 failure-injection and source-guard tests.
+
+Regression:
+- 97/97 test:* scripts PASS, 0 FAIL.
+- V291 strict compile + contract tests PASS.
+- Targeted gameplay/relationship tests PASS.
+
+Protected files:
+- 24/25 previously selected protected files byte-identical.
+- Only intentional exception is services/authoritativeRelationshipService.ts, the approved relationship pair writer receiving readback.
+- Story/Interaction/Cruise, affinity formulas/drift, marriage and protagonist policies, lifecycle, stores, persistence, combat, items, payroll, AI providers/prompts unchanged.
+
+Limits:
+- Failure injection uses deterministic in-memory adapter and real runTransactionLifecycle; not production Zustand/IndexedDB E2E.
+- No full project TypeScript check, Vite build, browser E2E, real save fixture, IndexedDB crash recovery or live AI provider test.
+- Existing dual Character/RelationEdge projections and name-keyed Edge identity remain; no schema migration or RelationId/episode/validity/tombstone/world epoch added.

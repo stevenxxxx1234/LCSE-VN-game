@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+const source = fs.readFileSync('domain/lcse/structuralComputation.ts', 'utf8');
+const snapshot = fs.readFileSync('domain/lcse/structureSnapshot.ts', 'utf8');
+assert.match(source, /LOCAL_RESULT_NEVER_IMPLIES_GLOBAL_COMPLETENESS/);
+assert.match(source, /unknownBoundaryRefs/);
+assert.match(source, /PRESERVE.*NEW_INSTANCE.*NEW_IDENTITY_VERSION/s);
+assert.match(source, /candidateSetSufficiency/);
+assert.match(source, /minimalityChecked/);
+assert.match(source, /classifyStructuralRecomputation/);
+assert.match(snapshot, /validateSnapshotAgainstStructuralScope/);
+assert.match(snapshot, /computationScope\?: StructuralComputationScope/);
+console.log('V20.65.10 structural computation source guards passed.');

@@ -1,0 +1,43 @@
+V20.73.72.1 candidate test record
+
+PASS — test:v365-npc-employer-review
+  - pure deterministic review rules and evidence fingerprint
+  - invite/defer/reject branches
+  - interview scheduling lead time
+  - stable idempotent identity
+  - runtime adapter: authoritative mutation/readback, no vacancy decrement, no membership or profession mutation, replay, deferred re-evaluation after evidence changes, hard rejection status
+  - source guards: bounded WorldTick budget, rotating deferred retry, normalizer, snapshot remap, existing hire authority
+
+PASS — test:v335-technique-runtime
+  - faction sanitizer preserves valid review/invitation evidence
+  - template identity remapping clears source-world review/invitation evidence
+  - existing technique/runtime and snapshot regression
+PASS — test:v356-npc-job-search
+PASS — test:v357-npc-job-application
+PASS — test:v358-faction-organization-repair
+PASS — test:v363-startup-recovery-safety
+PASS — test:v364-startup-single-flight
+PASS — test:v239-dual-mode-preservation
+PASS — test:v252-authoritative-version-guard
+PASS — test:v352-no-food-no-stamina-policy
+PASS — test:v235-global-content-policy
+PASS — test:v336-npc-practice
+PASS — test:v337-npc-practice-worldtick
+PASS — test:v338-npc-insight-rules
+PASS — test:v339-npc-insight-worldtick
+PASS — test:v353-npc-social-encounter
+PASS — test:v344-npc-work-attendance-execution
+PASS — test:v345-npc-work-attendance-transaction
+PASS — test:v213-domain
+
+Transpile/syntax check: 0 TypeScript transpile diagnostics across the 8 changed TypeScript source files.
+Focused strict compile: new pure employer-review rules compiled and executed by test:v365; v213 and V335 domain suites passed.
+
+NOT ACCEPTED / BLOCKED:
+- `npm run typecheck`: blocked by missing `vite/client` type package (dependencies are not installed in this environment).
+- `npm run build`: blocked because `vite` executable is unavailable.
+- `npm install --ignore-scripts --no-package-lock`: did not complete in the available environment; no dependencies were added to the project.
+- Full serial `npm test`: not completed within the available execution window; a full-suite pass is not claimed.
+- Browser startup, real IndexedDB persistence/recovery, UI E2E and real-provider tests were not run.
+
+Conclusion: targeted regression and new runtime-adapter checks pass, but production/runtime acceptance is not granted. Candidate only.

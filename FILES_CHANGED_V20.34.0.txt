@@ -1,0 +1,24 @@
+MODIFIED VERSION
+MODIFIED domain/version.ts
+MODIFIED package.json
+MODIFIED services/interactionEngine.ts
+MODIFIED tests/v216-source-audit.test.mjs (explicit protected-file exception audit)
+MODIFIED tests/v218-identity-and-track-regression.test.mjs (new domain-track guard)
+MODIFIED README.md
+MODIFIED RELEASE_NOTES_V20.33.0.md (aggregate-test record correction)
+ADDED    domain/affinityDriftRules.ts
+ADDED    tests/v234-affinity-drift.test.mjs
+ADDED    RELEASE_NOTES_V20.34.0.md
+ADDED    P1_B_PASSIVE_AFFINITY_DRIFT_AUDIT_V20.34.0.md
+ADDED    OPTIMIZATION_PHASE_ROADMAP_V20.34.0.md
+ADDED    ARCHITECTURE_IMPLEMENTATION_STATUS_V20.34.0.md
+ADDED    ARCHITECTURE_ROADMAP_V20.34.0.md
+ADDED    INSTALL_CHECKLIST_V20.34.0.md
+ADDED    FILES_CHANGED_V20.34.0.txt
+ADDED    UPGRADE_BASELINE_V20.34.0.json
+ADDED    VN-Simulator-V20.34.0-Focused-Regression.log
+ADDED    VN-Simulator-V20.34.0-TypeScript-Syntax-Scan.log
+ADDED    VN-Simulator-V20.34.0-Async-Context-Scan.log
+ADDED    VN-Simulator-V20.34.0-Protected-File-Audit.log
+ADDED    VN-Simulator-V20.34.0-Typecheck-Build-Status.log
+ADDED    VN-Simulator-V20.34.0-Clean-Extract-Test.log

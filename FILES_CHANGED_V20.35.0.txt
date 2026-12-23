@@ -1,0 +1,36 @@
+VN Simulator V20.35.0 — 文件变更清单
+
+核心规则与实现：
+- domain/worldContentPolicy.ts — 全局生成内容递归校验、女性专用描述校验、旧档清理。
+- services/dualModeValidator.ts — 双模式规则同步狐/尾字符级禁令。
+- services/openAICompatibleProvider.ts — 全局规则首条 system 指令和完整 JSON 校验/重试。
+- services/geminiProvider.ts — 完整 JSON 校验/重试。
+- services/aiService.ts — 所有公开游戏生成接口二次校验。
+- services/actionHandler.ts — 游戏权威处理及女性状态卡提交前校验。
+- stores/useCharacterStore.ts — 角色 Store 写入校验。
+- services/ecsManager.ts — ECS 创建/更新和旧档原子迁移校验。
+- stores/useEroticStatusStore.ts — 状态卡 Store/持久化边界与旧档清理。
+
+测试和版本：
+- tests/v235-global-world-content-policy.test.mjs
+- tests/v235-global-world-content-source-guards.test.mjs
+- tests/v213-domain.test.mjs — 将道路词测试更新为原文命中禁字就拒绝，不再依赖未提交的规范化结果。
+- tests/v216-source-audit.test.mjs — 保护文件批准例外校验。
+- tests/v217-mode-dialog.test.mjs — 保护文件固定哈希审计。
+- VERSION、domain/version.ts、package.json。
+
+发布审计：
+- RELEASE_NOTES_V20.35.0.md
+- GLOBAL_WORLD_CONTENT_POLICY_AUDIT_V20.35.0.md
+- ARCHITECTURE_IMPLEMENTATION_STATUS_V20.35.0.md
+- OPTIMIZATION_PHASE_ROADMAP_V20.35.0.md
+- INSTALL_CHECKLIST_V20.35.0.md
+- UPGRADE_BASELINE_V20.35.0.json
+- V20.35.0-ACCEPTANCE-SUMMARY.txt
+- V20.35.0-Protected-File-Audit.log
+- V20.35.0-TypeScript-Syntax-Scan.log
+- V20.35.0-Async-Context-Scan.log
+- V20.35.0-Full-Regression-Groups.log
+- V20.35.0-Focused-Test.log
+- V20.35.0-Compatibility-Regression.log
+- README.md

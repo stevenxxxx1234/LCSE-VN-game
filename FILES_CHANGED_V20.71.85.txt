@@ -1,0 +1,19 @@
+Changed/new files relative to V20.71.84 baseline:
+FILES_CHANGED_V20.71.85.txt
+V20.71.85-BASELINE-AUDIT.md
+V20.71.85-FINAL-ACCEPTANCE.md
+V20.71.85-LCSE-ROADMAP-CROSSWALK.md
+V20.71.85-NEXT-ROUND-PLAN.md
+V20.71.85-PROTECTED-FILE-HASHES.log
+V20.71.85-RELEASE-NOTES.md
+V20.71.85-TEST-RESULTS.log
+VERSION
+domain/gameCommand.ts
+domain/npcSocialRules.ts
+domain/version.ts
+package.json
+services/abilityService.ts
+services/actionHandler.ts
+tests/v353-npc-social-encounter.test.mjs
+
+Changed/new file count: 16

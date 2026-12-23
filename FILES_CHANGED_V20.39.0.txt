@@ -1,0 +1,35 @@
+V20.39.0 source delta vs V20.37.0
+
+Modified existing files:
+README.md
+VERSION
+components/CharacterScreen.tsx
+components/FactionOrganizationEditor.tsx
+components/FactionScreen.tsx
+components/GameScreen.tsx
+domain/factionAcademyRules.ts
+domain/sceneVideoMatcher.ts
+domain/v213ModelExtensions.ts
+domain/version.ts
+package.json
+services/factionIdentityService.ts
+stores/useInteractionStore.ts
+tests/v222-media-library-source-guards.test.mjs
+
+Added files:
+ARCHITECTURE_IMPLEMENTATION_STATUS_V20.39.0.md
+FILES_CHANGED_V20.39.0.txt
+OPTIMIZATION_PHASE_ROADMAP_V20.39.0.md
+RELEASE_NOTES_V20.39.0.md
+V20.39.0-BUILD-LIMITATIONS.log
+V20.39.0-FULL-TEST-RESULTS.log
+V20.39.0-TypeScript-Syntax-Scan.log
+V20.39.0_ACCEPTANCE_SUMMARY.txt
+tests/v239-faction-admission.test.mjs
+tests/v239-ui-regressions.test.mjs
+tests/v239-v20-37-dual-mode-preservation.test.mjs
+tests/v239-video-rotation.test.mjs
+
+Deleted baseline files: 0
+
+No source files in services/actionHandler.ts, services/aiService.ts, services/dualModeValidator.ts, prompts/eroticInteractionRules.ts, prompts/storyInteractionRules.ts were modified.

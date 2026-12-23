@@ -1,0 +1,63 @@
+{
+  "version": "20.30.0",
+  "priority_phase": "P1-A",
+  "scope": "EroticStatusCard semantic persistence preflight and pre-import backup restorability",
+  "paths": [
+    {
+      "id": "saveBundle.main",
+      "entry": "domain/saveBundlePreflight.ts::preflightMainSave",
+      "validator": "domain/persistentGraphPreflight.ts::normalizeEroticStatusCards",
+      "writes_after_validation": true,
+      "status": "implemented; source and tests passed"
+    },
+    {
+      "id": "saveBundle.undo",
+      "entry": "domain/saveBundlePreflight.ts::preflightTurnHistory",
+      "validator": "domain/persistentGraphPreflight.ts::normalizeSnapshotPersistentGraph",
+      "writes_after_validation": true,
+      "status": "implemented; every imported undo snapshot validated"
+    },
+    {
+      "id": "turn.capture",
+      "entry": "services/turnTransaction.ts::captureSnapshot",
+      "validator": "normalizeSnapshotPersistentGraph",
+      "writes_after_validation": true,
+      "status": "implemented; preflight before persisted snapshot"
+    },
+    {
+      "id": "turn.rollback",
+      "entry": "services/turnTransaction.ts::applySnapshot",
+      "validator": "normalizeSnapshotPersistentGraph",
+      "writes_after_validation": true,
+      "status": "implemented; preflight before ECS/Store mutation"
+    },
+    {
+      "id": "import.backup",
+      "entry": "services/persistentStorage.ts::createPreImportBackup",
+      "validator": "validateSaveBundle(candidate,{allowEmpty:true})",
+      "writes_after_validation": true,
+      "status": "implemented; abort import if backup is not restorable"
+    },
+    {
+      "id": "media.archive",
+      "entry": "services/dbService.ts / portraitAssetService / characterImageService",
+      "validator": "existing media DB transaction/recovery primitives",
+      "writes_after_validation": null,
+      "status": "not completed; JSON SaveBundle excludes Blob assets"
+    }
+  ],
+  "invariants": [
+    "Map key is authoritative for legacy display-name-keyed cards; explicit characterName must match",
+    "Only declared EroticStatusCard fields are accepted; unknown fields fail closed",
+    "desireValue finite in [0,100]; counters non-negative safe integers",
+    "bodyDetails contains only seven declared bounded text fields",
+    "Missing legacy fields receive deterministic defaults matching createEmptyEroticCard",
+    "Same validator is used at import, snapshot capture and rollback boundaries",
+    "Pre-import backup must pass full semantic validation before current save keys are atomically replaced"
+  ],
+  "deferred": [
+    "Media Blob sidecar / manifest portability and missing-asset downgrade policy",
+    "Complete IndexedDB-key-to-Store-to-export allowlist audit",
+    "Browser import/reload/export/re-import round-trip and injected IndexedDB failure compensation"
+  ]
+}

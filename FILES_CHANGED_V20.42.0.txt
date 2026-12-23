@@ -1,0 +1,49 @@
+V20.42.0 变更文件
+
+版本标识：
+- package.json
+- VERSION
+- domain/version.ts
+- index.html
+- index.tsx
+
+启动器版本错位修复：
+- start.bat
+- start-game.bat
+- 启动游戏.bat
+- 安装并启动.bat
+- install-and-start.sh
+- vite.config.ts
+- README.md
+
+自动化回归：
+- tests/v242-launcher-and-initialization.test.mjs
+
+文档与审计：
+- RELEASE_NOTES_V20.42.0.md
+- ARCHITECTURE_IMPLEMENTATION_STATUS_V20.42.0.md
+- OPTIMIZATION_PHASE_ROADMAP_V20.42.0.md
+- FILES_CHANGED_V20.42.0.txt
+- V20.42.0_ACCEPTANCE_SUMMARY.txt
+- V20.42.0-LAUNCHER-ROOT-CAUSE-AUDIT.log
+- V20.42.0-PROVIDER-METHOD-EXECUTION-TEST.log
+- V20.42.0-EROTIC-STATUS-DELETE-AUDIT.log
+- V20.42.0-REGRESSION-TEST-RESULTS.log
+- V20.42.0-TypeScript-Syntax-Scan.log
+- V20.42.0-BUILD-LIMITATIONS.log
+
+未改动：
+- services/actionHandler.ts（V20.41.0 回合提交后状态卡刷新修复原样保留）
+- services/geminiProvider.ts（V20.41.0 开局适配器修复原样保留）
+- services/openAICompatibleProvider.ts（V20.41.0 开局适配器修复原样保留）
+- domain/initialGamePayload.ts（V20.41.0 开局响应适配器原样保留）
+- services/dualModeValidator.ts
+- prompts/storyInteractionRules.ts
+- prompts/eroticInteractionRules.ts
+- domain/worldContentPolicy.ts
+- components/GameScreen.tsx
+- components/EroticShortcutPanel.tsx
+- components/StoryInteractionPanel.tsx
+- stores/useInteractionStore.ts
+- domain/sceneVideoMatcher.ts
+- services/characterLifecycle.ts

@@ -1,0 +1,363 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import type { Character, Faction } from '../types';
+import type { FactionAdmissionPolicy, FactionLearningOffer } from '../domain/v213ModelExtensions';
+import type { FactionJobOpening } from '../domain/v215ModelExtensions';
+import { ABILITY_CATEGORY_CATALOG } from '../domain/abilityCatalog';
+import { createTechniqueEffectProfile, isTechniqueRuntimeSupported, type TechniqueEffectKind } from '../domain/techniqueRules';
+import { createDefaultFactionAdmissionPolicy, splitLegacyFactionCatalogs } from '../domain/factionAcademyRules';
+import { deriveFactionRoster, type FactionRoleKind } from '../domain/factionIdentityRules';
+import { saveFactionOrganization, assignExistingCharacterRole, removeFactionRoleAssignment, generateFactionMember, expelFactionMember } from '../services/factionIdentityService';
+import { useCharacterStore } from '../stores/useCharacterStore';
+import { useGameStore } from '../stores/useGameStore';
+import { useWorldStore } from '../stores/useWorldStore';
+import { allWorldFactions } from '../domain/worldTerritory';
+
+const roleOptions: Array<{ value: Exclude<FactionRoleKind, 'employee'>; label: string }> = [
+  { value: 'member', label: '普通成员' }, { value: 'owner', label: '所有者' },
+  { value: 'controller', label: '掌控人' }, { value: 'manager', label: '主管/经理' }, { value: 'supervisor', label: '主管' },
+  { value: 'executive', label: '管理层' }, { value: 'custom', label: '自定义身份' },
+];
+
+const fieldClass = 'w-full rounded border border-gray-600 bg-gray-950 px-2 py-2 text-sm text-white';
+
+const FactionOrganizationEditor: React.FC<{
+  faction: Faction;
+  onClose: () => void;
+  onSaved: () => void;
+}> = ({ faction, onClose, onSaved }) => {
+  const [name, setName] = useState(faction.name);
+  const [tier, setTier] = useState(faction.tier);
+  const [description, setDescription] = useState(faction.description || '');
+  const [admissionPolicy, setAdmissionPolicy] = useState<FactionAdmissionPolicy>(() => faction.admissionPolicy || createDefaultFactionAdmissionPolicy({ organizationType: faction.organizationType || 'general', factionName: faction.name || '组织', tier: faction.tier || 1, administrativeLevel: faction.administrativeLevel || 3 }));
+  
+  const [ownerId, setOwnerId] = useState(faction.ownerCharacterId || '');
+  const [controllerId, setControllerId] = useState(faction.controllerCharacterId || faction.leaderCharacterId || '');
+  const [offers, setOffers] = useState<FactionLearningOffer[]>(() => splitLegacyFactionCatalogs(faction).learningOffers.map(row => ({ ...row })));
+  const [techniques, setTechniques] = useState<FactionLearningOffer[]>(() => splitLegacyFactionCatalogs(faction).techniqueOffers.map(row => ({ ...row })));
+  const [jobOpenings, setJobOpenings] = useState<FactionJobOpening[]>(() => (faction.jobOpenings || []).map(row => ({ ...row })));  
+  const [personName, setPersonName] = useState('');
+  const [personGender, setPersonGender] = useState('男性');
+  const [personRole, setPersonRole] = useState<Exclude<FactionRoleKind, 'employee'>>('member');
+  const [personTitle, setPersonTitle] = useState('成员');
+  const [personContext, setPersonContext] = useState('');
+  const [existingPersonId, setExistingPersonId] = useState('');
+  const [existingRole, setExistingRole] = useState<Exclude<FactionRoleKind, 'employee'>>('manager');
+  const [existingTitle, setExistingTitle] = useState('主管');
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+  const [expelTarget, setExpelTarget] = useState<{ id: string; name: string } | null>(null);
+  const characterVersion = useCharacterStore(state => state.version);
+  const countries = useWorldStore(state => state.countries);
+  const characters = useMemo(() => useCharacterStore.getState().getAllCharacters(), [characterVersion]);
+  const selectableCharacters = useMemo(() => [...characters].sort((a, b) => a.name.localeCompare(b.name, 'zh-Hans')), [characters]);
+  const liveFaction = useMemo(() => allWorldFactions(countries || []).find(row => row.id === faction.id) || faction, [countries, faction.id]);
+  const liveRoster = useMemo(() => deriveFactionRoster(liveFaction, characters), [liveFaction, characters]);
+
+  useEffect(() => {
+    setName(faction.name); setTier(faction.tier); setDescription(faction.description || '');
+    setAdmissionPolicy(faction.admissionPolicy ? { ...faction.admissionPolicy } : createDefaultFactionAdmissionPolicy({ organizationType: faction.organizationType || 'general', factionName: faction.name || '组织', tier: faction.tier || 1, administrativeLevel: faction.administrativeLevel || 3 }));
+    const rawOwner = typeof (faction as any).owner === 'string' ? (faction as any).owner.trim() : '';
+    const rawController = typeof (faction as any).controller === 'string' ? (faction as any).controller.trim() : '';
+    const legacyOwnerMatches = rawOwner && !faction.ownerCharacterId ? characters.filter(character => character.name.trim() === rawOwner) : [];
+    const legacyControllerMatches = rawController && !faction.controllerCharacterId ? characters.filter(character => character.name.trim() === rawController) : [];
+    setOwnerId(faction.ownerCharacterId || (legacyOwnerMatches.length === 1 ? legacyOwnerMatches[0].characterId || '' : ''));
+    const legacyLeaderMatches = faction.leader && !faction.controllerCharacterId && !faction.leaderCharacterId
+      ? characters.filter(character => character.name.trim() === faction.leader.trim()) : [];
+    setControllerId(faction.controllerCharacterId || faction.leaderCharacterId || faction.roleAssignments?.find(row => row.roleKind === 'leader')?.characterId || (legacyControllerMatches.length === 1 ? legacyControllerMatches[0].characterId || '' : '') || (legacyLeaderMatches.length === 1 ? legacyLeaderMatches[0].characterId || '' : ''));
+    const split = splitLegacyFactionCatalogs(faction); setOffers(split.learningOffers.map(row => ({ ...row }))); setTechniques(split.techniqueOffers.map(row => ({ ...row }))); setJobOpenings((faction.jobOpenings || []).map(row => ({ ...row })));  
+  }, [faction.id, faction.name, faction.tier, faction.description, faction.leader, faction.learningOffers, faction.leaderCharacterId, faction.techniqueOffers, faction.jobOpenings, faction.ownerCharacterId, faction.controllerCharacterId, (faction as any).owner, (faction as any).controller, faction.admissionPolicy, faction.organizationType, faction.administrativeLevel]);
+
+  const run = async (label: string, operation: () => Promise<unknown>) => {
+    if (busy) return;
+    setBusy(true); setMessage(`${label}处理中…`);
+    try { await operation(); setMessage(`${label}完成。`); onSaved(); }
+    catch (error) { setMessage(error instanceof Error ? error.message : `${label}失败。`); }
+    finally { setBusy(false); }
+  };
+
+  const updateAdmissionNumber = (key: keyof FactionAdmissionPolicy, raw: string) => {
+    setAdmissionPolicy(current => {
+      const next: FactionAdmissionPolicy = { ...current };
+      if (!raw.trim()) delete (next as Record<string, unknown>)[key as string];
+      else (next as Record<string, unknown>)[key as string] = Number(raw);
+      return next;
+    });
+  };
+  const admissionNumberField = (key: keyof FactionAdmissionPolicy, label: string, min: number, max: number, step = 1) => (
+    <label className="text-xs text-gray-400">{label}
+      <input className={fieldClass} type="number" min={min} max={max} step={step}
+        value={typeof admissionPolicy[key] === 'number' ? String(admissionPolicy[key]) : ''}
+        onChange={event => updateAdmissionNumber(key, event.target.value)} />
+    </label>
+  );
+  const ageMode = admissionPolicy.ageRestrictionMode || 'default';
+  const femaleOnlyAdmission = admissionPolicy.genderRestriction === 'female';
+
+  const save = () => run('势力编辑', async () => {
+    await saveFactionOrganization({ factionId: faction.id, update: {
+      name, tier: Number(tier), description,
+      ownerCharacterId: ownerId || null, controllerCharacterId: controllerId || null,
+      learningOffers: offers, techniqueOffers: techniques, jobOpenings, admissionPolicy,
+    } });
+  });
+
+  const updateOffer = (offerId: string, patch: Partial<FactionLearningOffer>) => {
+    setOffers(rows => rows.map(row => row.id === offerId ? { ...row, ...patch } : row));
+  };
+  const addOffer = () => {
+    const category = 'life_profession';
+    const definition = ABILITY_CATEGORY_CATALOG.find(row => row.id === category)!;
+    const id = `faction-offer:${faction.id}:${globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`}`;
+    setOffers(rows => [...rows, { id, abilityId: id, name: '新建职业技能课程', description: `${faction.name}结合组织业务提供的自定义职业技能课程。`,
+      category, subCategory: definition.subCategories[0], tier: 1, qualityTier: 1, tuition: 0,
+      requiresCultivation: definition.requiresCultivation, resourceCost: 1, cooldownHours: 0 }]);
+  };
+  const addTechnique = () => {
+    const id = `faction-technique:${faction.id}:${globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`}`;
+    setTechniques(rows => [...rows, { id, abilityId: id, name: '新建修行功法', description: `依据${faction.name}的传承背景设定。`, category: 'technique', subCategory: '主修心法', tier: 1, qualityTier: 1, tuition: 0, requiresCultivation: true, resourceCost: 1, cooldownHours: 0, effectProfile: createTechniqueEffectProfile({ category: 'technique', subCategory: '主修心法', tier: 1, qualityTier: 1 }) }]);
+  };
+  const updateTechnique = (offerId: string, patch: Partial<FactionLearningOffer>) => setTechniques(rows => rows.map(row => {
+    if (row.id !== offerId) return row;
+    const next = { ...row, ...patch };
+    if (next.category === 'technique' && next.subCategory === '杀法') {
+      next.damageMode = next.damageMode || 'energy';
+      next.elementalAffinity = next.elementalAffinity?.length ? next.elementalAffinity : ['土'];
+    }
+    if (next.category === 'secret_art' && next.subCategory === '爆发绝招' && !next.effectProfile?.combatChannel) next.effectProfile = { ...next.effectProfile, combatChannel: 'pure_energy' };
+    const combatChannel = next.category === 'spirit_technique' && next.subCategory === '精神攻击' ? 'mental'
+      : next.category === 'technique' && next.subCategory === '杀法' ? (next.damageMode === 'physical' ? 'physical' : next.damageMode === 'dual' ? 'hybrid' : 'elemental_energy')
+      : typeof next.effectProfile?.combatChannel === 'string' ? next.effectProfile.combatChannel : undefined;
+    if (patch.category !== undefined || patch.subCategory !== undefined || patch.tier !== undefined || patch.qualityTier !== undefined || patch.damageMode !== undefined || patch.effectProfile !== undefined) {
+      const techniqueEffectKind = next.category === 'technique' && next.subCategory === '辅助功法'
+        ? (next.effectProfile?.techniqueEffectKind as TechniqueEffectKind | undefined) || 'amplification' : undefined;
+      const runtime = createTechniqueEffectProfile({ category: next.category, subCategory: next.subCategory, tier: next.tier,
+        qualityTier: next.qualityTier, combatChannel, techniqueEffectKind });
+      const custom: Record<string, number | string | boolean> = {};
+      if (next.category === 'secret_art' && next.subCategory === '延寿' && typeof next.effectProfile?.lifespanBonusDays === 'number') {
+        custom.lifespanBonusDays = next.effectProfile.lifespanBonusDays;
+      }
+      if (next.category === 'secret_art' && next.subCategory === '爆发绝招' && typeof next.effectProfile?.combatChannel === 'string') {
+        custom.combatChannel = next.effectProfile.combatChannel;
+        if (typeof next.effectProfile.physicalRatio === 'number') custom.physicalRatio = next.effectProfile.physicalRatio;
+        if (typeof next.effectProfile.energyRatio === 'number') custom.energyRatio = next.effectProfile.energyRatio;
+      }
+      if (combatChannel === 'hybrid') { custom.physicalRatio = 0.5; custom.energyRatio = 0.5; }
+      next.effectProfile = { ...runtime, ...custom };
+    }
+    return next;
+  }));
+  const removeTechnique = (offerId: string) => {
+    const target = techniques.find(row => row.id === offerId); if (!target) return;
+    if ((liveFaction.libraryOffers || []).some(book => book.sourceOfferId === target.id || (!book.sourceOfferId && book.abilityId === target.abilityId))) { setMessage('该功法仍被典籍阁库存引用，请先下架并处理库存。'); return; }
+    setTechniques(rows => rows.filter(row => row.id !== offerId));
+  };
+  const removeOffer = (offerId: string) => {
+    const target = offers.find(row => row.id === offerId);
+    if (!target) return;
+    if ((liveFaction.libraryOffers || []).some(book => book.sourceOfferId === target.id || (!book.sourceOfferId && book.abilityId === target.abilityId))) {
+      setMessage('该功法已关联典籍市场库存，请先处理对应典籍，再删除课程。'); return;
+    }
+    setOffers(rows => rows.filter(row => row.id !== offerId));
+  };
+
+  const createPerson = () => run('生成势力人物', async () => {
+    const created = await generateFactionMember({ factionId: faction.id, name: personName, gender: personGender,
+      roleKind: personRole, roleTitle: personTitle, contextNote: personContext });
+    setPersonName(''); setPersonContext(''); setMessage(`已创建 ${created.name}，并写入「${personTitle}」身份及 CharacterId。`);
+  });
+
+  const assignExisting = () => run('添加现有人物身份', async () => {
+    await assignExistingCharacterRole({ factionId: faction.id, characterId: existingPersonId, roleKind: existingRole, title: existingTitle });
+    setMessage(`已添加组织身份：${existingTitle}。`);
+  });
+
+  return <div className="fixed inset-0 z-[65] flex items-center justify-center bg-black/80 p-3" onClick={onClose}>
+    <div className="w-full max-w-4xl max-h-[92vh] overflow-y-auto rounded-xl border border-indigo-700 bg-gray-900 p-4 space-y-4" onClick={event => event.stopPropagation()}>
+      <div className="flex items-center justify-between gap-2 border-b border-gray-700 pb-3">
+        <div><h3 className="text-xl font-bold text-indigo-200">编辑势力 / 组织</h3><p className="text-xs text-gray-500">稳定 FactionId：{faction.id}</p></div>
+        <button type="button" onClick={onClose} className="text-gray-400 hover:text-white text-2xl">×</button>
+      </div>
+
+      <section className="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <label className="text-xs text-gray-400">势力名称<input className={fieldClass} value={name} onChange={event => setName(event.target.value)} /></label>
+        <label className="text-xs text-gray-400">势力等阶（1–12）<input className={fieldClass} type="number" min="1" max="12" value={tier} onChange={event => setTier(Number(event.target.value))} /></label>
+        <label className="md:col-span-2 text-xs text-gray-400">势力简介<textarea className={fieldClass} rows={3} value={description} onChange={event => setDescription(event.target.value)} /></label>
+        
+        <label className="text-xs text-gray-400">所有者<select className={fieldClass} value={ownerId} onChange={event => setOwnerId(event.target.value)}><option value="">未指定</option>{selectableCharacters.map(row => <option key={row.characterId} value={row.characterId}>{row.name} · {row.characterId}</option>)}</select></label>
+        <label className="text-xs text-gray-400 md:col-span-2">实际掌控人<select className={fieldClass} value={controllerId} onChange={event => setControllerId(event.target.value)}><option value="">未指定</option>{selectableCharacters.map(row => <option key={row.characterId} value={row.characterId}>{row.name} · {row.characterId}</option>)}</select></label>
+      </section>
+
+      <section className="space-y-3 border-t border-gray-700 pt-3">
+        <div>
+          <h4 className="font-semibold text-cyan-300">势力成员准入标准</h4>
+          <p className="text-xs text-gray-500">这里设置的是申请加入的硬性条件；所有已填写的自定义条件均须同时满足。原有组织类型、修为和职业技能审核继续保留，不会被本节覆盖。</p>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+          <label className="text-xs text-gray-400">性别限制
+            <select className={fieldClass} value={admissionPolicy.genderRestriction || ''}
+              onChange={event => setAdmissionPolicy(current => ({ ...current, genderRestriction: event.target.value ? event.target.value as 'male' | 'female' : undefined }))}>
+              <option value="">不限性别</option><option value="female">仅女性</option><option value="male">仅男性</option>
+            </select>
+          </label>
+          <label className="text-xs text-gray-400">年龄限制方式
+            <select className={fieldClass} value={ageMode}
+              onChange={event => setAdmissionPolicy(current => ({ ...current, ageRestrictionMode: event.target.value as FactionAdmissionPolicy['ageRestrictionMode'] }))}>
+              <option value="default">按组织类型默认</option><option value="none">不限年龄</option>
+              <option value="minimum">年龄至少（以上）</option><option value="maximum">年龄至多（以下）</option><option value="range">年龄区间</option>
+            </select>
+          </label>
+          {ageMode === 'minimum' && admissionNumberField('minimumAge', '最低年龄（岁）', 0, 150)}
+          {ageMode === 'maximum' && admissionNumberField('maximumAge', '最高年龄（岁）', 0, 150)}
+          {ageMode === 'range' && <>
+            {admissionNumberField('minimumAge', '最低年龄（岁）', 0, 150)}
+            {admissionNumberField('maximumAge', '最高年龄（岁）', 0, 150)}
+          </>}
+          {admissionNumberField('minimumHeightCm', '最低身高（厘米）', 80, 260)}
+          {admissionNumberField('minimumCultivationRealmTier', '修为等阶至少', 1, 12)}
+          {admissionNumberField('minimumSpiritTier', '精神等阶至少', 1, 12)}
+        </div>
+        {femaleOnlyAdmission && <div className="rounded border border-pink-900/70 bg-pink-950/20 p-3 space-y-2">
+          <div className="text-sm font-semibold text-pink-200">仅女性势力专用条件</div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            {admissionNumberField('minimumFemaleCharm', '女性魅力值至少（0–100）', 0, 100)}
+            {admissionNumberField('minimumFemaleCharmAptitudeTier', '女性魅力资质至少（1–5阶）', 1, 5)}
+          </div>
+          <p className="text-[11px] text-gray-500">男性魅力不参与判断；切换为不限性别或仅男性时，上述两项不会生效，但设定值会保留以便再次切回仅女性。</p>
+        </div>}
+        <div className="space-y-2">
+          <div className="text-sm font-semibold text-indigo-200">其他人物资质门槛（1–5阶）</div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+            {admissionNumberField('minimumCultivationAptitudeTier', '修为资质至少', 1, 5)}
+            {admissionNumberField('minimumEnlightenmentAptitudeTier', '悟性资质至少', 1, 5)}
+            {admissionNumberField('minimumSpiritAptitudeTier', '精神资质至少', 1, 5)}
+            {admissionNumberField('minimumStrengthAptitudeTier', '力量资质至少', 1, 5)}
+            {admissionNumberField('minimumAgilityAptitudeTier', '敏捷资质至少', 1, 5)}
+            {admissionNumberField('minimumConstitutionAptitudeTier', '体质资质至少', 1, 5)}
+          </div>
+        </div>
+        <div className="space-y-2">
+          <div className="text-sm font-semibold text-indigo-200">元素亲和资质门槛（1–5阶）</div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+            {admissionNumberField('minimumGoldAffinityAptitudeTier', '金元素亲和至少', 1, 5)}
+            {admissionNumberField('minimumWoodAffinityAptitudeTier', '木元素亲和至少', 1, 5)}
+            {admissionNumberField('minimumWaterAffinityAptitudeTier', '水元素亲和至少', 1, 5)}
+            {admissionNumberField('minimumFireAffinityAptitudeTier', '火元素亲和至少', 1, 5)}
+            {admissionNumberField('minimumEarthAffinityAptitudeTier', '土元素亲和至少', 1, 5)}
+            {admissionNumberField('minimumWindAffinityAptitudeTier', '风元素亲和至少', 1, 5)}
+            {admissionNumberField('minimumThunderAffinityAptitudeTier', '雷元素亲和至少', 1, 5)}
+          </div>
+        </div>
+      </section>
+
+      <section className="space-y-2 border-t border-gray-700 pt-3">
+        <div className="flex flex-wrap items-center justify-between gap-2"><div><h4 className="font-semibold text-indigo-300">当前组织身份</h4><p className="text-xs text-gray-500">按 CharacterId 管理所有者、掌控人、主管和自定义职务；旧领袖记录会迁移为掌控人；移除职务不会自动终止职业合同。</p></div></div>
+        {(liveFaction.roleAssignments || []).length ? <div className="space-y-1">{(liveFaction.roleAssignments || []).map((assignment, index) => {
+          const linked = selectableCharacters.find(row => row.characterId === assignment.characterId);
+          return <div key={`${assignment.characterId}-${assignment.roleKind}-${index}`} className="flex flex-wrap items-center justify-between gap-2 rounded bg-gray-950/70 p-2">
+            <div className="min-w-0"><span className="text-sm text-white">{linked?.name || assignment.characterName}</span><span className="ml-2 text-xs text-indigo-300">{assignment.title}</span><div className="text-[10px] text-gray-600">{assignment.characterId} · {assignment.roleKind}</div></div>
+            <button type="button" disabled={busy} onClick={() => void run('移除组织身份', () => removeFactionRoleAssignment({ factionId: faction.id, characterId: assignment.characterId, roleKind: assignment.roleKind }))} className="rounded bg-red-900 px-2 py-1 text-xs text-red-100 disabled:opacity-40">移除身份</button>
+          </div>;
+        })}</div> : <p className="text-xs text-gray-500">尚无显式职务记录。旧成员姓名或在职合同仍会通过兼容投影显示。</p>}
+      </section>
+
+      <section className="space-y-2 border-t border-gray-700 pt-3">
+        <div className="flex flex-wrap items-center justify-between gap-2"><div><h4 className="font-semibold text-amber-300">修行功法传承目录</h4><p className="text-xs text-gray-500">独立于职业培训课程；可建立多部主修心法、辅助功法、身法、防御、杀法与秘术。</p></div><button type="button" disabled={busy || techniques.length >= 100} onClick={addTechnique} className="rounded bg-amber-700 px-3 py-1.5 text-xs text-white disabled:opacity-40">新增功法</button></div>
+        {techniques.map(offer => <div key={offer.id} className="grid grid-cols-1 md:grid-cols-5 gap-2 rounded border border-gray-800 bg-gray-950/70 p-2">
+          <label className="text-xs text-gray-500">功法类别<select className={fieldClass} value={offer.category} onChange={event => { const category = event.target.value as FactionLearningOffer['category']; const definition = ABILITY_CATEGORY_CATALOG.find(row => row.id === category)!; updateTechnique(offer.id, { category, subCategory: definition.subCategories[0], requiresCultivation: true }); }}><option value="technique">功法</option><option value="spirit_technique">精神功法</option><option value="secret_art">绝学 / 密术</option></select></label><label className="text-xs text-gray-500">功法分支<select className={fieldClass} value={offer.subCategory} onChange={event => updateTechnique(offer.id, { subCategory: event.target.value })}>{(ABILITY_CATEGORY_CATALOG.find(row => row.id === offer.category)?.subCategories || []).filter(value => isTechniqueRuntimeSupported(offer.category, value)).map(value => <option key={value}>{value}</option>)}</select></label><label className="md:col-span-2 text-xs text-gray-500">功法名称<input className={fieldClass} value={offer.name} onChange={event => updateTechnique(offer.id, { name: event.target.value })} /></label>
+          <label className="text-xs text-gray-500">等阶<input className={fieldClass} type="number" min="1" max="12" value={offer.tier} onChange={event => updateTechnique(offer.id, { tier: Number(event.target.value) })} /></label>
+          <label className="text-xs text-gray-500">品质<input className={fieldClass} type="number" min="1" max="5" value={offer.qualityTier} onChange={event => updateTechnique(offer.id, { qualityTier: Number(event.target.value) })} /></label>
+          <label className="text-xs text-gray-500">学费<input className={fieldClass} type="number" min="0" step="1" value={offer.tuition} onChange={event => updateTechnique(offer.id, { tuition: Number(event.target.value) })} /></label>
+          <label className="md:col-span-4 text-xs text-gray-500">功法说明<textarea className={fieldClass} rows={2} value={offer.description} onChange={event => updateTechnique(offer.id, { description: event.target.value })} /></label>
+          {offer.category === 'technique' && offer.subCategory === '杀法' && <>
+            <label className="text-xs text-gray-500">攻击模式<select className={fieldClass} value={offer.damageMode || 'energy'} onChange={event => updateTechnique(offer.id, { damageMode: event.target.value as FactionLearningOffer['damageMode'] })}><option value="physical">物理</option><option value="energy">元素能量</option><option value="dual">双重</option></select></label>
+            <label className="md:col-span-4 text-xs text-gray-500">元素亲和<select multiple className={`${fieldClass} min-h-20`} value={offer.elementalAffinity || []} onChange={event => updateTechnique(offer.id, { elementalAffinity: Array.from(event.target.selectedOptions).map(option => option.value) })}>{['金', '木', '水', '火', '土', '风', '雷'].map(element => <option key={element} value={element}>{element}</option>)}</select></label>
+          </>}
+          {offer.category === 'technique' && offer.subCategory === '辅助功法' && <label className="text-xs text-gray-500">辅修功法效果类型
+            <select className={fieldClass} value={String(offer.effectProfile?.techniqueEffectKind || 'amplification')} onChange={event => updateTechnique(offer.id, { effectProfile: { ...offer.effectProfile, techniqueEffectKind: event.target.value } })}>
+              <option value="amplification">增幅类</option><option value="escape">遁法类</option><option value="longevity">延寿类（稀有）</option><option value="dualCultivation">双修类（女性专属）</option><option value="enlightenment">悟性类</option>
+            </select><span className="block text-[10px] text-gray-600">双修类典籍会标记女性专属；实际研修与装备仍由领域规则限制为女性 NPC。</span>
+          </label>}
+          {offer.category === 'secret_art' && ['增强资质', '爆发绝招'].includes(offer.subCategory) && (offer.tier < 7 || offer.qualityTier < 4) && <p className="md:col-span-5 text-xs text-amber-400">该类高阶秘术必须七阶及以上且品质紫色及以上。</p>}
+          {offer.category === 'secret_art' && offer.subCategory === '爆发绝招' && <>
+            <label className="text-xs text-gray-500">绝学通道<select className={fieldClass} value={String(offer.effectProfile?.combatChannel || 'pure_energy')} onChange={event => updateTechnique(offer.id, { effectProfile: { ...offer.effectProfile, combatChannel: event.target.value } })}><option value="physical">物理</option><option value="elemental_energy">元素能量</option><option value="pure_energy">纯能量</option><option value="mental">精神</option><option value="utility">非攻击</option></select></label>
+            {offer.effectProfile?.combatChannel === 'elemental_energy' && <label className="md:col-span-4 text-xs text-gray-500">元素亲和<select multiple className={`${fieldClass} min-h-20`} value={offer.elementalAffinity || []} onChange={event => updateTechnique(offer.id, { elementalAffinity: Array.from(event.target.selectedOptions).map(option => option.value) })}>{['金', '木', '水', '火', '土', '风', '雷'].map(element => <option key={element} value={element}>{element}</option>)}</select></label>}
+          </>}
+          {offer.category === 'secret_art' && offer.subCategory === '延寿' && <label className="text-xs text-gray-500">延寿天数<input className={fieldClass} type="number" min="1" max="36500" value={Number(offer.effectProfile?.lifespanBonusDays || 0)} onChange={event => updateTechnique(offer.id, { effectProfile: { ...offer.effectProfile, lifespanBonusDays: Number(event.target.value) } })} /></label>}
+          <div className="flex items-end"><button type="button" disabled={busy || (liveFaction.libraryOffers || []).some(book => book.abilityId === offer.abilityId)} onClick={() => removeTechnique(offer.id)} className="w-full rounded bg-red-800 px-2 py-2 text-xs text-white disabled:opacity-40">删除功法</button></div>
+        </div>)}
+        {!techniques.length && <p className="text-xs text-gray-500">该势力当前没有修行功法传承条目。</p>}
+      </section>
+
+      <section className="space-y-2 border-t border-gray-700 pt-3">
+        <div className="flex flex-wrap items-center justify-between gap-2"><div><h4 className="font-semibold text-sky-300">职业与专业技能课程</h4><p className="text-xs text-gray-500">与修行功法分开管理；用于生活职业技能、修行职业技能及组织业务培训。</p></div><button type="button" disabled={busy || offers.length >= 100} onClick={addOffer} className="rounded bg-sky-700 px-3 py-1.5 text-xs text-white">新增职业课程</button></div>
+        {offers.map(offer => <div key={offer.id} className="grid grid-cols-1 md:grid-cols-5 gap-2 rounded border border-gray-800 bg-gray-950/70 p-2">
+          <label className="text-xs text-gray-500">课程类别<select className={fieldClass} value={offer.category} onChange={event => { const category = event.target.value as FactionLearningOffer['category']; const definition = ABILITY_CATEGORY_CATALOG.find(row => row.id === category)!; updateOffer(offer.id, { category, subCategory: definition.subCategories[0], requiresCultivation: definition.requiresCultivation }); }}><option value="life_profession">生活职业技能</option><option value="cultivation_profession">修行职业技能</option></select></label><label className="text-xs text-gray-500">专业方向<select className={fieldClass} value={offer.subCategory} onChange={event => updateOffer(offer.id, { subCategory: event.target.value })}>{(ABILITY_CATEGORY_CATALOG.find(row => row.id === offer.category)?.subCategories || []).filter(value => isTechniqueRuntimeSupported(offer.category, value)).map(value => <option key={value}>{value}</option>)}</select></label><label className="md:col-span-2 text-xs text-gray-500">课程名称<input className={fieldClass} value={offer.name} onChange={event => updateOffer(offer.id, { name: event.target.value })} /></label>
+          <label className="text-xs text-gray-500">等阶<input className={fieldClass} type="number" min="1" max="12" value={offer.tier} onChange={event => updateOffer(offer.id, { tier: Number(event.target.value) })} /></label>
+          <label className="text-xs text-gray-500">品质<input className={fieldClass} type="number" min="1" max="5" value={offer.qualityTier} onChange={event => updateOffer(offer.id, { qualityTier: Number(event.target.value) })} /></label>
+          <label className="text-xs text-gray-500">学费<input className={fieldClass} type="number" min="0" step="1" value={offer.tuition} onChange={event => updateOffer(offer.id, { tuition: Number(event.target.value) })} /></label>
+          <label className="md:col-span-4 text-xs text-gray-500">课程说明<textarea className={fieldClass} rows={2} value={offer.description} onChange={event => updateOffer(offer.id, { description: event.target.value })} /></label>
+          <div className="text-xs text-sky-300">{offer.category} / {offer.subCategory}</div>
+        </div>)}
+        {!offers.length && <p className="text-xs text-gray-500">尚未设置职业/专业技能课程。</p>}
+      </section>
+
+      <section className="space-y-2 border-t border-gray-700 pt-3">
+        <div className="flex items-center justify-between gap-2"><div><h4 className="font-semibold text-cyan-300">组织招聘岗位与技能门槛</h4><p className="text-xs text-gray-500">岗位需求必须与该组织的部门职责和业务背景相符；保存后作为手动配置保留。</p></div></div>
+        {jobOpenings.map(opening => <div key={opening.id} className="grid grid-cols-1 md:grid-cols-4 gap-2 rounded border border-gray-800 bg-gray-950/70 p-2">
+          <label className="text-xs text-gray-500">职位名称<input className={fieldClass} value={opening.title} onChange={event => setJobOpenings(rows => rows.map(row => row.id === opening.id ? { ...row, title: event.target.value } : row))} /></label>
+          <label className="text-xs text-gray-500">技能类别<select className={fieldClass} value={opening.requiredSkillCategory} onChange={event => { const category = event.target.value as FactionJobOpening['requiredSkillCategory']; const definition = ABILITY_CATEGORY_CATALOG.find(row => row.id === category)!; setJobOpenings(rows => rows.map(row => row.id === opening.id ? { ...row, requiredSkillCategory: category, requiredSkillSubCategory: definition.subCategories[0], minimumSkillTier: Math.min(row.minimumSkillTier, definition.maxTier), positionTier: Math.min(row.positionTier, definition.maxTier) } : row)); }}><option value="life_profession">生活职业</option><option value="cultivation_profession">修行职业</option><option value="combat">战斗技能</option><option value="technique">功法</option><option value="spirit_technique">精神功法</option><option value="secret_art">绝学 / 密术</option></select></label>
+          <label className="text-xs text-gray-500">具体技能方向<select className={fieldClass} value={opening.requiredSkillSubCategory} onChange={event => setJobOpenings(rows => rows.map(row => row.id === opening.id ? { ...row, requiredSkillSubCategory: event.target.value } : row))}>{(ABILITY_CATEGORY_CATALOG.find(row => row.id === opening.requiredSkillCategory)?.subCategories || []).map(value => <option key={value}>{value}</option>)}</select></label>
+          <label className="text-xs text-gray-500">最低技能等阶<input className={fieldClass} type="number" min="1" max="12" value={opening.minimumSkillTier} onChange={event => setJobOpenings(rows => rows.map(row => row.id === opening.id ? { ...row, minimumSkillTier: Number(event.target.value), positionTier: Math.max(Number(event.target.value), row.positionTier) } : row))} /></label>
+          <label className="text-xs text-gray-500">职位等阶<input className={fieldClass} type="number" min={opening.minimumSkillTier} max="12" value={opening.positionTier} onChange={event => setJobOpenings(rows => rows.map(row => row.id === opening.id ? { ...row, positionTier: Number(event.target.value) } : row))} /></label>
+          <label className="md:col-span-2 text-xs text-gray-500">岗位职责 / 对应业务<input className={fieldClass} value={opening.description} onChange={event => setJobOpenings(rows => rows.map(row => row.id === opening.id ? { ...row, description: event.target.value, businessDomain: event.target.value } : row))} /></label>
+          <label className="text-xs text-gray-500">年薪<input className={fieldClass} type="number" min="0" step="1" value={opening.annualSalary} onChange={event => setJobOpenings(rows => rows.map(row => row.id === opening.id ? { ...row, annualSalary: Number(event.target.value) } : row))} /></label>
+          <label className="text-xs text-gray-500">剩余名额<input className={fieldClass} type="number" min="0" step="1" value={opening.openingsRemaining} onChange={event => setJobOpenings(rows => rows.map(row => row.id === opening.id ? { ...row, openingsRemaining: Number(event.target.value) } : row))} /></label>
+        </div>)}
+        {!jobOpenings.length && <p className="text-xs text-gray-500">当前没有招聘岗位。可通过势力背景重新建立岗位目录。</p>}
+      </section>
+
+      <section className="space-y-2 border-t border-gray-700 pt-3">
+        <div><h4 className="font-semibold text-amber-200">现有势力成员名册</h4><p className="text-xs text-gray-500">成员、管理身份与雇佣合同按 CharacterId 合并展示。逐出只解除成员/组织身份，不删除角色、关系或已结算账目；所有者、掌控人和在职合同受保护。</p></div>
+        {liveRoster.length === 0 ? <p className="text-xs text-gray-500">当前没有可管理成员。</p> : <div className="space-y-2">{liveRoster.map((row, index) => {
+          const assignments = (liveFaction.roleAssignments || []).filter(item => item.characterId === row.characterId);
+          const protectedRole = assignments.some(item => ['owner', 'controller', 'leader'].includes(item.roleKind))
+            || liveFaction.ownerCharacterId === row.characterId || liveFaction.controllerCharacterId === row.characterId;
+          const hasActiveContract = !!row.character?.professions?.some(item => item.employerFactionId === faction.id && item.contractStatus !== 'terminated');
+          const canExpel = !!row.characterId && !row.unresolvedLegacy && !protectedRole && !hasActiveContract;
+          return <div key={row.characterId || `legacy-${row.characterName}-${index}`} className="flex flex-wrap items-center justify-between gap-2 rounded border border-gray-800 bg-gray-950/70 p-2"><div className="min-w-0"><div className="text-sm text-white">{row.characterName}</div><div className="flex flex-wrap gap-1">{row.roleTitles.map((title, roleIndex) => <span key={`${title}-${roleIndex}`} className="rounded bg-indigo-900/70 px-2 py-0.5 text-[11px] text-indigo-200">{title}</span>)}</div>{row.unresolvedLegacy && <p className="text-[11px] text-amber-300">旧版身份无法唯一解析，不允许按姓名逐出。</p>}{protectedRole && <p className="text-[11px] text-amber-300">所有者 / 掌控人受保护，请先转移职务。</p>}{hasActiveContract && <p className="text-[11px] text-amber-300">存在在职合同，请先依法结束合同。</p>}</div><button type="button" disabled={busy || !canExpel} onClick={() => setExpelTarget({ id: row.characterId!, name: row.characterName })} className="rounded bg-red-900 px-3 py-1.5 text-xs text-red-100 disabled:opacity-40">逐出成员</button></div>;
+        })}</div>}
+      </section>
+
+      <section className="space-y-3 border-t border-gray-700 pt-3">
+        <div><h4 className="font-semibold text-cyan-300">添加势力人物</h4><p className="text-xs text-gray-500">AI 根据世界、势力简介和职位生成角色，角色实体与组织身份在同一个回退事务内提交。</p></div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+          <label className="text-xs text-gray-400">人物姓名<input className={fieldClass} value={personName} onChange={event => setPersonName(event.target.value)} placeholder="输入新人物姓名" /></label>
+          <label className="text-xs text-gray-400">性别<select className={fieldClass} value={personGender} onChange={event => setPersonGender(event.target.value)}><option>男性</option><option>女性</option></select></label>
+          <label className="text-xs text-gray-400">组织身份<select className={fieldClass} value={personRole} onChange={event => { const value = event.target.value as Exclude<FactionRoleKind, 'employee'>; setPersonRole(value); setPersonTitle(roleOptions.find(row => row.value === value)?.label || '成员'); }} >{roleOptions.map(row => <option key={row.value} value={row.value}>{row.label}</option>)}</select></label>
+          <label className="text-xs text-gray-400">具体职位名称<input className={fieldClass} value={personTitle} onChange={event => setPersonTitle(event.target.value)} placeholder="例如：总经理、首席研究员" /></label>
+          <label className="md:col-span-2 text-xs text-gray-400">人物生成补充设定<textarea className={fieldClass} rows={2} value={personContext} onChange={event => setPersonContext(event.target.value)} placeholder="例如：负责公司财务和对外经营，熟悉商业谈判。" /></label>
+        </div>
+        <button type="button" disabled={busy || !personName.trim()} onClick={() => void createPerson()} className="rounded bg-cyan-700 px-3 py-2 text-sm text-white disabled:opacity-40">AI 生成并加入势力</button>
+      </section>
+
+      <section className="space-y-2 border-t border-gray-700 pt-3">
+        <h4 className="font-semibold text-emerald-300">将已有角色加入势力 / 指定主管身份</h4>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+          <select className={fieldClass} value={existingPersonId} onChange={event => setExistingPersonId(event.target.value)}><option value="">选择已有角色</option>{selectableCharacters.map(row => <option key={row.characterId} value={row.characterId}>{row.name}</option>)}</select>
+          <select className={fieldClass} value={existingRole} onChange={event => setExistingRole(event.target.value as Exclude<FactionRoleKind, 'employee'>)}>{roleOptions.map(row => <option key={row.value} value={row.value}>{row.label}</option>)}</select>
+          <input className={fieldClass} value={existingTitle} onChange={event => setExistingTitle(event.target.value)} placeholder="具体身份名称" />
+        </div>
+        <button type="button" disabled={busy || !existingPersonId || !existingTitle.trim()} onClick={() => void assignExisting()} className="rounded bg-emerald-700 px-3 py-2 text-sm text-white disabled:opacity-40">添加身份</button>
+      </section>
+
+      {expelTarget && <div className="fixed inset-0 z-[95] flex items-center justify-center bg-black/75 p-4" role="dialog" aria-modal="true" aria-label="逐出成员确认"><div className="w-full max-w-md space-y-3 rounded-lg border border-red-800 bg-gray-900 p-5 shadow-2xl"><h4 className="text-lg font-semibold text-red-200">确认逐出成员</h4><p className="text-sm text-gray-300">确认将「{expelTarget.name}」逐出「{faction.name}」？当前规则会移除其成员登记、研修资格和可解除的组织身份；不会删除人物或关系。所有者、掌控人及在职合同不能通过此操作绕过处理。</p><div className="flex justify-end gap-2"><button type="button" disabled={busy} onClick={() => setExpelTarget(null)} className="rounded bg-gray-700 px-3 py-2 text-sm">取消</button><button type="button" disabled={busy} onClick={() => { const target = expelTarget; setExpelTarget(null); if (target) void run('逐出成员', () => expelFactionMember({ factionId: faction.id, characterId: target.id })); }} className="rounded bg-red-700 px-3 py-2 text-sm text-white disabled:opacity-40">确认逐出</button></div></div></div>}
+      {message && <p role="status" className="rounded border border-gray-700 bg-gray-950 p-2 text-sm text-cyan-200">{message}</p>}
+      <div className="flex justify-end gap-2 border-t border-gray-700 pt-3">
+        <button type="button" onClick={onClose} className="rounded bg-gray-700 px-4 py-2 text-sm text-white">关闭</button>
+        <button type="button" onClick={() => void save()} disabled={busy} className="rounded bg-indigo-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-40">保存势力资料与管理层设置</button>
+      </div>
+    </div>
+  </div>;
+};
+
+export default FactionOrganizationEditor;

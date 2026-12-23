@@ -1,0 +1,116 @@
+{
+  "product": "VN Simulator",
+  "version": "20.2.0",
+  "release_type": "source-install-candidate; full runtime validation pending",
+  "baseline_version": "20.1.0",
+  "baseline_archive": "VN-Simulator-V20.1.0-Windows-Source-Install.zip",
+  "baseline_archive_sha256": "00f941f125a9b245f4f918b26b3a43f7dd1b6ca7e301bac2d2a1b172b7c32ab6",
+  "architecture_documents": [
+    "动态世界游戏系统架构设计方案.docx",
+    "游戏内容完整优化表.docx"
+  ],
+  "implementation_scope": [
+    "versioned GameActionRequest application contract",
+    "mode/source validation and target selection snapshot",
+    "story narrative/panel/map entry points routed through dispatchGameAction",
+    "erotic interaction entry point routed through dispatchGameAction without changing its underlying rules",
+    "story cruise routed through the same request envelope and the existing cruise implementation",
+    "audit metadata for request id/source/schema/action kind",
+    "preserve V20.1 cross-mode turn snapshot and undo baseline"
+  ],
+  "relationship_and_mode_rule_policy": {
+    "new_relationship_model_added": false,
+    "relationship_data_split_added": false,
+    "relationship_calculation_files_modified": false,
+    "adult_mode_rule_files_modified": false,
+    "note": "Only existing UI target selections are captured per request. Existing character, relationship, affinity and mode rule implementation remains unchanged."
+  },
+  "protected_file_hashes": {
+    "types.ts": {
+      "sha256_v20_2_0": "c0aeaf9f3f78e42b18d547f13c223f9582958e764b0633ab90fd6bdc8829938c",
+      "sha256_v20_1_0": "c0aeaf9f3f78e42b18d547f13c223f9582958e764b0633ab90fd6bdc8829938c",
+      "unchanged": true
+    },
+    "services/relationshipSync.ts": {
+      "sha256_v20_2_0": "ae564b4f7c9d2d03dec89e036510c58ed427873ba66ef15ceb229677268062cf",
+      "sha256_v20_1_0": "ae564b4f7c9d2d03dec89e036510c58ed427873ba66ef15ceb229677268062cf",
+      "unchanged": true
+    },
+    "services/interactionEngine.ts": {
+      "sha256_v20_2_0": "25c4b33d564497201e030dcc3f9056def45c25e63bbd405cd7513eeda569d8f5",
+      "sha256_v20_1_0": "25c4b33d564497201e030dcc3f9056def45c25e63bbd405cd7513eeda569d8f5",
+      "unchanged": true
+    },
+    "stores/useRelationStore.ts": {
+      "sha256_v20_2_0": "cff7a9c3f4a2e1c8f5165c11f9ed5c69d432223dc4a8e5d448b72ce3c16374e8",
+      "sha256_v20_1_0": "cff7a9c3f4a2e1c8f5165c11f9ed5c69d432223dc4a8e5d448b72ce3c16374e8",
+      "unchanged": true
+    },
+    "services/dualModeValidator.ts": {
+      "sha256_v20_2_0": "9ed03d518a63cf391c71c1aef2e1d77e08bbfe186a75b8a6c390e62a4020fcee",
+      "sha256_v20_1_0": "9ed03d518a63cf391c71c1aef2e1d77e08bbfe186a75b8a6c390e62a4020fcee",
+      "unchanged": true
+    },
+    "services/eroticStatusProtocol.ts": {
+      "sha256_v20_2_0": "aca3f98bf9d814690cdc4a53d4b4995a805bf3fcf590cc0a6f0717a5d7928082",
+      "sha256_v20_1_0": "aca3f98bf9d814690cdc4a53d4b4995a805bf3fcf590cc0a6f0717a5d7928082",
+      "unchanged": true
+    },
+    "content/rules/eroticInteractionRules.ts": {
+      "sha256_v20_2_0": "9e7da4b2e8ce963130c06d709a5e2901cf1766366cf56886c40725cb41145680",
+      "sha256_v20_1_0": "9e7da4b2e8ce963130c06d709a5e2901cf1766366cf56886c40725cb41145680",
+      "unchanged": true
+    },
+    "content/rules/storyInteractionRules.ts": {
+      "sha256_v20_2_0": "6029c05e32e0be9db476cd29597fa3a28a7d749b7fc9e150facc13359da78783",
+      "sha256_v20_1_0": "6029c05e32e0be9db476cd29597fa3a28a7d749b7fc9e150facc13359da78783",
+      "unchanged": true
+    },
+    "prompts/eroticInteractionRules.ts": {
+      "sha256_v20_2_0": "9e7da4b2e8ce963130c06d709a5e2901cf1766366cf56886c40725cb41145680",
+      "sha256_v20_1_0": "9e7da4b2e8ce963130c06d709a5e2901cf1766366cf56886c40725cb41145680",
+      "unchanged": true
+    },
+    "prompts/storyInteractionRules.ts": {
+      "sha256_v20_2_0": "6029c05e32e0be9db476cd29597fa3a28a7d749b7fc9e150facc13359da78783",
+      "sha256_v20_1_0": "6029c05e32e0be9db476cd29597fa3a28a7d749b7fc9e150facc13359da78783",
+      "unchanged": true
+    },
+    "components/EroticPactPanel.tsx": {
+      "sha256_v20_2_0": "d77b136a431b2f828d9a2bc314aa785660ab2d1ccf47aafcaad656fceb176a59",
+      "sha256_v20_1_0": "d77b136a431b2f828d9a2bc314aa785660ab2d1ccf47aafcaad656fceb176a59",
+      "unchanged": true
+    },
+    "components/EroticStatusModal.tsx": {
+      "sha256_v20_2_0": "f2090662ff1a42f69993652a3e0d86235620a647701c75dba4179f00c8a914fb",
+      "sha256_v20_1_0": "f2090662ff1a42f69993652a3e0d86235620a647701c75dba4179f00c8a914fb",
+      "unchanged": true
+    },
+    "stores/useEroticStatusStore.ts": {
+      "sha256_v20_2_0": "f7dff6808604c5b9ba75068c8b0398dceec67dee5023abdf2b6608ebc32630e9",
+      "sha256_v20_1_0": "f7dff6808604c5b9ba75068c8b0398dceec67dee5023abdf2b6608ebc32630e9",
+      "unchanged": true
+    },
+    "components/EroticInteractionPanel.tsx": {
+      "sha256_v20_2_0": "b6dc0234c1bec822400e78d391e4dc8ce0cec52b07b157a36557fb29ac804b11",
+      "sha256_v20_1_0": "b6dc0234c1bec822400e78d391e4dc8ce0cec52b07b157a36557fb29ac804b11",
+      "unchanged": true
+    }
+  },
+  "validation": {
+    "npm_test": "passed: turn snapshot contract and game action contract",
+    "ts_tsx_syntax_transpile": "passed: 83 files, 0 syntax errors",
+    "game_action_contract_strict_typecheck": "passed",
+    "full_project_typecheck": "blocked: missing vite/client package type (npm dependencies unavailable)",
+    "vite_build": "blocked: vite executable unavailable",
+    "npm_install_offline": "blocked: @google/genai package metadata not cached",
+    "windows_runtime": "not verified",
+    "ai_provider_end_to_end": "not verified"
+  },
+  "known_limitations": [
+    "Character entities still use existing name-based target references; stable character ID migration is not included.",
+    "Story cruise pause/cancel semantics remain as in V20.1.0.",
+    "Game Domain Kernel extraction, durable event journal and large-scale world scheduler remain future phases.",
+    "This is a source install package, not a compiled Windows EXE."
+  ]
+}

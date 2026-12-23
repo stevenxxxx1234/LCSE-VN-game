@@ -1,0 +1,268 @@
+{
+  "product": "VN Simulator",
+  "version": "V20.36.0",
+  "release_type": "Windows source install package",
+  "baseline_version": "V20.35.0",
+  "baseline_archive": "VN-Simulator-V20.35.0-Windows-Source-Install.zip",
+  "baseline_archive_sha256": "cf05432caafc3059a044c95947de346556b2f814b6a4bbef06521d31009e4f43",
+  "baseline_library_status": "V20.35.0 Library release directory was empty after upload throttling; this baseline uses the locally verified V20.35.0 archive and does not claim Library retrieval.",
+  "design_sources": [
+    "双模式完整规则.docx",
+    "动态世界游戏系统架构设计方案.docx",
+    "游戏内容完整优化表.docx"
+  ],
+  "design_review": [
+    "Game Domain Kernel 是唯一游戏规则裁判；AI 只生成候选内容和语义建议，正式关系值必须经程序规则验证。",
+    "关系系统需要单一关系模型，不能将同一人物的剧情/情爱行为存为两套关系数值。",
+    "Story/Erotic 是行动模式，不是 Character 身份或 Relationship 身份；模式只影响本次 affinity delta。",
+    "全局动物/非人类/妖魔鬼怪/灵异/克苏鲁/尸体/血腥/重口禁令，与女性描述的物品/植物比喻禁令必须分开作用域。",
+    "普通物品可作为世界内容出现；禁止的是把女性比喻为花或其他物品，而不是禁止物品本身。"
+  ],
+  "implemented_scope": [
+    "AutonomousAffinityRecord 删除 track 字段；每个目标只有一条方向好感记录。",
+    "RelationEdge 移除 aToBTrack/bToATrack；保留单一关系边和 aToB/bToA 两个方向值。",
+    "旧 Character.affinities normal/erotic 重复记录折叠为一条，最后写入投影值保留，状态按统一数值阈值重算。",
+    "Story 模式 delta 倍率 1.0；仅 protagonist↔female NPC Erotic 模式 delta 倍率 1.5；正负变化均按倍率，最终夹限 [-100,100]。",
+    "统一 RelationshipState，移除 AFFECTION/INTIMACY/TRUE_LOVE/ETERNAL 情爱专属关系状态和 UI 分轨颜色。",
+    "被动 affinity drift 对共享关系值生效，不再跳过旧 erotic 来源记录；陌生关系和主角专属边界不变。",
+    "ECS hydration、Character Store 写入、RelationEdge Store migration、完整存档导入预检、undo snapshot 预检统一规范化旧关系记录。",
+    "Save schema 由 26 升至 27，记录旧关系字段形状迁移。",
+    "全局内容策略继续禁止动物/非人类/妖魔鬼怪/灵异/克苏鲁/尸体/血腥/重口主题；狐仍为全局动物禁字。",
+    "尾从全局禁字中移除；眼尾/眉尾/发尾等女性身体描述由女性专用规则拦截。",
+    "花、壶、柳枝等普通物品/植物可以作为字面物品或场景；女性比喻句式在女性描述上下文中拒绝。",
+    "女性上下文递归穿透生成 JSON、嵌套 profile/appearance/bodyDetails、故事中的已登记/新生成女性 NPC 和旧档清理。"
+  ],
+  "unchanged_contracts": [
+    "左侧在场角色只有女性 NPC 显示情爱交互入口；男性 NPC 不增加情爱按钮。",
+    "情爱状态卡仍只属于女性 NPC，且不是第二套人物关系。",
+    "人物唯一姓名、稳定 CharacterId、全维删除与正常死亡语义不变。",
+    "禁止死亡、主角专属、已关注/陌生、双向关系授权快速赠送既有规则不变。",
+    "女性 NPC 专属情爱内衣/丝袜装备槽不变。",
+    "未实现系统物品池、系统清理/回收、系统造物、同居邀请和关系标签管理 UI。"
+  ],
+  "save_schema": {
+    "previous": 26,
+    "current": 27,
+    "migration": "Collapse duplicate normal/erotic affinity rows per target using legacy last-write projection; strip old directional RelationEdge track fields; recompute one shared RelationshipState."
+  },
+  "tests": {
+    "stage_count": 39,
+    "stage_status": "39/39 stages passed individually across aggregate and isolated runs",
+    "aggregate_npm_test": "The single-process npm test invocation exceeded the 300-second execution window at test:v232-character-policy; stages 1-34 completed before the limit, and stages 35-39 were run separately. This is not recorded as one uninterrupted aggregate exit.",
+    "focused_retests": [
+      "test:v212-domain",
+      "test:v213-domain",
+      "test:v214-domain",
+      "test:v216-source-audit",
+      "test:v217-contracts",
+      "test:v218-identity-track",
+      "test:v221-await-context",
+      "test:v225-world-graph-combat",
+      "test:v232-character-policy",
+      "test:v233-item-transfer",
+      "test:v234-affinity-drift",
+      "test:v235-global-content-policy",
+      "test:v236-single-relationship"
+    ],
+    "typescript_syntax": {
+      "files": 159,
+      "diagnostics": 0
+    },
+    "async_context": {
+      "files": 160,
+      "violations": 0
+    },
+    "protected_files": {
+      "total": 14,
+      "unchanged_historical_hashes": 8,
+      "approved_pinned_exceptions": 6,
+      "unexpected_changes": 0
+    },
+    "windows_e2e": "Not performed; no Windows real-device complete gameplay, browser IndexedDB, multi-tab concurrency, crash/quota recovery certification."
+  },
+  "protected_file_hashes": {
+    "services/relationshipSync.ts": {
+      "sha256_v20_34_0": "ae564b4f7c9d2d03dec89e036510c58ed427873ba66ef15ceb229677268062cf",
+      "sha256_v20_35_0": "ae564b4f7c9d2d03dec89e036510c58ed427873ba66ef15ceb229677268062cf",
+      "unchanged_from_v20_34": true
+    },
+    "services/interactionEngine.ts": {
+      "sha256_v20_34_0": "79cb0693a29585a53a94bac5164f5c684428fe3ddd08860c25fbf3929405f87a",
+      "sha256_v20_35_0": "79cb0693a29585a53a94bac5164f5c684428fe3ddd08860c25fbf3929405f87a",
+      "unchanged_from_v20_34": true
+    },
+    "stores/useRelationStore.ts": {
+      "sha256_v20_34_0": "1b0dd7a8f797d4054e21c4fad1eedc899ef28ac9fc2ab04d4b8ea7eeaf851d5a",
+      "sha256_v20_35_0": "1b0dd7a8f797d4054e21c4fad1eedc899ef28ac9fc2ab04d4b8ea7eeaf851d5a",
+      "unchanged_from_v20_34": true
+    },
+    "services/dualModeValidator.ts": {
+      "sha256_v20_34_0": "9ed03d518a63cf391c71c1aef2e1d77e08bbfe186a75b8a6c390e62a4020fcee",
+      "sha256_v20_35_0": "5407b5c5a62932adf14958e93a245c727d3e3b0691027d3ada8951d15a6aa308",
+      "unchanged_from_v20_34": false
+    },
+    "services/eroticStatusProtocol.ts": {
+      "sha256_v20_34_0": "aca3f98bf9d814690cdc4a53d4b4995a805bf3fcf590cc0a6f0717a5d7928082",
+      "sha256_v20_35_0": "aca3f98bf9d814690cdc4a53d4b4995a805bf3fcf590cc0a6f0717a5d7928082",
+      "unchanged_from_v20_34": true
+    },
+    "content/rules/eroticInteractionRules.ts": {
+      "sha256_v20_34_0": "9e7da4b2e8ce963130c06d709a5e2901cf1766366cf56886c40725cb41145680",
+      "sha256_v20_35_0": "9e7da4b2e8ce963130c06d709a5e2901cf1766366cf56886c40725cb41145680",
+      "unchanged_from_v20_34": true
+    },
+    "content/rules/storyInteractionRules.ts": {
+      "sha256_v20_34_0": "6029c05e32e0be9db476cd29597fa3a28a7d749b7fc9e150facc13359da78783",
+      "sha256_v20_35_0": "6029c05e32e0be9db476cd29597fa3a28a7d749b7fc9e150facc13359da78783",
+      "unchanged_from_v20_34": true
+    },
+    "prompts/eroticInteractionRules.ts": {
+      "sha256_v20_34_0": "9e7da4b2e8ce963130c06d709a5e2901cf1766366cf56886c40725cb41145680",
+      "sha256_v20_35_0": "9e7da4b2e8ce963130c06d709a5e2901cf1766366cf56886c40725cb41145680",
+      "unchanged_from_v20_34": true
+    },
+    "prompts/storyInteractionRules.ts": {
+      "sha256_v20_34_0": "6029c05e32e0be9db476cd29597fa3a28a7d749b7fc9e150facc13359da78783",
+      "sha256_v20_35_0": "6029c05e32e0be9db476cd29597fa3a28a7d749b7fc9e150facc13359da78783",
+      "unchanged_from_v20_34": true
+    },
+    "components/EroticPactPanel.tsx": {
+      "sha256_v20_34_0": "d77b136a431b2f828d9a2bc314aa785660ab2d1ccf47aafcaad656fceb176a59",
+      "sha256_v20_35_0": "d77b136a431b2f828d9a2bc314aa785660ab2d1ccf47aafcaad656fceb176a59",
+      "unchanged_from_v20_34": true
+    },
+    "components/EroticStatusModal.tsx": {
+      "sha256_v20_34_0": "f2090662ff1a42f69993652a3e0d86235620a647701c75dba4179f00c8a914fb",
+      "sha256_v20_35_0": "f2090662ff1a42f69993652a3e0d86235620a647701c75dba4179f00c8a914fb",
+      "unchanged_from_v20_34": true
+    },
+    "stores/useEroticStatusStore.ts": {
+      "sha256_v20_34_0": "f7dff6808604c5b9ba75068c8b0398dceec67dee5023abdf2b6608ebc32630e9",
+      "sha256_v20_35_0": "2b04c48a56cd79f36a4cda890cb112a963315170974cb726367a8020dcf43cb1",
+      "unchanged_from_v20_34": false
+    },
+    "components/EroticInteractionPanel.tsx": {
+      "sha256_v20_34_0": "b6dc0234c1bec822400e78d391e4dc8ce0cec52b07b157a36557fb29ac804b11",
+      "sha256_v20_35_0": "b6dc0234c1bec822400e78d391e4dc8ce0cec52b07b157a36557fb29ac804b11",
+      "unchanged_from_v20_34": true
+    },
+    "types.ts": {
+      "sha256_v20_34_0": "e083855776f12d1d0c798ad1208c7b6a9207698d550b910767c7caca6195a5c0",
+      "sha256_v20_35_0": "e083855776f12d1d0c798ad1208c7b6a9207698d550b910767c7caca6195a5c0",
+      "unchanged_from_v20_34": true
+    }
+  },
+  "approved_file_exceptions": {
+    "services/relationshipSync.ts": {
+      "kind": "new_v20_36_approved_exception",
+      "sha256_v20_36_0": "f99ad5fe19975b4579eb24c634810530fda2f517d3512c48a2ee1d9bd3ecdda2",
+      "reason": "Remove legacy affinity-track metadata from the relationship compatibility adapter while preserving the same shared directed value."
+    },
+    "services/interactionEngine.ts": {
+      "kind": "updated_v20_36_approved_exception",
+      "sha256_v20_36_0": "2a21b16961bb13711b131c013d444ab1befb720dbd32d6b863eb6d908906e091",
+      "reason": "Apply story/erotic deltas to the same relation; restrict 1.5x erotic scaling to protagonist↔female NPC and apply passive drift to the shared value."
+    },
+    "stores/useRelationStore.ts": {
+      "kind": "new_v20_36_approved_exception",
+      "sha256_v20_36_0": "aee4de56122ff32fa1bab4e9c272ebb9567312c99976b674b18c31ecbff4c06a",
+      "reason": "Strip legacy directional track fields during RelationEdge store hydration and migration."
+    },
+    "services/dualModeValidator.ts": {
+      "kind": "updated_v20_36_approved_exception",
+      "sha256_v20_36_0": "29a41f938a99acc2c18625ada25275bb52947b5a110be121b66940523f794806",
+      "reason": "Separate global non-human/animal themes from female-only metaphor/body-description checks; keep ordinary object words available in literal contexts."
+    },
+    "types.ts": {
+      "kind": "updated_v20_36_approved_exception",
+      "sha256_v20_36_0": "4eee568df8167c87bbaaca3e2465eb2fd5e3143709fabd6d9355562e103f258b",
+      "reason": "Remove the affinity track field and erotic-only relationship-state enum values from the canonical model."
+    },
+    "stores/useEroticStatusStore.ts": {
+      "kind": "inherited_v20_35_approved_exception",
+      "sha256_v20_36_0": "2b04c48a56cd79f36a4cda890cb112a963315170974cb726367a8020dcf43cb1",
+      "reason": "Retain V20.35 female status-card Store-level validation and legacy-card cleanup unchanged."
+    }
+  },
+  "changed_paths": [
+    "ARCHITECTURE_IMPLEMENTATION_STATUS_V20.36.0.md",
+    "ARCHITECTURE_ROADMAP_V20.36.0.md",
+    "FILES_CHANGED_V20.36.0.txt",
+    "GLOBAL_WORLD_CONTENT_POLICY_AUDIT_V20.36.0.md",
+    "INSTALL_CHECKLIST_V20.36.0.md",
+    "OPTIMIZATION_PHASE_ROADMAP_V20.36.0.md",
+    "P1_D_SINGLE_RELATIONSHIP_AUDIT_V20.36.0.md",
+    "README.md",
+    "RELEASE_NOTES_V20.36.0.md",
+    "UPGRADE_BASELINE_V20.36.0.json",
+    "V20.36.0-ACCEPTANCE-SUMMARY.txt",
+    "V20.36.0-Async-Context-Scan.log",
+    "V20.36.0-Full-Regression-Groups.log",
+    "V20.36.0-Protected-File-Audit.log",
+    "V20.36.0-TypeScript-Syntax-Scan.log",
+    "VERSION",
+    "VN-Simulator-V20.36.0-Aggregate-Test-Run.log",
+    "components/CharacterScreen.tsx",
+    "components/SocialGraphScreen.tsx",
+    "domain/affinityDriftRules.ts",
+    "domain/affinityRules.ts",
+    "domain/persistentGraphPreflight.ts",
+    "domain/relationshipProjection.ts",
+    "domain/saveBundleContract.ts",
+    "domain/saveBundlePreflight.ts",
+    "domain/version.ts",
+    "domain/worldContentPolicy.ts",
+    "package.json",
+    "services/actionHandler.ts",
+    "services/authoritativeRelationshipService.ts",
+    "services/dualModeValidator.ts",
+    "services/ecsManager.ts",
+    "services/interactionEngine.ts",
+    "services/itemTransactionService.ts",
+    "services/relationshipSync.ts",
+    "services/systemCalculator.ts",
+    "services/templateApplier.ts",
+    "stores/useCharacterStore.ts",
+    "stores/useRelationStore.ts",
+    "tests/v212-domain.test.mjs",
+    "tests/v213-domain.test.mjs",
+    "tests/v214-domain.test.mjs",
+    "tests/v216-source-audit.test.mjs",
+    "tests/v217-mode-dialog.test.mjs",
+    "tests/v218-identity-and-track-regression.test.mjs",
+    "tests/v234-affinity-drift.test.mjs",
+    "tests/v235-global-world-content-policy.test.mjs",
+    "tests/v236-single-relationship.test.mjs",
+    "types.ts"
+  ],
+  "source_inventory": {
+    "file_count_excluding_node_modules_test_build_dist_git": 492,
+    "total_bytes": 3085759,
+    "extension_counts": {
+      ".bat": 7,
+      ".cjs": 1,
+      ".css": 1,
+      ".html": 1,
+      ".js": 2,
+      ".json": 45,
+      ".log": 18,
+      ".md": 164,
+      ".mjs": 51,
+      ".sh": 1,
+      ".ts": 127,
+      ".tsx": 33,
+      ".txt": 39,
+      "[no extension]": 2
+    },
+    "note": "Inventory excludes node_modules, .test-build, dist and .git; includes source, tests, release notes and audit files."
+  },
+  "release_archive": {
+    "filename": "VN-Simulator-V20.36.0-Windows-Source-Install.zip",
+    "sha256": "see adjacent VN-Simulator-V20.36.0-SHA256.txt",
+    "size_bytes": null,
+    "file_count": 492,
+    "zip_entries": 504,
+    "zip_root": "src/",
+    "crc": "PASS"
+  }
+}

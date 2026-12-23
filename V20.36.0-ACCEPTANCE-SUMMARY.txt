@@ -1,0 +1,28 @@
+VN Simulator V20.36.0 最终验收摘要
+
+版本：20.36.0
+包类型：Windows 源码安装包（不是独立 EXE）
+代码基线：V20.35.0 本地已验证 ZIP，SHA-256 cf05432caafc3059a044c95947de346556b2f814b6a4bbef06521d31009e4f43。V20.35.0 未成功归档到 Library，因此本轮不声称从 Library 取回代码。
+
+本轮完成：
+1. 修正关系模式分轨：每个方向每个目标一条 affinity 记录；移除 track 和情爱专属关系状态。
+2. Story/Erotic 是行动模式而不是两套关系；同一数值上应用不同 delta。Erotic 1.5 倍仅作用于 protagonist↔female NPC。
+3. 旧重复关系记录、旧 RelationEdge track 元数据在 ECS/Store/存档预检/快照迁移时折叠和剥离；Save schema 27。
+4. 被动关系漂移更新共享关系值，仍不创建陌生关系，仍遵守主角专属规则。
+5. 全局非人类/动物/妖魔鬼怪/灵异/克苏鲁/尸体/血腥/重口规则继续全局禁止；狐仍为全局动物禁字。
+6. 尾从全局禁字中移除；女性身体描述中的眼尾/眉尾/发尾仍由女性专用规则拦截。花和普通物品可以作为字面场景/物品，但不能比喻女性。
+7. 女性描述上下文递归到嵌套 profile/appearance/bodyDetails、新生成女性场景角色和旧档清理。
+
+测试：
+- package.json 定义 39 个阶段（clean:test-build + 38 个测试组），39/39 阶段分别通过。
+- 单进程 npm test 在 300 秒执行上限处中断于 test:v232-character-policy；前 34 阶段已完成，v232-v236 随后分别运行通过。
+- 受影响阶段最终复测：v214-domain、v216-source-audit、v217-contracts、v218-identity-track、v221-await-context、v225-world-graph-combat、v232-character-policy、v233-item-transfer、v234-affinity-drift、v235-global-content-policy、v236-single-relationship 均通过。
+- TypeScript/TSX 语法扫描：159 文件，0 诊断。
+- Async-context 扫描：160 文件，0 违规。
+- 保护文件审计：14 文件中 8 个历史哈希不变、6 个有固定哈希和理由的批准例外、0 个未授权变化。
+- V20.36 关系/内容策略专项覆盖旧档重复关系折叠、同一关系值、模式倍率、主角/女性 NPC 适用范围、关系边迁移、被动漂移、全局禁令、女性比喻、普通物品例外、嵌套女性上下文。
+
+验收限制：
+- 未完成 Windows 实机完整游玩、真实浏览器 IndexedDB、多标签并发、崩溃/配额恢复 E2E；不能宣称 Windows 实机完整运行已认证。
+- 本轮未重新执行完整生产构建/typecheck，不重复将环境依赖问题当作本轮主要结论。
+- Library 上传额度在 V20.35.0 上传尝试后仍处于限流期；V20.36.0 本地交付不等于 Library 已归档。必须在额度恢复后上传并回读确认。

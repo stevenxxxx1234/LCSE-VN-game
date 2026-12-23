@@ -1,0 +1,58 @@
+{
+  "version": "20.29.0",
+  "baseline": {
+    "version": "20.28.0",
+    "archive": "VN-Simulator-V20.28.0-Windows-Source-Install.zip",
+    "sha256": "3015e6c43c9e5ff5bfb9e2ab7bc9015c2817ca04549524dadf8af8ee4a531b28"
+  },
+  "entries": [
+    {
+      "phase": "P1-A",
+      "domain": "SaveBundle main data",
+      "entry_points": ["createSaveBundle", "validateSaveBundle", "importFullSave", "restoreLatestPreImportBackup"],
+      "boundary": "domain/saveBundleContract.ts::canonicalizeData -> domain/saveBundlePreflight.ts::preflightAndMigrateSaveOwnership",
+      "controls": ["CharacterId migration", "protagonist identity", "NPC personal bag owner migration", "unique item ownership across inventory/personal bags/equipment", "relation/journal/world-event normalization"],
+      "status": "automated contract verified; browser IndexedDB round-trip pending"
+    },
+    {
+      "phase": "P1-A",
+      "domain": "RelationEdge persistence",
+      "entry_points": ["visualNovelRelationEdges_v18", "turn snapshot relations.edges"],
+      "boundary": "domain/persistentGraphPreflight.ts::normalizeRelationEdges",
+      "controls": ["endpoint/key/id consistency", "legacy reversed endpoint normalization", "directional affinity swap", "affinity range [-100,100]", "tags/sources array validation", "duplicate edge rejection"],
+      "status": "V20.29 automated tests passed; endpoints containing reserved :: delimiter fail closed"
+    },
+    {
+      "phase": "P1-A",
+      "domain": "Goal/Rumor journal",
+      "entry_points": ["visualNovelJournalState_v1", "turn snapshot journal"],
+      "boundary": "domain/persistentGraphPreflight.ts::normalizeJournalState",
+      "controls": ["deterministic legacy ID migration", "duplicate ID rejection", "description bounds", "trackedGoalId ID/unique-description resolution"],
+      "status": "V20.29 automated tests passed"
+    },
+    {
+      "phase": "P1-A",
+      "domain": "World events",
+      "entry_points": ["visualNovelWorldState_v2.worldEvents", "turn snapshot world.worldEvents"],
+      "boundary": "domain/persistentGraphPreflight.ts::normalizeWorldEvents",
+      "controls": ["legacyEventId-compatible ID migration", "turn/status/description validation", "duplicate event ID rejection"],
+      "status": "V20.29 automated tests passed"
+    },
+    {
+      "phase": "P1-A/P1-F",
+      "domain": "Runtime undo restore",
+      "entry_points": ["services/turnTransaction.ts::applySnapshot"],
+      "boundary": "normalizeSnapshotPersistentGraph before ecsManager.fromJSON and Store writes",
+      "controls": ["same relation/journal/world-event rules as SaveBundle", "pre-mutation validation"],
+      "status": "source guard passed; browser failure injection pending"
+    },
+    {
+      "phase": "P1-A",
+      "domain": "Still not fully audited",
+      "entry_points": ["erotic status", "media records/blobs", "remaining IndexedDB keys"],
+      "boundary": "remaining store migration and export policy audit",
+      "controls": ["deep contract", "migration", "export/import round-trip", "restore compensation"],
+      "status": "pending; P1-A remains partial"
+    }
+  ]
+}

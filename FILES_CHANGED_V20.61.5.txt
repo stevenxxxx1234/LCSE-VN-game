@@ -1,0 +1,28 @@
+VN SIMULATOR V20.61.5 — FILE CHANGE LIST
+Baseline files: 667
+Current files (excluding build artifacts): 681
+Added: 14
+Modified: 1
+Removed: 0
+
+ADDED FILES
+ADD FILES_CHANGED_V20.61.5.txt
+ADD NEXT-ROUND-PLAN-V20.61.6.md
+ADD RELATIONSHIP-CONFLICT-ADJUDICATION-AND-READER-INVENTORY-V20.61.5.md
+ADD RELATIONSHIP-MIGRATION-PROOF-BOUNDARY-V20.61.5.md
+ADD V20.61.5-ACCEPTANCE-SUMMARY.txt
+ADD V20.61.5-BASELINE-AUDIT.md
+ADD V20.61.5-PACKAGE-METADATA-AUDIT.log
+ADD V20.61.5-PROTECTED-SOURCE-AUDIT.log
+ADD V20.61.5-RELEASE-NOTES.md
+ADD V20.61.5-SOURCE-DIFF-AUDIT.log
+ADD V20.61.5-TEST-RESULTS.log
+ADD domain/relationshipConflictAdjudication.ts
+ADD tests/v279-relationship-conflict-adjudication-source-guards.test.mjs
+ADD tests/v279-relationship-conflict-adjudication.test.mjs
+
+MODIFIED FILES
+MODIFY package.json
+
+REMOVED FILES
+NONE

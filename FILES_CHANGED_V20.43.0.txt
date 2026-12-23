@@ -1,0 +1,32 @@
+V20.43.0 变更文件（相对 V20.42.0）
+
+修改：
+- VERSION
+- package.json
+- domain/version.ts
+- index.html
+- start.bat
+- install-and-start.sh
+- services/actionHandler.ts
+- components/CharacterScreen.tsx
+- components/InventoryScreen.tsx
+- domain/equipmentRules.ts
+- domain/itemTransaction.ts
+- tests/v222-media-library-source-guards.test.mjs
+- tests/v241-regression.test.mjs
+- tests/v242-launcher-and-initialization.test.mjs
+
+新增：
+- domain/storyAudioProjection.ts
+- tests/v243-regression.test.mjs
+- tests/v243-source-guards.test.mjs
+- RELEASE_NOTES_V20.43.0.md
+- ARCHITECTURE_IMPLEMENTATION_STATUS_V20.43.0.md
+- OPTIMIZATION_PHASE_ROADMAP_V20.43.0.md
+- V20.43.0_ACCEPTANCE_SUMMARY.txt
+- V20.43.0-FULL-TEST-RESULTS.log
+- V20.43.0-TypeScript-Syntax-Scan.log
+- V20.43.0-PROTECTED-FILE-AUDIT.log
+- V20.43.0-ARCHIVE-COMPARISON.log
+- V20.43.0-CHARACTER-PURGE-AUDIT.log
+- V20.43.0-BUILD-LIMITATIONS.log

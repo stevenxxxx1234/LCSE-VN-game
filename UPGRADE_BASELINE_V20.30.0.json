@@ -1,0 +1,204 @@
+{
+  "product": "VN Simulator",
+  "version": "20.30.0",
+  "release_type": "p1a-erotic-status-semantic-preflight-and-safe-import-backup",
+  "baseline_version": "20.29.0",
+  "baseline_archive": "VN-Simulator-V20.29.0-Windows-Source-Install.zip",
+  "baseline_archive_sha256": "797c82d628a3ddb07378d00fecbfe0fca2b2a33a2777f30951be6194b342d4ce",
+  "priority_sequence": [
+    "P1-A",
+    "P1-B",
+    "P1-C",
+    "P1-D",
+    "P1-E",
+    "P1-F",
+    "P3",
+    "P4",
+    "P5",
+    "P6",
+    "P2"
+  ],
+  "design_sources": [
+    "动态世界游戏系统架构设计方案.docx",
+    "游戏内容完整优化表.docx"
+  ],
+  "design_principles": [
+    "Game Domain owns authoritative state",
+    "AI only proposes semantic candidates; deterministic domain validation decides",
+    "Stable identity and schema migration",
+    "Atomic persistence, recoverable snapshots, fail-closed import"
+  ],
+  "implemented_scope": [
+    "Re-reviewed both original design documents, exact Library V20.29.0 final ZIP, V20.29 release baseline and current source tree",
+    "Added deterministic EroticStatusCard semantic normalization for map key/name identity, supported fields, text bounds, desire range, body detail fields and integer counters",
+    "Applied identical special-status validation to SaveBundle main data and every imported undo snapshot",
+    "Applied normalization before new undo snapshot persistence and before runtime rollback ECS/Store writes",
+    "Pre-import backup now passes full SaveBundle semantic validation before any current save replacement is committed",
+    "Added V20.30 regression and source-guard tests; retained all previous test groups"
+  ],
+  "unchanged_contracts": {
+    "save_schema_version": 25,
+    "save_bundle_format_version": 2,
+    "ep_cap": 195312500,
+    "indexeddb_media_schema_version": 6
+  },
+  "tests": {
+    "npm_test": "passed",
+    "test_group_count": 32,
+    "targeted_tests": [
+      "test:v230-p1a-erotic-status-preflight"
+    ],
+    "typescript_tsx_syntax_scan": "152 non-declaration TS/TSX source files; TypeScript 5.8.3 transpileModule; 0 diagnostics",
+    "async_context_scan": "153 TS/TSX files, 0 violations",
+    "typecheck": "blocked: TS2688 vite/client type definitions missing in current container",
+    "build": "blocked: vite executable missing in current container",
+    "browser_indexeddb_multi_tab_crash_quota": "not tested",
+    "windows_e2e": "not tested"
+  },
+  "changed_paths": {
+    "added": [
+      "ARCHITECTURE_IMPLEMENTATION_STATUS_V20.30.0.md",
+      "ARCHITECTURE_ROADMAP_V20.30.0.md",
+      "FILES_CHANGED_V20.30.0.txt",
+      "INSTALL_CHECKLIST_V20.30.0.md",
+      "OPTIMIZATION_PHASE_ROADMAP_V20.30.0.md",
+      "P1_A_EROTIC_STATUS_AUDIT_V20.30.0.md",
+      "P1_WRITE_PATH_REGISTER_V20.30.0.json",
+      "P1_WRITE_PATH_REGISTER_V20.30.0.md",
+      "RELEASE_NOTES_V20.30.0.md",
+      "UPGRADE_BASELINE_V20.30.0.json",
+      "tests/v230-p1a-erotic-status-preflight.test.mjs",
+      "tests/v230-p1a-erotic-status-source-guards.test.mjs"
+    ],
+    "modified": [
+      "README.md",
+      "VERSION",
+      "domain/persistentGraphPreflight.ts",
+      "domain/saveBundlePreflight.ts",
+      "domain/version.ts",
+      "package.json",
+      "services/persistentStorage.ts",
+      "services/turnTransaction.ts"
+    ],
+    "deleted": [],
+    "added_count": 12,
+    "modified_count": 8,
+    "deleted_count": 0
+  },
+  "protected_file_hashes": {
+    "services/relationshipSync.ts": {
+      "sha256_v20_29_0": "ae564b4f7c9d2d03dec89e036510c58ed427873ba66ef15ceb229677268062cf",
+      "sha256_v20_30_0": "ae564b4f7c9d2d03dec89e036510c58ed427873ba66ef15ceb229677268062cf",
+      "unchanged_from_v20_29": true
+    },
+    "services/interactionEngine.ts": {
+      "sha256_v20_29_0": "25c4b33d564497201e030dcc3f9056def45c25e63bbd405cd7513eeda569d8f5",
+      "sha256_v20_30_0": "25c4b33d564497201e030dcc3f9056def45c25e63bbd405cd7513eeda569d8f5",
+      "unchanged_from_v20_29": true
+    },
+    "stores/useRelationStore.ts": {
+      "sha256_v20_29_0": "1b0dd7a8f797d4054e21c4fad1eedc899ef28ac9fc2ab04d4b8ea7eeaf851d5a",
+      "sha256_v20_30_0": "1b0dd7a8f797d4054e21c4fad1eedc899ef28ac9fc2ab04d4b8ea7eeaf851d5a",
+      "unchanged_from_v20_29": true
+    },
+    "services/dualModeValidator.ts": {
+      "sha256_v20_29_0": "9ed03d518a63cf391c71c1aef2e1d77e08bbfe186a75b8a6c390e62a4020fcee",
+      "sha256_v20_30_0": "9ed03d518a63cf391c71c1aef2e1d77e08bbfe186a75b8a6c390e62a4020fcee",
+      "unchanged_from_v20_29": true
+    },
+    "services/eroticStatusProtocol.ts": {
+      "sha256_v20_29_0": "aca3f98bf9d814690cdc4a53d4b4995a805bf3fcf590cc0a6f0717a5d7928082",
+      "sha256_v20_30_0": "aca3f98bf9d814690cdc4a53d4b4995a805bf3fcf590cc0a6f0717a5d7928082",
+      "unchanged_from_v20_29": true
+    },
+    "content/rules/eroticInteractionRules.ts": {
+      "sha256_v20_29_0": "9e7da4b2e8ce963130c06d709a5e2901cf1766366cf56886c40725cb41145680",
+      "sha256_v20_30_0": "9e7da4b2e8ce963130c06d709a5e2901cf1766366cf56886c40725cb41145680",
+      "unchanged_from_v20_29": true
+    },
+    "content/rules/storyInteractionRules.ts": {
+      "sha256_v20_29_0": "6029c05e32e0be9db476cd29597fa3a28a7d749b7fc9e150facc13359da78783",
+      "sha256_v20_30_0": "6029c05e32e0be9db476cd29597fa3a28a7d749b7fc9e150facc13359da78783",
+      "unchanged_from_v20_29": true
+    },
+    "prompts/eroticInteractionRules.ts": {
+      "sha256_v20_29_0": "9e7da4b2e8ce963130c06d709a5e2901cf1766366cf56886c40725cb41145680",
+      "sha256_v20_30_0": "9e7da4b2e8ce963130c06d709a5e2901cf1766366cf56886c40725cb41145680",
+      "unchanged_from_v20_29": true
+    },
+    "prompts/storyInteractionRules.ts": {
+      "sha256_v20_29_0": "6029c05e32e0be9db476cd29597fa3a28a7d749b7fc9e150facc13359da78783",
+      "sha256_v20_30_0": "6029c05e32e0be9db476cd29597fa3a28a7d749b7fc9e150facc13359da78783",
+      "unchanged_from_v20_29": true
+    },
+    "components/EroticPactPanel.tsx": {
+      "sha256_v20_29_0": "d77b136a431b2f828d9a2bc314aa785660ab2d1ccf47aafcaad656fceb176a59",
+      "sha256_v20_30_0": "d77b136a431b2f828d9a2bc314aa785660ab2d1ccf47aafcaad656fceb176a59",
+      "unchanged_from_v20_29": true
+    },
+    "components/EroticStatusModal.tsx": {
+      "sha256_v20_29_0": "f2090662ff1a42f69993652a3e0d86235620a647701c75dba4179f00c8a914fb",
+      "sha256_v20_30_0": "f2090662ff1a42f69993652a3e0d86235620a647701c75dba4179f00c8a914fb",
+      "unchanged_from_v20_29": true
+    },
+    "stores/useEroticStatusStore.ts": {
+      "sha256_v20_29_0": "f7dff6808604c5b9ba75068c8b0398dceec67dee5023abdf2b6608ebc32630e9",
+      "sha256_v20_30_0": "f7dff6808604c5b9ba75068c8b0398dceec67dee5023abdf2b6608ebc32630e9",
+      "unchanged_from_v20_29": true
+    },
+    "components/EroticInteractionPanel.tsx": {
+      "sha256_v20_29_0": "b6dc0234c1bec822400e78d391e4dc8ce0cec52b07b157a36557fb29ac804b11",
+      "sha256_v20_30_0": "b6dc0234c1bec822400e78d391e4dc8ce0cec52b07b157a36557fb29ac804b11",
+      "unchanged_from_v20_29": true
+    },
+    "types.ts": {
+      "sha256_v20_29_0": "e083855776f12d1d0c798ad1208c7b6a9207698d550b910767c7caca6195a5c0",
+      "sha256_v20_30_0": "e083855776f12d1d0c798ad1208c7b6a9207698d550b910767c7caca6195a5c0",
+      "unchanged_from_v20_29": true
+    }
+  },
+  "source_inventory": {
+    "source_file_count": 408,
+    "zip_entry_count_estimate": 420,
+    "excluded": [
+      ".test-build",
+      "node_modules",
+      "dist",
+      ".git",
+      "coverage",
+      "*.log",
+      "*.out",
+      "*.tmp"
+    ]
+  },
+  "release_archive": {
+    "filename": "VN-Simulator-V20.30.0-Windows-Source-Install.zip",
+    "sha256": "Companion sidecar VN-Simulator-V20.30.0-SHA256.txt (outside ZIP to avoid self-reference)",
+    "zip_integrity": "passed: final archive is checked with unzip -tq (see companion test log)",
+    "clean_extract_npm_test": "passed: exact final archive extracted into an empty directory and npm test exited 0 (32 test groups); see companion test log",
+    "source_file_count": 408,
+    "zip_entry_count": 420
+  },
+  "remaining_priority_status": {
+    "P1-A": "partial; V20.28 identity/item-owner preflight, V20.29 relation/journal/world event preflight, V20.30 special-status semantic validation and pre-import backup restorability; media sidecar/export coverage and real browser round-trip remain",
+    "P1-B": "partial; CharacterId/GameClock/WorldGraph bases retained; stable Character.location references and complete parent transaction callsite provenance remain",
+    "P1-C": "not started for this sequence; cross-store item/economy atomicity and ledger reconciliation remain",
+    "P1-D": "partial foundations; full authoritative relationship/memory/event business workflows remain",
+    "P1-E": "pending full proposal-to-command-to-event NPC action loop",
+    "P1-F": "pending multi-tab/crash/quota/recovery stress validation",
+    "P3": "pending map/POI/territory/ruins/market",
+    "P4": "partial AbilityId combat foundation",
+    "P5": "partial enterprise/hiring economy",
+    "P6": "partial autonomous NPC foundations; actual work/trade/production incomplete",
+    "P2": "deferred until specified last"
+  },
+  "known_limitations": [
+    "Media Blob assets remain outside JSON SaveBundle; cross-device media archive/sidecar is not implemented",
+    "Complete IndexedDB persistence-key to Store to export allowlist audit remains",
+    "Full project typecheck unavailable because vite/client type definitions are absent in the current container",
+    "Production build unavailable because Vite executable is absent in the current container",
+    "No real browser IndexedDB round-trip, multi-tab, crash/quota or injected-write-failure test",
+    "No Windows E2E",
+    "Source installation ZIP is not a standalone executable"
+  ]
+}

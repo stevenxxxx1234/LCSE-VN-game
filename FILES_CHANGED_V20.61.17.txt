@@ -1,0 +1,19 @@
+MODIFIED EXISTING:
+- package.json
+- services/authoritativeRelationshipService.ts
+
+ADDED:
+- domain/relationshipPairReadback.ts
+- tests/v291-relationship-pair-readback.test.mjs
+- tests/v291-relationship-pair-readback-source-guards.test.mjs
+- V20.61.17-BASELINE-AUDIT.md
+- V20.61.17-SOURCE-DIFF-AUDIT.log
+- V20.61.17-PROTECTED-MECHANISM-AUDIT.md
+- V20.61.17-RELEASE-NOTES.md
+- V20.61.17-CODEBASE-HANDOFF-AUDIT.md
+- V20.61.17-TEST-RESULTS.log
+- V20.61.17-SYNTAX-DIAGNOSTICS.log
+- V20.61.17-ACCEPTANCE-SUMMARY.txt
+- NEXT-ROUND-PLAN-V20.61.18.md
+
+REMOVED: none

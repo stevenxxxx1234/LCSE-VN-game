@@ -1,0 +1,29 @@
+V20.29.0 compared with the exact V20.28.0 source archive extraction
+
+Added:
+  ARCHITECTURE_IMPLEMENTATION_STATUS_V20.29.0.md
+  ARCHITECTURE_ROADMAP_V20.29.0.md
+  FILES_CHANGED_V20.29.0.txt
+  INSTALL_CHECKLIST_V20.29.0.md
+  OPTIMIZATION_PHASE_ROADMAP_V20.29.0.md
+  P1_A_SOCIAL_WORLD_STORE_AUDIT_V20.29.0.md
+  P1_WRITE_PATH_REGISTER_V20.29.0.json
+  P1_WRITE_PATH_REGISTER_V20.29.0.md
+  RELEASE_NOTES_V20.29.0.md
+  UPGRADE_BASELINE_V20.29.0.json
+  domain/persistentGraphPreflight.ts
+  tests/v229-p1a-social-world-preflight.test.mjs
+  tests/v229-p1a-social-world-source-guards.test.mjs
+
+Modified:
+  README.md
+  VERSION
+  domain/saveBundlePreflight.ts
+  domain/version.ts
+  package.json
+  services/turnTransaction.ts
+
+Deleted:
+  (none)
+
+Totals: 13 added, 6 modified, 0 deleted.

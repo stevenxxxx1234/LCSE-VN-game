@@ -1,0 +1,41 @@
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
+const identity = read('../domain/identityContracts.ts');
+const drift = read('../domain/identityDriftAudit.ts');
+const view = read('../domain/structureContractView.ts');
+const snapshot = read('../domain/structureContractSnapshot.ts');
+const service = read('../services/structureContractSnapshotService.ts');
+const worldGraph = read('../domain/worldGraphRules.ts');
+const worldStore = read('../stores/useWorldStore.ts');
+const sourceRoot = new URL('..', import.meta.url).pathname;
+function walk(dir) {
+  return readdirSync(dir, { withFileTypes: true }).flatMap(entry => entry.isDirectory() ? walk(join(dir, entry.name)) : [join(dir, entry.name)]);
+}
+const liveConsumers = walk(sourceRoot).filter(file => /\.tsx?$/.test(file) && !file.endsWith('structureContractSnapshotService.ts'))
+  .filter(file => /captureLiveStructureContractSnapshot/.test(readFileSync(file, 'utf8')));
+assert.deepEqual(liveConsumers, [], 'diagnostic capture remains disconnected from gameplay and Permit');
+assert.match(identity, /CHARACTER_EMPLOYER_FACTION_REFERENCE_UNRESOLVED/);
+assert.match(identity, /FACTION_TARGET_REFERENCE_UNRESOLVED/);
+assert.match(identity, /FACTION_HEADQUARTERS_REFERENCE_UNRESOLVED/);
+assert.match(view, /inspectIdentityDrift/);
+assert.match(view, /compatibilityAudit/);
+assert.match(view, /no LocationId/);
+assert.match(view, /aToB: typeof edge\.aToB === 'number' \? edge\.aToB : null/);
+assert.match(view, /does not .*normalize|不因排序或展示重映射而互换/);
+assert.match(snapshot, /validateUniqueItemOwnership\(playerInventory, characters, characterInventories, systemInventory\)/);
+assert.match(snapshot, /ownerKind: 'player-inventory'/);
+assert.match(snapshot, /ownerKind: 'character-inventory'/);
+assert.match(snapshot, /ownerKind: 'system-pool'/);
+assert.match(snapshot, /ownerKind: 'equipment'/);
+assert.match(drift, /RELATIONSHIP_EDGE_DUPLICATE/);
+assert.match(drift, /FACTION_SINGLETON_ROLE_MISMATCH/);
+assert.match(worldGraph, /normalizeWorldGraphIds/);
+assert.match(worldGraph, /legacy-\$\{kind\}-\$\{hash32\(path\)\}/);
+assert.match(worldStore, /const normalizedCountries = normalizeWorldGraphIds\(safeCountries\)/);
+assert.doesNotMatch(service, /normalizeWorldGraphIds/ , 'read-only capture must not normalize missing world IDs');
+assert.match(service, /diagnostic evidence only/);
+assert.doesNotMatch(service, /executeAuthoritativeMutation|dispatchGameAction|setState\s*\(/, 'snapshot adapter must stay read-only');
+assert.doesNotMatch(snapshot, /normalizeWorldGraphIds|_internal_setCountries|setState\s*\(/, 'snapshot capture must not normalize or write world data');
+console.log('V20.58.8 cross-object identity evidence source guards passed.');

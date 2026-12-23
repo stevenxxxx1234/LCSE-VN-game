@@ -1,0 +1,29 @@
+NEW
+  domain/npcJobSearchRules.ts
+  services/npcJobSearchService.ts
+  tests/v356-npc-job-search.test.mjs
+  V20.72.0-BASELINE-AUDIT.md
+  V20.72.0-TEST-RESULTS.log
+  V20.72.0-NEXT-ROUND-PLAN.md
+  V20.72.0-LCSE-ROADMAP-CROSSWALK.md
+  V20.72.0-RELEASE-NOTES.md
+  V20.72.0-FINAL-ACCEPTANCE.md
+  V20.72.0-ARCHIVE-VERIFICATION.log
+  V20.72.0-FINAL-EXTRACTED-TESTS.log
+  V20.72.0-PROTECTED-FILE-HASHES.log
+  FILES_CHANGED_V20.72.0.txt
+
+MODIFIED
+  services/actionHandler.ts
+  VERSION
+  package.json
+  domain/version.ts
+  tests/v242-launcher-and-initialization.test.mjs
+
+REMOVED (stale, contradictory inherited V20.72.0 document from the parent archive)
+  V20.72.0-NPC-PRACTICE-DESIGN.md
+
+UNCHANGED CORE BOUNDARIES
+  Dual-mode rules, combat, relationship authority, payroll settlement, item ownership,
+  save schema, NPC work execution, NPC social execution, NPC book study, faction-library
+  purchase execution, and existing story flow.

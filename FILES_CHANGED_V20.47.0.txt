@@ -1,0 +1,21 @@
+Functional source:
+- domain/worldContentPolicy.ts
+- services/actionHandler.ts
+- components/SetupScreen.tsx
+
+Version and launcher metadata:
+- package.json
+- domain/version.ts
+- VERSION
+- index.html
+- start.bat
+- install-and-start.sh
+
+Regression tests:
+- tests/v241-regression.test.mjs
+- tests/v242-launcher-and-initialization.test.mjs
+- tests/v245-video-and-narrative-isolation.test.mjs
+- tests/v246-ui-position-regression.test.mjs
+- tests/v247-world-policy-and-setup-regression.test.mjs (new)
+
+No other functional source subsystem was changed.

@@ -1,0 +1,25 @@
+VN Simulator V20.35.0 — 最终验收摘要
+
+基线：V20.34.0 本地 ZIP，SHA-256 b34cbafd05106a52b3865508021c346b57b5ed32df7e5f24f4fa4ef02726fcf4。V20.34.0 Library 目录已核实为空；本轮按本地验证 ZIP 建立基线，不宣称 Library 已有该文件。
+
+本轮主要修复：
+- 将《双模式完整规则》中的动物/兽类字符级禁令扩展到全部生成内容，并明确加入用户点名的“狐”“尾”。
+- Provider 完整 JSON 递归校验（所有字符串值与对象键）、违规重生成最多三次，最终失败关闭。
+- aiService 二次校验；ActionHandler、Character Store、ECS 作为权威写入最终关口。
+- 女性简介/身份/外貌/身体/声音/性格等文本增加女性专用比喻词校验；防止把普通男性物品说明误判。
+- 女性情爱状态卡嵌套字段经 AI、事务、Store 写入校验，旧卡 hydration 清理。
+- 旧档人物文本按句清理；禁字姓名拒绝加载，ECS 迁移采用临时结构全量验证后原子替换。
+- 移除“马路/馬路”只在检测副本中规范化但未写回 JSON 的漏洞，原文命中禁字即拒绝并要求模型重新生成。
+
+测试结果：
+- package.json 中精确匹配的 38 个脚本阶段（clean:test-build + 37 个测试组）38/38 逐项运行通过；无缺项、无重复。详见 V20.35.0-Full-Regression-Groups.log。
+- 新增全局禁词专项测试通过：狐媚、眼尾、零宽/格式字符绕过、结构化 JSON 和动态键、女性描述词、男性水壶等合法内容例外、旧档清理、非法姓名拒绝、直接 ECS 写入与状态卡嵌套内容校验。
+- TypeScript/TSX 语法扫描 158 个文件、0 项诊断；Async-context 扫描 159 个文件、0 项违规。
+- 14 个保护文件中，12 个相对 V20.34.0 哈希不变；2 个 V20.35.0 受控例外：services/dualModeValidator.ts、stores/useEroticStatusStore.ts。V20.34.0 已批准的 services/interactionEngine.ts 例外保持不变。见 V20.35.0-Protected-File-Audit.log。
+- Save schema 仍为 26。
+
+验收边界：
+- 38 个脚本阶段均通过，但未声称单进程 npm test 汇总命令在一次运行中退出成功。
+- 未进行 Windows 真机浏览器 E2E、IndexedDB 多标签/崩溃/配额恢复认证。
+- 本版本为 Windows 源码安装包，不是独立 EXE。
+- 不将词汇/字符过滤宣称为完整语义理解；程序可对规定硬禁字 fail-closed，复杂语义变体仍需持续补充规则测试。

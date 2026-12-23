@@ -1,0 +1,172 @@
+{
+  "product": "VN Simulator",
+  "version": "20.8.0",
+  "baseline_version": "20.7.0",
+  "release_type": "source-install-candidate; focused tests pass; full typecheck/build/runtime certification blocked by unavailable dependencies",
+  "baseline_archive": "VN-Simulator-V20.7.0-Windows-Source-Install.zip",
+  "baseline_archive_sha256": "8e53b611a49653ef97730aaa40a951e49bbc3e6b0827ffbe39b6e472ca08de37",
+  "baseline_source_version_verified": "20.7.0",
+  "architecture_documents": [
+    "动态世界游戏系统架构设计方案.docx",
+    "游戏内容完整优化表.docx",
+    "框架.docx (numeric source review)"
+  ],
+  "primary_phase": "P2 quantitative-rule consistency foundation",
+  "scope": [
+    "added versioned numeric RulePack v1 for existing 12-tier EP mapping",
+    "centralized twelve-rank energy boundaries and 25/50/75/100 sub-stage thresholds",
+    "preserved continuous EP as authoritative state and stage labels as lossy projection",
+    "corrected invalid EP projection and explicit-zero fallback behavior",
+    "sanitized corrupt persisted EP before derived combat-stat calculation",
+    "preserved V20.7 NPC weekly schedule/LOD/catch-up and V20.5 economy behavior"
+  ],
+  "numeric_compatibility_profile": {
+    "rank_count": 12,
+    "rank_12_full_ep": 195312500,
+    "framework_alternative_value": 976562500,
+    "resolution_status": "conservative compatibility profile, not final product approval; original Framework.docx contains duplicated 10th-tier label and conflicts with code/optimization table",
+    "existing_ep_rewritten_on_load": false,
+    "existing_ep_scaled_on_load": false,
+    "existing_ep_clamped_on_load": false,
+    "sub_tier_progress_boundaries": {
+      "1": 0.25,
+      "2": 0.5,
+      "3": 0.75,
+      "4": 1.0
+    },
+    "ep_authority": "continuous EP fields authoritative; tier/sub-tier is a lossy display projection",
+    "invalid_ep_policy": "non-number, NaN, infinities and negatives fall back to validated tier projection during derived-stat calculation; explicit zero remains valid"
+  },
+  "save_compatibility": {
+    "schema_version": 21,
+    "new_persisted_fields": false,
+    "breaking_migration": false
+  },
+  "protected_file_hashes": {
+    "services/relationshipSync.ts": {
+      "sha256_v20_7_0": "ae564b4f7c9d2d03dec89e036510c58ed427873ba66ef15ceb229677268062cf",
+      "sha256_v20_8_0": "ae564b4f7c9d2d03dec89e036510c58ed427873ba66ef15ceb229677268062cf",
+      "unchanged": true
+    },
+    "services/interactionEngine.ts": {
+      "sha256_v20_7_0": "25c4b33d564497201e030dcc3f9056def45c25e63bbd405cd7513eeda569d8f5",
+      "sha256_v20_8_0": "25c4b33d564497201e030dcc3f9056def45c25e63bbd405cd7513eeda569d8f5",
+      "unchanged": true
+    },
+    "stores/useRelationStore.ts": {
+      "sha256_v20_7_0": "1b0dd7a8f797d4054e21c4fad1eedc899ef28ac9fc2ab04d4b8ea7eeaf851d5a",
+      "sha256_v20_8_0": "1b0dd7a8f797d4054e21c4fad1eedc899ef28ac9fc2ab04d4b8ea7eeaf851d5a",
+      "unchanged": true
+    },
+    "services/dualModeValidator.ts": {
+      "sha256_v20_7_0": "9ed03d518a63cf391c71c1aef2e1d77e08bbfe186a75b8a6c390e62a4020fcee",
+      "sha256_v20_8_0": "9ed03d518a63cf391c71c1aef2e1d77e08bbfe186a75b8a6c390e62a4020fcee",
+      "unchanged": true
+    },
+    "services/eroticStatusProtocol.ts": {
+      "sha256_v20_7_0": "aca3f98bf9d814690cdc4a53d4b4995a805bf3fcf590cc0a6f0717a5d7928082",
+      "sha256_v20_8_0": "aca3f98bf9d814690cdc4a53d4b4995a805bf3fcf590cc0a6f0717a5d7928082",
+      "unchanged": true
+    },
+    "content/rules/eroticInteractionRules.ts": {
+      "sha256_v20_7_0": "9e7da4b2e8ce963130c06d709a5e2901cf1766366cf56886c40725cb41145680",
+      "sha256_v20_8_0": "9e7da4b2e8ce963130c06d709a5e2901cf1766366cf56886c40725cb41145680",
+      "unchanged": true
+    },
+    "content/rules/storyInteractionRules.ts": {
+      "sha256_v20_7_0": "6029c05e32e0be9db476cd29597fa3a28a7d749b7fc9e150facc13359da78783",
+      "sha256_v20_8_0": "6029c05e32e0be9db476cd29597fa3a28a7d749b7fc9e150facc13359da78783",
+      "unchanged": true
+    },
+    "prompts/eroticInteractionRules.ts": {
+      "sha256_v20_7_0": "9e7da4b2e8ce963130c06d709a5e2901cf1766366cf56886c40725cb41145680",
+      "sha256_v20_8_0": "9e7da4b2e8ce963130c06d709a5e2901cf1766366cf56886c40725cb41145680",
+      "unchanged": true
+    },
+    "prompts/storyInteractionRules.ts": {
+      "sha256_v20_7_0": "6029c05e32e0be9db476cd29597fa3a28a7d749b7fc9e150facc13359da78783",
+      "sha256_v20_8_0": "6029c05e32e0be9db476cd29597fa3a28a7d749b7fc9e150facc13359da78783",
+      "unchanged": true
+    },
+    "components/EroticPactPanel.tsx": {
+      "sha256_v20_7_0": "d77b136a431b2f828d9a2bc314aa785660ab2d1ccf47aafcaad656fceb176a59",
+      "sha256_v20_8_0": "d77b136a431b2f828d9a2bc314aa785660ab2d1ccf47aafcaad656fceb176a59",
+      "unchanged": true
+    },
+    "components/EroticStatusModal.tsx": {
+      "sha256_v20_7_0": "f2090662ff1a42f69993652a3e0d86235620a647701c75dba4179f00c8a914fb",
+      "sha256_v20_8_0": "f2090662ff1a42f69993652a3e0d86235620a647701c75dba4179f00c8a914fb",
+      "unchanged": true
+    },
+    "stores/useEroticStatusStore.ts": {
+      "sha256_v20_7_0": "f7dff6808604c5b9ba75068c8b0398dceec67dee5023abdf2b6608ebc32630e9",
+      "sha256_v20_8_0": "f7dff6808604c5b9ba75068c8b0398dceec67dee5023abdf2b6608ebc32630e9",
+      "unchanged": true
+    },
+    "components/EroticInteractionPanel.tsx": {
+      "sha256_v20_7_0": "b6dc0234c1bec822400e78d391e4dc8ce0cec52b07b157a36557fb29ac804b11",
+      "sha256_v20_8_0": "b6dc0234c1bec822400e78d391e4dc8ce0cec52b07b157a36557fb29ac804b11",
+      "unchanged": true
+    },
+    "types.ts": {
+      "sha256_v20_7_0": "e083855776f12d1d0c798ad1208c7b6a9207698d550b910767c7caca6195a5c0",
+      "sha256_v20_8_0": "e083855776f12d1d0c798ad1208c7b6a9207698d550b910767c7caca6195a5c0",
+      "unchanged": true
+    }
+  },
+  "added_paths": [
+    "ARCHITECTURE_IMPLEMENTATION_STATUS_V20.8.0.md",
+    "ARCHITECTURE_ROADMAP_V20.8.0.md",
+    "FILES_CHANGED_V20.8.0.txt",
+    "RELEASE_NOTES_V20.8.0.md",
+    "UPGRADE_BASELINE_V20.8.0.json",
+    "domain/numericRulePack.ts",
+    "tests/v208-numeric-rules.test.mjs"
+  ],
+  "modified_paths": [
+    "README.md",
+    "VERSION",
+    "domain/version.ts",
+    "package.json",
+    "services/systemCalculator.ts"
+  ],
+  "deleted_paths": [
+    "tests/v206-world-scheduler.test.mjs.tmp"
+  ],
+  "validation": {
+    "npm_test": "PASS: seven suites; numeric RulePack tests include all 48 tier/sub-tier boundary projections plus invalid EP and explicit-zero cases",
+    "numeric_rule_strict_typecheck": "PASS: numericRulePack.ts, genderUtils.ts, systemCalculator.ts compiled with strict TypeScript in test:v208-numeric",
+    "ts_tsx_syntax_transpile": "PASS: 94 non-declaration TS/TSX source files, TypeScript 5.8.3, 0 diagnostics / 0 failures",
+    "protected_files": "PASS: 13 relationship/mode/adult rules files plus types.ts byte-identical to V20.7.0",
+    "npm_install": "BLOCKED: current environment npm install timed out; no complete dependency tree available",
+    "full_project_typecheck": "BLOCKED: missing vite/client type definitions",
+    "vite_build": "BLOCKED: vite executable unavailable",
+    "windows_runtime": "NOT VERIFIED",
+    "browser_ui_e2e": "NOT VERIFIED",
+    "ai_provider_e2e": "NOT VERIFIED",
+    "long_run_world_economy_stress": "NOT VERIFIED",
+    "clean_extract_package_smoke": "PASS: final source ZIP integrity check and clean extraction to a fresh directory; all seven npm test suites passed"
+  },
+  "known_limitations": [
+    "P0 full install/build/runtime gate remains unresolved.",
+    "P1 is still a staged migration: multiple persisted Zustand stores and distributed command handler closures remain.",
+    "P2 still needs a complete versioned specification and tests for aptitude efficiency, enlightenment growth, derived attributes, lifespan and manual-edit synchronization.",
+    "P3 skills/techniques learning, study, training and activation are not complete.",
+    "P4 complete multi-round combat, status effects, resource costs, rewards and logs are not complete.",
+    "P5 full purchase/sale markets, employment, payroll, business operations, stock trading and canonical transaction ledger are not complete.",
+    "P6 NPC goals, memory, autonomous work/travel/social/training/trading, faction and market simulation are not complete.",
+    "P8 Unreal/3D final client is not started.",
+    "Rank-12 EP cap remains a conservative compatibility profile pending final resolution of source-document ambiguity."
+  ],
+  "next_iteration_order": [
+    "P0 reproducible dependencies/typecheck/build/runtime",
+    "P1 canonical Game Domain Kernel and single write boundary",
+    "P2 complete numerical RulePack",
+    "P3 skills/techniques/items",
+    "P4 full deterministic combat",
+    "P5 complete economy and employment",
+    "P6 autonomous NPC/world simulation",
+    "P7 long-run stability",
+    "P8 final client"
+  ]
+}

@@ -1,0 +1,26 @@
+VN Simulator V20.61.20 source delta relative to V20.61.19
+
+MODIFIED
+- package.json (one additive test script only)
+
+ADDED TESTS
+- tests/v295-relationship-reader-contracts.test.mjs
+- tests/v295-relationship-reader-contracts-source-guards.test.mjs
+
+ADDED AUDIT / HANDOFF
+- V20.61.20-BASELINE-AUDIT.md
+- V20.61.20-ADAPTER-FEASIBILITY.md
+- V20.61.20-READER-CONTRACT-CROSSWALK.md
+- V20.61.20-PROTECTED-MECHANISM-AUDIT.md
+- V20.61.20-PROTECTED-FILE-HASHES.log
+- V20.61.20-SOURCE-DIFF-AUDIT.log
+- V20.61.20-TEST-RESULTS.log
+- V20.61.20-PREVIOUS-BASELINE-TESTS.log
+- V20.61.20-SYNTAX-DIAGNOSTICS.log
+- V20.61.20-RELEASE-NOTES.md
+- V20.61.20-CODEBASE-HANDOFF-AUDIT.md
+- V20.61.20-ACCEPTANCE-SUMMARY.txt
+- NEXT-ROUND-PLAN-V20.61.21.md
+
+REMOVED
+- None

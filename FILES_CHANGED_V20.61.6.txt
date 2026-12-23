@@ -1,0 +1,25 @@
+VN Simulator V20.61.6 - File Change Manifest
+
+[NEW FILES]
+FILES_CHANGED_V20.61.6.txt
+NEXT-ROUND-PLAN-V20.61.7.md
+RELATION-ID-AND-LINEAGE-DRAFT-V20.61.6.md
+RELATIONSHIP-LIFECYCLE-AND-INGRESS-EVIDENCE-V20.61.6.md
+RELATIONSHIP-READBACK-PROOF-CONTRACT-V20.61.6.md
+V20.61.6-ACCEPTANCE-SUMMARY.txt
+V20.61.6-BASELINE-AUDIT.md
+V20.61.6-GUARD-AND-BASELINE-TRACE.log
+V20.61.6-PACKAGE-METADATA-AUDIT.log
+V20.61.6-PROTECTED-SOURCE-AUDIT.log
+V20.61.6-RELEASE-NOTES.md
+V20.61.6-SOURCE-DIFF-AUDIT.log
+V20.61.6-TEST-RESULTS.log
+domain/relationshipLifecycleAuthorityReadiness.ts
+tests/v280-relationship-lifecycle-authority-source-guards.test.mjs
+tests/v280-relationship-lifecycle-authority.test.mjs
+
+[REMOVED FILES]
+(none)
+
+[MODIFIED FILES]
+package.json

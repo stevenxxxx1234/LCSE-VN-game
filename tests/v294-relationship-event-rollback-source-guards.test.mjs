@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+const read = file => readFileSync(file, 'utf8');
+const journal = read('services/domainEventJournal.ts');
+const transaction = read('services/turnTransaction.ts');
+const command = read('domain/gameCommand.ts');
+const events = read('domain/domainEvent.ts');
+assert.match(journal, /status: currentTransactionId \? 'pending' : 'committed'/);
+assert.match(journal, /setTransactionEventsStatus\(events, transactionId, status\)/);
+assert.match(journal, /restoreCompleted\(getCommittedCommandRecords\(events\)\)/);
+assert.match(transaction, /await applySnapshot\(snapshot\)[\s\S]*?gameCommandExecutor\.clearProcessCache\(\)[\s\S]*?setDomainEventTransactionStatus\(id, 'rolled_back'\)/);
+assert.match(transaction, /await flushDomainEventJournal\(\)[\s\S]*?setDomainEventTransactionStatus\(id, 'committed'\)/);
+assert.match(events, /event\.transactionId === transactionId[\s\S]*?status === 'rolled_back'/);
+assert.match(events, /if \(event\.status !== 'committed'\) continue/);
+assert.match(command, /if \(actualWorldVersion !== command\.expectedWorldVersion\)/);
+console.log('V20.61.19 production transaction/event-journal/idempotency source guards passed.');

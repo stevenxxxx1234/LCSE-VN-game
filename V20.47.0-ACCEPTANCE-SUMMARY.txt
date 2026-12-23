@@ -1,0 +1,13 @@
+VN Simulator V20.47.0
+
+Baseline: V20.46.0 preceding-turn Windows source-install ZIP.
+Functional source files changed: 3.
+Regression test tasks: 52/52 PASS.
+TypeScript/TSX syntax scan: 166 files; 0 syntax errors; 0 scanner exceptions.
+Schema version: 28 (unchanged).
+Global animal/non-human/gore bans: preserved.
+Female comparison ban: preserved for actual comparison/metaphor use; ordinary non-comparative uses no longer false-positive.
+Confirmed-template preflight: before clearTurnHistory, AI call, cultivation map, and world initialization.
+Saved-template load action: added to spark page and editable template page.
+
+Build/typecheck limitation: Vite and vite/client dependencies are absent; npm registry DNS failed with EAI_AGAIN. No live Windows/browser/IndexedDB/AI provider E2E run was possible. See V20.47.0-BUILD-LIMITATIONS.log.

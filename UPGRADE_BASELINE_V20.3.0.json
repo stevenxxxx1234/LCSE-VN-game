@@ -1,0 +1,170 @@
+{
+  "product": "VN Simulator",
+  "version": "20.3.0",
+  "release_type": "source-install-candidate; full runtime validation blocked by unavailable npm dependencies/network",
+  "baseline_version": "20.2.0",
+  "baseline_archive": "VN-Simulator-V20.2.0-Windows-Source-Install.zip",
+  "baseline_archive_sha256": "6bbd6d5f02ac36747d417d14498cdd2dd2cb8a130d7b72713d4cdfbf79584b93",
+  "architecture_documents": [
+    "动态世界游戏系统架构设计方案.docx",
+    "游戏内容完整优化表.docx"
+  ],
+  "implementation_scope": [
+    "stable CharacterId runtime identity and deterministic migration for old name-keyed ECS saves",
+    "legacy name index and serialization compatibility; rename preserves CharacterId",
+    "GameActionRequest schema v2 freezes both target display names and stable target IDs",
+    "versioned GameCommand envelope with world/entity optimistic version checks and command ID payload conflict protection",
+    "CharacterStore, InventoryStore, equipment transfer and world clock write paths routed through GameCommandExecutor",
+    "rollback restores world/entity versions and clears process idempotency cache to permit safe retry",
+    "narrow ActionProposal adapter with story profile-text allowlist only",
+    "equipment ownership/slot/duplication validation and transactional equipment movement",
+    "deterministic basic attack calculation/service foundation; no complete battle UI or skill system",
+    "NPC schedule projection with LOD intervals and deterministic weekly schedule blocks"
+  ],
+  "compatibility_policy": {
+    "legacy_name_keyed_ecs_saves_supported": true,
+    "stable_character_id_added": true,
+    "name_lookup_retained": true,
+    "protagonist_pointer_remains_legacy_display_name": true,
+    "existing_relationship_model_modified": false,
+    "relationship_data_split_added": false,
+    "adult_mode_rules_modified": false,
+    "schema_version": 20,
+    "schema_version_note": "Only additive optional fields were added and old saves are hydrated with safe defaults; no breaking save layout migration was made."
+  },
+  "protected_file_hashes": {
+    "services/relationshipSync.ts": {
+      "sha256_v20_2_0": "ae564b4f7c9d2d03dec89e036510c58ed427873ba66ef15ceb229677268062cf",
+      "sha256_v20_3_0": "ae564b4f7c9d2d03dec89e036510c58ed427873ba66ef15ceb229677268062cf",
+      "unchanged": true
+    },
+    "services/interactionEngine.ts": {
+      "sha256_v20_2_0": "25c4b33d564497201e030dcc3f9056def45c25e63bbd405cd7513eeda569d8f5",
+      "sha256_v20_3_0": "25c4b33d564497201e030dcc3f9056def45c25e63bbd405cd7513eeda569d8f5",
+      "unchanged": true
+    },
+    "stores/useRelationStore.ts": {
+      "sha256_v20_2_0": "cff7a9c3f4a2e1c8f5165c11f9ed5c69d432223dc4a8e5d448b72ce3c16374e8",
+      "sha256_v20_3_0": "cff7a9c3f4a2e1c8f5165c11f9ed5c69d432223dc4a8e5d448b72ce3c16374e8",
+      "unchanged": true
+    },
+    "services/dualModeValidator.ts": {
+      "sha256_v20_2_0": "9ed03d518a63cf391c71c1aef2e1d77e08bbfe186a75b8a6c390e62a4020fcee",
+      "sha256_v20_3_0": "9ed03d518a63cf391c71c1aef2e1d77e08bbfe186a75b8a6c390e62a4020fcee",
+      "unchanged": true
+    },
+    "services/eroticStatusProtocol.ts": {
+      "sha256_v20_2_0": "aca3f98bf9d814690cdc4a53d4b4995a805bf3fcf590cc0a6f0717a5d7928082",
+      "sha256_v20_3_0": "aca3f98bf9d814690cdc4a53d4b4995a805bf3fcf590cc0a6f0717a5d7928082",
+      "unchanged": true
+    },
+    "content/rules/eroticInteractionRules.ts": {
+      "sha256_v20_2_0": "9e7da4b2e8ce963130c06d709a5e2901cf1766366cf56886c40725cb41145680",
+      "sha256_v20_3_0": "9e7da4b2e8ce963130c06d709a5e2901cf1766366cf56886c40725cb41145680",
+      "unchanged": true
+    },
+    "content/rules/storyInteractionRules.ts": {
+      "sha256_v20_2_0": "6029c05e32e0be9db476cd29597fa3a28a7d749b7fc9e150facc13359da78783",
+      "sha256_v20_3_0": "6029c05e32e0be9db476cd29597fa3a28a7d749b7fc9e150facc13359da78783",
+      "unchanged": true
+    },
+    "prompts/eroticInteractionRules.ts": {
+      "sha256_v20_2_0": "9e7da4b2e8ce963130c06d709a5e2901cf1766366cf56886c40725cb41145680",
+      "sha256_v20_3_0": "9e7da4b2e8ce963130c06d709a5e2901cf1766366cf56886c40725cb41145680",
+      "unchanged": true
+    },
+    "prompts/storyInteractionRules.ts": {
+      "sha256_v20_2_0": "6029c05e32e0be9db476cd29597fa3a28a7d749b7fc9e150facc13359da78783",
+      "sha256_v20_3_0": "6029c05e32e0be9db476cd29597fa3a28a7d749b7fc9e150facc13359da78783",
+      "unchanged": true
+    },
+    "components/EroticPactPanel.tsx": {
+      "sha256_v20_2_0": "d77b136a431b2f828d9a2bc314aa785660ab2d1ccf47aafcaad656fceb176a59",
+      "sha256_v20_3_0": "d77b136a431b2f828d9a2bc314aa785660ab2d1ccf47aafcaad656fceb176a59",
+      "unchanged": true
+    },
+    "components/EroticStatusModal.tsx": {
+      "sha256_v20_2_0": "f2090662ff1a42f69993652a3e0d86235620a647701c75dba4179f00c8a914fb",
+      "sha256_v20_3_0": "f2090662ff1a42f69993652a3e0d86235620a647701c75dba4179f00c8a914fb",
+      "unchanged": true
+    },
+    "stores/useEroticStatusStore.ts": {
+      "sha256_v20_2_0": "f7dff6808604c5b9ba75068c8b0398dceec67dee5023abdf2b6608ebc32630e9",
+      "sha256_v20_3_0": "f7dff6808604c5b9ba75068c8b0398dceec67dee5023abdf2b6608ebc32630e9",
+      "unchanged": true
+    },
+    "components/EroticInteractionPanel.tsx": {
+      "sha256_v20_2_0": "b6dc0234c1bec822400e78d391e4dc8ce0cec52b07b157a36557fb29ac804b11",
+      "sha256_v20_3_0": "b6dc0234c1bec822400e78d391e4dc8ce0cec52b07b157a36557fb29ac804b11",
+      "unchanged": true
+    }
+  },
+  "validation": {
+    "npm_test": "PASS: turn snapshot, game action contract, V20.3 domain suites",
+    "ts_tsx_syntax_transpile": "PASS: 89 files, 0 syntax diagnostics and 0 transpile failures",
+    "pure_domain_strict_typecheck": "PASS: character identity, GameCommand, ActionProposal, equipment, scheduler, combat, ECS, request and snapshot contracts",
+    "full_project_typecheck": "BLOCKED: TS2688 missing vite/client dependency types",
+    "vite_build": "BLOCKED: vite executable not installed",
+    "npm_registry": "BLOCKED: EAI_AGAIN DNS; npm cache verified empty (0 bytes)",
+    "windows_runtime": "NOT VERIFIED",
+    "browser_ui_end_to_end": "NOT VERIFIED",
+    "ai_provider_end_to_end": "NOT VERIFIED",
+    "long_world_simulation_and_save_stress": "NOT VERIFIED",
+    "protected_relationship_and_adult_files": "PASS: 13 files byte-identical to V20.2.0",
+    "clean_extract_package_smoke_test": "PASS: extracted release ZIP to a fresh directory, then npm test passed; build-only .test-build folder is generated by tests and is not present in the distributed ZIP"
+  },
+  "known_limitations": [
+    "Canonical Game State is not yet unified across every Zustand Store; world events, relations, journal, economy and additional legacy paths remain to migrate.",
+    "GameCommand idempotency cache is process-local rather than durable across restart; persistent Event Journal/idempotency storage remains future work.",
+    "ActionProposal currently adapts only a narrow story profile text patch and is not a full provider-native proposal / LCSE execution integration.",
+    "Existing erotic interaction processing remains on its existing path to preserve the existing mode rules.",
+    "Skill mastery, technique learning/activation, energy costs, full turn battle UI, combat status effects, battle log and rewards are not implemented.",
+    "NPC scheduler currently projects the current weekly schedule point; it does not simulate every skipped hour or autonomous social/economy/faction behavior.",
+    "Full typecheck/build/Windows runtime and AI E2E remain unverified due dependency installation blockage.",
+    "Package is a source installation ZIP, not a compiled standalone Windows EXE."
+  ],
+  "changed_paths": [
+    "ARCHITECTURE_IMPLEMENTATION_STATUS_V20.3.0.md",
+    "README.md",
+    "RELEASE_NOTES_V20.3.0.md",
+    "VERSION",
+    "domain/actionProposal.ts",
+    "domain/characterIdentity.ts",
+    "domain/equipmentRules.ts",
+    "domain/gameActionContract.ts",
+    "domain/gameCommand.ts",
+    "domain/version.ts",
+    "domain/worldScheduler.ts",
+    "package.json",
+    "services/actionHandler.ts",
+    "services/combatCalculator.ts",
+    "services/combatService.ts",
+    "services/ecsManager.ts",
+    "services/turnSnapshotContract.ts",
+    "services/turnTransaction.ts",
+    "stores/useCharacterStore.ts",
+    "stores/useGameStore.ts",
+    "stores/useInventoryStore.ts",
+    "tests/gameActionContract.test.mjs",
+    "tests/prepare-test-build.mjs",
+    "tests/turnSnapshotContract.test.mjs",
+    "tests/v203-domain.test.mjs",
+    "types.ts"
+  ],
+  "next_iteration_gate": [
+    "Obtain Node/npm registry access and complete dependency install, typecheck, production build and Windows/browser smoke test.",
+    "Continue migration of every authoritative domain write path without splitting or rewriting the existing shared relationship system.",
+    "Complete native ActionProposal -> LCSE validation -> typed GameCommand mapping.",
+    "Only then expose complete skill/technique/battle gameplay and full autonomous NPC scheduling, with end-to-end tests."
+  ],
+  "new_paths": [
+    "domain/actionProposal.ts",
+    "domain/characterIdentity.ts",
+    "domain/equipmentRules.ts",
+    "domain/gameCommand.ts",
+    "domain/worldScheduler.ts",
+    "services/combatService.ts",
+    "tests/prepare-test-build.mjs",
+    "tests/v203-domain.test.mjs"
+  ]
+}

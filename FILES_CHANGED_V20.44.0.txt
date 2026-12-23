@@ -1,0 +1,40 @@
+V20.44.0 变更文件（相对 V20.43.0）
+
+功能源码：
+- services/actionHandler.ts
+- stores/useInteractionStore.ts
+- components/GameScreen.tsx
+- components/EroticShortcutPanel.tsx
+- components/StoryInteractionPanel.tsx
+- components/CharacterScreen.tsx
+- services/openAICompatibleProvider.ts
+- services/geminiProvider.ts
+- index.css
+- domain/worldAdvanceCommandParameters.ts（新增）
+
+版本与启动：
+- package.json
+- domain/version.ts
+- VERSION
+- index.html
+- start.bat
+- install-and-start.sh
+
+回归测试：
+- tests/v239-v20-37-dual-mode-preservation.test.mjs
+- tests/v240-video-trigger-timing.test.mjs
+- tests/v241-regression.test.mjs
+- tests/v242-launcher-and-initialization.test.mjs
+- tests/v244-regression.test.mjs（新增）
+
+新增文档：
+- RELEASE_NOTES_V20.44.0.md
+- ARCHITECTURE_IMPLEMENTATION_STATUS_V20.44.0.md
+- OPTIMIZATION_PHASE_ROADMAP_V20.44.0.md
+- FILES_CHANGED_V20.44.0.txt
+- V20.44.0_ACCEPTANCE_SUMMARY.txt
+- V20.44.0-FULL-TEST-RESULTS.log
+- V20.44.0-TypeScript-Syntax-Scan.log
+- V20.44.0-PROTECTED-FILE-AUDIT.log
+- V20.44.0-ARCHIVE-COMPARISON.log
+- V20.44.0-BUILD-LIMITATIONS.log

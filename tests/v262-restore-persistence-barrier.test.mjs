@@ -1,0 +1,22 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const source = readFileSync(new URL('../services/persistentStorage.ts', import.meta.url), 'utf8');
+const start = source.indexOf('export async function restoreLatestPreImportBackup(): Promise<void> {');
+const end = source.indexOf('\n}', start);
+assert.ok(start >= 0 && end > start, 'restore workflow must remain discoverable');
+const restore = source.slice(start, end);
+const activeTurn = restore.indexOf('await assertNoActiveTurnForSave()');
+const journalImport = restore.indexOf("await import('./domainEventJournal')");
+const journalFlush = restore.indexOf('await journal.flushDomainEventJournal()');
+const storageFlush = restore.indexOf('await flushPendingStorageWrites()');
+const backupRead = restore.indexOf('await idbStorage.getItem(PRE_IMPORT_BACKUP_KEY)');
+const atomicWrite = restore.indexOf('await idbWriteManyAtomic(writes)');
+assert.ok(activeTurn >= 0 && journalImport > activeTurn, 'turn guard must precede persistence barrier');
+assert.ok(journalFlush > journalImport, 'journal must flush before restore reads');
+assert.ok(storageFlush > journalFlush, 'pending Zustand writes must drain after journal flush');
+assert.ok(backupRead > storageFlush, 'rollback image must be read only after persistence barrier');
+assert.ok(atomicWrite > backupRead, 'replacement must remain after backup validation');
+assert.match(restore, /validateSaveBundle\(parsed\.bundle, \{ allowEmpty: true \}\)/, 'restore must retain semantic preflight');
+assert.match(restore, /validateSaveManifest\(parsed\.manifest, validation\.bundle\)/, 'present manifest must still bind to validated bundle');
+console.log('V20.57.5 restore persistence barrier ordering tests passed');

@@ -1,0 +1,29 @@
+{
+  "version": "20.28.0",
+  "baseline_version": "20.27.0",
+  "baseline_archive_sha256": "2603dafd76353dd37a11aa5ec3ed7dafb60ff58c09709832d9be0f2f74b7be2d",
+  "save_import_path": [
+    "importFullSave(file)",
+    "validateSaveBundle(parsed)",
+    "canonicalizeData(rawData)",
+    "preflightAndMigrateSaveOwnership(data)",
+    "preflightMainSave(data)",
+    "preflightTurnHistory(data)",
+    "idbWriteManyAtomic(writes)"
+  ],
+  "preflight_invariants": [
+    "ECS row has nonblank name",
+    "CharacterId deterministic migration matches ECSManager.fromJSON",
+    "unique character display names and CharacterIds",
+    "protagonist pointer resolves to unique CharacterId",
+    "NPC personal bag owner maps to existing non-protagonist CharacterId",
+    "unique item IDs across protagonist inventory, NPC personal bags and every equipment slot",
+    "undo snapshot structure and snapshot IDs valid and unique",
+    "semantic preflight completes before IndexedDB replacement writes"
+  ],
+  "test_groups_added": [
+    "v228-save-preflight",
+    "v228-save-preflight-source-guards"
+  ],
+  "remaining_p1a": "Other Store migration families and real browser IndexedDB round-trip/recovery tests remain incomplete."
+}

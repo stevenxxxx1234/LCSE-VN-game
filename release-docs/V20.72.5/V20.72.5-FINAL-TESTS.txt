@@ -1,0 +1,101 @@
+=== test:v359-scene-timeline-retention-commit
+
+> visual-novel-simulator@20.72.5 test:v359-scene-timeline-retention-commit
+> node tests/prepare-test-build.mjs && tsc --target ES2022 --module commonjs --moduleResolution node --lib ES2022,DOM --strict --skipLibCheck --rootDir . --outDir .test-build types.ts domain/v214ModelExtensions.ts domain/v216ModelExtensions.ts domain/characterProfileRules.ts domain/characterTimelineRules.ts domain/characterProfilePolicy.ts && node tests/v359-scene-timeline-retention-commit.test.mjs
+
+V359 scene timeline retention/commit tests passed.
+PASS test:v359-scene-timeline-retention-commit
+=== test:v360-spirit-progression
+
+> visual-novel-simulator@20.72.5 test:v360-spirit-progression
+> node tests/prepare-test-build.mjs && tsc --target ES2022 --module commonjs --moduleResolution node --lib ES2022,DOM --strict --skipLibCheck --rootDir . --outDir .test-build domain/numericRulePack.ts domain/numericRuleProvenance.ts domain/aptitudeRules.ts domain/spiritProgressionRules.ts && node tests/v360-spirit-progression.test.mjs
+
+V360 cultivation-linked spirit progression tests passed.
+PASS test:v360-spirit-progression
+=== test:v361-v724-followup-root-fixes
+
+> visual-novel-simulator@20.72.5 test:v361-v724-followup-root-fixes
+> node tests/prepare-test-build.mjs && tsc --target ES2022 --module commonjs --moduleResolution node --lib ES2022,DOM --strict --skipLibCheck --rootDir . --outDir .test-build types.ts domain/worldTerritory.ts domain/worldGraphRules.ts && node tests/v361-v724-followup-root-fixes.test.mjs
+
+V361 V20.72.5 follow-up root fixes: root geography/faction identity, setup mapping, five-round incremental repair, and filtered bulk policies — PASS
+PASS test:v361-v724-followup-root-fixes
+=== test:v224-faction-identity
+
+> visual-novel-simulator@20.72.5 test:v224-faction-identity
+> node tests/prepare-test-build.mjs && tsc --target ES2022 --module commonjs --moduleResolution node --lib ES2022,DOM --strict --skipLibCheck --rootDir . --outDir .test-build domain/factionIdentityRules.ts domain/factionAcademyRules.ts && node tests/v224-faction-identity.test.mjs && node tests/v224-faction-identity-source-guards.test.mjs
+
+V20.24 faction identity tests passed
+V20.24 faction identity source guards passed
+PASS test:v224-faction-identity
+=== test:v225-world-graph-combat
+
+> visual-novel-simulator@20.72.5 test:v225-world-graph-combat
+> node tests/prepare-test-build.mjs && tsc --target ES2022 --module commonjs --moduleResolution node --lib ES2022,DOM --strict --skipLibCheck --rootDir . --outDir .test-build types.ts domain/worldContentPolicy.ts domain/learningSourceRules.ts domain/abilityCatalog.ts domain/attributeRules.ts domain/v213ModelExtensions.ts domain/v214ModelExtensions.ts domain/combatAbilityRules.ts domain/worldGraphRules.ts domain/combatRoundRules.ts services/combatCalculator.ts && node tests/v225-world-graph-combat-channel.test.mjs && node tests/v225-combat-world-source-guards.test.mjs
+
+V20.25 world graph identity and ability-driven combat channel tests passed
+V20.25 combat UI and authoritative identity source guards passed
+PASS test:v225-world-graph-combat
+=== test:v227-world-graph-merge
+
+> visual-novel-simulator@20.72.5 test:v227-world-graph-merge
+> node tests/prepare-test-build.mjs && tsc --target ES2022 --module commonjs --moduleResolution node --lib ES2022,DOM --strict --skipLibCheck --rootDir . --outDir .test-build types.ts domain/worldGraphRules.ts && node tests/v227-world-graph-merge.test.mjs
+
+V20.27 P1-B world graph merge: stable-ID append, exact replay idempotency, same-name identities, and collision fail-closed passed
+PASS test:v227-world-graph-merge
+=== test:v358-faction-organization-repair
+
+> visual-novel-simulator@20.72.5 test:v358-faction-organization-repair
+> node tests/prepare-test-build.mjs && tsc --target ES2022 --module commonjs --moduleResolution node --lib ES2022,DOM --strict --skipLibCheck --rootDir . --outDir .test-build types.ts domain/factionOrganizationRules.ts && node tests/v358-faction-organization-repair.test.mjs
+
+V358 faction initialization/identity/registration move/delete guards and CharacterScreen render/modal regressions — PASS
+PASS test:v358-faction-organization-repair
+=== test:v258-save-manager
+
+> visual-novel-simulator@20.72.5 test:v258-save-manager
+> node tests/prepare-test-build.mjs && tsc --target ES2022 --module commonjs --moduleResolution node --lib ES2022,DOM --strict --skipLibCheck --rootDir . --outDir .test-build domain/saveOperationGate.ts && node tests/v258-save-manager.test.mjs
+
+V20.57.1 save manager exclusive-operation tests passed
+PASS test:v258-save-manager
+=== test:v259-atomic-save-replacement
+
+> visual-novel-simulator@20.72.5 test:v259-atomic-save-replacement
+> node tests/prepare-test-build.mjs && tsc --target ES2022 --module commonjs --moduleResolution node --lib ES2022,DOM --strict --skipLibCheck --rootDir . --outDir .test-build domain/atomicSaveReplacement.ts && node tests/v259-atomic-save-replacement.test.mjs
+
+V20.57.2 atomic save replacement failure-injection tests passed
+PASS test:v259-atomic-save-replacement
+=== test:v260-atomic-abort-wait
+
+> visual-novel-simulator@20.72.5 test:v260-atomic-abort-wait
+> node tests/prepare-test-build.mjs && tsc --target ES2022 --module commonjs --moduleResolution node --lib ES2022,DOM --strict --skipLibCheck --rootDir . --outDir .test-build domain/atomicSaveReplacement.ts domain/indexedDbSaveReplacementAdapter.ts && node tests/v260-atomic-abort-wait.test.mjs
+
+V20.57.3 abort terminal-wait ordering tests passed
+PASS test:v260-atomic-abort-wait
+=== test:v261-indexeddb-adapter-contract
+
+> visual-novel-simulator@20.72.5 test:v261-indexeddb-adapter-contract
+> node tests/prepare-test-build.mjs && tsc --target ES2022 --module commonjs --moduleResolution node --lib ES2022,DOM --strict --skipLibCheck --rootDir . --outDir .test-build domain/atomicSaveReplacement.ts domain/indexedDbSaveReplacementAdapter.ts && node tests/v261-indexeddb-adapter-contract.test.mjs
+
+V20.57.4 production IndexedDB adapter contract tests passed (deterministic fake transaction; not browser E2E)
+PASS test:v261-indexeddb-adapter-contract
+=== test:v262-restore-persistence-barrier
+
+> visual-novel-simulator@20.72.5 test:v262-restore-persistence-barrier
+> node tests/v262-restore-persistence-barrier.test.mjs
+
+V20.57.5 restore persistence barrier ordering tests passed
+PASS test:v262-restore-persistence-barrier
+=== test:game-action
+
+> visual-novel-simulator@20.72.5 test:game-action
+> node tests/prepare-test-build.mjs && tsc --target ES2022 --module commonjs --moduleResolution node --lib ES2022,DOM --strict --skipLibCheck --outDir .test-build domain/gameActionContract.ts && node tests/gameActionContract.test.mjs
+
+Game action contract: story, erotic and cruise routing, mode/source guards, and relationship-model non-interference — all passed.
+PASS test:game-action
+=== test:v239-dual-mode-preservation
+
+> visual-novel-simulator@20.72.5 test:v239-dual-mode-preservation
+> node tests/v239-v20-37-dual-mode-preservation.test.mjs
+
+PASS: V20.37 two-mode dispatch paths retained; uploaded video is UI-owned and independent of AI/game dispatch.
+PASS test:v239-dual-mode-preservation
+SUMMARY PASS=14 FAIL=0

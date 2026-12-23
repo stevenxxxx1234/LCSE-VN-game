@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+const service = fs.readFileSync('services/authoritativeRelationshipService.ts', 'utf8');
+const action = fs.readFileSync('services/actionHandler.ts', 'utf8');
+const helper = fs.readFileSync('domain/relationshipPairMutation.ts', 'utf8');
+assert.match(service, /executeRelationshipPairProjectionWrites\(/);
+assert.match(service, /mustAbortParentForRelationshipPairFailure\(error, hasActiveTurnTransaction\(\)\)/);
+assert.match(action, /mustAbortParentForRelationshipPairFailure\(error, hasActiveTurnTransaction\(\)\)/);
+assert.match(helper, /'character-a'.*'character-b'.*'relation-edge'.*'readback'/s);
+assert.match(helper, /hasActiveParentTransaction && error instanceof RelationshipPairProjectionWriteError/);
+assert.doesNotMatch(helper, /beginTurnTransaction|commitTurnTransaction|rollbackTurnTransaction/);
+console.log('V20.61.18 pair mutation orchestration and nested-parent fail-closed source guards passed.');

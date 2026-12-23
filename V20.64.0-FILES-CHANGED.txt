@@ -1,0 +1,5 @@
+新增：domain/transitionSpecification.ts
+新增：domain/transitionSpecificationExamples.ts
+新增：tests/v299-transition-specification.test.mjs
+修改：package.json（仅增加 test:v299-transition-specification；无依赖变化）
+新增：V20.64.0 设计、招聘调用链审计、技术参考、保护审计、测试日志、验收与 V20.65 计划材料。

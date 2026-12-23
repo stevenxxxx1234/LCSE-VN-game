@@ -1,0 +1,45 @@
+# VN Simulator V20.26.0 文件变更清单
+
+基线：V20.25.0
+
+新增：17 个；修改：16 个；删除：0 个。
+
+## 新增文件
+- ARCHITECTURE_IMPLEMENTATION_STATUS_V20.26.0.md
+- ARCHITECTURE_ROADMAP_V20.26.0.md
+- FILES_CHANGED_V20.26.0.txt
+- INSTALL_CHECKLIST_V20.26.0.md
+- OLD_SAVE_MIGRATION_AUDIT_V20.26.0.md
+- OPTIMIZATION_PHASE_ROADMAP_V20.26.0.md
+- P1_B_CHARACTER_CLOCK_AUDIT_V20.26.0.md
+- P1_WRITE_PATH_REGISTER_V20.26.0.json
+- P1_WRITE_PATH_REGISTER_V20.26.0.md
+- RELEASE_NOTES_V20.26.0.md
+- UPGRADE_BASELINE_V20.26.0.json
+- domain/authoritativeWriteContext.ts
+- domain/characterSaveMigration.ts
+- domain/gameClockRules.ts
+- services/characterIdentityMigrationService.ts
+- tests/v226-p1ab-identity-clock.test.mjs
+- tests/v226-p1ab-source-guards.test.mjs
+
+## 修改文件
+- App.tsx
+- README.md
+- VERSION
+- components/CharacterScreen.tsx
+- components/PortraitLibraryModal.tsx
+- domain/saveBundleContract.ts
+- domain/version.ts
+- package.json
+- services/actionHandler.ts
+- services/authoritativeCharacterService.ts
+- services/portraitAutoAssignment.ts
+- services/turnSnapshotContract.ts
+- services/turnTransaction.ts
+- stores/useCharacterInventoryStore.ts
+- stores/useCharacterStore.ts
+- stores/useGameStore.ts
+
+## 删除文件
+- 无

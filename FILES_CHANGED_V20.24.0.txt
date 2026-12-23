@@ -1,0 +1,27 @@
+VN Simulator V20.24.0 changed files vs V20.23.0
+
+Added: 12
+Modified: 9
+Deleted: 0
+
+ARCHITECTURE_IMPLEMENTATION_STATUS_V20.24.0.md
+ARCHITECTURE_ROADMAP_V20.24.0.md
+INSTALL_CHECKLIST_V20.24.0.md
+OPTIMIZATION_PHASE_ROADMAP_V20.24.0.md
+P1_ORGANIZATION_IDENTITY_AUDIT_V20.24.0.md
+README.md
+RELEASE_NOTES_V20.24.0.md
+VERSION
+components/CharacterScreen.tsx
+components/FactionOrganizationEditor.tsx
+components/FactionScreen.tsx
+components/OrganizationAffiliationPanel.tsx
+domain/factionAcademyRules.ts
+domain/factionIdentityRules.ts
+domain/version.ts
+package.json
+services/actionHandler.ts
+services/characterLifecycle.ts
+services/factionIdentityService.ts
+tests/v224-faction-identity-source-guards.test.mjs
+tests/v224-faction-identity.test.mjs

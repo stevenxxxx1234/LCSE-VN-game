@@ -1,0 +1,19 @@
+# Protected Core File Hashes — V20.73.1
+
+These files remain byte-identical to the exact V20.73.0 source archive used as this candidate baseline. `services/actionHandler.ts` is intentionally modified and is therefore not listed here.
+
+2a661950f68ef2cc6b4bd24c50b975b4092d69998096d6f92383cfc07c866625  `services/turnTransaction.ts`
+ca4e95b9876d2df8945c75fe218747745dc2579b0e311247aefc15408d7303ba  `services/dbService.ts`
+570d3be041be83e9a76db118f6311821595ac0e706f55b3243744a5255b0bb77  `services/persistentStorage.ts`
+90eba2b59b49bfcf8a8161cbf5dc7d715ebd782d870a15a21c21b97350905b4e  `services/ttsService.ts`
+6b28db541d2eebcff8a26a0d7e3defbccc217636d749117d7665d1776f248896  `services/openAICompatibleProvider.ts`
+c5b978fbe1ff40fc8dd31b67dda90534df774c8c581a6d454c855f619613caab  `services/geminiProvider.ts`
+29a41f938a99acc2c18625ada25275bb52947b5a110be121b66940523f794806  `services/dualModeValidator.ts`
+e9a678be101e8634f8839061c1a2460b338726a2d62bbd4fdbc6c836075600fa  `components/GameScreen.tsx`
+b1de32e7b4caadc1ec474a1b0b68fa67caaf7c590c9e4f6f88c2bea97dad74a5  `components/SetupScreen.tsx`
+2b833178b63b9801a7fbbfee310646b00607d911ae20404aa6cbcd38de6926f2  `stores/useGameStore.ts`
+3f87d7398b2d68627622f97e62dc4ab6d6ccd7e557e4b436d1e9d3e0f772dc80  `stores/useCharacterStore.ts`
+1fc5229f7f8a83b6a0fc6fdd01d786bcadcc044ef8d210273047cb22b1614222  `domain/spiritProgressionRules.ts`
+c0646c6517204dae24397252740b3fac0f677996a22f5e39ec4f7d679105af50  `domain/incrementalTextRepair.ts`
+98efd7a82b6814f263fc015125ac02fe5e062385add9ccf05f88e3a327e3f6fd  `types.ts`
+1f6ad62fc0fdc7d778fcaece0200f3ba6bd480b2b99b511915b9fce12edc3221  `vite.config.ts`

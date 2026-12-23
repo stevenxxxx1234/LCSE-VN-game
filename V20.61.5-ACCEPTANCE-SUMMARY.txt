@@ -1,0 +1,13 @@
+VN SIMULATOR V20.61.5 — ACCEPTANCE SUMMARY
+
+Baseline: V20.61.4 ZIP SHA-256 e754b027f24cd5dcfbea5d6809a2ddde36ba93de23bb14ab95789646b5753881
+Pre-edit baseline regression: 51/51 PASS
+New V279 targeted suite: PASS
+Production runtime integration: NONE
+Save schema / RelationEdge shape: unchanged
+Protected gameplay modules: unchanged
+Real legacy save fixture: NOT SUPPLIED (synthetic-only)
+Vite build: NOT RUN (not a blocker for this work)
+Browser E2E / IndexedDB crash exercise: NOT RUN
+Authority status: PARTIAL_DUAL_SOURCE_REMAINS
+Migration execution / authority cutover: NOT AUTHORIZED

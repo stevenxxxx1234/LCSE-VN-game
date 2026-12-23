@@ -1,0 +1,295 @@
+import { Character, AIConfig, AIPlatform, WorldEvent, Goal, Country, StorySegment } from '../types';
+import { IAIProvider } from './IAiProvider';
+import { GeminiProvider } from './geminiProvider';
+import { OpenAICompatibleProvider } from './openAICompatibleProvider';
+import { useWorldStore } from '../stores/useWorldStore';
+import { CharacterSpark, WorldContext, InitialWorldTemplate } from './blueprints';
+import { EROTIC_STATUS_PROTOCOL, EroticStatusAiPayload } from './eroticStatusProtocol';
+import { assertGeneratedWorldPayload, assertFemaleDescriptionPayload, assertFemaleContentPayload } from '../domain/worldContentPolicy';
+import { validateRelationshipProposals } from '../domain/relationshipPresentation';
+import { buildCharacterBehaviorProfile, ensureCharacterProfileMemory } from '../domain/characterProfileRules';
+import '../domain/v216ModelExtensions';
+
+
+// Every provider response crosses this second application-layer guard before
+// any caller can build or commit a game-state mutation. Provider checks remain
+// in place as the first boundary; this one prevents alternate providers/adapters
+// from bypassing the world-content contract.
+function validateAiResponse<T>(value: T, source: string): T {
+    return assertGeneratedWorldPayload(value, source);
+}
+
+// ==================================
+//  AI Provider Factory
+// ==================================
+
+/**
+ * A factory function that selects and returns the appropriate AI provider 
+ * based on the provided AI configuration.
+ * This acts as the central dispatcher for all AI-related tasks.
+ * @param aiConfig The current AI configuration from settings.
+ * @returns An instance of a class that implements the IAIProvider interface.
+ * @throws {Error} If an unknown AI platform is specified.
+ */
+function getAiProvider(aiConfig: AIConfig): IAIProvider {
+    switch (aiConfig.platform) {
+        case AIPlatform.GEMINI:
+            return new GeminiProvider(aiConfig);
+        case AIPlatform.AIHUBMIX:
+        case AIPlatform.TOKENFLUX:
+        case AIPlatform.CUSTOM:
+            return new OpenAICompatibleProvider(aiConfig);
+        default:
+            throw new Error(`Unknown AI platform specified in config.`);
+    }
+}
+
+// ==================================
+//  Public Orchestrator Functions
+// ==================================
+// These functions are the public interface for the rest of the application.
+// They use the provider factory to delegate the actual work to the
+// currently configured AI platform's implementation.
+
+export async function generateInitialGameData(
+    characterDesc: string,
+    worldDesc: string,
+    storyDirectives: string,
+    isNsfw: boolean,
+    webSearchEnabled: boolean,
+    aiConfig: AIConfig
+): Promise<{ storySegment: Omit<import("../types").StorySegment, "id">; protagonist: Character; }> {
+    const provider = getAiProvider(aiConfig);
+    // Narrative candidates are validated/repaired by the single five-round action-layer gate.
+    return await provider.generateInitialGameData(characterDesc, worldDesc, storyDirectives, isNsfw, webSearchEnabled);
+}
+
+export async function generateNextGameData(
+    storyHistory: string,
+    playerChoice: string,
+    protagonist: Character,
+    followedNPCs: Character[],
+    storyDirectives: string,
+    isNsfw: boolean,
+    webSearchEnabled: boolean,
+    aiConfig: AIConfig,
+    interactionTargets: Character[],
+    isInteraction: boolean,
+    trackedGoal: Goal | null,
+    hoursToAdvance: number,
+    storyInteractionTargets: Character[], // 法则归正: 新增剧情互动目标
+    protocolPrefix?: string
+): Promise<{ storySegment: Omit<import("../types").StorySegment, "id">; protagonist: Character; }> {
+    const provider = getAiProvider(aiConfig);
+    return await provider.generateNextGameData(storyHistory, playerChoice, buildCharacterBehaviorProfile(protagonist), followedNPCs.map(buildCharacterBehaviorProfile), storyDirectives, isNsfw, webSearchEnabled, interactionTargets.map(buildCharacterBehaviorProfile), isInteraction, trackedGoal, hoursToAdvance, storyInteractionTargets.map(buildCharacterBehaviorProfile), protocolPrefix);
+}
+
+export async function generateStoryCruiseGameData(
+    storyHistory: string,
+    playerChoice: string,
+    protagonist: Character,
+    followedNPCs: Character[],
+    storyDirectives: string,
+    isNsfw: boolean,
+    webSearchEnabled: boolean,
+    aiConfig: AIConfig,
+    trackedGoal: Goal | null,
+    hoursToAdvance: number,
+    storyInteractionTargets: Character[],
+    protocolPrefix?: string
+): Promise<{ storySegments: Omit<StorySegment, "id">[]; protagonist: Character; }> {
+    const provider = getAiProvider(aiConfig);
+    return await provider.generateStoryCruiseGameData(storyHistory, playerChoice, buildCharacterBehaviorProfile(protagonist), followedNPCs.map(buildCharacterBehaviorProfile), storyDirectives, isNsfw, webSearchEnabled, trackedGoal, hoursToAdvance, storyInteractionTargets.map(buildCharacterBehaviorProfile), protocolPrefix);
+}
+
+export async function simulateWorldAction(
+    prompt: string,
+    daysToAdvance: number,
+    protagonist: Character,
+    aiConfig: AIConfig
+): Promise<{ protagonistUpdate: Partial<Character>, worldUpdate: any, newNpcs: Character[], message: string }> {
+    const provider = getAiProvider(aiConfig);
+    const worldState = {
+        countries: useWorldStore.getState().countries,
+    };
+    return validateAiResponse(await provider.simulateWorldAction(prompt, daysToAdvance, buildCharacterBehaviorProfile(protagonist), worldState), 'AI 世界模拟完整响应');
+}
+
+
+export async function adjudicateInteractionAction(
+    prompt: string,
+    protagonist: Character,
+    targets: Character[],
+    aiConfig: AIConfig
+): Promise<{ protagonistUpdate: Partial<Character>, targetsUpdate: Partial<Character>[], message: string }> {
+    const provider = getAiProvider(aiConfig);
+    return validateAiResponse(await provider.adjudicateInteractionAction(prompt, buildCharacterBehaviorProfile(protagonist), targets.map(buildCharacterBehaviorProfile)), 'AI 互动裁定完整响应');
+}
+
+
+export async function fetchUpdatedCharacterInfo(character: Character, fullStory: string, aiConfig: AIConfig): Promise<{ description: string; personalityTraitsText: string; preferencesText: string; }> {
+    const provider = getAiProvider(aiConfig);
+    const memory = ensureCharacterProfileMemory(character);
+    const profileCandidate = {
+        ...character,
+        description: memory.current.description,
+        personalityTraitsText: memory.current.personalityTraitsText,
+        preferences: { ...(character.preferences || { text: '', isLocked: false }), text: memory.current.preferencesText, isLocked: false },
+        descriptionAddOnly: memory.updateMode.description === 'evidence-add',
+        personalityTraitsAddOnly: memory.updateMode.personalityTraitsText === 'evidence-add',
+        profileMemory: memory,
+    };
+    const details = validateAiResponse(await provider.fetchUpdatedCharacterInfo(profileCandidate, fullStory), 'AI 人物资料更新完整响应');
+    if (character.gender === '女性') assertFemaleDescriptionPayload(details, `AI 女性角色 ${character.name} 资料`);
+    return details;
+}
+
+export async function generateCharacterSpark(
+    name: string,
+    gender: string,
+    context: WorldContext,
+    aiConfig: AIConfig,
+): Promise<Omit<CharacterSpark, 'name' | 'gender'>> {
+    const provider = getAiProvider(aiConfig);
+    const spark = validateAiResponse(await provider.generateCharacterSpark(name, gender, context), 'AI 人物生成完整响应');
+    if (gender === '女性' || gender === '女') assertFemaleDescriptionPayload(spark, `AI 女性角色 ${name} 生成资料`);
+    const rawCandidates = Array.isArray((spark as any).relationshipCandidates)
+        ? (spark as any).relationshipCandidates.map((item: any) => ({
+            source: name,
+            target: item?.with,
+            type: item?.type,
+            sourceIdentity: item?.selfIdentity,
+            targetIdentity: item?.otherIdentity,
+            fullDescription: item?.fullDescription,
+            evidence: item?.evidence,
+        }))
+        : [];
+    const verifiedCandidates = validateRelationshipProposals(
+        rawCandidates,
+        context.fullStory,
+        [...new Set([name, ...(context.existingNames || [])])],
+    );
+    return {
+        ...spark,
+        relationshipCandidates: verifiedCandidates.map(item => ({
+            with: item.target,
+            type: item.type,
+            selfIdentity: item.sourceIdentity,
+            otherIdentity: item.targetIdentity,
+            fullDescription: item.fullDescription,
+            evidence: item.evidence,
+        })),
+    };
+}
+
+export async function generateWorldEvents(
+    fullStory: string,
+    protagonist: Character,
+    followedNPCs: Character[],
+    aiConfig: AIConfig
+): Promise<string[]> {
+    const provider = getAiProvider(aiConfig);
+    return validateAiResponse(await provider.generateWorldEvents(fullStory, buildCharacterBehaviorProfile(protagonist), followedNPCs.map(buildCharacterBehaviorProfile)), 'AI 世界事件完整响应');
+}
+
+export async function generateGoalsAndRumors(
+    fullStory: string,
+    protagonist: Character,
+    worldEvents: WorldEvent[],
+    aiConfig: AIConfig
+): Promise<{ goals: string[]; rumors: string[]; }> {
+    const provider = getAiProvider(aiConfig);
+    return validateAiResponse(await provider.generateGoalsAndRumors(fullStory, buildCharacterBehaviorProfile(protagonist), worldEvents), 'AI 目标与传闻完整响应');
+}
+
+export async function generateCultivationSystemMap(worldDesc: string, aiConfig: AIConfig): Promise<Record<string, number>> {
+    const provider = getAiProvider(aiConfig);
+    return validateAiResponse(await provider.generateCultivationSystemMap(worldDesc), 'AI 修炼地图完整响应');
+}
+
+
+/**
+ * Public function to test the text generation connection for OpenAI-compatible providers.
+ * This is a special case that doesn't fit the IAIProvider interface, so it lives here.
+ * @param config The configuration for the OpenAI-compatible provider.
+ * @returns A promise that resolves to a connection test result.
+ */
+export async function testAIHubMixTextConnection(config: { apiUrl: string; apiKey: string; model: string; }): Promise<{ success: boolean; message: string }> {
+    return OpenAICompatibleProvider.testConnection(config);
+}
+
+/**
+ * 用 AI 将玩家灵感火花填入固定游戏模板，生成可编辑的初始世界与人物草案。
+ */
+export async function generateInitialWorldTemplate(
+    sparkText: string,
+    aiConfig: AIConfig
+): Promise<InitialWorldTemplate> {
+    const fallback = (): InitialWorldTemplate => ({
+        worldTitle: '未命名世界',
+        era: '',
+        powerSystemName: '通用修炼',
+        cultivationRankNames: ['凡人','炼体','开光','融合','心动','金丹','元婴','出窍','分神','合体','大乘','渡劫'],
+        worldRules: sparkText.slice(0, 800),
+        openingHint: '从日常生活场景开始。',
+        characters: [{
+            name: '主角', gender: '男', age: 18, height: '175cm', bodyType: '普通', charm: 40,
+            cultivationLevelName: '凡人', description: sparkText.slice(0, 200), personalityTraitsText: '',
+            motivation: '', isProtagonist: true,
+        }],
+        factions: [],
+        cities: [],
+    });
+
+    try {
+        const provider = getAiProvider(aiConfig);
+        if (typeof (provider as any).generateInitialWorldTemplate !== 'function') {
+            return validateAiResponse(fallback(), 'AI 世界模板本地回退');
+        }
+        const data = await (provider as any).generateInitialWorldTemplate(sparkText);
+        if (!data || typeof data !== 'object') return validateAiResponse(fallback(), 'AI 世界模板本地回退');
+        return validateAiResponse(data as InitialWorldTemplate, 'AI 初始世界模板完整响应');
+    } catch (e) {
+        // 向上抛出，由 UI 决定是否改用本地模板并提示
+        throw e;
+    }
+}
+
+
+
+/** AI 按固定协议归纳性爱状态卡（仅女性） */
+export async function updateEroticStatusCard(
+    character: Character,
+    sceneText: string,
+    previousCardJson: string,
+    aiConfig: AIConfig,
+): Promise<EroticStatusAiPayload> {
+    const provider = getAiProvider(aiConfig) as any;
+    character = buildCharacterBehaviorProfile(character);
+    const userPrompt = `【角色面板】
+姓名: ${character.name}
+性别: ${character.gender}
+年龄: ${character.age}
+身高: ${character.height}
+身材: ${character.bodyType}
+简介: ${character.description}
+性格及特点(可能含性癖，请拆分到 personality 与 fetishes): ${character.personalityTraitsText}
+喜好/备注: ${character.preferences?.text || ''}
+关系记录: ${JSON.stringify(character.relationships || [])}
+
+【当前/最近情爱场景文本】
+${sceneText || '（刚进入情爱模式，请根据角色面板合理补全，禁止写待更新）'}
+
+【上一张状态卡JSON】
+${previousCardJson || '{}'}
+
+严格按协议输出完整 JSON。`;
+    if (typeof provider.generateJsonWithSystem !== 'function') {
+        throw new Error('当前 AI 提供方不支持 JSON 协议生成');
+    }
+    const data = await provider.generateJsonWithSystem(EROTIC_STATUS_PROTOCOL, userPrompt);
+    const validated = validateAiResponse(data as EroticStatusAiPayload, 'AI 情爱状态卡完整响应') as EroticStatusAiPayload;
+    return assertFemaleContentPayload(validated, `AI 女性角色 ${character.name} 状态卡`) as EroticStatusAiPayload;
+}
+
+

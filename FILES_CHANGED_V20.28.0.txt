@@ -1,0 +1,28 @@
+V20.28.0 compared with exact V20.27.0 source archive extraction
+
+Added:
+  ARCHITECTURE_IMPLEMENTATION_STATUS_V20.28.0.md
+  ARCHITECTURE_ROADMAP_V20.28.0.md
+  FILES_CHANGED_V20.28.0.txt
+  INSTALL_CHECKLIST_V20.28.0.md
+  OPTIMIZATION_PHASE_ROADMAP_V20.28.0.md
+  P1_A_SAVE_IMPORT_AUDIT_V20.28.0.md
+  P1_WRITE_PATH_REGISTER_V20.28.0.json
+  P1_WRITE_PATH_REGISTER_V20.28.0.md
+  RELEASE_NOTES_V20.28.0.md
+  UPGRADE_BASELINE_V20.28.0.json
+  domain/saveBundlePreflight.ts
+  tests/v228-save-preflight-source-guards.test.mjs
+  tests/v228-save-preflight.test.mjs
+
+Modified:
+  README.md
+  VERSION
+  domain/saveBundleContract.ts
+  domain/version.ts
+  package.json
+  tests/v204-domain.test.mjs
+
+Deleted:
+
+Totals: 13 added, 6 modified, 0 deleted.

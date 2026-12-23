@@ -1,0 +1,22 @@
+Modified:
+- VERSION
+- package.json
+- domain/version.ts
+- tests/v242-launcher-and-initialization.test.mjs
+- tests/v245-video-and-narrative-isolation.test.mjs
+- tests/v246-ui-position-regression.test.mjs
+- tests/v249-target-video-template-regression.test.mjs
+
+Added:
+- domain/npcNeedsRules.ts
+- tests/v347-npc-needs-assessment.test.mjs
+- V20.71.79-BASELINE-AUDIT.md
+- V20.71.79-FINAL-ACCEPTANCE.md
+- V20.71.79-LCSE-ROADMAP-CROSSWALK.md
+- V20.71.79-NEXT-ROUND-PLAN.md
+- V20.71.79-RELEASE-NOTES.md
+- V20.71.79-TEST-RESULTS.log
+- V20.71.79-PROTECTED-FILE-HASHES.log
+- FILES_CHANGED_V20.71.79.txt
+
+Deleted: none.

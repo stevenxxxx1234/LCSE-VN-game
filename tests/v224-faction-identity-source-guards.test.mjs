@@ -1,0 +1,54 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
+const factionScreen = read('components/FactionScreen.tsx');
+const characterScreen = read('components/CharacterScreen.tsx');
+const editor = read('components/FactionOrganizationEditor.tsx');
+const affiliationPanel = read('components/OrganizationAffiliationPanel.tsx');
+const service = read('services/factionIdentityService.ts');
+const lifecycle = read('services/characterLifecycle.ts');
+const sanitizer = read('domain/factionAcademyRules.ts');
+const characterLifecycle = read('services/characterLifecycle.ts');
+const actionHandler = read('services/actionHandler.ts');
+
+assert.match(factionScreen, /deriveFactionRoster\(selectedFaction, getAllCharacters\(\)\)/);
+assert.match(factionScreen, /FactionOrganizationEditor/);
+assert.match(factionScreen, /const occupied = getAllCharacters\(\)\.some\(character => character\.location/);
+assert.match(factionScreen, /executeAuthoritativeMutation/);
+assert.doesNotMatch(factionScreen, /void useWorldStore\.getState\(\)\._internal_setCountries\(migrated\)/);
+assert.match(factionScreen, /移动地域及完整下属子树/);
+assert.match(factionScreen, /row\.characterId/);
+assert.match(characterScreen, /OrganizationAffiliationPanel/);
+assert.match(editor, /saveFactionOrganization/);
+assert.match(editor, /generateFactionMember/);
+assert.match(editor, /assignExistingCharacterRole/);
+assert.match(editor, /removeFactionRoleAssignment/);
+assert.match(editor, /当前组织身份/);
+assert.match(editor, /新增功法/);
+assert.match(editor, /新增职业课程/);
+assert.match(affiliationPanel, /registerOwnedFactionInWorld/);
+assert.match(affiliationPanel, /registrationCountryId/);
+assert.match(affiliationPanel, /registrationCityId/);
+assert.match(service, /input\.countryId/);
+assert.match(service, /input\.cityId/);
+assert.match(service, /findCharacter\(input\.characterId\)/);
+assert.match(service, /roleCharacter\(input\.update\.controllerCharacterId/);
+assert.match(service, /employerFactionId|ownedFactionId/);
+assert.match(service, /世界势力名录/);
+assert.match(service, /orphanedBooks/);
+assert.match(service, /无法唯一关联到当前课程\/功法等阶/);
+assert.match(service, /executeAuthoritativeMutation/);
+assert.match(service, /commandType: 'world.countries.set'/);
+assert.match(service, /faction:sync-organization-identity/);
+assert.match(service, /employerFactionId === factionId/);
+assert.match(lifecycle, /roleAssignments/);
+assert.match(lifecycle, /ownerCharacterId/);
+assert.match(lifecycle, /controllerCharacterId/);
+assert.match(characterLifecycle, /同名身份/);
+assert.match(actionHandler, /roleAssignments: \(faction as any\)\.roleAssignments\.map/);
+assert.match(sanitizer, /组织身份职位名称/);
+
+// UI roster must not remain the old members-name-only map.
+assert.doesNotMatch(factionScreen, /\(selectedFaction\.members \|\| \[\]\)\.map\(name/);
+console.log('V20.24 faction identity source guards passed');

@@ -1,0 +1,40 @@
+# V20.13.0 文件变更清单
+
+基线：V20.12.0；新增 12 项，修改 19 项，删除 0 项。
+
+## 新增
+- ARCHITECTURE_IMPLEMENTATION_STATUS_V20.13.0.md
+- ARCHITECTURE_ROADMAP_V20.13.0.md
+- RELEASE_NOTES_V20.13.0.md
+- UPGRADE_BASELINE_V20.13.0.json
+- domain/factionAcademyRules.ts
+- domain/lifeCycleRules.ts
+- domain/persistenceBarrier.ts
+- domain/v213ModelExtensions.ts
+- domain/worldContentPolicy.ts
+- services/factionAcademyService.ts
+- tests/v213-domain.test.mjs
+- FILES_CHANGED_V20.13.0.txt（本清单）
+
+## 修改
+- README.md
+- VERSION
+- components/CharacterScreen.tsx
+- components/FactionScreen.tsx
+- domain/abilityCatalog.ts
+- domain/abilityRules.ts
+- domain/attributeRules.ts
+- domain/gameCommand.ts
+- domain/saveBundleContract.ts
+- domain/version.ts
+- package.json
+- services/abilityService.ts
+- services/actionHandler.ts
+- services/persistentStorage.ts
+- services/systemCalculator.ts
+- stores/useCharacterStore.ts
+- stores/useWorldStore.ts
+- tests/v212-domain.test.mjs
+- σ«ëΦúàσ╣╢σÉ»σè¿.bat
+
+## 删除

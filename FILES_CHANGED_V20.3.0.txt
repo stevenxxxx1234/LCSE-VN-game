@@ -1,0 +1,53 @@
+VN Simulator V20.3.0 changed paths vs V20.2.0
+
+NEW FILES:
+- domain/actionProposal.ts
+- domain/characterIdentity.ts
+- domain/equipmentRules.ts
+- domain/gameCommand.ts
+- domain/worldScheduler.ts
+- services/combatService.ts
+- tests/prepare-test-build.mjs
+- tests/v203-domain.test.mjs
+- FILES_CHANGED_V20.3.0.txt
+- UPGRADE_BASELINE_V20.3.0.json
+
+NEW / MODIFIED:
+- ARCHITECTURE_IMPLEMENTATION_STATUS_V20.3.0.md
+- README.md
+- RELEASE_NOTES_V20.3.0.md
+- VERSION
+- domain/gameActionContract.ts
+- domain/version.ts
+- package.json
+- services/actionHandler.ts
+- services/combatCalculator.ts
+- services/ecsManager.ts
+- services/turnSnapshotContract.ts
+- services/turnTransaction.ts
+- stores/useCharacterStore.ts
+- stores/useGameStore.ts
+- stores/useInventoryStore.ts
+- tests/gameActionContract.test.mjs
+- tests/turnSnapshotContract.test.mjs
+- types.ts
+
+PROTECTED (byte-identical to V20.2.0):
+- services/relationshipSync.ts
+- services/interactionEngine.ts
+- stores/useRelationStore.ts
+- services/dualModeValidator.ts
+- services/eroticStatusProtocol.ts
+- content/rules/eroticInteractionRules.ts
+- content/rules/storyInteractionRules.ts
+- prompts/eroticInteractionRules.ts
+- prompts/storyInteractionRules.ts
+- components/EroticPactPanel.tsx
+- components/EroticStatusModal.tsx
+- stores/useEroticStatusStore.ts
+- components/EroticInteractionPanel.tsx
+
+NOTES:
+- No relationship data model was split or duplicated.
+- Existing relationship/affinity calculations, dual-mode validators/rule text and adult-domain implementation files remain byte-identical.
+- types.ts changes are additive optional fields only; old relationship field definitions were not rewritten.

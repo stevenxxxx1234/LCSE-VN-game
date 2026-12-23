@@ -1,0 +1,211 @@
+{
+  "product": "VN Simulator",
+  "version": "20.4.0",
+  "baseline_version": "20.3.0",
+  "baseline_archive": "VN-Simulator-V20.3.0-Windows-Source-Install.zip",
+  "baseline_archive_sha256": "c68b8183de29e2d21941c1827a80fb7780229dbe24b5aa7304d09df1ce8ad89d",
+  "release_type": "source-install-package; source tests and clean-extract smoke tests passed; full build/runtime certification pending",
+  "architecture_documents": [
+    "动态世界游戏系统架构设计方案.docx",
+    "游戏内容完整优化表.docx"
+  ],
+  "schema_version": 21,
+  "implementation_scope": [
+    "migrate protagonistId runtime/persisted pointer to stable CharacterId with legacy display-name compatibility",
+    "route World event/country/cultivation-map/reset mutations through versioned GameCommand",
+    "route Journal goal replacement/tracking/reset mutations through versioned GameCommand",
+    "add durable IndexedDB DomainEvent Journal for currently migrated GameCommand paths",
+    "reconcile pending/committed/rolled_back command events with turn transactions and restore committed idempotency records on startup",
+    "introduce save bundle v2 and schema 21 with explicit current key allowlist and known legacy key migration",
+    "validate complete save payload, key allowlist, Zustand envelopes, schema, size and checksum before import",
+    "create pre-import backup and atomically replace current IndexedDB save keys while clearing omitted keys and legacy aliases",
+    "block save import/export/restore during active turn transaction and reload UI after restore",
+    "move relation store persistence adapter to shared IndexedDB idbStorage without changing relationship domain logic"
+  ],
+  "save_bundle": {
+    "format": "vn-simulator-save v2",
+    "schema_version": 21,
+    "current_keys": [
+      "visualNovelSetupSettings_v3",
+      "visualNovelGameState_v9",
+      "visualNovelCharacterState_v10",
+      "visualNovelInventoryState_v1",
+      "visualNovelWorldState_v2",
+      "visualNovelRelationEdges_v18",
+      "visualNovelJournalState_v1",
+      "visualNovelEroticStatus_v9",
+      "visualNovelTurnHistory_v1",
+      "visualNovelDomainEventJournal_v1"
+    ],
+    "legacy_keys": [
+      "visualNovelGameState_v8",
+      "visualNovelCharacterState_v8",
+      "visualNovelSetupSettings_v2",
+      "visualNovelSetupSettings_v1"
+    ],
+    "max_bytes": 52428800,
+    "checksum": "FNV-1a; accidental corruption detection only, not cryptographic authentication",
+    "excludes": [
+      "AI/API credentials",
+      "media library binary assets",
+      "transient playback UI state"
+    ]
+  },
+  "mode_and_relationship_policy": {
+    "shared_character_world_and_relationship_state": true,
+    "new_relationship_model_added": false,
+    "relationship_data_split_added": false,
+    "adult_mode_rules_modified": false,
+    "relation_store_business_logic_changed": false,
+    "relation_store_persistence_adapter_changed": true,
+    "note": "Both modes continue using the existing shared character and relation systems. The only useRelationStore.ts diff is the IndexedDB persistence adapter; no normalRelations/eroticRelations or new affinity stores."
+  },
+  "protected_file_hashes": {
+    "types.ts": {
+      "sha256_v20_3_0": "ba91c77b1de7dddc2f9a60f3817a5d97e9799a422e0035aaabd7c9fea9fd43ce",
+      "sha256_v20_4_0": "ba91c77b1de7dddc2f9a60f3817a5d97e9799a422e0035aaabd7c9fea9fd43ce",
+      "unchanged": true,
+      "change_note": null
+    },
+    "services/relationshipSync.ts": {
+      "sha256_v20_3_0": "ae564b4f7c9d2d03dec89e036510c58ed427873ba66ef15ceb229677268062cf",
+      "sha256_v20_4_0": "ae564b4f7c9d2d03dec89e036510c58ed427873ba66ef15ceb229677268062cf",
+      "unchanged": true,
+      "change_note": null
+    },
+    "services/interactionEngine.ts": {
+      "sha256_v20_3_0": "25c4b33d564497201e030dcc3f9056def45c25e63bbd405cd7513eeda569d8f5",
+      "sha256_v20_4_0": "25c4b33d564497201e030dcc3f9056def45c25e63bbd405cd7513eeda569d8f5",
+      "unchanged": true,
+      "change_note": null
+    },
+    "stores/useRelationStore.ts": {
+      "sha256_v20_3_0": "cff7a9c3f4a2e1c8f5165c11f9ed5c69d432223dc4a8e5d448b72ce3c16374e8",
+      "sha256_v20_4_0": "1b0dd7a8f797d4054e21c4fad1eedc899ef28ac9fc2ab04d4b8ea7eeaf851d5a",
+      "unchanged": false,
+      "change_note": "storage adapter only: Zustand persist uses idbStorage; relation data shape/calculation/sync/mapping unchanged"
+    },
+    "services/dualModeValidator.ts": {
+      "sha256_v20_3_0": "9ed03d518a63cf391c71c1aef2e1d77e08bbfe186a75b8a6c390e62a4020fcee",
+      "sha256_v20_4_0": "9ed03d518a63cf391c71c1aef2e1d77e08bbfe186a75b8a6c390e62a4020fcee",
+      "unchanged": true,
+      "change_note": null
+    },
+    "services/eroticStatusProtocol.ts": {
+      "sha256_v20_3_0": "aca3f98bf9d814690cdc4a53d4b4995a805bf3fcf590cc0a6f0717a5d7928082",
+      "sha256_v20_4_0": "aca3f98bf9d814690cdc4a53d4b4995a805bf3fcf590cc0a6f0717a5d7928082",
+      "unchanged": true,
+      "change_note": null
+    },
+    "content/rules/eroticInteractionRules.ts": {
+      "sha256_v20_3_0": "9e7da4b2e8ce963130c06d709a5e2901cf1766366cf56886c40725cb41145680",
+      "sha256_v20_4_0": "9e7da4b2e8ce963130c06d709a5e2901cf1766366cf56886c40725cb41145680",
+      "unchanged": true,
+      "change_note": null
+    },
+    "content/rules/storyInteractionRules.ts": {
+      "sha256_v20_3_0": "6029c05e32e0be9db476cd29597fa3a28a7d749b7fc9e150facc13359da78783",
+      "sha256_v20_4_0": "6029c05e32e0be9db476cd29597fa3a28a7d749b7fc9e150facc13359da78783",
+      "unchanged": true,
+      "change_note": null
+    },
+    "prompts/eroticInteractionRules.ts": {
+      "sha256_v20_3_0": "9e7da4b2e8ce963130c06d709a5e2901cf1766366cf56886c40725cb41145680",
+      "sha256_v20_4_0": "9e7da4b2e8ce963130c06d709a5e2901cf1766366cf56886c40725cb41145680",
+      "unchanged": true,
+      "change_note": null
+    },
+    "prompts/storyInteractionRules.ts": {
+      "sha256_v20_3_0": "6029c05e32e0be9db476cd29597fa3a28a7d749b7fc9e150facc13359da78783",
+      "sha256_v20_4_0": "6029c05e32e0be9db476cd29597fa3a28a7d749b7fc9e150facc13359da78783",
+      "unchanged": true,
+      "change_note": null
+    },
+    "components/EroticPactPanel.tsx": {
+      "sha256_v20_3_0": "d77b136a431b2f828d9a2bc314aa785660ab2d1ccf47aafcaad656fceb176a59",
+      "sha256_v20_4_0": "d77b136a431b2f828d9a2bc314aa785660ab2d1ccf47aafcaad656fceb176a59",
+      "unchanged": true,
+      "change_note": null
+    },
+    "components/EroticStatusModal.tsx": {
+      "sha256_v20_3_0": "f2090662ff1a42f69993652a3e0d86235620a647701c75dba4179f00c8a914fb",
+      "sha256_v20_4_0": "f2090662ff1a42f69993652a3e0d86235620a647701c75dba4179f00c8a914fb",
+      "unchanged": true,
+      "change_note": null
+    },
+    "stores/useEroticStatusStore.ts": {
+      "sha256_v20_3_0": "f7dff6808604c5b9ba75068c8b0398dceec67dee5023abdf2b6608ebc32630e9",
+      "sha256_v20_4_0": "f7dff6808604c5b9ba75068c8b0398dceec67dee5023abdf2b6608ebc32630e9",
+      "unchanged": true,
+      "change_note": null
+    },
+    "components/EroticInteractionPanel.tsx": {
+      "sha256_v20_3_0": "b6dc0234c1bec822400e78d391e4dc8ce0cec52b07b157a36557fb29ac804b11",
+      "sha256_v20_4_0": "b6dc0234c1bec822400e78d391e4dc8ce0cec52b07b157a36557fb29ac804b11",
+      "unchanged": true,
+      "change_note": null
+    }
+  },
+  "validation": {
+    "npm_test": "PASS: turn snapshot, game action, V20.3 domain, V20.4 save/event contracts (4 suites)",
+    "domain_strict_typecheck": "PASS: domain/gameCommand.ts, domain/domainEvent.ts, domain/saveBundleContract.ts, domain/version.ts",
+    "ts_tsx_syntax_transpile": "PASS: 92 non-declaration TS/TSX files, 0 diagnostics; vite-env.d.ts excluded as declaration-only",
+    "full_project_typecheck": "BLOCKED: TS2688 missing vite/client types",
+    "vite_build": "BLOCKED: vite executable unavailable",
+    "npm_install": "BLOCKED: npm registry DNS/network unavailable; offline cache lacks required package metadata",
+    "clean_extract_package_test": "PASS: extracted the completed release ZIP into a fresh directory and all four npm test suites passed",
+    "windows_runtime": "NOT VERIFIED",
+    "browser_ui_end_to_end": "NOT VERIFIED",
+    "ai_provider_end_to_end": "NOT VERIFIED",
+    "long_world_simulation_and_multi_save_stress": "NOT VERIFIED"
+  },
+  "known_limitations": [
+    "Canonical Game State is not unified across all Stores; economy/assets and remaining legacy paths still require migration.",
+    "DomainEvent Journal records only GameCommand paths currently migrated; it is not full event sourcing, WORM audit or all-store ACID.",
+    "GameCommandExecutor cache is process-local; committed idempotency is rebuilt from persisted journal events.",
+    "ActionProposal remains the narrow V20.3 profile text allowlist adapter; native provider schema and full LCSE flow are not implemented.",
+    "Complete skill mastery/technique learning/activation and full turn-based combat UI/effects/rewards remain incomplete.",
+    "NPC scheduler remains the V20.3 current schedule projection/LOD foundation, not full autonomous life simulation or skipped-time event replay.",
+    "AI configuration/settings credentials and media binaries are not included in save export.",
+    "Full typecheck/build/Windows/browser/AI E2E are not certified because project dependencies cannot be installed in the current environment.",
+    "Package is a source-install ZIP, not a compiled standalone Windows executable."
+  ],
+  "next_iteration_gates": [
+    "Obtain dependencies and complete full typecheck, production build and Windows/browser runtime smoke tests.",
+    "Migrate remaining authoritative economy/assets/relationship and other Store mutations into commands and transaction boundaries without altering relationship domain rules.",
+    "Extend durable journal/replay/idempotency across migrated domains.",
+    "Integrate provider-native ActionProposal with LCSE validation and explicit GameCommand mapping.",
+    "Complete skill/technique learning and battle resolution loop.",
+    "Implement NPC event queue, skipped-time replay, memory/goals and autonomous social/economic/faction activities."
+  ],
+  "changed_paths": [
+    "App.tsx",
+    "README.md",
+    "VERSION",
+    "components/SettingsModal.tsx",
+    "components/SetupScreen.tsx",
+    "domain/domainEvent.ts",
+    "domain/gameCommand.ts",
+    "domain/saveBundleContract.ts",
+    "domain/version.ts",
+    "execution/postcheck.ts",
+    "package.json",
+    "services/domainEventJournal.ts",
+    "services/persistentStorage.ts",
+    "services/turnSnapshotContract.ts",
+    "services/turnTransaction.ts",
+    "stores/useCharacterStore.ts",
+    "stores/useInventoryStore.ts",
+    "stores/useJournalStore.ts",
+    "stores/useRelationStore.ts",
+    "stores/useWorldStore.ts",
+    "tests/turnSnapshotContract.test.mjs",
+    "tests/v204-domain.test.mjs",
+    "RELEASE_NOTES_V20.4.0.md",
+    "ARCHITECTURE_IMPLEMENTATION_STATUS_V20.4.0.md",
+    "UPGRADE_BASELINE_V20.4.0.json",
+    "FILES_CHANGED_V20.4.0.txt"
+  ],
+  "protected_file_count": 14,
+  "protected_files_unchanged_count": 13
+}

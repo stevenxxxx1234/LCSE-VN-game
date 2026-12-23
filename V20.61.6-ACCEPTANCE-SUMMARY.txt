@@ -1,0 +1,40 @@
+VN SIMULATOR V20.61.6 ACCEPTANCE SUMMARY
+========================================
+Stage: V20.61 Relationship Authority Preparation
+Scope: read-only lifecycle/ingress/readback readiness; synthetic contracts only
+Production runtime integration: NONE
+RelationId minting: NO
+RelationEdge key/shape change: NO
+Save schema change: NO
+Gameplay rule change: NO
+Migration executable/authorized: NO
+Authentic legacy save fixture: NOT SUPPLIED
+Current authority status: PARTIAL_DUAL_SOURCE_REMAINS
+
+Baseline archive:
+  V20.61.5 Relationship Conflict Adjudication Candidate
+  SHA-256 ff656fcefe7263d4218cb53d2d8606dcf6eb7b868e6b6e36b1f8e74ca574380f
+  1,538,672 bytes; 681 ZIP entries; CRC PASS
+
+New code:
+  domain/relationshipLifecycleAuthorityReadiness.ts (read-only)
+  tests/v280-relationship-lifecycle-authority.test.mjs
+  tests/v280-relationship-lifecycle-authority-source-guards.test.mjs
+  package.json: one additive test script only
+
+Diff:
+  195/195 existing TypeScript/TSX files byte-identical
+  1 new TypeScript audit module; 2 new test source files
+  0 removed files; package.json only modified existing file
+
+Regression:
+  52/52 carried-forward V20.61.5 test scripts: PASS before edits
+  86/86 package test:* scripts: PASS on V20.61.6 final staging tree
+  V280 strict TypeScript compile and synthetic/source-guard tests: PASS
+  Exact extracted final ZIP result: see external V20.61.6-FINAL-ZIP-SPOTCHECK.log
+
+Limitations:
+  No real redacted save fixture; no production IndexedDB browser E2E; no Vite build claim.
+  No claim that every real historical payload included relation fields.
+
+Next baseline: V20.61.6 ZIP; next stage V20.61.7.

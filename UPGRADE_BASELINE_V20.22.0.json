@@ -1,0 +1,192 @@
+{
+  "product": "VN Simulator",
+  "version": "20.22.0",
+  "release_type": "p1-portrait-library-and-scene-tag-video",
+  "baseline_version": "20.21.0",
+  "baseline_archive": "VN-Simulator-V20.21.0-Windows-Source-Install.zip",
+  "baseline_archive_sha256": "8dfbe32bc3b7ea7ea7c80f958fffe74a3d3eea2e57d78623b29454510d59454f",
+  "architecture_documents": [
+    "动态世界游戏系统架构设计方案.docx",
+    "游戏内容完整优化表.docx",
+    "框架.docx"
+  ],
+  "priority_sequence": [
+    "P1",
+    "P3",
+    "P4",
+    "P5",
+    "P6",
+    "P2"
+  ],
+  "scope": [
+    "Add IndexedDB v6 portrait_assets store without changing save schema 25",
+    "Add reusable portrait-pair records with gender, upper-body file, full-body file, and stable library ID",
+    "Add gender-separated portrait library CRUD and character portraitAssetId references",
+    "Keep portrait assets independent from character purge; reject deletion while live characters reference an asset",
+    "Add default-off independent male/female NPC portrait auto-assignment, stable by CharacterId and gender-restricted",
+    "Serialize manual assignment, auto-assignment, and asset deletion inside the current application instance; recheck asset before assignment",
+    "Hydrate shared assets in one database read and preserve legacy CharacterId-bound character_images path when no library reference exists",
+    "Add editable video tags, sceneLocation/sceneTags provider metadata, deterministic scene lock keys and tag/alias matching",
+    "Do not randomly play unrelated videos when no semantic match exists; release replaced Blob URLs",
+    "Preserve all V20.21.0 protected relationship/dual-mode files and all previous save schema / EP cap values"
+  ],
+  "save_schema_version": 25,
+  "ep_cap": 195312500,
+  "indexeddb_media_schema_version": 6,
+  "prior_indexeddb_media_schema_version": 5,
+  "build_verification": {
+    "npm_install": "blocked_timeout_no_registry_response",
+    "npm_run_typecheck": "blocked_missing_vite_client_types",
+    "npm_run_build": "blocked_vite_not_installed",
+    "package_lock": "not_generated",
+    "browser_indexeddb": "not_verified",
+    "windows_e2e": "not_verified"
+  },
+  "automated_test_groups_passed_individually": [
+    "turn-snapshot",
+    "game-action",
+    "domain-v203",
+    "v204-contracts",
+    "v205-contracts",
+    "v207-scheduler",
+    "v208-numeric",
+    "v209-command",
+    "v210-item-ownership",
+    "v210-aptitude-growth",
+    "v211-foundation",
+    "v212-domain",
+    "v213-domain",
+    "v214-domain",
+    "v215-foundation",
+    "v216-authoritative",
+    "v216-source-audit",
+    "v216-journal-recovery",
+    "v217-contracts",
+    "v218-identity-track",
+    "v220-p1-write-boundary",
+    "v221-faction-library-purchase",
+    "v221-await-context",
+    "v221-media",
+    "v222-media-library-matching"
+  ],
+  "async_context_scan": {
+    "files": 141,
+    "violations": 0
+  },
+  "modified_ts_tsx_transpile_scan": {
+    "files": 17,
+    "errors": 0
+  },
+  "protected_file_hashes": {
+    "services/relationshipSync.ts": {
+      "sha256_v20_21_0": "ae564b4f7c9d2d03dec89e036510c58ed427873ba66ef15ceb229677268062cf",
+      "sha256_v20_22_0": "ae564b4f7c9d2d03dec89e036510c58ed427873ba66ef15ceb229677268062cf",
+      "unchanged": true
+    },
+    "services/interactionEngine.ts": {
+      "sha256_v20_21_0": "25c4b33d564497201e030dcc3f9056def45c25e63bbd405cd7513eeda569d8f5",
+      "sha256_v20_22_0": "25c4b33d564497201e030dcc3f9056def45c25e63bbd405cd7513eeda569d8f5",
+      "unchanged": true
+    },
+    "stores/useRelationStore.ts": {
+      "sha256_v20_21_0": "1b0dd7a8f797d4054e21c4fad1eedc899ef28ac9fc2ab04d4b8ea7eeaf851d5a",
+      "sha256_v20_22_0": "1b0dd7a8f797d4054e21c4fad1eedc899ef28ac9fc2ab04d4b8ea7eeaf851d5a",
+      "unchanged": true
+    },
+    "services/dualModeValidator.ts": {
+      "sha256_v20_21_0": "9ed03d518a63cf391c71c1aef2e1d77e08bbfe186a75b8a6c390e62a4020fcee",
+      "sha256_v20_22_0": "9ed03d518a63cf391c71c1aef2e1d77e08bbfe186a75b8a6c390e62a4020fcee",
+      "unchanged": true
+    },
+    "services/eroticStatusProtocol.ts": {
+      "sha256_v20_21_0": "aca3f98bf9d814690cdc4a53d4b4995a805bf3fcf590cc0a6f0717a5d7928082",
+      "sha256_v20_22_0": "aca3f98bf9d814690cdc4a53d4b4995a805bf3fcf590cc0a6f0717a5d7928082",
+      "unchanged": true
+    },
+    "content/rules/eroticInteractionRules.ts": {
+      "sha256_v20_21_0": "9e7da4b2e8ce963130c06d709a5e2901cf1766366cf56886c40725cb41145680",
+      "sha256_v20_22_0": "9e7da4b2e8ce963130c06d709a5e2901cf1766366cf56886c40725cb41145680",
+      "unchanged": true
+    },
+    "content/rules/storyInteractionRules.ts": {
+      "sha256_v20_21_0": "6029c05e32e0be9db476cd29597fa3a28a7d749b7fc9e150facc13359da78783",
+      "sha256_v20_22_0": "6029c05e32e0be9db476cd29597fa3a28a7d749b7fc9e150facc13359da78783",
+      "unchanged": true
+    },
+    "prompts/eroticInteractionRules.ts": {
+      "sha256_v20_21_0": "9e7da4b2e8ce963130c06d709a5e2901cf1766366cf56886c40725cb41145680",
+      "sha256_v20_22_0": "9e7da4b2e8ce963130c06d709a5e2901cf1766366cf56886c40725cb41145680",
+      "unchanged": true
+    },
+    "prompts/storyInteractionRules.ts": {
+      "sha256_v20_21_0": "6029c05e32e0be9db476cd29597fa3a28a7d749b7fc9e150facc13359da78783",
+      "sha256_v20_22_0": "6029c05e32e0be9db476cd29597fa3a28a7d749b7fc9e150facc13359da78783",
+      "unchanged": true
+    },
+    "components/EroticPactPanel.tsx": {
+      "sha256_v20_21_0": "d77b136a431b2f828d9a2bc314aa785660ab2d1ccf47aafcaad656fceb176a59",
+      "sha256_v20_22_0": "d77b136a431b2f828d9a2bc314aa785660ab2d1ccf47aafcaad656fceb176a59",
+      "unchanged": true
+    },
+    "components/EroticStatusModal.tsx": {
+      "sha256_v20_21_0": "f2090662ff1a42f69993652a3e0d86235620a647701c75dba4179f00c8a914fb",
+      "sha256_v20_22_0": "f2090662ff1a42f69993652a3e0d86235620a647701c75dba4179f00c8a914fb",
+      "unchanged": true
+    },
+    "stores/useEroticStatusStore.ts": {
+      "sha256_v20_21_0": "f7dff6808604c5b9ba75068c8b0398dceec67dee5023abdf2b6608ebc32630e9",
+      "sha256_v20_22_0": "f7dff6808604c5b9ba75068c8b0398dceec67dee5023abdf2b6608ebc32630e9",
+      "unchanged": true
+    },
+    "components/EroticInteractionPanel.tsx": {
+      "sha256_v20_21_0": "b6dc0234c1bec822400e78d391e4dc8ce0cec52b07b157a36557fb29ac804b11",
+      "sha256_v20_22_0": "b6dc0234c1bec822400e78d391e4dc8ce0cec52b07b157a36557fb29ac804b11",
+      "unchanged": true
+    },
+    "types.ts": {
+      "sha256_v20_21_0": "e083855776f12d1d0c798ad1208c7b6a9207698d550b910767c7caca6195a5c0",
+      "sha256_v20_22_0": "e083855776f12d1d0c798ad1208c7b6a9207698d550b910767c7caca6195a5c0",
+      "unchanged": true
+    }
+  },
+  "preserved_baseline_entries": [
+    "Γòº├óΓö¼┬╜Γö£┬╜Γò¼┬¬Γö£ΓòæΓö£├íΓòº├ó╬ô├▓├║╬ô├▓├│Γòº├óΓö£├½Γö¼ΓòùΓòº├óΓö£┬┐Γö¼ΓöÉ.bat",
+    "╧â├ë┬╗╧â├¿┬┐┬╡ΓòòΓòò┬╡├¬├à.bat"
+  ],
+  "changed_files": [
+    "ARCHITECTURE_IMPLEMENTATION_STATUS_V20.22.0.md",
+    "ARCHITECTURE_ROADMAP_V20.22.0.md",
+    "FILES_CHANGED_V20.22.0.txt",
+    "INSTALL_CHECKLIST_V20.22.0.md",
+    "P1_MEDIA_LIBRARY_AUDIT_V20.22.0.md",
+    "RELEASE_NOTES_V20.22.0.md",
+    "UPGRADE_BASELINE_V20.22.0.json",
+    "components/PortraitLibraryModal.tsx",
+    "domain/mediaModelExtensions.ts",
+    "domain/portraitAssetTypes.ts",
+    "domain/portraitAssignmentRules.ts",
+    "domain/sceneVideoMatcher.ts",
+    "services/portraitAssetService.ts",
+    "services/portraitAutoAssignment.ts",
+    "tests/v222-media-library-matching.test.mjs",
+    "tests/v222-media-library-source-guards.test.mjs",
+    "启动游戏.bat",
+    "安装并启动.bat",
+    "README.md",
+    "VERSION",
+    "components/CharacterScreen.tsx",
+    "components/EroticCollectionModal.tsx",
+    "components/GameScreen.tsx",
+    "domain/version.ts",
+    "package.json",
+    "services/dbService.ts",
+    "services/geminiProvider.ts",
+    "services/openAICompatibleProvider.ts",
+    "services/videoService.ts",
+    "stores/useCharacterStore.ts",
+    "stores/useInteractionStore.ts",
+    "stores/useSettingsStore.ts",
+    "tests/v221-media-transaction.test.mjs",
+    "σ«ëΦúàσ╣╢σÉ»σè¿.bat"
+  ]
+}
