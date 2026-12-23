@@ -9,6 +9,7 @@ import { assertGeneratedWorldPayload, assertFemaleDescriptionPayload, assertFema
 import { validateRelationshipProposals } from '../domain/relationshipPresentation';
 import { buildCharacterBehaviorProfile, ensureCharacterProfileMemory } from '../domain/characterProfileRules';
 import '../domain/v216ModelExtensions';
+import { validateTechniqueDefinitionTextSuggestions, type TechniqueDefinitionSuggestionSeed, type TechniqueDefinitionTextSuggestion } from '../domain/techniqueLibraryImportRules';
 
 
 // Every provider response crosses this second application-layer guard before
@@ -200,6 +201,18 @@ export async function generateGoalsAndRumors(
 ): Promise<{ goals: string[]; rumors: string[]; }> {
     const provider = getAiProvider(aiConfig);
     return validateAiResponse(await provider.generateGoalsAndRumors(fullStory, buildCharacterBehaviorProfile(protagonist), worldEvents), 'AI 目标与传闻完整响应');
+}
+
+export async function generateTechniqueDefinitionSuggestions(
+    seeds: TechniqueDefinitionSuggestionSeed[],
+    aiConfig: AIConfig,
+): Promise<TechniqueDefinitionTextSuggestion[]> {
+    if (!Array.isArray(seeds) || seeds.length < 1 || seeds.length > 20) {
+        throw new Error('AI 功法完善每批仅支持 1–20 个模板候选。');
+    }
+    const provider = getAiProvider(aiConfig);
+    const candidates = await provider.generateTechniqueDefinitionSuggestions(seeds);
+    return validateTechniqueDefinitionTextSuggestions(seeds, candidates);
 }
 
 export async function generateCultivationSystemMap(worldDesc: string, aiConfig: AIConfig): Promise<Record<string, number>> {
