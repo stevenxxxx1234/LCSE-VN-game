@@ -286,3 +286,16 @@ The user's initial rank-gap example is retained as a calibration anchor, not sil
 8. Run legacy-save replay, all 187 source tests, candidate-specific tests, browser E2E and runtime readback before PRE-01/02 acceptance.
 
 No source code was changed by this audit. This is the implementation contract for the next technique-system work package.
+
+
+### II.4.1 Legacy field mapping and the extra 超然境 state
+
+To avoid creating duplicate rank authorities, the implementation must use this mapping:
+
+- `AbilityRecord.tier` remains the compatibility field for the currently attained/runnable rank on new records.
+- `potentialTier` is the new maximum authored/book/offer ceiling.
+- `proficiency` remains the authoritative 0–100 progress within the current runtime rank. Existing `currentEP` and `subTier` remain compatibility projections until a versioned migration is accepted.
+- No separate persisted `runtimeTier` field is required if `tier` remains the runtime rank. The term “runtimeTier” in formulas means the effective runtime value returned by the domain resolver.
+- New tier-7 potential books create `tier = 1`, `potentialTier = 7`; the current character capability limits execution and training to `min(potentialTier, capabilityTier)`.
+- For a legacy record without `potentialTier`, the saved `tier` is interpreted as its legacy potential ceiling. A pure resolver derives `effectiveRuntimeTier = min(legacyTier, capabilityTier)` without mutating the stored record. On the first explicit write only, the versioned migration writes `potentialTier = legacyTier` and `tier = effectiveRuntimeTier`, with backup, transaction and readback.
+- `masteryStage` is a derived display state from `proficiency`: 初境/中境/后境/大圆满 correspond to the existing four 25-point bands. The extra 超然境 is **not** inferred from proficiency 100 alone: it requires runtime rank equal to the corresponding character capability tier plus a separately specified deterministic transcendence condition. That condition and whether it consumes additional progress/time must be calibrated and explicitly approved before implementation; no new coefficient is assumed here.
