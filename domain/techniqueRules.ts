@@ -589,7 +589,7 @@ export function validateTechniqueEffectProfile(category: string, subCategory: st
   return errors;
 }
 
-export function isTechniqueRuntimeSupported(category: string, subCategory: string, effectKind?: TechniqueEffectKind): boolean {
+export function isTechniqueRuntimeSupported(category: string, subCategory: string, effectKind?: unknown): boolean {
   if (category === 'technique' && ['主修心法', '辅助功法', '防御', '身法', '杀法'].includes(subCategory)) {
     return subCategory !== '辅助功法' || !!techniqueEffectKindForAbility(category, subCategory, effectKind);
   }
