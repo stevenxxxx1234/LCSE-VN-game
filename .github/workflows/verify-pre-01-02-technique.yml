@@ -48,6 +48,8 @@ on:
       - domain/techniqueLibraryImportRules.ts
       - tests/v393-technique-library-import.test.mjs
       - tests/v394-technique-library-ai.test.mjs
+      - domain/techniqueTemplateExamples.ts
+      - tests/v395-technique-template-examples.test.mjs
       - services/IAiProvider.ts
       - services/openAICompatibleProvider.ts
       - services/geminiProvider.ts
@@ -132,6 +134,9 @@ jobs:
 
       - name: Run V394 bounded AI technique text suggestions
         run: npm run test:v394-technique-library-ai
+
+      - name: Run V395 versioned technique template examples
+        run: npm run test:v395-technique-template-examples
 
       - name: Run existing technique, NPC, mode and persistence regression gates
         shell: bash
