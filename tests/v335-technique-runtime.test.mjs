@@ -48,7 +48,7 @@ const v2SpiritProfile = technique.resolveTechniqueEffectProfileAtRuntime(v2Spiri
   cultivationTier: 6, spiritTier: 2, enlightenmentTier: 3,
 });
 const spiritAtTwo = technique.createTechniqueEffectProfile({
-  category: 'spirit_technique', subCategory: '精神修炼', tier: 2, qualityTier: 3,
+  category: 'spirit_technique', subCategory: '精神修炼', tier: 2, qualityTier: 3, proficiency: 20,
 });
 assert.deepEqual(v2SpiritProfile, spiritAtTwo,
   'spirit techniques are capped by the lower of cultivation tier and spirit tier');
