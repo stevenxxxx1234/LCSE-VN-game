@@ -25,6 +25,8 @@ on:
       - services/combatService.ts
       - components/CharacterScreen.tsx
       - tests/v387-technique-progression.test.mjs
+      - tests/v340-npc-book-study-rules.test.mjs
+      - tests/v388-faction-technique-potential-eligibility.test.mjs
       - tests/v335-technique-runtime.test.mjs
       - components/CharacterScreen.tsx
       - tests/v336-npc-practice-rules.test.mjs
@@ -86,6 +88,9 @@ jobs:
 
       - name: Run V387 progression contract
         run: npm run test:v387-technique-progression
+
+      - name: Run V388 faction technique eligibility contract
+        run: npm run test:v388-faction-technique-potential
 
       - name: Run existing technique, NPC, mode and persistence regression gates
         shell: bash
