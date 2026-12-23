@@ -59,6 +59,8 @@ on:
       - tests/v398-book-technique-library-integration.test.mjs
       - tests/v399-book-potential-version-transition.test.mjs
       - tests/v400-technique-immutable-vs-runtime-profile.test.mjs
+      - tests/v401-technique-reference-coverage.test.mjs
+      - stores/useWorldStore.ts
       - domain/techniqueLibraryRules.ts
       - services/abilityService.ts
       - services/IAiProvider.ts
@@ -163,6 +165,9 @@ jobs:
 
       - name: Run V400 immutable definition/runtime profile separation
         run: npm run test:v400-technique-runtime-reference
+
+      - name: Run V401 player/NPC/archive technique reference coverage
+        run: npm run test:v401-technique-reference-coverage
 
       - name: Run existing technique, NPC, mode and persistence regression gates
         shell: bash
