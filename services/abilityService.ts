@@ -371,11 +371,8 @@ export async function executeNpcInsightDuringWorldTick(input: {
   const finalMemory = finalReadback.npcAgent?.memories?.find(row => row.id === `memory:npc-insight:${input.taskId}`);
   if (!finalAbility || !finalSource || !finalMemory || finalAbility.category !== contract.category
     || finalAbility.subCategory !== contract.subCategory
+    || !isTechniquePotentialReadbackValid(finalAbility, contract.category, contract.tier, contract.qualityTier, finalReadback)
     || finalAbility.progressionModelVersion !== 2 || finalAbility.potentialTier !== contract.tier
-    || !isBookStudyAbilityReadbackValid(finalAbility, {
-      abilityCategory: contract.category, abilitySubCategory: contract.subCategory,
-      bookTier: contract.tier, qualityTier: contract.qualityTier,
-    } as NpcBookStudyGoalContract, finalReadback)
     || finalAbility.source !== '悟道'
     || finalSource.id !== result.learningSourceId) {
     throw new Error('NPC_INSIGHT_POST_COMMAND_READBACK_MISMATCH');
@@ -410,18 +407,17 @@ export interface ExecuteNpcBookStudyResult {
   domainEventId: string;
 }
 
-function isBookStudyAbilityReadbackValid(
+function isTechniquePotentialReadbackValid(
   ability: AbilityRecord | undefined,
-  contract: NpcBookStudyGoalContract,
+  category: string,
+  potentialTier: number,
+  qualityTier: number,
   character: Character,
 ): boolean {
-  if (!ability || ability.category !== contract.abilityCategory
-    || ability.subCategory !== contract.abilitySubCategory
-    || ability.qualityTier < contract.qualityTier) return false;
-  if (!isTechniqueProgressionCategory(contract.abilityCategory) || ability.progressionModelVersion !== 2) {
-    return ability.tier >= contract.bookTier;
-  }
-  if (!Number.isInteger(ability.potentialTier) || Number(ability.potentialTier) < contract.bookTier
+  if (!ability || ability.category !== category || ability.qualityTier < qualityTier) return false;
+  if (!isTechniqueProgressionCategory(category)) return ability.tier >= potentialTier;
+  if (ability.progressionModelVersion !== 2
+    || !Number.isInteger(ability.potentialTier) || Number(ability.potentialTier) < potentialTier
     || !Number.isInteger(ability.tier) || ability.tier < 1) return false;
   try {
     const runtime = resolveTechniqueRuntimeState(
@@ -430,10 +426,19 @@ function isBookStudyAbilityReadbackValid(
     );
     return runtime.model === 'v2' && runtime.effectiveCeiling > 0
       && ability.tier <= runtime.effectiveCeiling
-      && runtime.potentialTier >= contract.bookTier;
+      && runtime.potentialTier >= potentialTier;
   } catch {
     return false;
   }
+}
+
+function isBookStudyAbilityReadbackValid(
+  ability: AbilityRecord | undefined,
+  contract: NpcBookStudyGoalContract,
+  character: Character,
+): boolean {
+  return !!ability && ability.subCategory === contract.abilitySubCategory
+    && isTechniquePotentialReadbackValid(ability, contract.abilityCategory, contract.bookTier, contract.qualityTier, character);
 }
 
 function getOwnedBookInstances(character: Character): Item[] {
