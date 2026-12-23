@@ -165,7 +165,7 @@ Evidence: the stale guard failed on untouched R1 and the final candidate; after 
 
 ## Final candidate changed-path manifest (R1 baseline → v1–v5)
 
-The complete final source diff contains 32 paths:
+The complete final source diff contains 34 paths:
 
 **Production/domain and runtime (12):**
 - `types.ts`
@@ -181,7 +181,7 @@ The complete final source diff contains 32 paths:
 - `components/CharacterScreen.tsx` — terminology label only; no panel structure, selection or interaction changes
 - `package.json` — test-script registration only; no dependency or package-version change
 
-**Tests and evidence (19):**
+**Tests and evidence (21):**
 - `tests/v212-domain.test.mjs`
 - `tests/v213-domain.test.mjs`
 - `tests/v216-source-audit.test.mjs`
@@ -197,6 +197,8 @@ The complete final source diff contains 32 paths:
 - `tests/v262-restore-persistence-barrier.test.mjs`
 - `tests/v280-relationship-lifecycle-authority-source-guards.test.mjs`
 - `tests/v296-transaction-rename-boundary-source-guards.test.mjs`
+- `tests/v311-persisted-provenance-production-wrapper-positive.test.mjs`
+- `tests/v314-persisted-provenance-wrapper-negative.test.mjs`
 - `tests/v239-faction-admission.test.mjs`
 - `tests/v335-technique-runtime.test.mjs`
 - `tests/v338-npc-insight-rules.test.mjs`
@@ -292,3 +294,19 @@ Corrections:
 2. V296 expected an obsolete English error string for the IndexedDB/localStorage fallback. The current contract permits only best-effort localStorage mirrors for non-authoritative keys and explicitly refuses to report a mirror-only write as committed; the test now asserts this behavior.
 
 Both `test:v280-relationship-lifecycle-authority` and `test:v296-transaction-rename-boundaries` pass after the test-only correction. No production relationship, turn-transaction or persistence code changed.
+
+
+## Revision 11 incremental delta — persisted-provenance wrapper v10 database fixtures
+
+Applied after v1–v10:
+
+- Asset: docs/engineering/patches/R1-PRE-V20.72-Selective-Candidate-v11-persisted-provenance-wrapper-guards.patch.gz
+- Git commit: dfc46c582d4005bc85e7e3ef012885045d62d0dbdec8355498d8e6b064bdd05a
+- Git blob SHA: 365b7487adcb1a088d5169d0c9e373a29ada0f92c4925331d6146009547df791
+- Raw patch SHA-256: ac4947822aa84be456f629f9cb27553e8284e7b6ca970411d5ea3d7445108e00
+- Gzip SHA-256: 0e38b0111810b05d534d1688185ed3cbe0886fc72fc94bb51bf8060437563841
+- Raw size: 1,454 bytes; gzip size: 399 bytes; two test files changed.
+
+V311 and V314 exercise the current production persisted-provenance wrapper and its positive/negative read-only paths. Their fake IndexedDB adapters still asserted the retired v9 database name, causing the wrapper to report an authoritative-read failure. The fixtures now assert current v10. The v9 database remains listed only as a legacy migration source. No production database or migration code changed.
+
+Evidence: `test:v311-persisted-provenance-production-wrapper-positive` and `test:v314-persisted-provenance-wrapper-negative` both pass after this fixture-only correction.
