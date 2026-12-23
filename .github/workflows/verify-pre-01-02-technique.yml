@@ -1,0 +1,119 @@
+name: Verify PRE-01/02 technique progression
+
+on:
+  push:
+    branches:
+      - feature/pre-01-02-technique-progression
+    paths:
+      - .github/workflows/verify-pre-01-02-technique.yml
+      - domain/techniqueProgressionRules.ts
+      - domain/abilityCatalog.ts
+      - domain/abilityRules.ts
+      - domain/learningSourceRules.ts
+      - domain/npcPracticeRules.ts
+      - domain/npcInsightRules.ts
+      - domain/npcBookStudyRules.ts
+      - services/abilityService.ts
+      - components/CharacterScreen.tsx
+      - tests/v387-technique-progression.test.mjs
+      - package.json
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-pre-01-02-technique
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout feature branch and immutable R1 parent
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git init --object-format=sha256 "$GITHUB_WORKSPACE"
+          cd "$GITHUB_WORKSPACE"
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          auth_header="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git -c http.extraheader="$auth_header" fetch --no-tags origin \
+            refs/heads/feature/pre-01-02-technique-progression:refs/remotes/origin/feature/pre-01-02-technique-progression
+          git -c http.extraheader="$auth_header" fetch --no-tags origin \
+            refs/heads/source/r1-v20.73.72.4:refs/remotes/origin/source/r1-v20.73.72.4
+          git checkout -B feature/pre-01-02-technique-progression refs/remotes/origin/feature/pre-01-02-technique-progression
+          python - <<'PY'
+          import hashlib, json, subprocess
+          manifest = json.loads(subprocess.check_output([
+              "git", "show", "refs/remotes/origin/source/r1-v20.73.72.4:docs/engineering/baseline/R1_SOURCE_MANIFEST.json"
+          ], text=True))
+          assert manifest["source_archive_sha256"] == "ca012c5fc0012f5bcd605c119699377d1f90e8642aa2f7ff5ac2fc7e6130ee31"
+          for row in manifest["files"]:
+              raw = subprocess.check_output(["git", "show", f"refs/remotes/origin/source/r1-v20.73.72.4:{row['destination_path']}"])
+              assert hashlib.sha256(raw).hexdigest() == row["sha256"], row["destination_path"]
+          print(f"Immutable R1 baseline verified: {len(manifest['files'])} files")
+          PY
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund --package-lock=false
+
+      - name: Run full TypeScript check
+        run: npm run typecheck
+
+      - name: Run production build
+        run: npm run build
+
+      - name: Run V387 progression contract
+        run: npm run test:v387-technique-progression
+
+      - name: Run existing technique, NPC, mode and persistence regression gates
+        shell: bash
+        run: |
+          set -euo pipefail
+          scripts=(
+            test:v212-domain
+            test:v213-domain
+            test:v235-global-content-policy
+            test:v236-single-relationship
+            test:v238-relationship-semantics
+            test:v239-faction-admission
+            test:v239-dual-mode-preservation
+            test:v335-technique-runtime
+            test:v336-npc-practice
+            test:v337-npc-practice-worldtick
+            test:v338-npc-insight-rules
+            test:v339-npc-insight-worldtick
+            test:v340-npc-book-study-rules
+            test:v341-npc-learning-transaction-integration
+            test:v342-npc-book-study-worldtick
+            test:v360-spirit-progression
+            test:v371-faction-membership-confirmation-ui
+            test:v375-story-archive-generations
+            test:v376-lcse-l0-authoritative-boundary
+            test:v382-legacy-idb-archive-object-compatibility
+            test:v383-persistent-storage-legacy-object-runtime
+            test:v384-ability-service-store-api
+          )
+          for script in "${scripts[@]}"; do
+            echo "===== $script ====="
+            npm run "$script"
+          done
+
+      - name: Upload verification record
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pre-01-02-technique-progression-verification
+          path: |
+            package.json
+            tests/v387-technique-progression.test.mjs
+          retention-days: 30
