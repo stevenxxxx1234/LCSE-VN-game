@@ -293,7 +293,7 @@ const FactionScreen: React.FC<FactionScreenProps> = ({ onClose }) => {
             return;
         }
         const capitalAtHours = useGameStore.getState().gameTimeInHours;
-        const initialAssets = newFaction.initialCapital > 0 ? appendEconomyLedger({ currency: newFaction.initialCapital }, [{
+        const initialAssets = newFaction.initialCapital > 0 ? appendEconomyLedger({ currency: newFaction.initialCapital, ledger: [] }, [{
             id: `faction-capital:${factionId}`, kind: 'capital_seed', occurredAtHours: capitalAtHours,
             amount: newFaction.initialCapital, currencyBefore: 0, currencyAfter: newFaction.initialCapital,
             description: '组织创建时设置的初始注册资金', referenceId: factionId, counterpartyFactionId: factionId,
