@@ -19,7 +19,7 @@ assert.equal(ordered[0].name, '清心归元诀');
 assert.equal(ordered[1].index, 1);
 assert.equal(ordered[1].name, '同修共鸣篇');
 assert.throws(() => rules.validateTechniqueDefinitionTextSuggestions(seeds, [
-  candidates[0], { ...candidates[1], index: 0 },
+  candidates[0], { ...candidates[1], index: 1 },
 ]), /DUPLICATE_INDEX/);
 assert.throws(() => rules.validateTechniqueDefinitionTextSuggestions(seeds, [
   candidates[0], { index: 3, name: '超界', description: '无效索引。' },
