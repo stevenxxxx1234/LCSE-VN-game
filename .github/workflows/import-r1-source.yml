@@ -96,3 +96,67 @@ jobs:
           git diff --cached --check
           git commit -m "baseline: import verified VN Simulator R1 source tree"
           git -c http.extraheader="$auth_header" push origin HEAD:refs/heads/source/r1-v20.73.72.4
+
+      - name: Replay recovered selective candidate patches on isolated branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          git switch -c candidate/pre-v20.72-r1-selective
+          python - <<'PY'
+          import gzip, pathlib, subprocess
+          root = pathlib.Path("docs/engineering/patches")
+          names = [
+              "R1-PRE-V20.72-Selective-Candidate.patch.gz",
+              "R1-PRE-V20.72-Selective-Candidate-v2-delta.patch.gz",
+              "R1-PRE-V20.72-Selective-Candidate-v3-energy-defense.patch.gz",
+              "R1-PRE-V20.72-Selective-Candidate-v4-test-and-version-delta.patch.gz",
+              "R1-PRE-V20.72-Selective-Candidate-v5-save-preflight-guard.patch.gz",
+              "R1-PRE-V20.72-Selective-Candidate-v6-version-guard.patch.gz",
+              "R1-PRE-V20.72-Selective-Candidate-v7-v249-version-guard.patch.gz",
+              "R1-PRE-V20.72-Selective-Candidate-v8-persisted-db-test-guards.patch.gz",
+              "R1-PRE-V20.72-Selective-Candidate-v9-save-restore-test-guards.patch.gz",
+              "R1-PRE-V20.72-Selective-Candidate-v10-relationship-and-persistence-guards.patch.gz",
+              "R1-PRE-V20.72-Selective-Candidate-v11-persisted-provenance-wrapper-guards.patch.gz",
+          ]
+          for name in names:
+              patch = gzip.decompress((root / name).read_bytes())
+              subprocess.run(["git", "apply", "--check", "-"], input=patch, check=True)
+              subprocess.run(["git", "apply", "--index", "-"], input=patch, check=True)
+          PY
+          git diff --cached --check
+          git commit -m "candidate: replay recovered R1 selective patch chain v1-v11"
+
+      - name: Push candidate for verification (not a release)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          auth_header="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git -c http.extraheader="$auth_header" push origin HEAD:refs/heads/candidate/pre-v20.72-r1-selective
+
+      - name: Set up Node for candidate verification
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install candidate dependencies
+        run: npm ci
+
+      - name: Typecheck and build candidate
+        run: |
+          npm run typecheck
+          npm run build
+
+      - name: Run candidate test scripts individually
+        shell: bash
+        run: |
+          set -euo pipefail
+          node -e 'const s=require("./package.json").scripts; for(const k of Object.keys(s)) if(k.startsWith("test:")) console.log(k)' > /tmp/test-scripts.txt
+          failed=0
+          while IFS= read -r script; do
+            if ! npm run "$script"; then
+              echo "::error::Failed $script"
+              failed=1
+            fi
+          done < /tmp/test-scripts.txt
+          exit "$failed"
