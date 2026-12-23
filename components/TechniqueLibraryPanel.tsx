@@ -8,6 +8,7 @@ import type { CreateTechniqueDefinitionInput, TechniqueDefinitionReference } fro
 import { parseTechniqueDefinitionBatchJson } from '../domain/techniqueLibraryImportRules';
 import { generateTechniqueDefinitionSuggestions } from '../services/aiService';
 import { useSettingsStore } from '../stores/useSettingsStore';
+import { buildTechniqueExampleCreateInput, listTechniqueTemplateExamples } from '../domain/techniqueTemplateExamples';
 
 interface TechniqueLibraryPanelProps {
   onClose: () => void;
@@ -59,6 +60,7 @@ const TechniqueLibraryPanel: React.FC<TechniqueLibraryPanelProps> = ({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
+  const [selectedExampleId, setSelectedExampleId] = useState('');
   const [bulkSource, setBulkSource] = useState<'manual' | 'ai-assisted'>('manual');
   const [bulkJson, setBulkJson] = useState('[\\n  {\\n    "name": "清心归元诀",\\n    "description": "循序调息，提升自身修为。",\\n    "category": "technique",\\n    "subCategory": "主修心法",\\n    "potentialTier": 4,\\n    "qualityTier": 3\\n  }\\n]');
 
@@ -163,6 +165,36 @@ const TechniqueLibraryPanel: React.FC<TechniqueLibraryPanelProps> = ({
     } finally { setBusy(false); }
   };
 
+  const applyTemplateExample = () => {
+    const example = listTechniqueTemplateExamples().find(row => row.exampleId === selectedExampleId);
+    if (!example) return;
+    try {
+      const input = buildTechniqueExampleCreateInput(example, makeDefinitionId(), now);
+      setSelectedKey('');
+      setEditing(false);
+      setCategory(input.category as AbilityCategory);
+      setSubCategory(input.subCategory);
+      setEffectKind(input.effectKind || 'amplification');
+      setEffectMode(input.effectMode || 'state');
+      setName(input.name);
+      setDescription(input.description);
+      setPotentialTier(input.potentialTier);
+      setQualityTier(input.qualityTier);
+      setMinimumCultivationTier(input.minimumCultivationTier?.toString() || '');
+      setMinimumEnlightenmentTier(input.minimumEnlightenmentTier?.toString() || '');
+      setMinimumAptitudeTier(input.minimumAptitudeTier?.toString() || '');
+      setFemaleOnly(input.femaleOnly === true);
+      setDualCultivation(input.dualCultivation === true);
+      setElementalAffinity(input.elementalAffinity || []);
+      setDamageMode(input.damageMode || '');
+      setPhysicalRatio(input.physicalRatio ?? 0.5);
+      setEnergyRatio(input.energyRatio ?? 0.5);
+      setMessage(`已载入范例 ${example.exampleId}@v${example.exampleVersion}；当前仅填入编辑器，尚未写入功法库。`);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : String(reason));
+    }
+  };
+
   const improveBulkDefinitionsWithAi = async () => {
     setBusy(true); setError(''); setMessage('');
     try {
@@ -253,7 +285,18 @@ const TechniqueLibraryPanel: React.FC<TechniqueLibraryPanelProps> = ({
           <input value={search} onChange={event => setSearch(event.target.value)} placeholder="搜索名称、类别、说明或定义 ID" className="w-full rounded border border-slate-700 bg-slate-900 p-2 text-sm" />
           <button type="button" disabled={busy || selectionMode} onClick={() => { setSelectedKey(''); resetEditor(); }} className="w-full rounded bg-indigo-700 px-3 py-2 text-sm disabled:opacity-40">新建功法定义</button>
           {!selectionMode && <div className="space-y-2 rounded border border-slate-800 bg-slate-900/60 p-3">
-            <div className="text-sm font-semibold text-cyan-200">批量导入功法定义</div>
+            <div className="mb-3 space-y-2 rounded border border-slate-800 bg-slate-950/60 p-3">
+               <div className="text-sm font-semibold text-violet-200">版本化模板范例</div>
+               <p className="text-[11px] leading-5 text-slate-400">范例按模板身份和版本固定管理。女性专属非双修与双修范例分开；载入只填充编辑器，不会自动创建或修改定义。</p>
+               <select value={selectedExampleId} onChange={event => setSelectedExampleId(event.target.value)} className="w-full rounded border border-slate-700 bg-slate-950 p-2 text-xs">
+                 <option value="">选择一个模板范例…</option>
+                 {listTechniqueTemplateExamples().map(example => <option key={example.exampleId} value={example.exampleId}>
+                   {example.kind === 'female-exclusive' ? '女性专属非双修' : example.kind === 'dual-cultivation' ? '双修专属' : '普通'} · {example.title} · v{example.exampleVersion}
+                 </option>)}
+               </select>
+               <button type="button" disabled={busy || !selectedExampleId} onClick={applyTemplateExample} className="w-full rounded bg-violet-800 px-3 py-2 text-xs disabled:opacity-40">载入范例到编辑器</button>
+             </div>
+             <div className="text-sm font-semibold text-cyan-200">批量导入功法定义</div>
             <p className="text-[11px] leading-5 text-slate-400">导入 JSON 数组（1–100 项）。只接受模板字段与资格条件；效果数值、模板身份和作用域由固定规则生成，不接受外部 effectProfile。整批校验通过后一次性写入，任一项失败则整批不写入。</p>
             <textarea rows={8} value={bulkJson} disabled={busy} onChange={event => setBulkJson(event.target.value)} className="w-full rounded border border-slate-700 bg-slate-950 p-2 font-mono text-[11px] disabled:opacity-50" aria-label="功法定义批量导入 JSON" />
             <button type="button" disabled={busy || !bulkJson.trim()} onClick={() => void improveBulkDefinitionsWithAi()} className="w-full rounded bg-indigo-800 px-3 py-2 text-xs disabled:opacity-40">AI 完善当前批次文字（不写入）</button>
