@@ -129,7 +129,7 @@ assert.throws(() => library.buildTechniqueDefinition({
   definitionId: 'techdef:bad-aptitude-001', name: '错误资质术', description: '测试',
   category: 'secret_art', subCategory: '增强资质', potentialTier: 7, qualityTier: 4,
   minimumAptitudeTier: 6, createdAtWorldHours: 23,
-}), /MINIMUM_APTITUDE_INVALID/);
+}), /TECHNIQUE_LIBRARY_MINIMUM_APTITUDE_INVALID/);
 assert.throws(() => library.buildTechniqueDefinition({
   definitionId: 'techdef:bad-channel-001', name: '错误杀法', description: '测试',
   category: 'technique', subCategory: '杀法', potentialTier: 4, qualityTier: 3,
