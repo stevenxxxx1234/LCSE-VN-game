@@ -1,0 +1,241 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { useWorldStore } from '../stores/useWorldStore';
+import { useGameStore } from '../stores/useGameStore';
+import { ABILITY_CATEGORY_CATALOG, ELEMENTAL_AFFINITIES, type AbilityCategory } from '../domain/abilityCatalog';
+import { resolveTechniqueTemplateRule, type TechniqueEffectMode } from '../domain/techniqueTemplateRules';
+import type { TechniqueDefinitionRecord, TechniqueDefinitionSource } from '../domain/techniqueLibraryRules';
+import type { CreateTechniqueDefinitionInput, TechniqueDefinitionReference } from '../domain/techniqueLibraryRules';
+
+interface TechniqueLibraryPanelProps {
+  onClose: () => void;
+  onSelectDefinition?: (definition: TechniqueDefinitionRecord) => void;
+  selectionMode?: boolean;
+}
+
+const makeDefinitionId = () => {
+  const value = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+    ? crypto.randomUUID() : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+  return `techdef:${value}`;
+};
+
+const TechniqueLibraryPanel: React.FC<TechniqueLibraryPanelProps> = ({
+  onClose, onSelectDefinition, selectionMode = false,
+}) => {
+  const definitions = useWorldStore(state => state.techniqueLibrary || []);
+  const createDefinition = useWorldStore(state => state.createTechniqueDefinition);
+  const updateDefinition = useWorldStore(state => state.updateTechniqueDefinition);
+  const duplicateDefinition = useWorldStore(state => state.duplicateTechniqueDefinition);
+  const retireDefinition = useWorldStore(state => state.retireTechniqueDefinition);
+  const deleteDefinition = useWorldStore(state => state.deleteTechniqueDefinition);
+  const getReferences = useWorldStore(state => state.getTechniqueDefinitionReferences);
+  const now = useGameStore(state => state.gameTimeInHours);
+
+  const [search, setSearch] = useState('');
+  const [category, setCategory] = useState<AbilityCategory>('technique');
+  const [subCategory, setSubCategory] = useState('主修心法');
+  const [effectKind, setEffectKind] = useState('amplification');
+  const [effectMode, setEffectMode] = useState<TechniqueEffectMode>('state');
+  const [name, setName] = useState('');
+  const [description, setDescription] = useState('');
+  const [potentialTier, setPotentialTier] = useState(1);
+  const [qualityTier, setQualityTier] = useState(1);
+  const [minimumCultivationTier, setMinimumCultivationTier] = useState('');
+  const [minimumEnlightenmentTier, setMinimumEnlightenmentTier] = useState('');
+  const [minimumAptitudeTier, setMinimumAptitudeTier] = useState('');
+  const [femaleOnly, setFemaleOnly] = useState(false);
+  const [dualCultivation, setDualCultivation] = useState(false);
+  const [elementalAffinity, setElementalAffinity] = useState<string[]>([]);
+  const [damageMode, setDamageMode] = useState<'physical' | 'energy' | 'mental' | 'hybrid' | ''>('');
+  const [physicalRatio, setPhysicalRatio] = useState(0.5);
+  const [energyRatio, setEnergyRatio] = useState(0.5);
+  const [selectedKey, setSelectedKey] = useState('');
+  const [references, setReferences] = useState<TechniqueDefinitionReference[]>([]);
+  const [editing, setEditing] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [message, setMessage] = useState('');
+
+  const selected = useMemo(() => definitions.find(row =>
+    `${row.definitionId}@${row.definitionVersion}` === selectedKey) || null, [definitions, selectedKey]);
+  const categoryDefinition = ABILITY_CATEGORY_CATALOG.find(row => row.id === category);
+  const subCategories = categoryDefinition?.subCategories || [];
+  const selectedTemplate = resolveTechniqueTemplateRule(category, subCategory, effectKind);
+  const effectKinds = category === 'technique' && subCategory === '辅助功法'
+    ? ['amplification', 'escape', 'longevity', 'dualCultivation', 'enlightenment']
+    : category === 'secret_art' ? ({
+      '增幅秘术': ['amplification'], '遁法秘术': ['escape'], '延寿': ['longevity'],
+      '双修': ['dualCultivation'], '悟性秘术': ['enlightenment'], '增强资质': ['aptitude'], '爆发绝招': ['burst'],
+    } as Record<string, string[]>)[subCategory] || [] : [];
+  const rows = useMemo(() => definitions.filter(row => {
+    const term = search.trim().toLowerCase();
+    return (!term || `${row.name} ${row.description} ${row.category} ${row.subCategory} ${row.definitionId}`.toLowerCase().includes(term))
+      && (!selectionMode || row.status === 'active');
+  }).sort((a, b) => a.category.localeCompare(b.category) || a.subCategory.localeCompare(b.subCategory)
+    || a.name.localeCompare(b.name) || b.definitionVersion - a.definitionVersion), [definitions, search, selectionMode]);
+
+  useEffect(() => {
+    if (!selected) { setReferences([]); return; }
+    let cancelled = false;
+    getReferences(selected.definitionId).then(value => { if (!cancelled) setReferences(value); })
+      .catch(reason => { if (!cancelled) setError(reason instanceof Error ? reason.message : String(reason)); });
+    return () => { cancelled = true; };
+  }, [selected?.definitionId, getReferences]);
+
+  const resetEditor = () => {
+    setEditing(false); setName(''); setDescription(''); setPotentialTier(1); setQualityTier(1);
+    setCategory('technique'); setSubCategory('主修心法'); setEffectKind('amplification');
+    setEffectMode('state'); setMinimumCultivationTier(''); setMinimumEnlightenmentTier('');
+    setMinimumAptitudeTier(''); setFemaleOnly(false); setDualCultivation(false);
+    setElementalAffinity([]); setDamageMode(''); setPhysicalRatio(0.5); setEnergyRatio(0.5);
+  };
+
+  const loadDefinition = (row: TechniqueDefinitionRecord) => {
+    setEditing(true);
+    setName(row.name); setDescription(row.description);
+    setCategory(row.category as AbilityCategory); setSubCategory(row.subCategory);
+    setPotentialTier(row.potentialTier); setQualityTier(row.qualityTier);
+    setEffectKind(row.techniqueEffectKind || 'amplification');
+    setEffectMode(row.effectMode); setMinimumCultivationTier(row.minimumCultivationTier?.toString() || '');
+    setMinimumEnlightenmentTier(row.minimumEnlightenmentTier?.toString() || '');
+    setMinimumAptitudeTier(row.minimumAptitudeTier?.toString() || '');
+    setFemaleOnly(row.femaleOnly); setDualCultivation(row.dualCultivation);
+    setElementalAffinity(row.elementalAffinity || []); setDamageMode(row.damageMode || '');
+    setPhysicalRatio(row.physicalRatio ?? 0.5); setEnergyRatio(row.energyRatio ?? 0.5);
+  };
+
+  const saveDefinition = async () => {
+    setBusy(true); setError(''); setMessage('');
+    try {
+      const template = resolveTechniqueTemplateRule(category, subCategory, effectKind);
+      if (!template) throw new Error('该功法分类尚未注册确定性运行模板。');
+      const isDual = dualCultivation || effectKind === 'dualCultivation' || subCategory === '双修';
+      const input: CreateTechniqueDefinitionInput = {
+        definitionId: selected?.definitionId || makeDefinitionId(),
+        name: name.trim(), description: description.trim(), category, subCategory,
+        potentialTier, qualityTier, effectKind: effectKinds.length ? effectKind as CreateTechniqueDefinitionInput['effectKind'] : undefined,
+        effectMode: template.allowedModes.includes(effectMode) ? effectMode : template.defaultMode,
+        effectScope: template.defaultScope,
+        femaleOnly: femaleOnly || isDual,
+        dualCultivation: isDual,
+        femaleNpcOnly: isDual,
+        minimumCultivationTier: minimumCultivationTier ? Number(minimumCultivationTier) : undefined,
+        minimumEnlightenmentTier: minimumEnlightenmentTier ? Number(minimumEnlightenmentTier) : undefined,
+        minimumAptitudeTier: minimumAptitudeTier ? Number(minimumAptitudeTier) : undefined,
+        elementalAffinity,
+        damageMode: damageMode || undefined,
+        combatChannel: damageMode === 'physical' ? 'physical'
+          : damageMode === 'energy' ? 'elemental_energy'
+            : damageMode === 'mental' ? 'mental' : damageMode === 'hybrid' ? 'hybrid' : undefined,
+        physicalRatio: damageMode === 'hybrid' ? physicalRatio : undefined,
+        energyRatio: damageMode === 'hybrid' ? energyRatio : undefined,
+        source: 'manual' as TechniqueDefinitionSource,
+        createdAtWorldHours: now,
+        updatedAtWorldHours: now,
+      };
+      if (editing && selected) {
+        const updated = await updateDefinition(selected.definitionId, selected.definitionVersion, input, now);
+        setSelectedKey(`${updated.definitionId}@${updated.definitionVersion}`);
+        setMessage(`已创建版本 ${updated.definitionVersion}；旧版本保持只读并标记为 superseded。`);
+      } else {
+        const created = await createDefinition(input);
+        setSelectedKey(`${created.definitionId}@${created.definitionVersion}`);
+        setMessage('功法定义已创建并写入统一功法库。');
+      }
+      resetEditor();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : String(reason));
+    } finally { setBusy(false); }
+  };
+
+  const duplicate = async () => {
+    if (!selected) return;
+    setBusy(true); setError('');
+    try {
+      const copy = await duplicateDefinition(selected.definitionId, makeDefinitionId(), now);
+      setSelectedKey(`${copy.definitionId}@${copy.definitionVersion}`);
+      loadDefinition(copy);
+      setMessage('已创建独立功法定义副本。');
+    } catch (reason) { setError(reason instanceof Error ? reason.message : String(reason)); }
+    finally { setBusy(false); }
+  };
+  const retire = async () => {
+    if (!selected || !window.confirm('退役该定义？现有书籍、角色能力和势力课程将保留原版本引用。')) return;
+    setBusy(true); setError('');
+    try {
+      const result = await retireDefinition(selected.definitionId, selected.definitionVersion, now);
+      setSelectedKey(`${result.definitionId}@${result.definitionVersion}`);
+      setMessage('已退役；历史引用保持不变，不能再作为新内容来源。');
+      resetEditor();
+    } catch (reason) { setError(reason instanceof Error ? reason.message : String(reason)); }
+    finally { setBusy(false); }
+  };
+  const remove = async () => {
+    if (!selected || !window.confirm('仅允许删除完全未被任何角色、书籍、势力或 NPC 记忆引用的所有版本。确定删除？')) return;
+    setBusy(true); setError('');
+    try {
+      await deleteDefinition(selected.definitionId);
+      setSelectedKey(''); setReferences([]); setMessage('未引用定义已删除。'); resetEditor();
+    } catch (reason) { setError(reason instanceof Error ? reason.message : String(reason)); }
+    finally { setBusy(false); }
+  };
+
+  return <div className="fixed inset-0 z-[80] bg-black/80 flex items-center justify-center p-3" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
+    <div className="w-full max-w-6xl max-h-[94vh] overflow-hidden rounded-xl border border-slate-700 bg-slate-950 text-slate-100 flex flex-col">
+      <header className="flex items-center justify-between border-b border-slate-800 p-4">
+        <div><h2 className="text-xl font-bold text-indigo-200">统一功法库</h2><p className="text-xs text-slate-400">定义版本独立；角色、书籍、势力与 NPC 只引用精确版本。</p></div>
+        <button type="button" onClick={onClose} className="rounded bg-slate-800 px-3 py-2 text-sm">关闭</button>
+      </header>
+      <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 overflow-y-auto p-4 lg:grid-cols-[minmax(260px,0.8fr)_minmax(0,1.5fr)]">
+        <section className="space-y-3">
+          <input value={search} onChange={event => setSearch(event.target.value)} placeholder="搜索名称、类别、说明或定义 ID" className="w-full rounded border border-slate-700 bg-slate-900 p-2 text-sm" />
+          <button type="button" disabled={busy || selectionMode} onClick={() => { setSelectedKey(''); resetEditor(); }} className="w-full rounded bg-indigo-700 px-3 py-2 text-sm disabled:opacity-40">新建功法定义</button>
+          <div className="max-h-[56vh] space-y-2 overflow-y-auto">
+            {rows.map(row => <button type="button" key={`${row.definitionId}@${row.definitionVersion}`}
+              onClick={() => { setSelectedKey(`${row.definitionId}@${row.definitionVersion}`); loadDefinition(row); }}
+              className={`w-full rounded border p-3 text-left ${selectedKey === `${row.definitionId}@${row.definitionVersion}` ? 'border-indigo-400 bg-indigo-950/60' : 'border-slate-800 bg-slate-900/60'}`}>
+              <div className="flex justify-between gap-2"><span className="text-sm font-semibold">{row.name}</span><span className="text-[10px] text-slate-400">v{row.definitionVersion} · {row.status}</span></div>
+              <div className="mt-1 text-xs text-slate-400">{row.category}/{row.subCategory} · 潜力{row.potentialTier}阶 · 品质{row.qualityTier}</div>
+            </button>)}
+            {!rows.length && <p className="rounded border border-dashed border-slate-700 p-4 text-center text-xs text-slate-500">暂无匹配定义。</p>}
+          </div>
+        </section>
+        <section className="space-y-3">
+          {selected && <div className="rounded border border-slate-700 bg-slate-900/70 p-3 text-xs">
+            <div className="font-semibold text-cyan-200">引用检查 · {references.length} 项</div>
+            {references.length ? <ul className="mt-2 max-h-28 space-y-1 overflow-y-auto">{references.map((row,index) => <li key={`${row.ownerType}:${row.ownerId}:${index}`} className="text-slate-400">{row.ownerType} · {row.ownerId} · v{row.definitionVersion}</li>)}</ul> : <p className="mt-1 text-slate-500">未发现角色、书籍、势力课程或 NPC 记忆引用。</p>}
+          </div>}
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <label className="text-xs text-slate-300">名称<input value={name} onChange={event => setName(event.target.value)} className="mt-1 w-full rounded border border-slate-700 bg-slate-900 p-2 text-sm" /></label>
+            <label className="text-xs text-slate-300">类别<select value={category} disabled={editing} onChange={event => { const value = event.target.value as AbilityCategory; const row = ABILITY_CATEGORY_CATALOG.find(item => item.id === value)!; setCategory(value); setSubCategory(row.subCategories[0]); }} className="mt-1 w-full rounded border border-slate-700 bg-slate-900 p-2 text-sm">{ABILITY_CATEGORY_CATALOG.filter(row => ['technique','spirit_technique','secret_art'].includes(row.id)).map(row => <option key={row.id} value={row.id}>{row.label}</option>)}</select></label>
+            <label className="text-xs text-slate-300">子类别<select value={subCategory} disabled={editing} onChange={event => setSubCategory(event.target.value)} className="mt-1 w-full rounded border border-slate-700 bg-slate-900 p-2 text-sm">{subCategories.map(value => <option key={value}>{value}</option>)}</select></label>
+            <label className="text-xs text-slate-300">潜力等阶（1–12）<input type="number" min={1} max={12} value={potentialTier} onChange={event => setPotentialTier(Number(event.target.value))} className="mt-1 w-full rounded border border-slate-700 bg-slate-900 p-2 text-sm" /></label>
+            <label className="text-xs text-slate-300">品质（白蓝黄紫红：1–5）<input type="number" min={1} max={5} value={qualityTier} onChange={event => setQualityTier(Number(event.target.value))} className="mt-1 w-full rounded border border-slate-700 bg-slate-900 p-2 text-sm" /></label>
+            <label className="text-xs text-slate-300">效果模式<select value={effectMode} onChange={event => setEffectMode(event.target.value as TechniqueEffectMode)} className="mt-1 w-full rounded border border-slate-700 bg-slate-900 p-2 text-sm">{(selectedTemplate?.allowedModes || ['state']).map(value => <option key={value} value={value}>{value}</option>)}</select></label>
+            {effectKinds.length > 0 && <label className="text-xs text-slate-300">效果类型<select value={effectKind} onChange={event => setEffectKind(event.target.value)} className="mt-1 w-full rounded border border-slate-700 bg-slate-900 p-2 text-sm">{effectKinds.map(value => <option key={value} value={value}>{value}</option>)}</select></label>}
+            <label className="text-xs text-slate-300">最低修为（可空）<input type="number" min={1} max={12} value={minimumCultivationTier} onChange={event => setMinimumCultivationTier(event.target.value)} className="mt-1 w-full rounded border border-slate-700 bg-slate-900 p-2 text-sm" /></label>
+            <label className="text-xs text-slate-300">最低悟性（可空）<input type="number" min={1} max={12} value={minimumEnlightenmentTier} onChange={event => setMinimumEnlightenmentTier(event.target.value)} className="mt-1 w-full rounded border border-slate-700 bg-slate-900 p-2 text-sm" /></label>
+            <label className="text-xs text-slate-300">最低资质（可空，1–5）<input type="number" min={1} max={5} value={minimumAptitudeTier} onChange={event => setMinimumAptitudeTier(event.target.value)} className="mt-1 w-full rounded border border-slate-700 bg-slate-900 p-2 text-sm" /></label>
+            <label className="col-span-full text-xs text-slate-300">说明<textarea rows={3} value={description} onChange={event => setDescription(event.target.value)} className="mt-1 w-full rounded border border-slate-700 bg-slate-900 p-2 text-sm" /></label>
+          </div>
+          <div className="flex flex-wrap gap-4 rounded border border-slate-800 p-3 text-xs">
+            <label className="flex items-center gap-2"><input type="checkbox" checked={femaleOnly} onChange={event => setFemaleOnly(event.target.checked)} />女性专属（不等于双修）</label>
+            <label className="flex items-center gap-2"><input type="checkbox" checked={dualCultivation} onChange={event => setDualCultivation(event.target.checked)} />双修标识（自动限制女性 NPC）</label>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {selectionMode && selected && <button type="button" onClick={() => onSelectDefinition?.(selected)} className="rounded bg-emerald-700 px-3 py-2 text-sm">选择此定义</button>}
+            <button type="button" disabled={busy || !name.trim() || !description.trim()} onClick={() => void saveDefinition()} className="rounded bg-indigo-700 px-3 py-2 text-sm disabled:opacity-40">{editing ? '保存为新版本' : '创建定义'}</button>
+            {selected && !selectionMode && <>
+              <button type="button" disabled={busy || selected.status !== 'active'} onClick={() => void duplicate()} className="rounded bg-slate-700 px-3 py-2 text-sm disabled:opacity-40">复制</button>
+              <button type="button" disabled={busy || selected.status !== 'active'} onClick={() => void retire()} className="rounded bg-amber-800 px-3 py-2 text-sm disabled:opacity-40">退役</button>
+              <button type="button" disabled={busy || references.length > 0} onClick={() => void remove()} className="rounded bg-red-800 px-3 py-2 text-sm disabled:opacity-40">删除未引用定义</button>
+            </>}
+          </div>
+          {error && <p role="alert" className="rounded border border-red-900 bg-red-950/60 p-2 text-xs text-red-200">{error}</p>}
+          {message && <p role="status" className="rounded border border-emerald-900 bg-emerald-950/60 p-2 text-xs text-emerald-200">{message}</p>}
+        </section>
+      </div>
+    </div>
+  </div>;
+};
+
+export default TechniqueLibraryPanel;
