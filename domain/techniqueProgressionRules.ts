@@ -205,7 +205,7 @@ export function calculateTechniqueProgression(input: {
     // active bursts (or legacy rows with no authored mode) receive use credit.
     || (ability.category === 'secret_art' && ability.subCategory === '爆发绝招'
       && (ability.effectMode === 'active'
-        || (ability.effectMode === undefined && ability.techniqueModeOrigin === 'legacy-default'));
+        || (ability.effectMode === undefined && ability.techniqueModeOrigin === 'legacy-default')));
   const usesCredited = isActiveTechnique ? uses - credited : 0;
   const baseRate = TECHNIQUE_PROGRESSION_RULESET_V2.basePointsPerHour
     * (1 + Math.max(0, context.enlightenmentTier - 1)
