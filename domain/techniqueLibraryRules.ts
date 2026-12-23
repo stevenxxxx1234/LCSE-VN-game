@@ -371,9 +371,12 @@ export function resolveAndValidateTechniqueDefinitionReference(
   const definition = matches[0];
   const potentialTier = row.potentialTier ?? row.bookTier ?? row.tier;
   const rawDamageMode = row.damageMode;
-  const actualDamageMode = rawDamageMode === 'dual'
-    && (row.combatChannel === 'hybrid' || (row.effectProfile as Record<string, unknown> | undefined)?.combatChannel === 'hybrid')
-    ? 'hybrid' : rawDamageMode;
+  const profileChannel = (row.effectProfile as Record<string, unknown> | undefined)?.combatChannel;
+  const snapshotChannel = row.combatChannel ?? profileChannel;
+  const actualDamageMode = rawDamageMode === 'dual' && snapshotChannel === 'hybrid'
+    ? 'hybrid'
+    : rawDamageMode === undefined && snapshotChannel === 'mental'
+      ? 'mental' : rawDamageMode;
   const actual = {
     name: row.name,
     description: row.description,
