@@ -48,6 +48,8 @@ const TechniqueLibraryPanel: React.FC<TechniqueLibraryPanelProps> = ({
   const [minimumCultivationTier, setMinimumCultivationTier] = useState('');
   const [minimumEnlightenmentTier, setMinimumEnlightenmentTier] = useState('');
   const [minimumAptitudeTier, setMinimumAptitudeTier] = useState('');
+  const [requiredProfessionCategory, setRequiredProfessionCategory] = useState('');
+  const [minimumProfessionTier, setMinimumProfessionTier] = useState('');
   const [femaleOnly, setFemaleOnly] = useState(false);
   const [dualCultivation, setDualCultivation] = useState(false);
   const [elementalAffinity, setElementalAffinity] = useState<string[]>([]);
@@ -62,7 +64,10 @@ const TechniqueLibraryPanel: React.FC<TechniqueLibraryPanelProps> = ({
   const [message, setMessage] = useState('');
   const [selectedExampleId, setSelectedExampleId] = useState('');
   const [bulkSource, setBulkSource] = useState<'manual' | 'ai-assisted'>('manual');
-  const [bulkJson, setBulkJson] = useState('[\\n  {\\n    "name": "清心归元诀",\\n    "description": "循序调息，提升自身修为。",\\n    "category": "technique",\\n    "subCategory": "主修心法",\\n    "potentialTier": 4,\\n    "qualityTier": 3\\n  }\\n]');
+  const [bulkJson, setBulkJson] = useState(JSON.stringify([{
+    name: '清心归元诀', description: '循序调息，提升自身修为。', category: 'technique',
+    subCategory: '主修心法', potentialTier: 4, qualityTier: 3,
+  }], null, 2));
 
   const selected = useMemo(() => definitions.find(row =>
     `${row.definitionId}@${row.definitionVersion}` === selectedKey) || null, [definitions, selectedKey]);
@@ -115,7 +120,7 @@ const TechniqueLibraryPanel: React.FC<TechniqueLibraryPanelProps> = ({
     setEditing(false); setName(''); setDescription(''); setPotentialTier(1); setQualityTier(1);
     setCategory('technique'); setSubCategory('主修心法'); setEffectKind('amplification');
     setEffectMode('state'); setMinimumCultivationTier(''); setMinimumEnlightenmentTier('');
-    setMinimumAptitudeTier(''); setFemaleOnly(false); setDualCultivation(false);
+    setMinimumAptitudeTier(''); setRequiredProfessionCategory(''); setMinimumProfessionTier(''); setFemaleOnly(false); setDualCultivation(false);
     setElementalAffinity([]); setDamageMode(''); setPhysicalRatio(0.5); setEnergyRatio(0.5);
   };
 
@@ -128,6 +133,8 @@ const TechniqueLibraryPanel: React.FC<TechniqueLibraryPanelProps> = ({
     setEffectMode(row.effectMode); setMinimumCultivationTier(row.minimumCultivationTier?.toString() || '');
     setMinimumEnlightenmentTier(row.minimumEnlightenmentTier?.toString() || '');
     setMinimumAptitudeTier(row.minimumAptitudeTier?.toString() || '');
+    setRequiredProfessionCategory(row.requiredProfessionCategory || '');
+    setMinimumProfessionTier(row.minimumProfessionTier?.toString() || '');
     setFemaleOnly(row.femaleOnly); setDualCultivation(row.dualCultivation);
     setElementalAffinity(row.elementalAffinity || []); setDamageMode(row.damageMode || '');
     setPhysicalRatio(row.physicalRatio ?? 0.5); setEnergyRatio(row.energyRatio ?? 0.5);
@@ -151,6 +158,8 @@ const TechniqueLibraryPanel: React.FC<TechniqueLibraryPanelProps> = ({
         minimumCultivationTier: minimumCultivationTier ? Number(minimumCultivationTier) : undefined,
         minimumEnlightenmentTier: minimumEnlightenmentTier ? Number(minimumEnlightenmentTier) : undefined,
         minimumAptitudeTier: minimumAptitudeTier ? Number(minimumAptitudeTier) : undefined,
+        requiredProfessionCategory: requiredProfessionCategory || undefined,
+        minimumProfessionTier: minimumProfessionTier ? Number(minimumProfessionTier) : undefined,
         elementalAffinity,
         damageMode: requiresCombatChannel ? (damageMode || undefined) : undefined,
         combatChannel: requiresCombatChannel && damageMode === 'physical' ? 'physical'
@@ -342,6 +351,23 @@ const TechniqueLibraryPanel: React.FC<TechniqueLibraryPanelProps> = ({
             {effectKinds.length > 0 && <label className="text-xs text-slate-300">效果类型<select value={activeEffectKind} disabled={editorReadOnly} onChange={event => setEffectKind(event.target.value)} className="mt-1 w-full rounded border border-slate-700 bg-slate-900 p-2 text-sm">{effectKinds.map(value => <option key={value} value={value}>{value}</option>)}</select></label>}
             <label className="text-xs text-slate-300">最低修为（可空）<input type="number" min={1} max={12} value={minimumCultivationTier} disabled={editorReadOnly} onChange={event => setMinimumCultivationTier(event.target.value)} className="mt-1 w-full rounded border border-slate-700 bg-slate-900 p-2 text-sm" /></label>
             <label className="text-xs text-slate-300">最低悟性（可空）<input type="number" min={1} max={12} value={minimumEnlightenmentTier} disabled={editorReadOnly} onChange={event => setMinimumEnlightenmentTier(event.target.value)} className="mt-1 w-full rounded border border-slate-700 bg-slate-900 p-2 text-sm" /></label>
+            <label className="text-xs text-slate-300">职业技能门槛类别（可空）
+              <select value={requiredProfessionCategory} disabled={editorReadOnly} onChange={event => {
+                setRequiredProfessionCategory(event.target.value);
+                setMinimumProfessionTier('');
+              }} className="mt-1 w-full rounded border border-slate-700 bg-slate-900 p-2 text-sm">
+                <option value="">无职业技能门槛</option>
+                {ABILITY_CATEGORY_CATALOG.filter(row => row.id === 'cultivation_profession' || row.id === 'life_profession').map(row =>
+                  <option key={row.id} value={row.id}>{row.label}</option>
+                )}
+              </select>
+            </label>
+            {requiredProfessionCategory && <label className="text-xs text-slate-300">最低职业技能等阶（可空，最高 {ABILITY_CATEGORY_CATALOG.find(row => row.id === requiredProfessionCategory)?.maxTier || 12}）
+              <input type="number" min={1} max={ABILITY_CATEGORY_CATALOG.find(row => row.id === requiredProfessionCategory)?.maxTier || 12}
+                value={minimumProfessionTier} disabled={editorReadOnly}
+                onChange={event => setMinimumProfessionTier(event.target.value)}
+                className="mt-1 w-full rounded border border-slate-700 bg-slate-900 p-2 text-sm" />
+            </label>}
             <label className="text-xs text-slate-300">最低资质（可空，1–5）<input type="number" min={1} max={5} value={minimumAptitudeTier} disabled={editorReadOnly} onChange={event => setMinimumAptitudeTier(event.target.value)} className="mt-1 w-full rounded border border-slate-700 bg-slate-900 p-2 text-sm" /></label>
             {requiresCombatChannel && <label className="text-xs text-slate-300">攻击/功能通道
               <select value={category === 'spirit_technique' && subCategory === '精神攻击' ? 'mental' : damageMode} onChange={event => setDamageMode(event.target.value as typeof damageMode)} className="mt-1 w-full rounded border border-slate-700 bg-slate-900 p-2 text-sm">
