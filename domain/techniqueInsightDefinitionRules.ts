@@ -15,6 +15,15 @@ export interface InsightTechniqueDefinitionContext {
   ability: AbilityRecord;
   characterId: string;
   learnedAtWorldHours: number;
+  definitionId?: string;
+  definitionVersion?: number;
+  source?: 'insight' | 'book';
+  createdBy?: string;
+}
+
+export interface BookTechniqueDefinitionContext {
+  ability: AbilityRecord;
+  learnedAtWorldHours: number;
 }
 
 /**
@@ -27,8 +36,13 @@ export function buildInsightTechniqueDefinition(
   context: InsightTechniqueDefinitionContext,
 ): TechniqueDefinitionRecord | null {
   const { ability, characterId, learnedAtWorldHours } = context;
+  const definitionId = context.definitionId || `techdef:insight:${characterId}:${ability.id}`;
+  const definitionVersion = context.definitionVersion ?? 1;
+  const source = context.source ?? 'insight';
+  const createdBy = context.createdBy ?? `insight:${characterId}`;
   if (!TECHNIQUE_CATEGORIES.has(ability.category)) return null;
-  if (!characterId || !Number.isFinite(learnedAtWorldHours) || learnedAtWorldHours < 0) {
+  if (!characterId || !Number.isFinite(learnedAtWorldHours) || learnedAtWorldHours < 0
+    || !Number.isInteger(definitionVersion) || definitionVersion < 1) {
     throw new Error('INSIGHT_TECHNIQUE_DEFINITION_CONTEXT_INVALID');
   }
   const potentialTier = ability.potentialTier;
@@ -79,8 +93,8 @@ export function buildInsightTechniqueDefinition(
     ? profile.energyRatio : combatChannel === 'hybrid' ? 0.5 : undefined;
 
   return buildTechniqueDefinition({
-    definitionId: `techdef:insight:${characterId}:${ability.id}`,
-    definitionVersion: 1,
+    definitionId,
+    definitionVersion,
     name: ability.name,
     description: ability.description,
     category: ability.category,
@@ -99,10 +113,30 @@ export function buildInsightTechniqueDefinition(
     combatChannel: isActiveCombat ? combatChannel as TechniqueDefinitionRecord['combatChannel'] : undefined,
     physicalRatio: isActiveCombat ? physicalRatio : undefined,
     energyRatio: isActiveCombat ? energyRatio : undefined,
-    source: 'insight',
+    source,
     createdAtWorldHours: learnedAtWorldHours,
     updatedAtWorldHours: learnedAtWorldHours,
-    createdBy: `insight:${characterId}`,
+    createdBy,
+  });
+}
+
+export function buildBookTechniqueDefinition(
+  context: BookTechniqueDefinitionContext,
+): TechniqueDefinitionRecord | null {
+  const abilityKey = `${context.ability.category}:${context.ability.id}`;
+  let hash = 14695981039346656037n;
+  for (let index = 0; index < abilityKey.length; index += 1) {
+    hash ^= BigInt(abilityKey.charCodeAt(index));
+    hash = (hash * 1099511628211n) & 0xffffffffffffffffn;
+  }
+  return buildInsightTechniqueDefinition({
+    ability: context.ability,
+    characterId: 'canonical-book',
+    definitionId: `techdef:book:${hash.toString(16).padStart(16, '0')}`,
+    definitionVersion: 1,
+    source: 'book',
+    createdBy: 'book:canonical-ability-catalog',
+    learnedAtWorldHours: context.learnedAtWorldHours,
   });
 }
 
@@ -141,3 +175,6 @@ export function linkInsightAbilityToDefinition(
     techniqueModeOrigin: 'explicit-template',
   };
 }
+
+/** Shared alias for non-insight acquisition paths. */
+export const linkTechniqueAbilityToDefinition = linkInsightAbilityToDefinition;
