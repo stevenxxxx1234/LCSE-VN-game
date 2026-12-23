@@ -29,6 +29,40 @@ const base = {
   },
 };
 
+const femaleDualHeart = {
+  ...heart, id: 'female_dual_heart_practice',
+  femaleOnly: true, dualCultivation: true, femaleNpcOnly: true,
+  effectMode: 'state', effectScope: 'cultivation',
+  effectProfile: technique.createTechniqueEffectProfile({
+    category: 'technique', subCategory: '主修心法', tier: 1, qualityTier: 2, proficiency: 0, dualCultivation: true,
+  }),
+};
+const femalePracticeActor = {
+  ...base, gender: '女性', skills: [femaleDualHeart, spirit],
+  activeCultivationMethodId: femaleDualHeart.id,
+  npcAgent: { schemaVersion: 1, goals: [{ id: 'goal_female_dual_heart', type: 'cultivate',
+    description: '修炼女性双修主修心法', priority: 68, status: 'active', createdAtHours: 0,
+    targetId: femaleDualHeart.id }], memories: [], lastDecisionAtHours: 6 },
+};
+assert.equal(practice.resolveNpcPracticeCandidate(femalePracticeActor).ability.id, femaleDualHeart.id,
+  'female NPCs may autonomously practice their dual-marked main heart as ordinary self-cultivation');
+const femalePracticeContract = practice.createNpcPracticeGoalContract(
+  femalePracticeActor, 'goal_female_dual_heart', 12, femaleDualHeart.id,
+);
+assert.ok(femalePracticeContract);
+assert.equal(practice.validateNpcPracticeGoalContract(
+  femalePracticeActor, femalePracticeContract, 12,
+).ok, true);
+const maleDualHeartActor = {
+  ...femalePracticeActor, gender: '男性',
+};
+assert.equal(practice.resolveNpcPracticeCandidate(maleDualHeartActor).ability.id, spirit.id,
+  'male NPC practice selection skips female-only dual-heart records');
+assert.equal(practice.validateNpcPracticeGoalContract(
+  maleDualHeartActor, femalePracticeContract, 12,
+).reason, 'NPC_PRACTICE_FEMALE_ONLY_METHOD_REQUIRED',
+'male NPCs cannot replay a previously valid female-only dual-heart practice contract');
+
 const taskIdentity = practice.createNpcPracticeTaskIdentity('actor'.repeat(50), 'goal'.repeat(50), 'tick'.repeat(50));
 assert.ok(taskIdentity.taskId.length <= 128 && taskIdentity.idempotencyKey.length <= 128);
 assert.deepEqual(taskIdentity, practice.createNpcPracticeTaskIdentity('actor'.repeat(50), 'goal'.repeat(50), 'tick'.repeat(50)));
@@ -123,6 +157,12 @@ assert.equal(withMemory.memories[0].type, 'learning');
 
 const actionHandler = fs.readFileSync('services/actionHandler.ts', 'utf8');
 const abilityService = fs.readFileSync('services/abilityService.ts', 'utf8');
+assert.match(abilityService, /dualCultivation: currentAbility\.dualCultivation === true/,
+  'player and NPC practice profile regeneration preserves the separate dual-heart scene modifier');
+assert.match(abilityService, /if \(slotIndex !== null && ability\) assertDualCultivationAccess/,
+  'female-exclusive combat abilities cannot be placed in an active combat slot by a male actor');
+assert.match(abilityService, /if \(slotIndex !== null && latestAbility\) assertDualCultivationAccess/,
+  'combat-slot gender permissions are revalidated inside the authoritative mutation');
 const executorStart = abilityService.indexOf('export async function executeNpcPracticeDuringWorldTick');
 const executorEnd = abilityService.indexOf('export async function setActivePracticeMethod', executorStart);
 const executorBody = abilityService.slice(executorStart, executorEnd);
