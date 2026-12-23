@@ -147,6 +147,28 @@ const rareSecretBook = abilityCatalog.resolveBookAbility({
   effects: { abilityDefinition: { id: 'ability_secret_aptitude', category: 'secret_art', subCategory: '增强资质' } },
 });
 assert.equal(rareSecretBook.subCategory, '增强资质');
+const v2RareSecret = {
+  ...rareSecretBook,
+  id: 'ability_secret_aptitude_v2',
+  tier: 1,
+  potentialTier: 7,
+  progressionModelVersion: 2,
+  masteryRealm: 1,
+  proficiency: 0,
+  effectProfile: technique.createTechniqueEffectProfile({
+    category: 'secret_art', subCategory: '增强资质', tier: 1, qualityTier: 4,
+  }),
+};
+const rareSecretLoadout = technique.emptyTechniqueLoadout();
+rareSecretLoadout.secretArt = [v2RareSecret.id];
+assert.deepEqual(technique.validateTechniqueLoadout(rareSecretLoadout, [v2RareSecret], 1), [],
+  'V2 rare secret-art equipment gate uses potential rank while the resulting passive effect remains runtime-rank one');
+const invalidRareSecretLoadout = { ...rareSecretLoadout, secretArt: [v2RareSecret.id] };
+assert.ok(technique.validateTechniqueLoadout(invalidRareSecretLoadout, [{
+  ...v2RareSecret, potentialTier: 6,
+}], 1).some(error => error.includes('七阶')),
+  'rare secret arts below potential rank seven remain ineligible');
+
 const lowRareSecretBook = abilityCatalog.resolveBookAbility({
   id: 'book_secret_aptitude_low', name: '低阶增强资质秘术', description: '测试用', category: '书籍', type: ItemType.ULTIMATE_SKILL_BOOK,
   grade: { name: '六阶蓝色', tier: 6, rarityTier: 3 }, stats: {}, value: 10,
