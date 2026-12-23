@@ -19,7 +19,9 @@ export function createDefaultFactionLibraryOffers(input: { idPrefix: string; lea
     definitionId: offer.definitionId,
     definitionVersion: offer.definitionVersion,
     name: offer.name,
-    description: `${offer.description}（典籍副本，可重复购买研修）`,
+    // Canonical library references are immutable snapshots: do not decorate or rewrite
+    // the description that is later verified against definitionId/definitionVersion.
+    description: offer.definitionId ? offer.description : `${offer.description}（典籍副本，可重复购买研修）`,
     category: offer.category,
     subCategory: offer.subCategory,
     tier: offer.tier,
