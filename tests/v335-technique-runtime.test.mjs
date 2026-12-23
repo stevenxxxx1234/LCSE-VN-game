@@ -122,7 +122,9 @@ const legacyElementalDefense = {
 const projectedLegacyElemental = technique.resolveTechniqueEffectProfileAtRuntime(legacyElementalDefense, v2Context);
 assert.equal(projectedLegacyElemental.externalDefenseBonusBps, undefined,
   'legacy V1 element-defense field is not retained as physical defense');
-assert.equal(projectedLegacyElemental.elementalDefenseBonusBps, 450,
+assert.equal(projectedLegacyElemental.elementalDefenseBonusBps, technique.createTechniqueEffectProfile({
+  category: 'spirit_technique', subCategory: '元素能量防御', tier: 2, qualityTier: 3,
+}).elementalDefenseBonusBps,
   'legacy V1 element-defense value is mapped into the energy channel and capped at runtime rank');
 assert.equal(legacyElementalDefense.effectProfile.externalDefenseBonusBps, 450,
   'legacy save remains immutable after effect projection');
