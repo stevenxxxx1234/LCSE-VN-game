@@ -10,13 +10,17 @@ on:
       - domain/abilityCatalog.ts
       - domain/abilityRules.ts
       - domain/techniqueRules.ts
+      - domain/numericCalculationRules.ts
       - domain/learningSourceRules.ts
       - domain/npcPracticeRules.ts
       - domain/npcInsightRules.ts
       - domain/npcBookStudyRules.ts
       - domain/factionAcademyRules.ts
       - domain/v213ModelExtensions.ts
+      - domain/factionAcademyRules.ts
+      - domain/v213ModelExtensions.ts
       - services/abilityService.ts
+      - services/factionAcademyService.ts
       - services/factionAcademyService.ts
       - services/combatService.ts
       - components/CharacterScreen.tsx
