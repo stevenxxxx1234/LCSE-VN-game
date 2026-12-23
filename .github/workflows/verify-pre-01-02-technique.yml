@@ -47,6 +47,11 @@ on:
       - tests/v392-technique-library-bulk.test.mjs
       - domain/techniqueLibraryImportRules.ts
       - tests/v393-technique-library-import.test.mjs
+      - tests/v394-technique-library-ai.test.mjs
+      - services/IAiProvider.ts
+      - services/openAICompatibleProvider.ts
+      - services/geminiProvider.ts
+      - services/aiService.ts
       - components/TechniqueLibraryPanel.tsx
       - package.json
   workflow_dispatch:
@@ -124,6 +129,9 @@ jobs:
 
       - name: Run V393 canonical JSON import and editor wiring
         run: npm run test:v393-technique-library-import
+
+      - name: Run V394 bounded AI technique text suggestions
+        run: npm run test:v394-technique-library-ai
 
       - name: Run existing technique, NPC, mode and persistence regression gates
         shell: bash
