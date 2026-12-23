@@ -55,13 +55,18 @@ export function appendLearningSource(
 }
 
 export function compareAbilityMastery(
-  current: { tier?: number; qualityTier?: number } | undefined,
-  candidate: { tier: number; qualityTier: number },
+  current: { tier?: number; potentialTier?: number; qualityTier?: number } | undefined,
+  candidate: { tier: number; potentialTier?: number; qualityTier: number },
 ): number {
   if (!current) return 1;
-  const currentTier = Number.isInteger(current.tier) ? current.tier! : 0;
+  // V2 technique books compare their potential rank. Other abilities and all
+  // legacy saves retain the original tier comparison.
+  const currentTierValue = current.potentialTier ?? current.tier;
+  const candidateTierValue = candidate.potentialTier ?? candidate.tier;
+  const currentTier = Number.isInteger(currentTierValue) ? currentTierValue! : 0;
+  const candidateTier = Number.isInteger(candidateTierValue) ? candidateTierValue! : 0;
   const currentQuality = Number.isInteger(current.qualityTier) ? current.qualityTier! : 0;
-  if (candidate.tier !== currentTier) return candidate.tier > currentTier ? 1 : -1;
+  if (candidateTier !== currentTier) return candidateTier > currentTier ? 1 : -1;
   if (candidate.qualityTier !== currentQuality) return candidate.qualityTier > currentQuality ? 1 : -1;
   return 0;
 }
