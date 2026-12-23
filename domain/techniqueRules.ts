@@ -340,10 +340,12 @@ const ADDITIVE_EFFECT_KEYS = [
 export function resolveTechniqueRuntimeBonuses(character: Record<string, unknown>): TechniqueRuntimeBonuses {
   const skills = Array.isArray(character.skills) ? character.skills : [];
   const stats = record(character.combatStats);
+  const rawEnlightenmentTier = record(stats.enlightenment).tier;
   const context: TechniqueCapabilityContext = {
     cultivationTier: Number(record(stats.cultivationLevel).tier),
-    spiritTier: Number(record(stats.spirit).tier),
-    enlightenmentTier: Number(record(stats.enlightenment).tier),
+    spiritTier: Number(record(stats.spirit).tier ?? 0),
+    enlightenmentTier: Number.isInteger(rawEnlightenmentTier) && Number(rawEnlightenmentTier) >= 0
+      ? Number(rawEnlightenmentTier) : 1,
   };
   const result: TechniqueRuntimeBonuses = {
     cultivationGrowthBonusBps: resolveSelectedBonus(skills, character.activeCultivationMethodId, 'cultivation', 'cultivationGrowthBonusBps', context),
