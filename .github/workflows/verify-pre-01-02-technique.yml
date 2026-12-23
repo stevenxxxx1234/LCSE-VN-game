@@ -17,19 +17,18 @@ on:
       - domain/npcBookStudyRules.ts
       - domain/factionAcademyRules.ts
       - domain/v213ModelExtensions.ts
-      - domain/factionAcademyRules.ts
-      - domain/v213ModelExtensions.ts
       - services/abilityService.ts
-      - services/factionAcademyService.ts
       - services/factionAcademyService.ts
       - services/combatService.ts
       - components/CharacterScreen.tsx
-      - tests/v387-technique-progression.test.mjs
-      - tests/v340-npc-book-study-rules.test.mjs
-      - tests/v388-faction-technique-potential-eligibility.test.mjs
       - tests/v335-technique-runtime.test.mjs
-      - components/CharacterScreen.tsx
       - tests/v336-npc-practice-rules.test.mjs
+      - tests/v338-npc-insight-rules.test.mjs
+      - tests/v339-npc-insight-worldtick.test.mjs
+      - tests/v340-npc-book-study-rules.test.mjs
+      - tests/v342-npc-book-study-worldtick.test.mjs
+      - tests/v387-technique-progression.test.mjs
+      - tests/v388-faction-technique-potential-eligibility.test.mjs
       - package.json
   workflow_dispatch:
 
