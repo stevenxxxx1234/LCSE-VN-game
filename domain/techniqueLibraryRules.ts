@@ -338,6 +338,96 @@ export function resolveCurrentTechniqueDefinition(
   return active.length === 1 ? active[0] : null;
 }
 
+function stableReferenceValue(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(stableReferenceValue).join(',')}]`;
+  if (value && typeof value === 'object') {
+    const row = value as Record<string, unknown>;
+    return `{${Object.keys(row).sort().map(key => `${JSON.stringify(key)}:${stableReferenceValue(row[key])}`).join(',')}}`;
+  }
+  return JSON.stringify(value);
+}
+
+/**
+ * Resolves an exact immutable definition reference and proves the book/course
+ * snapshot still matches that version. Older records without a reference stay
+ * on their legacy compatibility path; malformed or dangling references fail closed.
+ */
+export function resolveAndValidateTechniqueDefinitionReference(
+  definitions: readonly TechniqueDefinitionRecord[],
+  snapshot: unknown,
+): TechniqueDefinitionRecord | null {
+  if (!snapshot || typeof snapshot !== 'object' || Array.isArray(snapshot)) return null;
+  const row = snapshot as Record<string, unknown>;
+  const hasId = row.definitionId !== undefined;
+  const hasVersion = row.definitionVersion !== undefined;
+  if (!hasId && !hasVersion) return null;
+  if (!hasId || !hasVersion || typeof row.definitionId !== 'string'
+    || !Number.isSafeInteger(row.definitionVersion) || Number(row.definitionVersion) < 1) {
+    throw new Error('TECHNIQUE_DEFINITION_REFERENCE_INVALID');
+  }
+  const matches = definitions.filter(definition =>
+    definition.definitionId === row.definitionId && definition.definitionVersion === row.definitionVersion);
+  if (matches.length !== 1) throw new Error('TECHNIQUE_DEFINITION_REFERENCE_NOT_FOUND_OR_AMBIGUOUS');
+  const definition = matches[0];
+  const potentialTier = row.potentialTier ?? row.bookTier ?? row.tier;
+  const actual = {
+    name: row.name,
+    description: row.description,
+    category: row.category,
+    subCategory: row.subCategory,
+    potentialTier,
+    qualityTier: row.qualityTier,
+    templateId: row.templateId,
+    templateVersion: row.templateVersion,
+    effectMode: row.effectMode,
+    effectScope: row.effectScope,
+    femaleOnly: row.femaleOnly ?? false,
+    dualCultivation: row.dualCultivation ?? false,
+    femaleNpcOnly: row.femaleNpcOnly ?? false,
+    minimumCultivationTier: row.minimumCultivationTier,
+    minimumEnlightenmentTier: row.minimumEnlightenmentTier,
+    minimumAptitudeTier: row.minimumAptitudeTier,
+    requiredProfessionCategory: row.requiredProfessionCategory,
+    minimumProfessionTier: row.minimumProfessionTier,
+    elementalAffinity: row.elementalAffinity,
+    damageMode: row.damageMode,
+    combatChannel: row.combatChannel ?? (row.effectProfile as Record<string, unknown> | undefined)?.combatChannel,
+    physicalRatio: row.physicalRatio ?? (row.effectProfile as Record<string, unknown> | undefined)?.physicalRatio,
+    energyRatio: row.energyRatio ?? (row.effectProfile as Record<string, unknown> | undefined)?.energyRatio,
+    effectProfile: row.effectProfile,
+  };
+  const expected = {
+    name: definition.name,
+    description: definition.description,
+    category: definition.category,
+    subCategory: definition.subCategory,
+    potentialTier: definition.potentialTier,
+    qualityTier: definition.qualityTier,
+    templateId: definition.templateId,
+    templateVersion: definition.templateVersion,
+    effectMode: definition.effectMode,
+    effectScope: definition.effectScope,
+    femaleOnly: definition.femaleOnly,
+    dualCultivation: definition.dualCultivation,
+    femaleNpcOnly: definition.femaleNpcOnly,
+    minimumCultivationTier: definition.minimumCultivationTier,
+    minimumEnlightenmentTier: definition.minimumEnlightenmentTier,
+    minimumAptitudeTier: definition.minimumAptitudeTier,
+    requiredProfessionCategory: definition.requiredProfessionCategory,
+    minimumProfessionTier: definition.minimumProfessionTier,
+    elementalAffinity: definition.elementalAffinity,
+    damageMode: definition.damageMode,
+    combatChannel: definition.combatChannel,
+    physicalRatio: definition.physicalRatio,
+    energyRatio: definition.energyRatio,
+    effectProfile: definition.effectProfile,
+  };
+  if (stableReferenceValue(actual) !== stableReferenceValue(expected)) {
+    throw new Error('TECHNIQUE_DEFINITION_REFERENCE_SNAPSHOT_MISMATCH');
+  }
+  return definition;
+}
+
 function bookTypeForTechniqueCategory(category: string): ItemType {
   switch (category) {
     case 'technique': return ItemType.TECHNIQUE_BOOK;
