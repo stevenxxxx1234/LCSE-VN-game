@@ -193,6 +193,70 @@ def main() -> None:
         )
     ])
 
+    # Add deterministic regression coverage for profile shape, legacy hydration,
+    # numeric projection, and actual damage-channel resolution.
+    test_path = root / "tests/v335-technique-runtime.test.mjs"
+    test_text = test_path.read_text(encoding="utf-8")
+    test_text = replace_once(test_text,
+        "const combatExecutor = require('../.test-build/domain/combatAbilityExecutor.js');\n",
+        "const combatExecutor = require('../.test-build/domain/combatAbilityExecutor.js');\nconst { resolveBasicAttack } = require('../.test-build/services/combatCalculator.js');\n",
+        "V335 combat resolver import")
+    test_text = replace_once(test_text,
+        "assert.equal(heartProfile.techniqueRulesetVersion, 1);\n",
+        "assert.equal(heartProfile.techniqueRulesetVersion, 1);\nassert.equal(heartProfile.techniqueEffectSchemaVersion, technique.TECHNIQUE_EFFECT_SCHEMA_VERSION);\n",
+        "V335 effect schema assertion")
+    test_addition = """assert.ok(trainedCombatStats.totalDodgeRate > untrainedCombatStats.totalDodgeRate);
+
+const elementalDefenseV2Profile = technique.createTechniqueEffectProfile({ category: 'spirit_technique', subCategory: '元素能量防御', tier: 3, qualityTier: 2, proficiency: 50 });
+assert.ok(elementalDefenseV2Profile.elementalDefenseBonusBps > 0, 'V2 elemental-energy defense writes to its own effect channel');
+assert.equal(elementalDefenseV2Profile.externalDefenseBonusBps, undefined, 'V2 elemental-energy defense does not populate physical external defense');
+assert.equal(technique.validateTechniqueEffectProfile('spirit_technique', '元素能量防御', elementalDefenseV2Profile).length, 0);
+assert.ok(technique.validateTechniqueEffectProfile('technique', '防御', { ...elementalDefenseV2Profile }).length > 0,
+  'elemental-energy channel is rejected on non-elemental-defense categories');
+const legacyElementalDefense = { ...elementalDefenseV2Profile, techniqueEffectSchemaVersion: undefined,
+  elementalDefenseBonusBps: undefined, externalDefenseBonusBps: 900 };
+const legacyElementalBonuses = technique.resolveTechniqueRuntimeBonuses({ ...baseCharacter,
+  skills: [{ id: 'legacy_energy_def', category: 'spirit_technique', subCategory: '元素能量防御', tier: 3, qualityTier: 2, proficiency: 50, effectProfile: legacyElementalDefense }],
+  activeTechniqueLoadout: { schemaVersion: 1, killing: [], movement: [], defense: ['legacy_energy_def'], auxiliary: [], secretArt: [] } });
+assert.equal(legacyElementalBonuses.externalDefenseBonusBps, 0, 'legacy elemental-defense value no longer leaks into physical resistance');
+assert.equal(legacyElementalBonuses.elementalDefenseBonusBps, 900, 'legacy external field is safely adapted to energy resistance');
+const energyDefenseSkills = [{ id: 'energy_def_1', category: 'spirit_technique', subCategory: '元素能量防御', tier: 3, qualityTier: 2, proficiency: 50, effectProfile: elementalDefenseV2Profile }];
+const noEnergyDefenseStats = numeric.calculateCombatStats({ ...baseCharacter, combatStats: fullCombatStats, skills: [] });
+const energyDefenseStats = numeric.calculateCombatStats({ ...baseCharacter, combatStats: fullCombatStats, skills: energyDefenseSkills,
+  activeTechniqueLoadout: { schemaVersion: 1, killing: [], movement: [], defense: ['energy_def_1'], auxiliary: [], secretArt: [] } });
+assert.equal(noEnergyDefenseStats.totalEnergyDamageReduction, noEnergyDefenseStats.totalInternalDamageReduction,
+  'without an explicit elemental technique energy resistance equals the previous internal-defense baseline');
+assert.ok(energyDefenseStats.totalEnergyDamageReduction > noEnergyDefenseStats.totalEnergyDamageReduction);
+assert.equal(energyDefenseStats.totalExternalDamageReduction, noEnergyDefenseStats.totalExternalDamageReduction,
+  'elemental-energy defense does not raise physical external resistance');
+assert.equal(energyDefenseStats.totalInternalDamageReduction, noEnergyDefenseStats.totalInternalDamageReduction,
+  'elemental-energy defense does not raise mental internal resistance');
+const bareCombatStats = { totalExternalHealth: 1000, totalInternalHealth: 1000, totalHitRate: 100, totalDodgeRate: 0,
+  totalPhysicalDamage: 100, totalEnergyDamage: 100, totalMentalDamage: 100, totalExternalDamageReduction: 50,
+  totalInternalDamageReduction: 25, totalDodge: 0, totalCriticalRate: 0, totalCriticalDamage: 0 };
+const testAttacker = { characterId: 'energy_test_attacker', name: '测试攻击者', combatStats: bareCombatStats, combatStatus: 'alive' };
+const makeDefender = (stats, damageType) => ({ characterId: 'energy_test_defender_' + damageType, name: '测试防御者', combatStats: stats,
+  combatStatus: 'alive', combatResources: { currentExternalHealth: 1000, currentInternalHealth: 1000 } });
+const attack = (defenderStats, damageType, commandId = 'energy-channel-hit-0') => resolveBasicAttack({ commandId, damageType,
+  attacker: testAttacker, defender: makeDefender(defenderStats, damageType) });
+const energyStrike = attack(energyDefenseStats, '能量伤害');
+const energyBaselineStrike = attack(noEnergyDefenseStats, '能量伤害');
+const mentalStrike = attack(energyDefenseStats, '精神伤害');
+const mentalBaselineStrike = attack(noEnergyDefenseStats, '精神伤害');
+const physicalStrike = attack(energyDefenseStats, '物理伤害');
+const physicalBaselineStrike = attack(noEnergyDefenseStats, '物理伤害');
+assert.ok(energyStrike.hit && energyBaselineStrike.hit && mentalStrike.hit && mentalBaselineStrike.hit && physicalStrike.hit && physicalBaselineStrike.hit,
+  'channel comparisons use the same deterministic hit fixture');
+assert.ok(energyStrike.damage < energyBaselineStrike.damage, 'elemental-energy resistance reduces only ENERGY damage');
+assert.equal(mentalStrike.damage, mentalBaselineStrike.damage, 'mental damage continues to use internal resistance only');
+assert.equal(physicalStrike.damage, physicalBaselineStrike.damage, 'physical damage continues to use external resistance only');
+"""
+    test_text = replace_once(test_text,
+        "assert.ok(trainedCombatStats.totalDodgeRate > untrainedCombatStats.totalDodgeRate);\n",
+        test_addition,
+        "V335 elemental-energy regression assertions")
+    test_path.write_text(test_text, encoding="utf-8", newline="\n")
+
     print("PRE-01 elemental-energy defense correction applied. Run test:v335-technique-runtime and the protected regression suite.")
 
 
