@@ -15,7 +15,8 @@ import { buildNpcPracticeResultContract, validateNpcPracticeGoalContract, type N
 import { isTechniqueProgressionCategory, resolveTechniqueRuntimeState, type TechniqueProgressionRecord } from '../domain/techniqueProgressionRules';
 import { validateNpcInsightGoalContract, type NpcInsightGoalContract } from '../domain/npcInsightRules';
 import { resolveTechniqueDefinitionMetadata, type TechniqueEffectMode, type TechniqueEffectScope } from '../domain/techniqueTemplateRules';
-import { resolveAndValidateTechniqueDefinitionReference } from '../domain/techniqueLibraryRules';
+import { resolveAndValidateTechniqueDefinitionReference, validateTechniqueDefinitionRecord } from '../domain/techniqueLibraryRules';
+import { buildInsightTechniqueDefinition, linkInsightAbilityToDefinition } from '../domain/techniqueInsightDefinitionRules';
 import { validateNpcBookStudyGoalContract, type NpcBookStudyGoalContract } from '../domain/npcBookStudyRules';
 import { createNpcWorkShiftCommandIdentity, validateNpcWorkShiftContract, type NpcWorkShiftContract } from '../domain/npcWorkRules';
 import { appendRecordedCharacterEvent, ensureCharacterActivityTimeline } from '../domain/characterTimelineRules';
@@ -179,6 +180,23 @@ export interface CreateAbilityThroughInsightInput {
   effectScope?: TechniqueEffectScope;
 }
 
+/** Add an insight definition inside its parent authoritative world transaction. */
+function registerInsightTechniqueDefinition(ability: AbilityRecord, characterId: string, learnedAtWorldHours: number): AbilityRecord {
+  const definition = buildInsightTechniqueDefinition({ ability, characterId, learnedAtWorldHours });
+  if (!definition) return ability;
+  const currentRows = useWorldStore.getState().techniqueLibrary || [];
+  if (currentRows.some(row => row.definitionId === definition.definitionId)) throw new Error('INSIGHT_TECHNIQUE_DEFINITION_ALREADY_EXISTS');
+  // Do not start another async command here: this write must join the ability command rollback boundary.
+  useWorldStore.setState(state => {
+    const rows = state.techniqueLibrary || [];
+    if (rows.some(row => row.definitionId === definition.definitionId)) throw new Error('INSIGHT_TECHNIQUE_DEFINITION_ALREADY_EXISTS');
+    return { techniqueLibrary: [...rows, definition] };
+  });
+  const readback = (useWorldStore.getState().techniqueLibrary || []).find(row => row.definitionId === definition.definitionId && row.definitionVersion === definition.definitionVersion);
+  if (!readback || validateTechniqueDefinitionRecord(readback).length > 0) throw new Error('INSIGHT_TECHNIQUE_DEFINITION_READBACK_MISMATCH');
+  resolveAndValidateTechniqueDefinitionReference(useWorldStore.getState().techniqueLibrary || [], readback);
+  return linkInsightAbilityToDefinition(ability, readback);
+}
 function createInsightDraft(character: Character, category: AbilityCategory, subCategory: string, tier: number, qualityTier: number, techniqueEffectKind?: TechniqueEffectKind): { name: string; description: string } {
   const stats = character.combatStats;
   const affinityRows: Array<[string, number]> = [['金', stats.goldAffinityAptitude.tier], ['木', stats.woodAffinityAptitude.tier], ['水', stats.waterAffinityAptitude.tier], ['火', stats.fireAffinityAptitude.tier], ['土', stats.earthAffinityAptitude.tier], ['风', stats.windAffinityAptitude.tier], ['雷', stats.thunderAffinityAptitude.tier]];
@@ -312,9 +330,16 @@ export async function createAbilityThroughInsight(characterIdentifier: string, i
       if (current.lifeStatus === 'deceased') throw new Error('悟道期间寿命到期，未能完成创造。');
       const latestSkills = normalizedSkills(current);
       if (latestSkills.some(skill => skill.category === input.category && skill.name.toLocaleLowerCase() === placeholder.name.toLocaleLowerCase())) throw new Error('悟道期间已获得同名能力，拒绝重复写入。');
-      const learned = buildInsightAbilityCandidate(current, input, id, useGameStore.getState().gameTimeInHours);
+      const candidate = buildInsightAbilityCandidate(current, input, id, useGameStore.getState().gameTimeInHours);
+      const learned = registerInsightTechniqueDefinition(candidate, current.characterId!, useGameStore.getState().gameTimeInHours);
       updateCharacterSkills(current.characterId!, [...latestSkills, learned]);
-      return learned;
+      const characterReadback = findCharacter(current.characterId!);
+      const learnedReadback = normalizedSkills(characterReadback).find(skill => skill.id === id);
+      if (!learnedReadback || learnedReadback.definitionId !== learned.definitionId || learnedReadback.definitionVersion !== learned.definitionVersion) {
+        throw new Error('INSIGHT_TECHNIQUE_ABILITY_LIBRARY_READBACK_MISMATCH');
+      }
+      if (learned.definitionId) resolveAndValidateTechniqueDefinitionReference(useWorldStore.getState().techniqueLibrary || [], { definitionId: learned.definitionId, definitionVersion: learned.definitionVersion });
+      return learnedReadback;
     },
   });
 }
@@ -370,7 +395,8 @@ export async function executeNpcInsightDuringWorldTick(input: {
       const canonicalEP = canonicalCharacterEPBaseline(current);
       const epBefore = { cultivation: canonicalEP.cultivationEP, spirit: canonicalEP.spiritEP, enlightenment: canonicalEP.enlightenmentEP };
       if (!Object.values(epBefore).every(value => Number.isFinite(value) && value >= 0)) throw new Error('NPC_INSIGHT_EP_READBACK_UNKNOWN');
-      const learned = buildInsightAbilityCandidate(current, abilityInput, contract.abilityId, input.worldTimeHours);
+      const candidate = buildInsightAbilityCandidate(current, abilityInput, contract.abilityId, input.worldTimeHours);
+      const learned = registerInsightTechniqueDefinition(candidate, current.characterId!, input.worldTimeHours);
       if (currentSkills.some(skill => skill.id === learned.id || skill.category === learned.category && skill.subCategory === learned.subCategory)) {
         throw new Error('NPC_INSIGHT_DUPLICATE_ABILITY_REJECTED');
       }
@@ -384,6 +410,8 @@ export async function executeNpcInsightDuringWorldTick(input: {
         || readbackAbility.femaleOnly !== contract.femaleOnly
         || readbackAbility.dualCultivation !== contract.dualCultivation
         || readbackAbility.femaleNpcOnly !== contract.femaleNpcOnly
+        || (isTechniqueProgressionCategory(contract.category) && (!readbackAbility.definitionId || readbackAbility.definitionVersion !== 1
+          || !useWorldStore.getState().techniqueLibrary.some(row => row.definitionId === readbackAbility.definitionId && row.definitionVersion === readbackAbility.definitionVersion)))
         || readbackAbility.effectMode !== contract.effectMode || readbackAbility.effectScope !== contract.effectScope
         || contract.dualCultivation === true
           && readbackAbility.effectProfile?.dualCultivationGrowthBonusBps !== readbackAbility.effectProfile?.cultivationGrowthBonusBps
