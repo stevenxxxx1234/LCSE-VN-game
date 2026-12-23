@@ -153,14 +153,10 @@ export function buildFactionLibraryBook(input: { offer: FactionLibraryOffer; pur
     effects: { abilityDefinition: {
       id: input.offer.abilityId, name: input.offer.name, description: input.offer.description,
       category: input.offer.category, subCategory: input.offer.subCategory,
+      potentialTier: input.offer.tier,
+      qualityTier: input.offer.qualityTier,
       ...(input.offer.definitionId ? { definitionId: input.offer.definitionId, definitionVersion: input.offer.definitionVersion } : {}),
       ...(input.offer.minimumEnlightenmentTier !== undefined ? { minimumEnlightenmentTier: input.offer.minimumEnlightenmentTier } : {}),
-      ...(input.offer.templateId ? { templateId: input.offer.templateId, templateVersion: input.offer.templateVersion } : {}),
-      ...(input.offer.effectMode ? { effectMode: input.offer.effectMode } : {}),
-      ...(input.offer.effectScope ? { effectScope: input.offer.effectScope } : {}),
-      ...(input.offer.femaleOnly !== undefined ? { femaleOnly: input.offer.femaleOnly } : {}),
-      ...(input.offer.dualCultivation !== undefined ? { dualCultivation: input.offer.dualCultivation } : {}),
-      ...(input.offer.femaleNpcOnly !== undefined ? { femaleNpcOnly: input.offer.femaleNpcOnly } : {}),
       ...(input.offer.templateId ? { templateId: input.offer.templateId, templateVersion: input.offer.templateVersion } : {}),
       ...(input.offer.effectMode ? { effectMode: input.offer.effectMode } : {}),
       ...(input.offer.effectScope ? { effectScope: input.offer.effectScope } : {}),
@@ -171,7 +167,23 @@ export function buildFactionLibraryBook(input: { offer: FactionLibraryOffer; pur
       cooldownHours: input.offer.cooldownHours ?? 0,
       requiresCultivation: !!categoryRequiresCultivation(input.offer.category) || input.offer.requiresCultivation,
       prerequisiteAbilityIds: input.offer.prerequisiteAbilityIds || [],
-      effectProfile: { ...(['technique', 'spirit_technique'].includes(input.offer.category) ? createTechniqueEffectProfile({ category: input.offer.category, subCategory: input.offer.subCategory, tier: input.offer.tier, qualityTier: input.offer.qualityTier, combatChannel: input.offer.category === 'spirit_technique' && input.offer.subCategory === '精神攻击' ? 'mental' : undefined }) : {}), ...(input.offer.effectProfile || {}) },
+      effectProfile: {
+        ...(['technique', 'spirit_technique', 'secret_art'].includes(input.offer.category)
+          ? createTechniqueEffectProfile({
+            category: input.offer.category, subCategory: input.offer.subCategory,
+            tier: input.offer.tier, qualityTier: input.offer.qualityTier,
+            techniqueEffectKind: typeof input.offer.effectProfile?.techniqueEffectKind === 'string'
+              ? input.offer.effectProfile.techniqueEffectKind as import('./techniqueRules').TechniqueEffectKind : undefined,
+            dualCultivation: input.offer.dualCultivation === true,
+            combatChannel: typeof input.offer.effectProfile?.combatChannel === 'string'
+              ? input.offer.effectProfile.combatChannel : undefined,
+            physicalRatio: typeof input.offer.effectProfile?.physicalRatio === 'number'
+              ? input.offer.effectProfile.physicalRatio : undefined,
+            energyRatio: typeof input.offer.effectProfile?.energyRatio === 'number'
+              ? input.offer.effectProfile.energyRatio : undefined,
+          }) : {}),
+        ...(input.offer.effectProfile || {}),
+      },
       ...(input.offer.damageMode ? { damageMode: input.offer.damageMode } : {}),
       ...(input.offer.elementalAffinity ? { elementalAffinity: input.offer.elementalAffinity } : {}),
       minimumAptitudeTier: input.offer.minimumAptitudeTier ?? 1,
