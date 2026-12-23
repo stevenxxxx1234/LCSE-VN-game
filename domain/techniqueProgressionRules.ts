@@ -29,6 +29,7 @@ export interface TechniqueProgressionRecord {
   qualityTier?: number;
   effectProfile?: Record<string, unknown>;
   effectMode?: 'state' | 'active' | 'passive';
+  techniqueModeOrigin?: 'explicit-template' | 'legacy-default';
 }
 
 export interface TechniqueCapabilityContext {
@@ -203,9 +204,8 @@ export function calculateTechniqueProgression(input: {
     // Burst secret arts may be state/passive templates too. Only explicit V2
     // active bursts (or legacy rows with no authored mode) receive use credit.
     || (ability.category === 'secret_art' && ability.subCategory === '爆发绝招'
-      && (ability.progressionModelVersion === TECHNIQUE_PROGRESSION_RULESET_V2.version
-        ? ability.effectMode === 'active'
-        : ability.effectMode === undefined || ability.effectMode === 'active'));
+      && (ability.effectMode === 'active'
+        || (ability.effectMode === undefined && ability.techniqueModeOrigin === 'legacy-default'));
   const usesCredited = isActiveTechnique ? uses - credited : 0;
   const baseRate = TECHNIQUE_PROGRESSION_RULESET_V2.basePointsPerHour
     * (1 + Math.max(0, context.enlightenmentTier - 1)
