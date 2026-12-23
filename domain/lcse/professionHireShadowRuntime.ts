@@ -67,6 +67,17 @@ export function captureProfessionHireFrozenStoreSource(request: LcseOperationReq
   const openings = (faction.jobOpenings || []).filter(row => row.id === input.jobOpeningId);
   if (openings.length !== 1) throw new Error(openings.length ? 'LCSE_HIRE_OPENING_ID_AMBIGUOUS' : 'LCSE_HIRE_OPENING_NOT_FOUND');
   const opening = openings[0];
+  // The requested character was selected by this exact stable ID above;
+  // use the validated command identity rather than propagating an optional legacy field.
+  const payrollCharacters = allCharacters.flatMap(row => {
+    if (!row.characterId) {
+      const hasActiveEmployerContract = (row.professions || []).some(profession =>
+        profession.contractStatus === 'active' && !!profession.employerFactionId);
+      if (hasActiveEmployerContract) throw new Error('LCSE_HIRE_PAYROLL_CHARACTER_ID_MISSING');
+      return [];
+    }
+    return [{ characterId: row.characterId, professions: projectProfessions(row) }];
+  });
   const game = useGameStore.getState();
   const protagonist = characterStore.getProtagonist();
   return {
@@ -79,7 +90,7 @@ export function captureProfessionHireFrozenStoreSource(request: LcseOperationReq
     openingMatchCount: openings.length,
     skillMatchCount: skills.length,
     character: {
-      characterId: character.characterId,
+      characterId: input.characterId,
       lifeStatus: typeof (character as Character & { lifeStatus?: unknown }).lifeStatus === 'string'
         ? (character as Character & { lifeStatus: string }).lifeStatus : null,
       entityVersion: character.entityVersion ?? 0,
@@ -97,7 +108,7 @@ export function captureProfessionHireFrozenStoreSource(request: LcseOperationReq
       enrollmentCharacterIds: (faction.enrollments || []).map(row => row.characterId),
     },
     opening: structuredClone(opening),
-    payrollCharacters: allCharacters.map(row => ({ characterId: row.characterId, professions: projectProfessions(row) })),
+    payrollCharacters,
   };
 }
 
