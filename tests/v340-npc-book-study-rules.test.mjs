@@ -72,15 +72,15 @@ assert.ok(contract);
 assert.equal(contract.dueAtWorldHours, 288);
 assert.equal(rules.validateNpcBookStudyGoalContract(actor, contract, [book], 287).state, 'UNKNOWN');
 assert.equal(rules.validateNpcBookStudyGoalContract(actor, contract, [book], 288).ok, true);
-assert.equal(rules.validateNpcBookStudyGoalContract(actor, contract, [], 168).state, 'FALSE');
-assert.equal(rules.validateNpcBookStudyGoalContract(actor, contract, [book, book], 168).state, 'CONFLICT');
+assert.equal(rules.validateNpcBookStudyGoalContract(actor, contract, [], 288).state, 'FALSE');
+assert.equal(rules.validateNpcBookStudyGoalContract(actor, contract, [book, book], 288).state, 'CONFLICT');
 const changedBook = { ...book, effects: { abilityDefinition: { ...book.effects.abilityDefinition, name: '篡改后的心诀' } } };
-assert.equal(rules.validateNpcBookStudyGoalContract(actor, contract, [changedBook], 168).state, 'CONFLICT');
-assert.equal(rules.validateNpcBookStudyGoalContract({ ...actor, lifeStatus: 'deceased' }, contract, [book], 168).ok, false);
+assert.equal(rules.validateNpcBookStudyGoalContract(actor, contract, [changedBook], 288).state, 'CONFLICT');
+assert.equal(rules.validateNpcBookStudyGoalContract({ ...actor, lifeStatus: 'deceased' }, contract, [book], 288).ok, false);
 const emptyGoal = { ...contract, goalId: '' };
-assert.equal(rules.validateNpcBookStudyGoalContract(actor, emptyGoal, [book], 168).state, 'FALSE');
+assert.equal(rules.validateNpcBookStudyGoalContract(actor, emptyGoal, [book], 288).state, 'FALSE');
 const tampered = { ...contract, bookId: 'other_book' };
-assert.equal(rules.validateNpcBookStudyGoalContract(actor, tampered, [book], 168).state, 'CONFLICT');
+assert.equal(rules.validateNpcBookStudyGoalContract(actor, tampered, [book], 288).state, 'CONFLICT');
 const spiritBook = {
   ...book,
   id: 'npc_book_spirit_001',
