@@ -50,7 +50,7 @@ assert.throws(() => library.buildTechniqueDefinitionBatch([
 
 assert.throws(() => library.buildTechniqueDefinitionBatch([
   base('techdef:bulk-policy-001'),
-  { ...base('techdef:bulk-policy-002'), description: '包含受限内容的非法描述' },
+  { ...base('techdef:bulk-policy-002'), description: '动物主题修炼之术' },
 ]), error => /TECHNIQUE_LIBRARY_BATCH_ITEM_INVALID:1:/.test(error.message)
   || /WORLD_CONTENT_POLICY/.test(error.message));
 
