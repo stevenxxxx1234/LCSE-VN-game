@@ -42,8 +42,13 @@ assert.equal(practice.resolveNpcPracticeCandidate(afterHeartPractice).slot, 'spi
 const goalCharacter = { ...base, npcAgent: { schemaVersion: 1, goals: [{ id: 'goal_cultivate_1', type: 'cultivate', description: '修炼青木主修心诀', priority: 68, status: 'active', createdAtHours: 0, targetId: heart.id }], memories: [], lastDecisionAtHours: 6 } };
 const contract = practice.createNpcPracticeGoalContract(goalCharacter, 'goal_cultivate_1', 12);
 assert.ok(contract);
+assert.equal(contract.schemaVersion, 2);
+assert.equal(contract.ruleId, 'npc-practice-v2');
 assert.equal(contract.practiceHours, 1);
 assert.equal(contract.expectedTierAfter, 1);
+assert.equal(contract.expectedPotentialTierAfter, 1);
+assert.equal(contract.expectedMasteryRealmAfter, 1);
+assert.equal(contract.expectedCreditedUseCountAfter, 0);
 assert.equal(contract.expectedProficiencyAfter, 1);
 assert.equal(practice.validateNpcPracticeGoalContract(goalCharacter, contract, 12).ok, true);
 assert.equal(practice.validateNpcPracticeGoalContract({ ...goalCharacter, lifeStatus: 'deceased' }, contract, 12).ok, false);
