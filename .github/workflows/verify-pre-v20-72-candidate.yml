@@ -9,6 +9,7 @@ on:
       - tests/*.test.mjs
       - tests/*.test.ts
       - components/*.tsx
+      - domain/*.ts
       - services/*.ts
   workflow_dispatch:
 
@@ -52,6 +53,8 @@ jobs:
               "tests/v383-persistent-storage-legacy-object-runtime.test.mjs",
               "components/SetupScreen.tsx",
               "components/FactionOrganizationEditor.tsx",
+              "components/FactionScreen.tsx",
+              "domain/v213ModelExtensions.ts",
               "services/actionHandler.ts",
               "services/templateApplier.ts",
               ".github/workflows/verify-pre-v20-72-candidate.yml",
