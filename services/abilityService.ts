@@ -957,10 +957,15 @@ export async function studyAbilityBook(characterIdentifier: string, bookId: stri
        const learnedAbility = registerBookTechniqueDefinition(abilityCandidate, useGameStore.getState().gameTimeInHours);
       const latestCheck = validateAbilityLearning(learnedAbility, buildAbilityLearningContext(current, currentSkills, current.characterId !== useCharacterStore.getState().protagonistId));
       if (!latestCheck.ok) throw new Error(latestCheck.error || '研修期间角色学习条件发生变化，拒绝授予能力。');
-      const skillsAfter = prior ? currentSkills.map(skill => skill.id === abilityCandidate.id ? abilityCandidate : skill) : [...currentSkills, abilityCandidate];
-      const ability = abilityCandidate;
+      const skillsAfter = prior ? currentSkills.map(skill => skill.id === learnedAbility.id ? learnedAbility : skill) : [...currentSkills, learnedAbility];
       updateCharacterSkills(current.characterId!, skillsAfter);
-      return ability;
+      const characterReadback = findCharacter(current.characterId!);
+      const abilityReadback = normalizedSkills(characterReadback).find(skill => skill.id === learnedAbility.id);
+      if (!abilityReadback || (isTechniqueProgressionCategory(abilityReadback.category) && (!abilityReadback.definitionId || !abilityReadback.definitionVersion
+        || !useWorldStore.getState().techniqueLibrary.some(row => row.definitionId === abilityReadback.definitionId && row.definitionVersion === abilityReadback.definitionVersion)))) {
+        throw new Error('BOOK_TECHNIQUE_ABILITY_LIBRARY_READBACK_MISMATCH');
+      }
+      return abilityReadback;
     },
   });
 }
