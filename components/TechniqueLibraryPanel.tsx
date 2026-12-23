@@ -6,6 +6,8 @@ import { resolveTechniqueTemplateRule, type TechniqueEffectMode } from '../domai
 import type { TechniqueDefinitionRecord, TechniqueDefinitionSource } from '../domain/techniqueLibraryRules';
 import type { CreateTechniqueDefinitionInput, TechniqueDefinitionReference } from '../domain/techniqueLibraryRules';
 import { parseTechniqueDefinitionBatchJson } from '../domain/techniqueLibraryImportRules';
+import { generateTechniqueDefinitionSuggestions } from '../services/aiService';
+import { useSettingsStore } from '../stores/useSettingsStore';
 
 interface TechniqueLibraryPanelProps {
   onClose: () => void;
@@ -31,6 +33,7 @@ const TechniqueLibraryPanel: React.FC<TechniqueLibraryPanelProps> = ({
   const deleteDefinition = useWorldStore(state => state.deleteTechniqueDefinition);
   const getReferences = useWorldStore(state => state.getTechniqueDefinitionReferences);
   const now = useGameStore(state => state.gameTimeInHours);
+  const aiConfig = useSettingsStore(state => state.aiConfig);
 
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState<AbilityCategory>('technique');
@@ -56,6 +59,7 @@ const TechniqueLibraryPanel: React.FC<TechniqueLibraryPanelProps> = ({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
+  const [bulkSource, setBulkSource] = useState<'manual' | 'ai-assisted'>('manual');
   const [bulkJson, setBulkJson] = useState('[\\n  {\\n    "name": "清心归元诀",\\n    "description": "循序调息，提升自身修为。",\\n    "category": "technique",\\n    "subCategory": "主修心法",\\n    "potentialTier": 4,\\n    "qualityTier": 3\\n  }\\n]');
 
   const selected = useMemo(() => definitions.find(row =>
@@ -159,12 +163,42 @@ const TechniqueLibraryPanel: React.FC<TechniqueLibraryPanelProps> = ({
     } finally { setBusy(false); }
   };
 
+  const improveBulkDefinitionsWithAi = async () => {
+    setBusy(true); setError(''); setMessage('');
+    try {
+      const seeds = parseTechniqueDefinitionBatchJson(bulkJson, {
+        nowWorldHours: now,
+        source: 'ai-assisted',
+      });
+      const suggestions = await generateTechniqueDefinitionSuggestions(seeds.map((item, index) => ({
+        index,
+        category: item.category,
+        subCategory: item.subCategory,
+        effectKind: item.effectKind,
+        effectMode: item.effectMode,
+        femaleOnly: item.femaleOnly === true,
+        dualCultivation: item.dualCultivation === true,
+        name: item.name || undefined,
+        description: item.description || undefined,
+      })), aiConfig);
+      const completed = seeds.map((item, index) => {
+        const { source: _source, createdAtWorldHours: _createdAt, updatedAtWorldHours: _updatedAt, ...portable } = item;
+        return { ...portable, name: suggestions[index].name, description: suggestions[index].description };
+      });
+      setBulkJson(JSON.stringify(completed, null, 2));
+      setBulkSource('ai-assisted');
+      setMessage(`AI 已按 ${suggestions.length} 个模板逐项完善文字候选。请检查 JSON 后再执行原子导入；AI 未生成或修改数值字段。`);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : String(reason));
+    } finally { setBusy(false); }
+  };
+
   const importBulkDefinitions = async () => {
     setBusy(true); setError(''); setMessage('');
     try {
       const inputs = parseTechniqueDefinitionBatchJson(bulkJson, {
         nowWorldHours: now,
-        source: 'manual',
+        source: bulkSource,
       });
       const created = await createDefinitionsBulk(inputs);
       const last = created[created.length - 1];
@@ -222,6 +256,7 @@ const TechniqueLibraryPanel: React.FC<TechniqueLibraryPanelProps> = ({
             <div className="text-sm font-semibold text-cyan-200">批量导入功法定义</div>
             <p className="text-[11px] leading-5 text-slate-400">导入 JSON 数组（1–100 项）。只接受模板字段与资格条件；效果数值、模板身份和作用域由固定规则生成，不接受外部 effectProfile。整批校验通过后一次性写入，任一项失败则整批不写入。</p>
             <textarea rows={8} value={bulkJson} disabled={busy} onChange={event => setBulkJson(event.target.value)} className="w-full rounded border border-slate-700 bg-slate-950 p-2 font-mono text-[11px] disabled:opacity-50" aria-label="功法定义批量导入 JSON" />
+            <button type="button" disabled={busy || !bulkJson.trim()} onClick={() => void improveBulkDefinitionsWithAi()} className="w-full rounded bg-indigo-800 px-3 py-2 text-xs disabled:opacity-40">AI 完善当前批次文字（不写入）</button>
             <button type="button" disabled={busy || !bulkJson.trim()} onClick={() => void importBulkDefinitions()} className="w-full rounded bg-cyan-800 px-3 py-2 text-xs disabled:opacity-40">校验并原子导入批次</button>
           </div>}
           <div className="max-h-[56vh] space-y-2 overflow-y-auto">
