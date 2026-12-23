@@ -4,6 +4,7 @@ import {
   type TechniqueDefinitionRecord,
 } from './techniqueLibraryRules';
 import { TECHNIQUE_EFFECT_KINDS } from './techniqueRules';
+import { assertWorldTextAllowed } from './worldContentPolicy';
 
 const TECHNIQUE_CATEGORIES = new Set(['technique', 'spirit_technique', 'secret_art']);
 const COMBAT_CHANNELS = new Set([
@@ -118,14 +119,16 @@ export function linkInsightAbilityToDefinition(
     definition.subCategory !== ability.subCategory ? 'subCategory' : '',
     definition.potentialTier !== ability.potentialTier ? 'potentialTier' : '',
     definition.qualityTier !== ability.qualityTier ? 'qualityTier' : '',
-    definition.name !== ability.name ? 'name' : '',
-    definition.description !== ability.description ? 'description' : '',
+    definition.name !== assertWorldTextAllowed(ability.name, '悟道功法名称') ? 'name' : '',
+    definition.description !== assertWorldTextAllowed(ability.description, '悟道功法说明') ? 'description' : '',
   ].filter(Boolean);
   if (mismatches.length) {
     throw new Error(`INSIGHT_TECHNIQUE_DEFINITION_SNAPSHOT_MISMATCH:${mismatches.join(',')}`);
   }
   return {
     ...ability,
+    name: definition.name,
+    description: definition.description,
     definitionId: definition.definitionId,
     definitionVersion: definition.definitionVersion,
     templateId: definition.templateId,
