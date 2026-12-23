@@ -60,6 +60,8 @@ jobs:
               "domain/v213ModelExtensions.ts",
               "domain/actionProposal.ts",
               "domain/characterSaveMigration.ts",
+              "domain/initialGamePayload.ts",
+              "domain/persistentGraphPreflight.ts",
               "domain/lcse/professionHireShadowRuntime.ts",
               "audit/turnLog.ts",
               "stores/useLcseRuntimeStore.ts",
@@ -68,6 +70,7 @@ jobs:
               "services/actionHandler.ts",
               "services/combatDispositionService.ts",
               "services/itemTransactionService.ts",
+              "services/openAICompatibleProvider.ts",
               "services/templateApplier.ts",
               ".github/workflows/verify-pre-v20-72-candidate.yml",
           }
