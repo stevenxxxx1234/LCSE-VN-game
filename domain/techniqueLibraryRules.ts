@@ -460,7 +460,7 @@ export function buildTechniqueDefinitionBook(input: {
   const category = ABILITY_CATEGORY_CATALOG.find(row => row.id === definition.category);
   if (!category || !category.subCategories.includes(definition.subCategory)) throw new Error('TECHNIQUE_DEFINITION_CATEGORY_INVALID');
   const abilityDefinition = {
-    id: `technique:${definition.definitionId}`,
+    id: definition.definitionId,
     definitionId: definition.definitionId,
     definitionVersion: definition.definitionVersion,
     name: assertWorldTextAllowed(definition.name, '功法书籍名称'),
