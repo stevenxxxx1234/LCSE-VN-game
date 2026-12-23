@@ -94,17 +94,14 @@ jobs:
 
       - name: Run full project typecheck
         id: typecheck
-        continue-on-error: true
         run: npm run typecheck
 
       - name: Run Vite production build
         id: build
-        continue-on-error: true
         run: npm run build
 
       - name: Run focused baseline and protection contracts
         id: tests
-        continue-on-error: true
         shell: bash
         run: |
           set -uo pipefail
