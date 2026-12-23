@@ -3,6 +3,7 @@ import './v217ModelExtensions';
 import { normalizeAbilityList, type AbilityRecord } from './abilityCatalog';
 import { addTrainingProficiency, calculateAbilityTrainingProgression } from './abilityRules';
 import { isTechniqueRuntimeSupported, techniqueRuntimeSlotForAbility } from './techniqueRules';
+import { isFemaleGenderLabel } from './genderRules';
 
 export const NPC_PRACTICE_TASK_TYPE = 'npc.practice.execute' as const;
 
@@ -125,6 +126,11 @@ export function resolveNpcPracticeCandidate(character: Character): NpcPracticeCa
       rows.sort((a, b) => (a.tier * 101 + a.proficiency) - (b.tier * 101 + b.proficiency) || a.id.localeCompare(b.id));
       for (const ability of rows) {
         const runtimeSlot = techniqueRuntimeSlotForAbility(ability as unknown as Record<string, unknown>);
+        const dualMarked = ability.dualCultivation === true || ability.subCategory === '双修'
+          || ability.effectProfile?.techniqueEffectKind === 'dualCultivation';
+        const femaleOnly = ability.femaleOnly === true || dualMarked;
+        const femaleNpcOnly = ability.femaleNpcOnly === true || dualMarked;
+        if ((femaleOnly || femaleNpcOnly) && !isFemaleGenderLabel(character.gender)) continue;
         if (runtimeSlot !== slot || !isTechniqueRuntimeSupported(ability.category, ability.subCategory)) continue;
         if (slot === 'cultivation' && !(ability.category === 'technique' && ability.subCategory === '主修心法')) continue;
         if (slot === 'spirit' && !(ability.category === 'spirit_technique' && ability.subCategory === '精神修炼')) continue;
@@ -243,6 +249,12 @@ export function validateNpcPracticeGoalContract(
   const matches = normalizeAbilityList(character.skills as unknown[], nowWorldHours).filter(skill => skill.id === value.abilityId);
   if (matches.length !== 1) return { ok: false, reason: 'NPC_PRACTICE_ABILITY_IDENTITY_UNKNOWN' };
   const ability = matches[0];
+  const dualMarked = ability.dualCultivation === true || ability.subCategory === '双修'
+    || ability.effectProfile?.techniqueEffectKind === 'dualCultivation';
+  if ((ability.femaleOnly === true || ability.femaleNpcOnly === true || dualMarked)
+    && !isFemaleGenderLabel(character.gender)) {
+    return { ok: false, reason: 'NPC_PRACTICE_FEMALE_ONLY_METHOD_REQUIRED' };
+  }
   const runtimeSlot = techniqueRuntimeSlotForAbility(ability as unknown as Record<string, unknown>);
   if (runtimeSlot !== value.slot || (value.slot === 'cultivation'
       ? !(ability.category === 'technique' && ability.subCategory === '主修心法')
