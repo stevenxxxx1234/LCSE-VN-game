@@ -4,6 +4,7 @@ import { ABILITY_CATEGORY_CATALOG, type AbilityCategory, type AbilityDamageMode,
 import { MIN_ITEM_RARITY_TIER } from './numericRulePack';
 import { isFemaleGenderLabel } from './genderRules';
 import type { TechniqueEffectKind } from './techniqueRules';
+import type { TechniqueEffectMode, TechniqueEffectScope } from './techniqueTemplateRules';
 
 export const NPC_INSIGHT_TASK_TYPE = 'npc.insight.execute' as const;
 export const NPC_INSIGHT_RULESET_V1 = Object.freeze({
@@ -19,6 +20,11 @@ export interface NpcInsightCandidate {
   techniqueEffectKind?: TechniqueEffectKind;
   damageMode?: AbilityDamageMode;
   elementalAffinity?: ElementalAffinity[];
+  femaleOnly?: boolean;
+  dualCultivation?: boolean;
+  femaleNpcOnly?: boolean;
+  effectMode?: TechniqueEffectMode;
+  effectScope?: TechniqueEffectScope;
 }
 export type NpcInsightValidationState = 'VALID' | 'FALSE' | 'UNKNOWN' | 'CONFLICT';
 
@@ -43,6 +49,11 @@ export interface NpcInsightGoalContract {
   techniqueEffectKind?: TechniqueEffectKind;
   damageMode?: AbilityDamageMode;
   elementalAffinity?: ElementalAffinity[];
+  femaleOnly?: boolean;
+  dualCultivation?: boolean;
+  femaleNpcOnly?: boolean;
+  effectMode?: TechniqueEffectMode;
+  effectScope?: TechniqueEffectScope;
 }
 
 function validNonNegativeInt(value: unknown): value is number {
@@ -58,9 +69,16 @@ function hash(value: string): string {
   return `${left.toString(16).padStart(8, '0')}${right.toString(16).padStart(8, '0')}`;
 }
 function candidateIdentitySuffix(candidate: Partial<NpcInsightCandidate>): string {
-  // Preserve the historical V1 IDs for the original heart/spirit candidates.
-  const hasExtension = !!candidate.techniqueEffectKind || !!candidate.damageMode || !!candidate.elementalAffinity?.length;
-  return hasExtension ? `|${candidate.techniqueEffectKind || ''}|${candidate.damageMode || ''}|${(candidate.elementalAffinity || []).join(',')}` : '';
+  // Preserve historical IDs for candidates with no explicit category metadata.
+  const hasCombatExtension = !!candidate.techniqueEffectKind || !!candidate.damageMode || !!candidate.elementalAffinity?.length;
+  const combatSuffix = hasCombatExtension
+    ? `|${candidate.techniqueEffectKind || ''}|${candidate.damageMode || ''}|${(candidate.elementalAffinity || []).join(',')}` : '';
+  const hasTemplateExtension = candidate.femaleOnly === true || candidate.dualCultivation === true
+    || candidate.femaleNpcOnly === true || candidate.effectMode !== undefined || candidate.effectScope !== undefined;
+  const templateSuffix = hasTemplateExtension
+    ? `|female:${candidate.femaleOnly === true ? 1 : 0}|dual:${candidate.dualCultivation === true ? 1 : 0}|femaleNpc:${candidate.femaleNpcOnly === true ? 1 : 0}|mode:${candidate.effectMode || ''}|scope:${candidate.effectScope || ''}`
+    : '';
+  return combatSuffix + templateSuffix;
 }
 function identityForContract(
   value: Pick<NpcInsightGoalContract, 'actorCharacterId' | 'goalId' | 'createdAtWorldHours' | 'category' | 'subCategory' | 'tier' | 'qualityTier'>
@@ -115,8 +133,17 @@ export function resolveNpcInsightCandidate(character: Character, config: { check
   const bestElement = elementRows.map(([element, key], index) => ({ element, index, tier: Number((elementalAptitude[key] as { tier?: unknown } | undefined)?.tier) || 0 }))
     .filter(row => row.tier >= 2)
     .sort((left, right) => right.tier - left.tier || left.index - right.index)[0]?.element;
+  const mainHeartCandidate: NpcInsightCandidate = femaleNpc
+    ? {
+      category: 'technique', subCategory: '主修心法', tier: 0,
+      qualityTier: MIN_ITEM_RARITY_TIER, durationHours: 0,
+      femaleOnly: true, dualCultivation: true, femaleNpcOnly: true,
+      effectMode: 'state', effectScope: 'cultivation',
+    }
+    : { category: 'technique', subCategory: '主修心法', tier: 0,
+      qualityTier: MIN_ITEM_RARITY_TIER, durationHours: 0, effectMode: 'state', effectScope: 'cultivation' };
   const options: NpcInsightCandidate[] = [
-    { category: 'technique', subCategory: '主修心法', techniqueEffectKind: undefined, tier: 0, qualityTier: MIN_ITEM_RARITY_TIER, durationHours: 0 },
+    mainHeartCandidate,
     { category: 'spirit_technique', subCategory: '精神修炼', tier: 0, qualityTier: MIN_ITEM_RARITY_TIER, durationHours: 0 },
     { category: 'technique', subCategory: '杀法', damageMode: 'physical', tier: 0, qualityTier: MIN_ITEM_RARITY_TIER, durationHours: 0 },
     ...(bestElement ? [{ category: 'technique' as const, subCategory: '杀法', damageMode: 'energy' as const, elementalAffinity: [bestElement], tier: 0, qualityTier: MIN_ITEM_RARITY_TIER, durationHours: 0 }] : []),
@@ -180,6 +207,11 @@ export function createNpcInsightGoalContract(character: Character, goalId: strin
     ...(candidate.techniqueEffectKind ? { techniqueEffectKind: candidate.techniqueEffectKind } : {}),
     ...(candidate.damageMode ? { damageMode: candidate.damageMode } : {}),
     ...(candidate.elementalAffinity?.length ? { elementalAffinity: [...candidate.elementalAffinity] } : {}),
+    ...(candidate.femaleOnly ? { femaleOnly: true } : {}),
+    ...(candidate.dualCultivation ? { dualCultivation: true } : {}),
+    ...(candidate.femaleNpcOnly ? { femaleNpcOnly: true } : {}),
+    ...(candidate.effectMode ? { effectMode: candidate.effectMode } : {}),
+    ...(candidate.effectScope ? { effectScope: candidate.effectScope } : {}),
   };
 }
 
@@ -204,6 +236,11 @@ export function validateNpcInsightGoalContract(
     || !validNonNegativeInt(value.cultivationTierAtPlanning) || !validNonNegativeInt(value.enlightenmentTierAtPlanning)
     || value.category === 'spirit_technique' && !validNonNegativeInt(value.spiritTierAtPlanning)
     || value.spiritTierAtPlanning !== undefined && !validNonNegativeInt(value.spiritTierAtPlanning)
+    || value.femaleOnly !== undefined && typeof value.femaleOnly !== 'boolean'
+    || value.dualCultivation !== undefined && typeof value.dualCultivation !== 'boolean'
+    || value.femaleNpcOnly !== undefined && typeof value.femaleNpcOnly !== 'boolean'
+    || value.effectMode !== undefined && !['state', 'active', 'passive'].includes(String(value.effectMode))
+    || value.effectScope !== undefined && !['cultivation', 'spirit_cultivation', 'combat', 'movement', 'general_runtime', 'dual_scene', 'utility'].includes(String(value.effectScope))
     || typeof value.abilityId !== 'string' || !value.abilityId.startsWith(`${value.category}:npc-insight-`)
     || !Number.isFinite(nowWorldHours) || nowWorldHours < 0) {
     return { ok: false, state: 'FALSE', reason: 'NPC_INSIGHT_IDENTITY_OR_TASK_CONTRACT_MISMATCH' };
@@ -211,9 +248,18 @@ export function validateNpcInsightGoalContract(
   if (value.techniqueEffectKind !== undefined && !['amplification', 'escape', 'longevity', 'dualCultivation', 'enlightenment', 'aptitude', 'burst'].includes(value.techniqueEffectKind)) {
     return { ok: false, state: 'FALSE', reason: 'NPC_INSIGHT_EFFECT_KIND_INVALID' };
   }
-  if ((value.subCategory === '双修' || value.techniqueEffectKind === 'dualCultivation')
-    && (!isFemaleGenderLabel(character.gender) || character.lifeStatus !== 'alive')) {
+  const isDual = value.dualCultivation === true || value.subCategory === '双修'
+    || value.techniqueEffectKind === 'dualCultivation';
+  const femaleOnly = value.femaleOnly === true || isDual;
+  const femaleNpcOnly = value.femaleNpcOnly === true || isDual;
+  if (femaleOnly && !isFemaleGenderLabel(character.gender)) {
+    return { ok: false, state: 'FALSE', reason: 'NPC_INSIGHT_FEMALE_ONLY' };
+  }
+  if (femaleNpcOnly && (!isFemaleGenderLabel(character.gender) || character.lifeStatus !== 'alive')) {
     return { ok: false, state: 'FALSE', reason: 'NPC_INSIGHT_DUAL_CULTIVATION_FEMALE_ONLY' };
+  }
+  if (isDual && (!femaleOnly || !femaleNpcOnly)) {
+    return { ok: false, state: 'FALSE', reason: 'NPC_INSIGHT_DUAL_FLAGS_INVALID' };
   }
   if (['增强资质', '爆发绝招'].includes(String(value.subCategory)) && (value.tier! < 7 || value.qualityTier! < 4)) {
     return { ok: false, state: 'FALSE', reason: 'NPC_INSIGHT_RARE_SECRET_ART_GATE_FAILED' };
@@ -221,6 +267,8 @@ export function validateNpcInsightGoalContract(
   const identity = identityForContract({ actorCharacterId: value.actorCharacterId!, goalId: value.goalId!, createdAtWorldHours: value.createdAtWorldHours!,
     category: value.category!, subCategory: value.subCategory!, tier: value.tier!, qualityTier: value.qualityTier!,
     techniqueEffectKind: value.techniqueEffectKind, damageMode: value.damageMode, elementalAffinity: value.elementalAffinity,
+    femaleOnly: value.femaleOnly, dualCultivation: value.dualCultivation, femaleNpcOnly: value.femaleNpcOnly,
+    effectMode: value.effectMode, effectScope: value.effectScope,
     ...(value.spiritTierAtPlanning !== undefined ? { spiritTierAtPlanning: value.spiritTierAtPlanning } : {}) });
   if (value.contractId !== `npc.insight.contract:${hash(identity)}` || value.abilityId !== `${value.category}:npc-insight-${hash(identity)}`) {
     return { ok: false, state: 'CONFLICT', reason: 'NPC_INSIGHT_STABLE_IDENTITY_MISMATCH' };
@@ -236,6 +284,10 @@ export function validateNpcInsightGoalContract(
     || currentCandidate.tier !== value.tier || currentCandidate.qualityTier !== value.qualityTier
     || currentCandidate.techniqueEffectKind !== value.techniqueEffectKind || currentCandidate.damageMode !== value.damageMode
     || JSON.stringify(currentCandidate.elementalAffinity || []) !== JSON.stringify(value.elementalAffinity || [])
+    || currentCandidate.femaleOnly !== value.femaleOnly
+    || currentCandidate.dualCultivation !== value.dualCultivation
+    || currentCandidate.femaleNpcOnly !== value.femaleNpcOnly
+    || currentCandidate.effectMode !== value.effectMode || currentCandidate.effectScope !== value.effectScope
     || character.combatStats.cultivationLevel.tier !== value.cultivationTierAtPlanning
     || character.combatStats.enlightenment.tier !== value.enlightenmentTierAtPlanning
     || value.spiritTierAtPlanning !== undefined
@@ -247,6 +299,8 @@ export function validateNpcInsightGoalContract(
     category: value.category!, subCategory: value.subCategory!, tier: value.tier!, qualityTier: value.qualityTier!,
     durationHours: value.durationHours!, techniqueEffectKind: value.techniqueEffectKind,
     damageMode: value.damageMode, elementalAffinity: value.elementalAffinity,
+    femaleOnly: value.femaleOnly, dualCultivation: value.dualCultivation, femaleNpcOnly: value.femaleNpcOnly,
+    effectMode: value.effectMode, effectScope: value.effectScope,
   };
   const sameTargetAlreadyLearned = skills.some(row => {
     if (row.category !== targetCandidate.category || row.subCategory !== targetCandidate.subCategory) return false;
