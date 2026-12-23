@@ -165,7 +165,7 @@ Evidence: the stale guard failed on untouched R1 and the final candidate; after 
 
 ## Final candidate changed-path manifest (R1 baseline → v1–v5)
 
-The complete final source diff contains 24 paths:
+The complete final source diff contains 25 paths:
 
 **Production/domain and runtime (12):**
 - `types.ts`
@@ -189,6 +189,7 @@ The complete final source diff contains 24 paths:
 - `tests/v220-p1-write-boundary.test.mjs`
 - `tests/v228-save-preflight-source-guards.test.mjs`
 - `tests/v235-global-world-content-policy.test.mjs`
+- `tests/v242-launcher-and-initialization.test.mjs`
 - `tests/v239-faction-admission.test.mjs`
 - `tests/v335-technique-runtime.test.mjs`
 - `tests/v338-npc-insight-rules.test.mjs`
