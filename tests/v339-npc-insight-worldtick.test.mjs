@@ -20,6 +20,12 @@ assert.match(insightExecutor, /outer readback also runs when the command gateway
 assert.match(insightExecutor, /NPC_INSIGHT_POST_COMMAND_READBACK_MISMATCH/);
 assert.match(insightExecutor, /kind === 'enlightenment'[\s\S]*?sourceId === contract\.abilityId/);
 assert.match(insightExecutor, /readbackAbility\.source !== '悟道'/);
+assert.match(insightExecutor, /finalAbility\.potentialTier !== contract\.tier/,
+  'cached NPC insight readback compares book potential instead of the attained runtime tier');
+assert.match(insightExecutor, /isTechniquePotentialReadbackValid/,
+  'NPC insight readback also enforces the character capability ceiling');
+assert.match(insightRules, /spiritTierAtPlanning/,
+  'spirit insight contracts snapshot the separate spirit rank');
 assert.match(insightExecutor, /cultivationEP !== epBefore\.cultivation[\s\S]*?spiritEP !== epBefore\.spirit[\s\S]*?enlightenmentEP !== epBefore\.enlightenment/);
 
 const insightSchedulerStart = actionHandler.indexOf('async function executeReadyNpcInsightTasks');
