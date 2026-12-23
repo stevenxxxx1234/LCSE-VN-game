@@ -329,9 +329,9 @@ export function collectTechniqueDefinitionReferences(
           const lowerPath = path.toLowerCase();
           const ownerType: TechniqueDefinitionReference['ownerType'] =
             /memory|memories/.test(lowerPath) ? 'npc-memory'
-              : /library|libraryoffers/.test(lowerPath) ? 'faction-library'
-                : /book|inventory|items/.test(lowerPath) ? 'owned-book'
-                  : /course|learningoffers|academy/.test(lowerPath) ? 'faction-course'
+              : /libraryoffers|libraryentries|librarycatalog/.test(lowerPath) ? 'faction-library'
+                : /course|learningoffers|academy/.test(lowerPath) ? 'faction-course'
+                  : /book|inventory|items/.test(lowerPath) ? 'owned-book'
                     : input.ownerType;
           references.push({
             ownerType, ownerId: input.ownerId, definitionId: row.definitionId,
