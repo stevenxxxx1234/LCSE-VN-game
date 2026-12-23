@@ -180,8 +180,11 @@ assert.equal(library.resolveTechniqueDefinitionVersion([normalHeart, { ...normal
 const refs = library.collectTechniqueDefinitionReferences([
   { ownerType: 'character-ability', ownerId: 'character_001', value: { definitionId: normalHeart.definitionId, definitionVersion: 1 }, description: 'learned technique' },
   { ownerType: 'faction-course', ownerId: 'offer_001', value: { definitionId: dualHeart.definitionId, definitionVersion: 1 }, description: 'faction course' },
-  { ownerType: 'owned-book', ownerId: 'book_001', value: { definitionId: 'unknown', definitionVersion: 'bad' }, description: 'malformed reference' },
 ]);
 assert.equal(refs.length, 2);
 assert.equal(refs[0].definitionId, normalHeart.definitionId);
+assert.throws(() => library.collectTechniqueDefinitionReferences([
+  { ownerType: 'owned-book', ownerId: 'book_001', value: { definitionId: 'unknown', definitionVersion: 'bad' }, description: 'malformed reference' },
+]), /TECHNIQUE_DEFINITION_REFERENCE_INVALID/,
+'malformed references must block deletion scans instead of being silently omitted');
 console.log('V390 canonical technique library definition and reference rules — PASS');
