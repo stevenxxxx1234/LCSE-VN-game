@@ -310,7 +310,10 @@ export async function settleRansom(input: { captorCharacterId: string; captiveCh
   const captive = requireCharacter(input.captiveCharacterId);
   if (captor.lifeStatus === 'deceased') throw new Error('已故角色不能收取赎金');
   if (captive.lifeStatus === 'deceased') throw new Error('已故角色不能支付赎金或被释放');
-  if (captive.captivity?.status !== 'captured' || captive.captivity.captorCharacterId !== captor.characterId) throw new Error('赎金对象并非由当前角色俘虏');
+  const initialCapture = captive.captivity;
+  if (!initialCapture || initialCapture.status !== 'captured' || initialCapture.captorCharacterId !== captor.characterId) {
+    throw new Error('赎金对象并非由当前角色俘虏');
+  }
   const characterPayerIds = input.payerCharacterIds || [];
   const factionPayerIds = input.payerFactionIds || [];
   if (!characterPayerIds.length && !factionPayerIds.length) throw new Error('赎金付款人清单无效');
@@ -340,9 +343,11 @@ export async function settleRansom(input: { captorCharacterId: string; captiveCh
     mutate: () => {
       const currentCaptor = requireCharacter(captor.characterId!);
       const currentCaptive = requireCharacter(captive.characterId!);
+      const currentCapture = currentCaptive.captivity;
       if (currentCaptor.lifeStatus === 'deceased' || currentCaptive.lifeStatus === 'deceased'
-        || currentCaptive.captivity?.status !== 'captured' || currentCaptive.captivity.captorCharacterId !== currentCaptor.characterId
-        || (currentCaptive.captivity.captureId || `${currentCaptive.characterId}:${currentCaptive.captivity.capturedAtHours}`) !== captureId) {
+        || !currentCapture || currentCapture.status !== 'captured'
+        || currentCapture.captorCharacterId !== currentCaptor.characterId
+        || (currentCapture.captureId || `${currentCaptive.characterId}:${currentCapture.capturedAtHours}`) !== captureId) {
         throw new Error('赎金提交时俘虏归属或看押事件已变化');
       }
       const currentEligibleCharacters = new Set(getEligibleRansomPayerCharacterIds(currentCaptive.characterId!));
