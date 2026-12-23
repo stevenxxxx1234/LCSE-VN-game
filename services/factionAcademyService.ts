@@ -271,6 +271,7 @@ function toFactionAbilityRecord(
       effectMode: offer.effectMode, effectScope: offer.effectScope,
       femaleOnly: offer.femaleOnly, dualCultivation: offer.dualCultivation, femaleNpcOnly: offer.femaleNpcOnly,
       }),
+      techniqueModeOrigin: 'explicit-template' as const,
     } : {}),
   };
 }

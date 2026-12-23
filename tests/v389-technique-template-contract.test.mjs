@@ -71,6 +71,19 @@ assert.throws(() => templates.resolveTechniqueDefinitionMetadata({
   category: 'spirit_technique', subCategory: '探查与屏蔽探查',
 }), /TECHNIQUE_TEMPLATE_NOT_REGISTERED/);
 
+const resolveMode = templates.resolveTechniqueEffectModeForAbility;
+assert.equal(resolveMode({ category: 'technique', subCategory: '主修心法', effectMode: 'state' }), 'state');
+assert.equal(resolveMode({ category: 'technique', subCategory: '辅助功法', effectKind: 'amplification', effectMode: 'state' }), 'state');
+assert.equal(resolveMode({ category: 'technique', subCategory: '杀法', effectMode: 'active' }), 'active');
+assert.equal(resolveMode({ category: 'technique', subCategory: '身法', effectMode: 'passive' }), 'passive');
+assert.equal(resolveMode({ category: 'spirit_technique', subCategory: '精神攻击', effectMode: 'active' }), 'active');
+assert.equal(resolveMode({ category: 'secret_art', subCategory: '爆发绝招', effectMode: 'passive' }), 'passive',
+  'burst secret arts may select a passive execution profile when explicitly authored');
+assert.equal(resolveMode({ category: 'technique', subCategory: '辅助功法', effectKind: 'amplification', effectMode: 'state', legacy: true }), 'passive',
+  'legacy auxiliary records preserve established equipped/passive behavior despite a normalized projected mode');
+assert.equal(resolveMode({ category: 'technique', subCategory: '杀法', legacy: true }), 'active');
+assert.equal(resolveMode({ category: 'secret_art', subCategory: '双修', effectKind: 'dualCultivation', legacy: true }), 'state');
+
 const validFemaleOnly = templates.validateTechniqueDefinitionMetadata({
   category: 'technique', subCategory: '杀法',
   effectMode: 'active', effectScope: 'combat', femaleOnly: true,

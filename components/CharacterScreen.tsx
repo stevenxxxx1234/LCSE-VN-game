@@ -11,7 +11,7 @@ import '../domain/v213ModelExtensions';
 import '../domain/v214ModelExtensions';
 import '../domain/v216ModelExtensions';
 import '../domain/v217ModelExtensions';
-import { isTechniqueRuntimeSupported, techniqueLoadoutSlotForAbility, normalizeTechniqueLoadout, getTechniqueExtraSlotCapacity, countTechniqueExtraSlots, type TechniqueEffectKind, type TechniqueLoadoutSlot } from '../domain/techniqueRules';
+import { isTechniqueRuntimeSupported, techniqueLoadoutSlotForAbility, normalizeTechniqueLoadout, getTechniqueExtraSlotCapacity, countTechniqueExtraSlots, resolveTechniqueModeForAbility, isExplicitTechniqueModeForAbility, type TechniqueEffectKind, type TechniqueLoadoutSlot } from '../domain/techniqueRules';
 import { allWorldFactions } from '../domain/worldTerritory';
 import { ensureCharacterProfileMemory, updateCharacterProfileInitial, updateCharacterProfileMode, buildCharacterBehaviorProfile } from '../domain/characterProfileRules';
 import { ensureCharacterActivityTimeline, buildCharacterActivityReport } from '../domain/characterTimelineRules';
@@ -320,6 +320,23 @@ const SkillPanel: React.FC<{ character: Character }> = ({ character }) => {
     const canCharacterUseAbility = (ability: AbilityRecord): boolean =>
         (!techniqueIsFemaleOnly(ability) || isFemaleSex(character.gender))
         && (!techniqueIsFemaleNpcOnly(ability) || (!isProtagonist && isFemaleSex(character.gender)));
+    const techniqueModeFor = (ability: AbilityRecord) => resolveTechniqueModeForAbility(ability as unknown as Record<string, unknown>);
+    const explicitTechniqueModeFor = (ability: AbilityRecord) => isExplicitTechniqueModeForAbility(ability as unknown as Record<string, unknown>);
+    const canUseTechniqueDirectly = (ability: AbilityRecord): boolean => {
+        if (!explicitTechniqueModeFor(ability)) return true;
+        const mode = techniqueModeFor(ability);
+        return mode === 'state' && ability.category === 'secret_art' && ability.subCategory === '延寿';
+    };
+    const techniqueModeDescription = (ability: AbilityRecord): string => {
+        if (!explicitTechniqueModeFor(ability)) return '';
+        const mode = techniqueModeFor(ability);
+        if (!mode) return ' · 模式无效';
+        if (techniqueIsDualMarked(ability)) return ' · 双修场景专用';
+        if (mode === 'state') return ability.category === 'secret_art' && ability.subCategory === '延寿'
+            ? ' · 状态型 · 可启用一次' : ' · 状态型 · 掌握后自动生效';
+        if (mode === 'passive') return ' · 被动型 · 装备后生效';
+        return ' · 主动型 · 战斗中使用';
+    };
     const techniqueLoadout = normalizeTechniqueLoadout(character.activeTechniqueLoadout, abilities, {
         activeCultivationMethodId: character.activeCultivationMethodId,
         activeDefenseTechniqueId: character.activeDefenseTechniqueId,
@@ -520,7 +537,7 @@ const SkillPanel: React.FC<{ character: Character }> = ({ character }) => {
                             <div className="flex flex-wrap justify-between gap-2">
                                 <div>
                                     <p className="font-semibold text-white">{ability.name} <span className="text-xs text-gray-400">{abilityProgressDisplay(ability, character)} · 品质{ability.qualityTier}</span></p>
-                                    <p className="text-xs text-gray-400">{abilitySubcategoryDisplay(ability)}{isFemaleOnly ? ' · 女性专属' : ''}{isDualOnly ? ' · 双修场景专用' : ''} · {ability.source} · 已施展 {ability.uses} 次</p>
+                                    <p className="text-xs text-gray-400">{abilitySubcategoryDisplay(ability)}{isFemaleOnly ? ' · 女性专属' : ''}{techniqueModeDescription(ability)} · {ability.source} · 已施展 {ability.uses} 次</p>
                                 </div>
                                 <span className="text-xs text-indigo-300">熟练度 {ability.proficiency}/100</span>
                             </div>
@@ -528,7 +545,8 @@ const SkillPanel: React.FC<{ character: Character }> = ({ character }) => {
                             {ability.description && <p className="text-xs text-gray-300">{ability.description}</p>}
                             {ability.category !== 'life_profession' && ability.category !== 'cultivation_profession' && <p className="text-[11px] text-cyan-300">战斗通道：{formatCombatChannel(resolveCombatAbilityProfile(ability))}</p>}
                             <div className="flex flex-wrap items-center gap-2">
-                                {resolveCombatAbilityProfile(ability).isAttack && <>
+                                {resolveCombatAbilityProfile(ability).isAttack
+                                    && (!explicitTechniqueModeFor(ability) || techniqueModeFor(ability) === 'active') && <>
                                     <label className="text-xs text-gray-400">战斗技能栏</label>
                                     <select value={ability.slotIndex ?? ''} disabled={!!busyKey || !abilityAllowedByGender} onChange={event => run(`slot:${ability.id}`, () => actionHandler.setCombatSkillSlot(character.characterId || character.name, ability.id, event.target.value ? Number(event.target.value) : null), '技能栏配置已更新。')} className="bg-gray-900 border border-gray-600 rounded px-2 py-1 text-xs text-white">
                                         <option value="">未激活</option>{[1, 2, 3, 4, 5].map(slot => <option key={slot} value={slot}>技能栏 {slot}</option>)}
@@ -537,7 +555,9 @@ const SkillPanel: React.FC<{ character: Character }> = ({ character }) => {
                                 <button type="button" disabled={!!busyKey || !abilityAllowedByGender} onClick={() => run(`train:${ability.id}`, () => actionHandler.trainAbility(character.characterId || character.name, ability.id, trainingHours), `训练完成：消耗 ${trainingHours} 小时。`)} className="px-2 py-1 rounded bg-blue-700 text-xs text-white disabled:opacity-40">训练</button>
                                 {isDualOnly
                                     ? <span className="text-[11px] text-amber-300">仅双修场景可用</span>
-                                    : <button type="button" disabled={!!busyKey || !abilityAllowedByGender} onClick={() => run(`use:${ability.id}`, () => actionHandler.useAbility(character.characterId || character.name, ability.id), '施展记录已写入，灵能已按技能消耗结算。')} className="px-2 py-1 rounded bg-purple-700 text-xs text-white disabled:opacity-40">施展/执行</button>}
+                                    : explicitTechniqueModeFor(ability) && !canUseTechniqueDirectly(ability)
+                                        ? <span className="text-[11px] text-cyan-300">{techniqueModeFor(ability) === 'active' ? '战斗中施展' : techniqueModeFor(ability) === 'passive' ? '被动效果' : techniqueModeFor(ability) === 'state' ? '状态自动生效' : '模式无效'}</span>
+                                        : <button type="button" disabled={!!busyKey || !abilityAllowedByGender} onClick={() => run(`use:${ability.id}`, () => actionHandler.useAbility(character.characterId || character.name, ability.id), ability.category === 'secret_art' && ability.subCategory === '延寿' ? '寿元状态已启用。' : '施展记录已写入，灵能已按技能消耗结算。')} className="px-2 py-1 rounded bg-purple-700 text-xs text-white disabled:opacity-40">{explicitTechniqueModeFor(ability) && techniqueModeFor(ability) === 'state' ? '启用延寿' : '施展/执行'}</button>}
                                 <button type="button" disabled={!!busyKey || !teachingTargetId || !abilityAllowedByGender} onClick={() => run(`teach:${ability.id}`, () => actionHandler.teachAbility(character.characterId || character.name, teachingTargetId, ability.id), '传授完成；原掌握者仍保留该技能。')} className="px-2 py-1 rounded bg-teal-700 text-xs text-white disabled:opacity-40">传授</button>
                                 <button type="button" disabled={!!busyKey} onClick={() => { if (window.confirm(`确定遗忘“${ability.name}”？技能栏占用会一并解除。`)) void run(`forget:${ability.id}`, () => actionHandler.forgetAbility(character.characterId || character.name, ability.id), '技能已遗忘。'); }} className="px-2 py-1 rounded bg-red-800 text-xs text-white disabled:opacity-40">遗忘</button>
                             </div>

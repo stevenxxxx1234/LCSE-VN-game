@@ -1,4 +1,8 @@
 import { isFemaleGenderLabel } from './genderRules';
+import {
+  resolveTechniqueEffectModeForAbility,
+  type TechniqueEffectMode,
+} from './techniqueTemplateRules';
 import { isTechniqueProgressionCategory, resolveTechniqueCapabilityCeiling, resolveTechniqueRuntimeState, type TechniqueCapabilityContext, type TechniqueProgressionRecord } from './techniqueProgressionRules';
 
 /** Versioned, deterministic rules for technique loadout and runtime effects. */
@@ -87,6 +91,30 @@ export function techniqueEffectKindForAbility(category: string, subCategory: str
   return null;
 }
 
+/**
+ * Resolves the execution mode from versioned technique metadata.
+ * Unversioned saves use the explicit legacy mapping; a legacy normalized mode
+ * projection is never mistaken for authored mode authority.
+ */
+export function isExplicitTechniqueModeForAbility(ability: Record<string, unknown>): boolean {
+  if (ability.techniqueModeOrigin === 'explicit-template') return true;
+  if (ability.techniqueModeOrigin === 'legacy-default') return false;
+  return ability.effectMode !== undefined || ability.templateId !== undefined || ability.templateVersion !== undefined;
+}
+
+export function resolveTechniqueModeForAbility(ability: Record<string, unknown>): TechniqueEffectMode | null {
+  if (!isTechniqueProgressionCategory(ability.category)) return null;
+  const profile = record(ability.effectProfile);
+  return resolveTechniqueEffectModeForAbility({
+    category: String(ability.category),
+    subCategory: String(ability.subCategory || ''),
+    effectKind: profile.techniqueEffectKind,
+    effectMode: ability.effectMode,
+    dualCultivation: ability.dualCultivation === true,
+    legacy: !isExplicitTechniqueModeForAbility(ability),
+  });
+}
+
 export function techniqueRuntimeSlotForAbility(ability: Record<string, unknown>): TechniqueRuntimeSlot | null {
   const category = ability.category;
   const sub = ability.subCategory;
@@ -112,6 +140,8 @@ export function techniqueLoadoutSlotForAbility(ability: Record<string, unknown>)
   const dualOnly = ability.dualCultivation === true || ability.subCategory === '双修'
     || profile.techniqueEffectKind === 'dualCultivation';
   if (dualOnly) return null;
+  const mode = resolveTechniqueModeForAbility(ability);
+  if (isExplicitTechniqueModeForAbility(ability) && mode !== 'active' && mode !== 'passive') return null;
   const slot = techniqueRuntimeSlotForAbility(ability);
   return slot === 'killing' || slot === 'movement' || slot === 'defense' || slot === 'auxiliary' || slot === 'secretArt' ? slot : null;
 }
@@ -396,6 +426,7 @@ function resolveSelectedBonus(
   const matches = skills.filter(raw => record(raw).id === selectedId);
   if (matches.length !== 1) return 0;
   const ability = record(matches[0]);
+  if (resolveTechniqueModeForAbility(ability) !== 'state') return 0;
   const dualMarked = ability.dualCultivation === true || ability.subCategory === '双修'
     || record(ability.effectProfile).techniqueEffectKind === 'dualCultivation';
   const femaleOnly = ability.femaleOnly === true || dualMarked;
@@ -445,6 +476,18 @@ export function resolveTechniqueRuntimeBonuses(character: Record<string, unknown
     if (safeId(ability.id) && !byId.has(ability.id)) byId.set(ability.id, ability);
   }
   const selectedIds = new Set<string>();
+  // Explicit pure-state techniques apply once acquired. Primary heart and spirit
+  // cultivation remain selected-method effects; dual-marked records are scene-only.
+  for (const raw of skills) {
+    const ability = record(raw);
+    if (!safeId(ability.id) || !isExplicitTechniqueModeForAbility(ability)
+      || resolveTechniqueModeForAbility(ability) !== 'state') continue;
+    const dualMarked = ability.dualCultivation === true || ability.subCategory === '双修'
+      || record(ability.effectProfile).techniqueEffectKind === 'dualCultivation';
+    const selectedMethod = ability.category === 'technique' && ability.subCategory === '主修心法'
+      || ability.category === 'spirit_technique' && ability.subCategory === '精神修炼';
+    if (!dualMarked && !selectedMethod) selectedIds.add(String(ability.id));
+  }
   // The first ability in each of the five categories occupies its free base slot.
   // All subsequent selections share one enlightenment-tier budget, rather than
   // receiving five independent sets of twelve slots.
@@ -472,7 +515,17 @@ export function resolveTechniqueRuntimeBonuses(character: Record<string, unknown
   }
   for (const id of selectedIds) {
     const ability = byId.get(id);
-    if (!ability || !techniqueLoadoutSlotForAbility(ability)) continue;
+    if (!ability) continue;
+    const explicitMode = isExplicitTechniqueModeForAbility(ability);
+    const effectMode = resolveTechniqueModeForAbility(ability);
+    const dualMarkedForMode = ability.dualCultivation === true || ability.subCategory === '双修'
+      || record(ability.effectProfile).techniqueEffectKind === 'dualCultivation';
+    const explicitState = explicitMode && effectMode === 'state' && !dualMarkedForMode
+      && !(ability.category === 'technique' && ability.subCategory === '主修心法')
+      && !(ability.category === 'spirit_technique' && ability.subCategory === '精神修炼');
+    if (explicitMode && !effectMode) continue;
+    if (explicitMode && effectMode === 'active') continue;
+    if (!explicitState && !techniqueLoadoutSlotForAbility(ability)) continue;
     // These two high-order secret arts are invalid in old/tampered saves unless
     // both gates are met. Learning and equipment paths enforce the same rule.
     const v2 = ability.progressionModelVersion === 2;
@@ -503,6 +556,9 @@ export function resolveTechniqueRuntimeBonuses(character: Record<string, unknown
       // this exact AbilityRecord is executed. Equipping multiple killing arts
       // must never stack their damage onto every physical/energy/mental attack.
       if (activeSlot === 'killing' && key === 'combatDamageBonusBps') continue;
+      // A pure-state modifier may affect broad stats, but a per-ability attack
+      // multiplier belongs to its active combat command and cannot leak globally.
+      if (explicitMode && effectMode === 'state' && key === 'combatDamageBonusBps') continue;
       result[key] = Math.min(TECHNIQUE_RULESET_V1.maxCombinedRuntimeBonusBps, result[key] + safeProfileNumber(profile, key));
     }
   }

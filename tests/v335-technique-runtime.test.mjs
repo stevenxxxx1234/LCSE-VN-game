@@ -288,6 +288,40 @@ assert.ok(Math.abs(activeGain.spiritEP - (baseCharacter.combatStats.spiritEP + 2
 const inactiveGain = numeric.calculatePassiveEpGains({ ...baseCharacter, skills: [heart, spirit] }, 24);
 assert.equal(inactiveGain.cultivationEP, baseGain.cultivationEP, 'unselected techniques do not apply passive bonuses');
 assert.equal(inactiveGain.spiritEP, undefined, 'unselected spirit techniques do not enable independent spirit growth');
+const explicitStateAuxiliary = {
+  ...aux,
+  effectMode: 'state', techniqueModeOrigin: 'explicit-template',
+  templateId: 'technique.auxiliary.amplification.v1', templateVersion: 1,
+};
+const stateAuxBonuses = technique.resolveTechniqueRuntimeBonuses({
+  ...baseCharacter, skills: [explicitStateAuxiliary],
+  activeTechniqueLoadout: { schemaVersion: 1, killing: [], movement: [], defense: [], auxiliary: [], secretArt: [] },
+});
+assert.ok(stateAuxBonuses.physicalDamageBonusBps > 0,
+  'explicit pure-state auxiliary techniques apply automatically without occupying a skill/loadout slot');
+assert.equal(technique.techniqueLoadoutSlotForAbility(explicitStateAuxiliary), null,
+  'pure-state techniques cannot be placed in an active/passive skill loadout');
+const passiveMovement = {
+  id: 'explicit-passive-movement', category: 'technique', subCategory: '身法',
+  tier: 3, potentialTier: 3, progressionModelVersion: 2, masteryRealm: 1,
+  proficiency: 0, qualityTier: 3, effectMode: 'passive', techniqueModeOrigin: 'explicit-template',
+  templateId: 'technique.movement.v1', templateVersion: 1,
+  effectProfile: technique.createTechniqueEffectProfile({
+    category: 'technique', subCategory: '身法', tier: 3, qualityTier: 3,
+  }),
+};
+const passiveWithoutLoadout = technique.resolveTechniqueRuntimeBonuses({
+  ...baseCharacter, skills: [passiveMovement],
+  activeTechniqueLoadout: { schemaVersion: 1, killing: [], movement: [], defense: [], auxiliary: [], secretArt: [] },
+});
+const passiveWithLoadout = technique.resolveTechniqueRuntimeBonuses({
+  ...baseCharacter, skills: [passiveMovement],
+  activeTechniqueLoadout: { schemaVersion: 1, killing: [], movement: [passiveMovement.id], defense: [], auxiliary: [], secretArt: [] },
+});
+assert.equal(passiveWithoutLoadout.movementSpeedBonusBps, 0,
+  'explicit passive techniques do not apply until equipped');
+assert.ok(passiveWithLoadout.movementSpeedBonusBps > 0,
+  'explicit passive techniques apply only through their matching loadout slot');
 const femaleHeartRuntimeBonuses = technique.resolveTechniqueRuntimeBonuses({
   ...baseCharacter, gender: '女性',
   skills: [femaleDualHeartRecord],
@@ -574,6 +608,32 @@ assert.throws(() => combatExecutor.resolveCombatAbilityAttack({
   }, attacker: { ...attacker, gender: '女性' }, defender,
 }), /DUAL_SCENE_CONTEXT_REQUIRED/,
   'dual-marked abilities are never executable through an enemy combat channel');
+const explicitActiveKilling = {
+  ...femaleOnlyKillingAbility,
+  effectMode: 'active', techniqueModeOrigin: 'explicit-template',
+  templateId: 'technique.killing.v1', templateVersion: 1,
+};
+assert.throws(() => combatExecutor.resolveCombatAbilityAttack({
+  commandId: 'v335-state-killing-no-attack', ability: {
+    ...explicitActiveKilling, effectMode: 'state',
+  }, attacker: { ...attacker, gender: '女性' }, defender,
+}), /TECHNIQUE_MODE_NOT_ACTIVE_ATTACK/,
+  'a pure-state technique cannot be executed as an enemy attack');
+assert.throws(() => combatExecutor.resolveCombatAbilityAttack({
+  commandId: 'v335-passive-killing-no-attack', ability: {
+    ...explicitActiveKilling, effectMode: 'passive',
+  }, attacker: { ...attacker, gender: '女性' }, defender,
+}), /TECHNIQUE_MODE_NOT_ACTIVE_ATTACK/,
+  'a passive technique cannot be executed as an enemy attack');
+assert.ok(combatExecutor.resolveCombatAbilityAttack({
+  commandId: 'v335-explicit-active-killing', ability: explicitActiveKilling,
+  attacker: { ...attacker, gender: '女性' }, defender,
+}).damage > 0,
+  'explicit active killing techniques still execute through deterministic combat');
+const abilityServiceSource = fs.readFileSync(path.join(root, 'services/abilityService.ts'), 'utf8');
+assert.match(abilityServiceSource, /TECHNIQUE_PASSIVE_NO_DIRECT_USE/);
+assert.match(abilityServiceSource, /TECHNIQUE_STATE_AUTO_APPLIED/);
+assert.match(abilityServiceSource, /TECHNIQUE_ACTIVE_REQUIRES_COMBAT_CONTEXT/);
 const legacyHighRankAttack = combatExecutor.resolveCombatAbilityAttack({
   commandId: 'v335-legacy-high-rank-capped-attack',
   ability: {

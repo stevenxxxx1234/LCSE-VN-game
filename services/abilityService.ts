@@ -8,7 +8,7 @@ import {
   type AbilityCategory, type AbilityRecord, type AbilityDamageMode, type ElementalAffinity,
 } from '../domain/abilityCatalog';
 import { assertWorldTextAllowed } from '../domain/worldContentPolicy';
-import { createTechniqueEffectProfile, techniqueRuntimeSlotForAbility, techniqueLoadoutSlotForAbility, normalizeTechniqueLoadout, validateTechniqueLoadout, isTechniqueRuntimeSupported, type TechniqueEffectKind, type TechniqueLoadoutSlot } from '../domain/techniqueRules';
+import { createTechniqueEffectProfile, techniqueRuntimeSlotForAbility, techniqueLoadoutSlotForAbility, normalizeTechniqueLoadout, validateTechniqueLoadout, isTechniqueRuntimeSupported, isExplicitTechniqueModeForAbility, resolveTechniqueModeForAbility, type TechniqueEffectKind, type TechniqueLoadoutSlot } from '../domain/techniqueRules';
 import '../domain/v217ModelExtensions';
 import { addNpcMemory, ensureNpcAgentProfile } from '../domain/npcAgentRules';
 import { buildNpcPracticeResultContract, validateNpcPracticeGoalContract, type NpcPracticeGoalContract, type NpcPracticeResultContract } from '../domain/npcPracticeRules';
@@ -54,6 +54,15 @@ function isDualCultivationAbility(ability: AbilityRecord): boolean {
 
 function assertGenericAbilityUseAllowed(ability: AbilityRecord): void {
   if (isDualCultivationAbility(ability)) throw new Error('DUAL_SCENE_CONTEXT_REQUIRED');
+  if (!isTechniqueProgressionCategory(ability.category)
+    || !isExplicitTechniqueModeForAbility(ability as unknown as Record<string, unknown>)) return;
+  const mode = resolveTechniqueModeForAbility(ability as unknown as Record<string, unknown>);
+  if (mode === 'passive') throw new Error('TECHNIQUE_PASSIVE_NO_DIRECT_USE');
+  if (mode === 'active') throw new Error('TECHNIQUE_ACTIVE_REQUIRES_COMBAT_CONTEXT');
+  if (mode === 'state' && !(ability.category === 'secret_art' && ability.subCategory === '延寿')) {
+    throw new Error('TECHNIQUE_STATE_AUTO_APPLIED');
+  }
+  if (!mode) throw new Error('TECHNIQUE_MODE_INVALID');
 }
 
 function assertDualCultivationAccess(character: Character, ability: AbilityRecord): void {
@@ -280,7 +289,7 @@ function buildInsightAbilityCandidate(
     slotIndex: null, uses: 0, requiresCultivation: category.requiresCultivation || requiresCultivation, prerequisiteAbilityIds: [], effectProfile,
     learningSources: [createLearningSourceRecord({ kind: 'enlightenment', sourceId: abilityId, acquiredAtHours: learnedAtHours, actorCharacterId: character.characterId! })],
     damageMode: input.damageMode, elementalAffinity, minimumAptitudeTier: input.minimumAptitudeTier ?? 1,
-    ...(techniqueMetadata ? techniqueMetadata : {}),
+    ...(techniqueMetadata ? { ...techniqueMetadata, techniqueModeOrigin: 'explicit-template' as const } : {}),
   };
   const isNpc = character.characterId !== useCharacterStore.getState().protagonistId;
   const validation = validateAbilityLearning(placeholder, buildAbilityLearningContext(character, skills, isNpc));

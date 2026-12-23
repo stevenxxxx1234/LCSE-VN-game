@@ -175,7 +175,7 @@ export function resolveTechniqueEffectModeForAbility(input: {
 }): TechniqueEffectMode | null {
   const rule = resolveTechniqueTemplateRule(input.category, input.subCategory, input.effectKind);
   if (!rule) return null;
-  if (input.legacy === true && input.effectMode === undefined) {
+  if (input.legacy === true) {
     if (input.category === 'technique' && ['主修心法'].includes(input.subCategory)) return 'state';
     if (input.category === 'spirit_technique' && input.subCategory === '精神修炼') return 'state';
     if (input.category === 'technique' && ['杀法'].includes(input.subCategory)) return 'active';
