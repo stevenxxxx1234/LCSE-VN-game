@@ -75,11 +75,13 @@ const migrated = rules.migrateLegacyTechniqueForExplicitWrite({
 });
 assert.equal(migrated.progressionModelVersion, 2);
 assert.equal(migrated.potentialTier, 7);
-assert.equal(migrated.tier, 7,
-  'explicit migration preserves historical stored rank even while runtime projection is capability-capped');
+assert.equal(migrated.tier, 3,
+  'explicit migration preserves the old rank as potential and writes the capability-capped attained rank');
 assert.equal(rules.resolveTechniqueRuntimeState(migrated, {
   cultivationTier: 3, spiritTier: 2, enlightenmentTier: 1,
 }).effectiveRuntimeTier, 3);
+assert.equal(migrated.subTier, 3,
+  'the legacy subTier projection is synchronized with the preserved proficiency on explicit migration');
 assert.equal(migrated.proficiency, 65);
 assert.equal(migrated.creditedUseCount, 9, 'legacy uses are watermarked on explicit migration, not retroactively credited');
 
