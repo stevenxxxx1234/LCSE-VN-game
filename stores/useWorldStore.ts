@@ -380,7 +380,7 @@ export const useWorldStore = create<WorldState>()(
                 if (!current) throw new Error('TECHNIQUE_DEFINITION_NOT_FOUND_OR_RETIRED');
                 const duplicateId = newDefinitionId || newId('techdef');
                 if (rows.some(row => row.definitionId === duplicateId)) throw new Error('TECHNIQUE_DEFINITION_ID_ALREADY_EXISTS');
-                const now = Number.isFinite(createdAtWorldHours) ? Number(createdAtWorldHours) : Date.now() / 1000;
+                const now = Number.isFinite(createdAtWorldHours) ? Number(createdAtWorldHours) : current.updatedAtWorldHours;
                 const record = buildTechniqueDefinition({
                     ...current,
                     definitionId: duplicateId,
