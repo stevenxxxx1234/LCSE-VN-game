@@ -14,6 +14,7 @@ import { addNpcMemory, ensureNpcAgentProfile } from '../domain/npcAgentRules';
 import { buildNpcPracticeResultContract, validateNpcPracticeGoalContract, type NpcPracticeGoalContract, type NpcPracticeResultContract } from '../domain/npcPracticeRules';
 import { isTechniqueProgressionCategory, resolveTechniqueRuntimeState, type TechniqueProgressionRecord } from '../domain/techniqueProgressionRules';
 import { validateNpcInsightGoalContract, type NpcInsightGoalContract } from '../domain/npcInsightRules';
+import { resolveTechniqueDefinitionMetadata, type TechniqueEffectMode, type TechniqueEffectScope } from '../domain/techniqueTemplateRules';
 import { validateNpcBookStudyGoalContract, type NpcBookStudyGoalContract } from '../domain/npcBookStudyRules';
 import { createNpcWorkShiftCommandIdentity, validateNpcWorkShiftContract, type NpcWorkShiftContract } from '../domain/npcWorkRules';
 import { appendRecordedCharacterEvent, ensureCharacterActivityTimeline } from '../domain/characterTimelineRules';
@@ -161,6 +162,11 @@ export interface CreateAbilityThroughInsightInput {
   minimumAptitudeTier?: number;
   effectProfile?: Record<string, number | string | boolean>;
   techniqueEffectKind?: TechniqueEffectKind;
+  femaleOnly?: boolean;
+  dualCultivation?: boolean;
+  femaleNpcOnly?: boolean;
+  effectMode?: TechniqueEffectMode;
+  effectScope?: TechniqueEffectScope;
 }
 
 function createInsightDraft(character: Character, category: AbilityCategory, subCategory: string, tier: number, qualityTier: number, techniqueEffectKind?: TechniqueEffectKind): { name: string; description: string } {
@@ -226,8 +232,20 @@ function buildInsightAbilityCandidate(
   const isTechniqueRecord = ['technique', 'spirit_technique', 'secret_art'].includes(input.category);
   const runtimeTier = isTechniqueRecord ? 1 : input.tier;
   const effectProfile: Record<string, number | string | boolean> = isTechniqueRecord
-    ? createTechniqueEffectProfile({ category: input.category, subCategory: input.subCategory, tier: runtimeTier, qualityTier: input.qualityTier, combatChannel: input.combatChannel, techniqueEffectKind: input.techniqueEffectKind })
+    ? createTechniqueEffectProfile({
+      category: input.category, subCategory: input.subCategory, tier: runtimeTier,
+      qualityTier: input.qualityTier, combatChannel: input.combatChannel,
+      techniqueEffectKind: input.techniqueEffectKind, dualCultivation: input.dualCultivation === true,
+    })
     : {};
+  const techniqueMetadata = isTechniqueRecord
+    ? resolveTechniqueDefinitionMetadata({
+      category: input.category, subCategory: input.subCategory,
+      effectKind: input.techniqueEffectKind ?? effectProfile.techniqueEffectKind,
+      femaleOnly: input.femaleOnly, dualCultivation: input.dualCultivation,
+      femaleNpcOnly: input.femaleNpcOnly, effectMode: input.effectMode, effectScope: input.effectScope,
+    })
+    : undefined;
   if (input.effectProfile && typeof input.effectProfile === 'object') {
     for (const [key, value] of Object.entries(input.effectProfile)) {
       if (key === 'lifespanBonusDays' && input.category === 'secret_art' && input.subCategory === '延寿'
@@ -261,6 +279,7 @@ function buildInsightAbilityCandidate(
     slotIndex: null, uses: 0, requiresCultivation: category.requiresCultivation || requiresCultivation, prerequisiteAbilityIds: [], effectProfile,
     learningSources: [createLearningSourceRecord({ kind: 'enlightenment', sourceId: abilityId, acquiredAtHours: learnedAtHours, actorCharacterId: character.characterId! })],
     damageMode: input.damageMode, elementalAffinity, minimumAptitudeTier: input.minimumAptitudeTier ?? 1,
+    ...(techniqueMetadata ? techniqueMetadata : {}),
   };
   const isNpc = character.characterId !== useCharacterStore.getState().protagonistId;
   const validation = validateAbilityLearning(placeholder, buildAbilityLearningContext(character, skills, isNpc));
@@ -314,6 +333,8 @@ export async function executeNpcInsightDuringWorldTick(input: {
     category: contract.category, subCategory: contract.subCategory,
     tier: contract.tier, qualityTier: contract.qualityTier,
     techniqueEffectKind: contract.techniqueEffectKind, damageMode: contract.damageMode, elementalAffinity: contract.elementalAffinity,
+    femaleOnly: contract.femaleOnly, dualCultivation: contract.dualCultivation,
+    femaleNpcOnly: contract.femaleNpcOnly, effectMode: contract.effectMode, effectScope: contract.effectScope,
     ...(contract.category === 'secret_art' && contract.subCategory === '延寿'
       ? { effectProfile: { lifespanBonusDays: Math.min(36_500, Math.max(365, contract.tier * 365)) } }
       : contract.category === 'secret_art' && contract.subCategory === '爆发绝招'
@@ -350,6 +371,12 @@ export async function executeNpcInsightDuringWorldTick(input: {
       if (!readbackAbility || !source || readbackAbility.category !== contract.category
         || readbackAbility.subCategory !== contract.subCategory || readbackAbility.potentialTier !== contract.tier
         || readbackAbility.qualityTier !== contract.qualityTier || readbackAbility.source !== '悟道'
+        || readbackAbility.femaleOnly !== contract.femaleOnly
+        || readbackAbility.dualCultivation !== contract.dualCultivation
+        || readbackAbility.femaleNpcOnly !== contract.femaleNpcOnly
+        || readbackAbility.effectMode !== contract.effectMode || readbackAbility.effectScope !== contract.effectScope
+        || contract.dualCultivation === true
+          && readbackAbility.effectProfile?.dualCultivationGrowthBonusBps !== readbackAbility.effectProfile?.cultivationGrowthBonusBps
         || skillReadback.combatStats.cultivationEP !== epBefore.cultivation
         || skillReadback.combatStats.spiritEP !== epBefore.spirit
         || skillReadback.combatStats.enlightenmentEP !== epBefore.enlightenment) {
@@ -369,6 +396,12 @@ export async function executeNpcInsightDuringWorldTick(input: {
       if (!finalAbility || !finalSource || !memory || finalAbility.name !== readbackAbility.name
         || finalAbility.category !== contract.category || finalAbility.subCategory !== contract.subCategory
         || finalAbility.potentialTier !== contract.tier || finalAbility.qualityTier !== contract.qualityTier
+        || finalAbility.femaleOnly !== contract.femaleOnly
+        || finalAbility.dualCultivation !== contract.dualCultivation
+        || finalAbility.femaleNpcOnly !== contract.femaleNpcOnly
+        || finalAbility.effectMode !== contract.effectMode || finalAbility.effectScope !== contract.effectScope
+        || contract.dualCultivation === true
+          && finalAbility.effectProfile?.dualCultivationGrowthBonusBps !== finalAbility.effectProfile?.cultivationGrowthBonusBps
         || finalReadback.combatStats.cultivationEP !== epBefore.cultivation
         || finalReadback.combatStats.spiritEP !== epBefore.spirit
         || finalReadback.combatStats.enlightenmentEP !== epBefore.enlightenment) {
@@ -388,6 +421,12 @@ export async function executeNpcInsightDuringWorldTick(input: {
     || finalAbility.subCategory !== contract.subCategory
     || !isTechniquePotentialReadbackValid(finalAbility, contract.category, contract.tier, contract.qualityTier, finalReadback)
     || finalAbility.progressionModelVersion !== 2 || finalAbility.potentialTier !== contract.tier
+    || finalAbility.femaleOnly !== contract.femaleOnly
+    || finalAbility.dualCultivation !== contract.dualCultivation
+    || finalAbility.femaleNpcOnly !== contract.femaleNpcOnly
+    || finalAbility.effectMode !== contract.effectMode || finalAbility.effectScope !== contract.effectScope
+    || contract.dualCultivation === true
+      && finalAbility.effectProfile?.dualCultivationGrowthBonusBps !== finalAbility.effectProfile?.cultivationGrowthBonusBps
     || finalAbility.source !== '悟道'
     || finalSource.id !== result.learningSourceId) {
     throw new Error('NPC_INSIGHT_POST_COMMAND_READBACK_MISMATCH');
