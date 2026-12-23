@@ -24,11 +24,23 @@ jobs:
   import-r1:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout current governance branch
-        uses: actions/checkout@v4
-        with:
-          ref: work/pre-v20.72.0-preparatory-r1
-          fetch-depth: 0
+      - name: Initialize SHA-256 Git client and fetch governance branch
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET_BRANCH: work/pre-v20.72.0-preparatory-r1
+        run: |
+          set -euo pipefail
+          git init --object-format=sha256 "$GITHUB_WORKSPACE"
+          cd "$GITHUB_WORKSPACE"
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          auth_header="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git -c http.extraheader="$auth_header" fetch --no-tags origin \
+            "refs/heads/$TARGET_BRANCH:refs/remotes/origin/$TARGET_BRANCH"
+          git checkout -B "$TARGET_BRANCH" "refs/remotes/origin/$TARGET_BRANCH"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          echo "GH_AUTH_HEADER=$auth_header" >> "$GITHUB_ENV"
 
       - name: Set up Python 3.11
         uses: actions/setup-python@v5
@@ -41,6 +53,7 @@ jobs:
         env:
           ARCHIVE_PATH: ${{ inputs.archive_path || 'incoming/VN-Simulator-V20.73.72.4-R1-Root-Cause-Fixes-Candidate.zip' }}
         run: |
+          set -euo pipefail
           case "$ARCHIVE_PATH" in
             incoming/*.zip) ;;
             *) echo "Archive must be placed under incoming/ and end in .zip"; exit 2 ;;
@@ -70,15 +83,16 @@ jobs:
           PY
           git diff --check
 
-      - name: Remove uploaded archive from source commit
+      - name: Remove uploaded archive from source branch tree
         run: rm -f "${{ steps.archive.outputs.path }}"
 
-      - name: Create dedicated immutable source-baseline branch
+      - name: Create and push dedicated immutable source-baseline branch
+        env:
+          GH_AUTH_HEADER: ${{ env.GH_AUTH_HEADER }}
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          set -euo pipefail
           git switch -c source/r1-v20.73.72.4
           git add -A
           git diff --cached --check
           git commit -m "baseline: import verified VN Simulator R1 source tree"
-          git push origin HEAD:refs/heads/source/r1-v20.73.72.4
+          git -c http.extraheader="$GH_AUTH_HEADER" push origin HEAD:refs/heads/source/r1-v20.73.72.4
