@@ -128,6 +128,10 @@ export interface FactionAdmissionPolicy {
 // TypeScript module augmentation: old save data remains structurally valid.
 declare module '../types' {
   interface Faction {
+    /** @deprecated Legacy imported save projections only; migrate to ownerCharacterId/roleAssignments. */
+    owner?: string;
+    /** @deprecated Legacy imported save projections only; migrate to controllerCharacterId/roleAssignments. */
+    controller?: string;
     organizationType?: FactionOrganizationType;
     administrativeLevel?: number;
     headquartersFactionId?: string;
