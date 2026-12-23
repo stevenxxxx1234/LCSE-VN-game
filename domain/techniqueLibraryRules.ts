@@ -1,4 +1,6 @@
 import { assertWorldTextAllowed } from './worldContentPolicy';
+import { ItemCategory, ItemType, type Item } from '../types';
+import { ABILITY_CATEGORY_CATALOG } from './abilityCatalog';
 import { createTechniqueEffectProfile, validateTechniqueEffectProfile, type TechniqueEffectKind } from './techniqueRules';
 import {
   resolveTechniqueDefinitionMetadata,
@@ -334,4 +336,76 @@ export function resolveCurrentTechniqueDefinition(
 ): TechniqueDefinitionRecord | null {
   const active = definitions.filter(row => row.definitionId === definitionId && row.status === 'active');
   return active.length === 1 ? active[0] : null;
+}
+
+function bookTypeForTechniqueCategory(category: string): ItemType {
+  switch (category) {
+    case 'technique': return ItemType.TECHNIQUE_BOOK;
+    case 'spirit_technique': return ItemType.SPIRIT_BOOK;
+    case 'secret_art': return ItemType.ULTIMATE_SKILL_BOOK;
+    default: throw new Error('TECHNIQUE_LIBRARY_CATEGORY_HAS_NO_BOOK_TYPE');
+  }
+}
+
+/** Build an owned-book item from one exact canonical definition version. */
+export function buildTechniqueDefinitionBook(input: {
+  definition: TechniqueDefinitionRecord;
+  bookInstanceId: string;
+  price: number;
+  factionId?: string;
+}): Item {
+  const { definition } = input;
+  const errors = validateTechniqueDefinitionRecord(definition);
+  if (errors.length) throw new Error(`TECHNIQUE_DEFINITION_INVALID:${errors.join('|')}`);
+  if (definition.status !== 'active') throw new Error('TECHNIQUE_DEFINITION_RETIRED');
+  if (!/^[a-zA-Z0-9:_-]{8,180}$/.test(input.bookInstanceId)) throw new Error('TECHNIQUE_BOOK_INSTANCE_ID_INVALID');
+  if (!Number.isSafeInteger(input.price) || input.price < 0) throw new Error('TECHNIQUE_BOOK_PRICE_INVALID');
+  const category = ABILITY_CATEGORY_CATALOG.find(row => row.id === definition.category);
+  if (!category || !category.subCategories.includes(definition.subCategory)) throw new Error('TECHNIQUE_DEFINITION_CATEGORY_INVALID');
+  const abilityDefinition = {
+    id: `technique:${definition.definitionId}`,
+    definitionId: definition.definitionId,
+    definitionVersion: definition.definitionVersion,
+    name: assertWorldTextAllowed(definition.name, '功法书籍名称'),
+    description: assertWorldTextAllowed(definition.description, '功法书籍说明'),
+    category: definition.category,
+    subCategory: definition.subCategory,
+    templateId: definition.templateId,
+    templateVersion: definition.templateVersion,
+    effectMode: definition.effectMode,
+    effectScope: definition.effectScope,
+    femaleOnly: definition.femaleOnly,
+    dualCultivation: definition.dualCultivation,
+    femaleNpcOnly: definition.femaleNpcOnly,
+    requiresCultivation: category.requiresCultivation,
+    effectProfile: { ...definition.effectProfile },
+    ...(definition.minimumCultivationTier !== undefined ? { minimumCultivationTier: definition.minimumCultivationTier } : {}),
+    ...(definition.minimumEnlightenmentTier !== undefined ? { minimumEnlightenmentTier: definition.minimumEnlightenmentTier } : {}),
+    ...(definition.minimumAptitudeTier !== undefined ? { minimumAptitudeTier: definition.minimumAptitudeTier } : {}),
+    ...(definition.elementalAffinity?.length ? { elementalAffinity: [...definition.elementalAffinity] } : {}),
+    ...(definition.requiredProfessionCategory ? { requiredProfessionCategory: definition.requiredProfessionCategory } : {}),
+    ...(definition.minimumProfessionTier !== undefined ? { minimumProfessionTier: definition.minimumProfessionTier } : {}),
+    ...(definition.damageMode ? { damageMode: definition.damageMode } : {}),
+    ...(definition.combatChannel ? { combatChannel: definition.combatChannel } : {}),
+    ...(definition.physicalRatio !== undefined ? { physicalRatio: definition.physicalRatio } : {}),
+    ...(definition.energyRatio !== undefined ? { energyRatio: definition.energyRatio } : {}),
+  };
+  return {
+    id: input.bookInstanceId,
+    name: abilityDefinition.name,
+    description: abilityDefinition.description,
+    category: ItemCategory.BOOK,
+    type: bookTypeForTechniqueCategory(definition.category),
+    grade: {
+      name: `${definition.potentialTier}阶品质${definition.qualityTier}`,
+      tier: definition.potentialTier,
+      rarityTier: definition.qualityTier,
+    },
+    stats: {},
+    value: input.price,
+    effects: {
+      abilityDefinition,
+      ...(input.factionId ? { factionLibrary: { factionId: input.factionId, definitionId: definition.definitionId, definitionVersion: definition.definitionVersion } } : {}),
+    },
+  };
 }
