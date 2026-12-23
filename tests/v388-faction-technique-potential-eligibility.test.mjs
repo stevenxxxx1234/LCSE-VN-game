@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 require('../.test-build/domain/v213ModelExtensions.js');
-const { resolveFactionStudy } = require('../.test-build/domain/factionAcademyRules.js');
+const { resolveFactionStudy, validateFactionLearningOffer } = require('../.test-build/domain/factionAcademyRules.js');
 
 const character = {
   characterId: 'npc_rank3_high_wisdom',
@@ -81,5 +81,15 @@ const exhaustedBudget = resolveFactionStudy({
 });
 assert.equal(exhaustedBudget.ok, false, 'potential tier remains the deterministic curriculum duration and annual budget cost');
 assert.match(exhaustedBudget.reason, /年度课程总等阶预算不足/);
+
+const unsupportedPerceptionOffer = validateFactionLearningOffer({
+  ...offer,
+  id: 'offer_perception_stub',
+  abilityId: 'spirit_technique:perception-stub',
+  category: 'spirit_technique',
+  subCategory: '探查与屏蔽探查',
+});
+assert.ok(unsupportedPerceptionOffer.some(error => error.includes('尚无完整的确定性运行效果')),
+  'faction curriculum cannot publish a perception/utility technique without a live runtime consumer');
 
 console.log('V388 faction technique potential/eligibility separation — PASS');
