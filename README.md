@@ -24,6 +24,7 @@
 | [GitHub 源码导入工作流](.github/workflows/import-r1-source.yml) | 将 R1 ZIP 上传至 incoming/ 后，自动创建独立的 source/r1-v20.73.72.4 基线分支 |
 | [双模式与全局内容最高规则](docs/architecture/DUAL_MODE_AND_GLOBAL_CONTENT_POLICY.md) | 两模式共享人物/关系权威、不可修改的内容禁令与验证边界 |
 | [R1 候选补丁与测试证据](docs/engineering/R1_SELECTIVE_CANDIDATE_PATCHSET_2026-12-23.md) | 基于 R1 的选择性根因修复补丁、校验哈希、应用顺序和测试范围 |
+| [R1 基线版本交叉表](docs/engineering/R1_BASELINE_VERSION_CROSSWALK.md) | 区分归档标签、npm build metadata、游戏内版本、路线阶段和基线哈希 |
 
 ## 核心目标
 
