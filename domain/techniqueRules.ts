@@ -333,7 +333,7 @@ function resolveSelectedBonus(
 const ADDITIVE_EFFECT_KEYS = [
   'externalDefenseBonusBps', 'internalDefenseBonusBps', 'dodgeBonusBps', 'physicalDamageBonusBps', 'energyDamageBonusBps',
   'mentalDamageBonusBps', 'hitBonusBps', 'externalHealthBonusBps', 'internalHealthBonusBps', 'escapeSpeedBonusBps',
-  'movementSpeedBonusBps', 'flightSpeedBonusBps', 'lifespanBonusBps', 'dualCultivationGrowthBonusBps',
+  'movementSpeedBonusBps', 'flightSpeedBonusBps', 'lifespanBonusBps',
   'enlightenmentGrowthBonusBps', 'aptitudeGrowthBonusBps', 'burstDamageBonusBps', 'combatDamageBonusBps',
 ] as const;
 
@@ -421,6 +421,46 @@ export function resolveTechniqueRuntimeBonuses(character: Record<string, unknown
   return result;
 }
 
+/**
+ * Dual-cultivation bonuses are scene-scoped, never passive character growth.
+ * The caller must supply only explicitly selected scene abilities and an
+ * authoritative female-NPC eligibility result. V2 records additionally
+ * require the current capability context so their effects cannot use potential
+ * rank as an execution rank.
+ */
+export function resolveDualCultivationSceneBonusBps(
+  abilities: readonly unknown[],
+  eligibleFemaleNpc: boolean,
+  context?: TechniqueCapabilityContext,
+): number {
+  if (!eligibleFemaleNpc) return 0;
+  let total = 0;
+  for (const raw of abilities) {
+    const ability = record(raw);
+    const savedProfile = record(ability.effectProfile);
+    let profile = savedProfile;
+    if (ability.progressionModelVersion === 2) {
+      if (!context) continue;
+      profile = record(resolveTechniqueEffectProfileAtRuntime(ability, context));
+    }
+    if (profile.techniqueRulesetVersion !== undefined
+      && profile.techniqueRulesetVersion !== TECHNIQUE_RULESET_V1.version) continue;
+    const isDualAuxiliary = ability.category === 'technique'
+      && ability.subCategory === '辅助功法'
+      && profile.techniqueEffectKind === 'dualCultivation';
+    const isDualSecretArt = ability.category === 'secret_art'
+      && ability.subCategory === '双修'
+      && profile.techniqueEffectKind === 'dualCultivation';
+    if (!(isDualAuxiliary || isDualSecretArt)
+      || profile.genderRestriction !== 'female-npc-only') continue;
+    const value = profile.dualCultivationGrowthBonusBps;
+    if (typeof value === 'number' && Number.isInteger(value) && value >= 0) {
+      total = Math.min(15_000, total + Math.min(7_500, value));
+    }
+  }
+  return total;
+}
+
 export function isTechniqueAttackCategory(category: unknown, subCategory: unknown, effectProfile?: unknown): boolean {
   const profile = record(effectProfile);
   return category === 'combat' && ['兵器', '徒手', '元素攻防', '能量攻防', '精神攻防'].includes(String(subCategory))
@@ -455,6 +495,32 @@ export function validateTechniqueEffectProfile(category: string, subCategory: st
   const isDual = (category === 'secret_art' && subCategory === '双修')
     || (category === 'technique' && subCategory === '辅助功法' && effectKind === 'dualCultivation');
   if (isDual && profile.genderRestriction !== 'female-npc-only') errors.push('双修功法必须标记为女性 NPC 专属。');
+  if (isDual) {
+    const forbiddenDualEffects = [
+      'externalDefenseBonusBps', 'internalDefenseBonusBps', 'dodgeBonusBps',
+      'physicalDamageBonusBps', 'energyDamageBonusBps', 'mentalDamageBonusBps',
+      'hitBonusBps', 'externalHealthBonusBps', 'internalHealthBonusBps',
+      'cultivationGrowthBonusBps', 'spiritGrowthBonusBps',
+      'escapeSpeedBonusBps', 'movementSpeedBonusBps', 'flightSpeedBonusBps',
+      'burstDamageBonusBps', 'combatDamageBonusBps', 'lifespanBonusBps',
+      'enlightenmentGrowthBonusBps', 'aptitudeGrowthBonusBps',
+    ];
+    for (const key of forbiddenDualEffects) {
+      if (profile[key] !== undefined && Number(profile[key]) !== 0) {
+        errors.push(`双修功法仅允许双修场景修炼效果：${key}`);
+      }
+    }
+    if (profile.combatChannel !== undefined || profile.physicalRatio !== undefined || profile.energyRatio !== undefined
+      || profile.lifespanBonusDays !== undefined) {
+      errors.push('双修功法不得声明战斗通道、伤害比例或其他场景的一次性效果。');
+    }
+    if (typeof profile.dualCultivationGrowthBonusBps !== 'number'
+      || !Number.isInteger(profile.dualCultivationGrowthBonusBps)
+      || profile.dualCultivationGrowthBonusBps < 0
+      || profile.dualCultivationGrowthBonusBps > 7_500) {
+      errors.push('双修功法必须配置 0 至 7500 bps 的双修场景修炼倍率。');
+    }
+  }
   for (const key of ADDITIVE_EFFECT_KEYS) {
     const raw = profile[key];
     if (raw !== undefined && (typeof raw !== 'number' || !Number.isInteger(raw) || raw < 0 || raw > TECHNIQUE_RULESET_V1.maxCombinedRuntimeBonusBps)) errors.push(`${key} 超出功法运行效果上限。`);
