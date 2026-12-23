@@ -303,6 +303,8 @@ function normalizeExampleInput(
   }
   const validated = buildTechniqueDefinition({
     ...normalized,
+    potentialTier,
+    qualityTier,
     definitionId: 'techdef:template-example-validation',
     definitionVersion: 1,
     createdAtWorldHours: nowWorldHours,
