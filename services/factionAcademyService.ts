@@ -186,6 +186,7 @@ function toFactionAbilityRecord(
   const potentialTier = technique
     ? Math.max(offer.tier, migratedLegacy?.potentialTier ?? existingPotentialTier)
     : undefined;
+  const techniqueEffectSource = upgrade || !hasEffects ? offer.effectProfile || {} : existing!.effectProfile || {};
   const masteryRealm = technique
     ? (existing?.progressionModelVersion === 2 ? existing.masteryRealm ?? 1 : migratedLegacy?.masteryRealm ?? 1)
     : undefined;
@@ -200,14 +201,17 @@ function toFactionAbilityRecord(
     ? createTechniqueEffectProfile({
       category, subCategory: offer.subCategory, tier: effectRuntimeTier,
       qualityTier: Math.max(existing?.qualityTier || 0, offer.qualityTier),
-      combatChannel: offer.category === 'spirit_technique' && offer.subCategory === '精神攻击' ? 'mental' : undefined,
-      techniqueEffectKind: typeof offer.effectProfile?.techniqueEffectKind === 'string'
-        ? offer.effectProfile.techniqueEffectKind as import('../domain/techniqueRules').TechniqueEffectKind : undefined,
+      combatChannel: typeof techniqueEffectSource.combatChannel === 'string'
+        ? techniqueEffectSource.combatChannel
+        : (offer.category === 'spirit_technique' && offer.subCategory === '精神攻击' ? 'mental' : undefined),
+      physicalRatio: typeof techniqueEffectSource.physicalRatio === 'number' ? techniqueEffectSource.physicalRatio : undefined,
+      energyRatio: typeof techniqueEffectSource.energyRatio === 'number' ? techniqueEffectSource.energyRatio : undefined,
+      techniqueEffectKind: typeof techniqueEffectSource.techniqueEffectKind === 'string'
+        ? techniqueEffectSource.techniqueEffectKind as import('../domain/techniqueRules').TechniqueEffectKind : undefined,
     })
     : {};
   const effectProfile = technique
-    ? { ...generatedEffects, ...(Number.isInteger(offer.effectProfile?.lifespanBonusDays)
-      ? { lifespanBonusDays: offer.effectProfile!.lifespanBonusDays } : {}) }
+    ? { ...techniqueEffectSource, ...generatedEffects }
     : (upgrade || !hasEffects ? { ...generatedEffects, ...(offer.effectProfile || {}) } : existing!.effectProfile);
   return {
     id: offer.abilityId,
