@@ -4,7 +4,6 @@ import { normalizeCharacterDisplayName } from './characterIdentityRules';
 export interface LegacyCharacterRow {
   name: string;
   characterId?: string;
-  [key: string]: unknown;
 }
 
 export interface CharacterIdentityMigrationResult<T extends LegacyCharacterRow> {
