@@ -16,7 +16,8 @@ import { isTechniqueProgressionCategory, resolveTechniqueRuntimeState, type Tech
 import { validateNpcInsightGoalContract, type NpcInsightGoalContract } from '../domain/npcInsightRules';
 import { resolveTechniqueDefinitionMetadata, type TechniqueEffectMode, type TechniqueEffectScope } from '../domain/techniqueTemplateRules';
 import { resolveAndValidateTechniqueDefinitionReference, validateTechniqueDefinitionRecord } from '../domain/techniqueLibraryRules';
-import { buildInsightTechniqueDefinition, linkInsightAbilityToDefinition } from '../domain/techniqueInsightDefinitionRules';
+import { buildInsightTechniqueDefinition, buildBookTechniqueDefinition, linkInsightAbilityToDefinition, linkTechniqueAbilityToDefinition } from '../domain/techniqueInsightDefinitionRules';
+import type { TechniqueDefinitionRecord } from '../domain/techniqueLibraryRules';
 import { validateNpcBookStudyGoalContract, type NpcBookStudyGoalContract } from '../domain/npcBookStudyRules';
 import { createNpcWorkShiftCommandIdentity, validateNpcWorkShiftContract, type NpcWorkShiftContract } from '../domain/npcWorkRules';
 import { appendRecordedCharacterEvent, ensureCharacterActivityTimeline } from '../domain/characterTimelineRules';
@@ -477,6 +478,56 @@ function assertCanonicalTechniqueBookReference(definition: ReturnType<typeof res
   resolveAndValidateTechniqueDefinitionReference(useWorldStore.getState().techniqueLibrary || [], definition);
 }
 
+function sameTechniqueDefinitionPayload(left: TechniqueDefinitionRecord, right: TechniqueDefinitionRecord): boolean {
+  const keys = [
+    'name', 'description', 'category', 'subCategory', 'potentialTier', 'qualityTier',
+    'templateId', 'templateVersion', 'effectMode', 'effectScope', 'femaleOnly',
+    'dualCultivation', 'femaleNpcOnly', 'minimumAptitudeTier', 'minimumCultivationTier',
+    'requiredProfessionCategory', 'minimumProfessionTier', 'minimumEnlightenmentTier',
+    'damageMode', 'combatChannel', 'physicalRatio', 'energyRatio',
+  ] as const;
+  return keys.every(key => left[key] === right[key])
+    && JSON.stringify(left.elementalAffinity || []) === JSON.stringify(right.elementalAffinity || [])
+    && JSON.stringify(left.effectProfile) === JSON.stringify(right.effectProfile);
+}
+
+/** Canonicalize learned book techniques inside their parent ability command transaction. */
+function registerBookTechniqueDefinition(ability: AbilityRecord, learnedAtWorldHours: number): AbilityRecord {
+  if (!isTechniqueProgressionCategory(ability.category)) return ability;
+  const rows = useWorldStore.getState().techniqueLibrary || [];
+  const hasReference = ability.definitionId !== undefined || ability.definitionVersion !== undefined;
+  if (hasReference) {
+    const resolved = resolveAndValidateTechniqueDefinitionReference(rows, ability);
+    if (!resolved) throw new Error('BOOK_TECHNIQUE_DEFINITION_REFERENCE_MISSING');
+    return linkTechniqueAbilityToDefinition(ability, resolved);
+  }
+  const draft = buildBookTechniqueDefinition({ ability, learnedAtWorldHours });
+  if (!draft) return ability;
+  const sameIdentity = rows.filter(row => row.definitionId === draft.definitionId);
+  const matching = sameIdentity.find(row => sameTechniqueDefinitionPayload(row, draft));
+  if (matching) return linkTechniqueAbilityToDefinition(ability, matching);
+  const latestVersion = sameIdentity.reduce((max, row) => Math.max(max, row.definitionVersion), 0);
+  const definition = latestVersion === 0 ? draft : buildBookTechniqueDefinition({
+    ability, learnedAtWorldHours, definitionVersion: latestVersion + 1,
+  });
+  if (!definition) return ability;
+  useWorldStore.setState(state => {
+    const latestRows = state.techniqueLibrary || [];
+    if (latestRows.some(row => row.definitionId === definition.definitionId
+      && row.definitionVersion === definition.definitionVersion)) {
+      throw new Error('BOOK_TECHNIQUE_DEFINITION_VERSION_CONFLICT');
+    }
+    return { techniqueLibrary: [...latestRows, definition] };
+  });
+  const readback = (useWorldStore.getState().techniqueLibrary || []).find(row =>
+    row.definitionId === definition.definitionId && row.definitionVersion === definition.definitionVersion);
+  if (!readback || validateTechniqueDefinitionRecord(readback).length > 0) {
+    throw new Error('BOOK_TECHNIQUE_DEFINITION_READBACK_MISMATCH');
+  }
+  resolveAndValidateTechniqueDefinitionReference(useWorldStore.getState().techniqueLibrary || [], readback);
+  return linkTechniqueAbilityToDefinition(ability, readback);
+}
+
 function assertOwnedBook(bookId: string, characterId: string): Item {
   const isProtagonist = useCharacterStore.getState().protagonistId === characterId;
   const inventory = isProtagonist ? useInventoryStore.getState().inventory
@@ -582,7 +633,8 @@ export async function executeNpcBookStudyDuringWorldTick(input: {
         || definition.qualityTier !== contract.qualityTier) throw new Error('NPC_BOOK_STUDY_BOOK_DEFINITION_STALE');
       const prior = currentSkills.find(skill => skill.id === definition.id);
       if (prior?.sourceBookIds.includes(contract.bookId)) throw new Error('NPC_BOOK_STUDY_DUPLICATE_SOURCE_REJECTED');
-      const learned = toAbilityRecord({ book: currentBook, definition, existing: prior, gameTimeInHours: input.worldTimeHours, capabilityContext: buildTechniqueCapabilityContext(current) });
+      const abilityCandidate = toAbilityRecord({ book: currentBook, definition, existing: prior, gameTimeInHours: input.worldTimeHours, capabilityContext: buildTechniqueCapabilityContext(current) });
+      const learned = registerBookTechniqueDefinition(abilityCandidate, input.worldTimeHours);
       const eligibility = validateAbilityLearning(learned, buildAbilityLearningContext(current, currentSkills, current.characterId !== useCharacterStore.getState().protagonistId));
       if (!eligibility.ok) throw new Error(eligibility.error || 'NPC_BOOK_STUDY_LEARNING_GATE_REJECTED');
       const canonicalEP = canonicalCharacterEPBaseline(current);
@@ -600,6 +652,8 @@ export async function executeNpcBookStudyDuringWorldTick(input: {
       const readbackAbility = normalizedSkills(skillReadback).find(skill => skill.id === contract.abilityId);
       const source = readbackAbility?.learningSources?.find(row => row.kind === 'book' && row.sourceId === contract.bookId);
       if (!readbackAbility || !source || !readbackAbility.sourceBookIds.includes(contract.bookId)
+        || (isTechniqueProgressionCategory(contract.abilityCategory) && (!readbackAbility.definitionId || !readbackAbility.definitionVersion
+          || !useWorldStore.getState().techniqueLibrary.some(row => row.definitionId === readbackAbility.definitionId && row.definitionVersion === readbackAbility.definitionVersion)))
         || !isBookStudyAbilityReadbackValid(readbackAbility, contract, skillReadback)
         || skillReadback.combatStats.cultivationEP !== epBefore.cultivation
         || skillReadback.combatStats.spiritEP !== epBefore.spirit
@@ -900,7 +954,8 @@ export async function studyAbilityBook(characterIdentifier: string, bookId: stri
         throw new Error('书籍能力 ID 与当前掌握记录冲突，已拒绝写入。');
       }
       const abilityCandidate = toAbilityRecord({ book: currentBook, definition: currentDefinition, existing: prior, gameTimeInHours: useGameStore.getState().gameTimeInHours, capabilityContext: buildTechniqueCapabilityContext(current) });
-      const latestCheck = validateAbilityLearning(abilityCandidate, buildAbilityLearningContext(current, currentSkills, current.characterId !== useCharacterStore.getState().protagonistId));
+       const learnedAbility = registerBookTechniqueDefinition(abilityCandidate, useGameStore.getState().gameTimeInHours);
+      const latestCheck = validateAbilityLearning(learnedAbility, buildAbilityLearningContext(current, currentSkills, current.characterId !== useCharacterStore.getState().protagonistId));
       if (!latestCheck.ok) throw new Error(latestCheck.error || '研修期间角色学习条件发生变化，拒绝授予能力。');
       const skillsAfter = prior ? currentSkills.map(skill => skill.id === abilityCandidate.id ? abilityCandidate : skill) : [...currentSkills, abilityCandidate];
       const ability = abilityCandidate;
