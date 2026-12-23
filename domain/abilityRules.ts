@@ -3,10 +3,12 @@ import { SkillType, type Character } from '../types';
 import { ABILITY_CATEGORY_CATALOG, type AbilityCategory, type AbilityRecord } from './abilityCatalog';
 import { isTechniqueAttackCategory } from './techniqueRules';
 import { isFemaleGenderLabel } from './genderRules';
+import { calculateTechniqueProgression, isTechniqueProgressionCategory, type TechniqueCapabilityContext, type TechniqueProgressionResult, type TechniqueProgressionRecord } from './techniqueProgressionRules';
 
 export interface AbilityLearningContext {
   enlightenmentTier: number;
   cultivationTier: number;
+  spiritTier: number;
   learnedAbilityIds: readonly string[];
   aptitudeTiers?: readonly number[];
   elementalAffinities?: readonly string[];
@@ -25,6 +27,7 @@ export function buildAbilityLearningContext(character: Character, skills: readon
   return {
     enlightenmentTier: stats.enlightenment.tier,
     cultivationTier: stats.cultivationLevel.tier,
+    spiritTier: stats.spirit.tier,
     learnedAbilityIds: skills.map(skill => skill.id),
     aptitudeTiers: [stats.cultivationAptitude.tier, stats.spiritAptitude.tier, stats.enlightenmentAptitude.tier,
       stats.strengthAptitude.tier, stats.agilityAptitude.tier, stats.constitutionAptitude.tier,
@@ -37,19 +40,53 @@ export function buildAbilityLearningContext(character: Character, skills: readon
   };
 }
 
+export function buildTechniqueCapabilityContext(character: Character): TechniqueCapabilityContext {
+  return {
+    cultivationTier: character.combatStats.cultivationLevel.tier,
+    spiritTier: character.combatStats.spirit.tier,
+    enlightenmentTier: character.combatStats.enlightenment.tier,
+  };
+}
+
+export function calculateAbilityTechniqueProgression(
+  ability: AbilityRecord,
+  character: Character,
+  hours: number,
+): TechniqueProgressionResult {
+  if (!isTechniqueProgressionCategory(ability.category) || ability.progressionModelVersion !== 2) {
+    throw new Error('TECHNIQUE_V2_PROGRESS_REQUIRED');
+  }
+  return calculateTechniqueProgression({
+    ability: ability as TechniqueProgressionRecord,
+    context: buildTechniqueCapabilityContext(character),
+    hours,
+  });
+}
+
 export function getAbilityTierCap(category: AbilityCategory): number {
   return ABILITY_CATEGORY_CATALOG.find(entry => entry.id === category)?.maxTier ?? MAX_CULTIVATION_TIER;
 }
 
 export function validateAbilityLearning(
-  ability: Pick<AbilityRecord, 'id' | 'category' | 'tier' | 'requiresCultivation' | 'prerequisiteAbilityIds'> & Partial<Pick<AbilityRecord, 'minimumAptitudeTier' | 'elementalAffinity' | 'minimumCultivationTier' | 'requiredProfessionCategory' | 'minimumProfessionTier' | 'subCategory' | 'qualityTier' | 'effectProfile'>>,
+  ability: Pick<AbilityRecord, 'id' | 'category' | 'tier' | 'requiresCultivation' | 'prerequisiteAbilityIds'> & Partial<Pick<AbilityRecord, 'minimumAptitudeTier' | 'elementalAffinity' | 'minimumCultivationTier' | 'requiredProfessionCategory' | 'minimumProfessionTier' | 'minimumEnlightenmentTier' | 'subCategory' | 'qualityTier' | 'effectProfile' | 'progressionModelVersion' | 'potentialTier' | 'masteryRealm' | 'creditedUseCount' | 'uses'>>,
   context: AbilityLearningContext,
 ): { ok: boolean; error?: string } {
-  if (!Number.isInteger(context.enlightenmentTier) || context.enlightenmentTier < ability.tier) {
-    return { ok: false, error: `悟性不足：学习${ability.tier}阶能力至少需要${ability.tier}阶悟性。` };
+  const isTechniqueV2 = isTechniqueProgressionCategory(ability.category) && ability.progressionModelVersion === 2;
+  const requiredEnlightenmentTier = ability.minimumEnlightenmentTier
+    ?? (isTechniqueV2 ? 1 : ability.tier);
+  if (!Number.isInteger(context.enlightenmentTier) || context.enlightenmentTier < requiredEnlightenmentTier) {
+    return { ok: false, error: `悟性不足：学习该能力至少需要${requiredEnlightenmentTier}阶悟性。` };
   }
   if (!Number.isInteger(ability.tier) || ability.tier < 1 || ability.tier > getAbilityTierCap(ability.category)) {
-    return { ok: false, error: '该能力超出所属类别允许的等阶范围。' };
+    return { ok: false, error: '该能力当前运行等阶超出所属类别允许的范围。' };
+  }
+  const definitionTier = isTechniqueV2 ? ability.potentialTier : ability.tier;
+  if (isTechniqueV2 && (!Number.isInteger(ability.potentialTier) || Number(ability.potentialTier) < 1
+    || Number(ability.potentialTier) > getAbilityTierCap(ability.category)
+    || ability.masteryRealm !== undefined && (!Number.isInteger(ability.masteryRealm) || ability.masteryRealm < 1 || ability.masteryRealm > 5)
+    || ability.creditedUseCount !== undefined && (!Number.isInteger(ability.creditedUseCount) || ability.creditedUseCount < 0
+      || Number(ability.creditedUseCount) > Number(ability.uses || 0)))) {
+    return { ok: false, error: '功法潜力、境界熟练度或已计入使用次数数据无效。' };
   }
   if (ability.minimumCultivationTier !== undefined && (!Number.isInteger(ability.minimumCultivationTier) || ability.minimumCultivationTier < MIN_PROGRESSION_TIER || ability.minimumCultivationTier > MAX_CULTIVATION_TIER)) {
     return { ok: false, error: '能力最低修为门槛配置无效。' };
@@ -65,10 +102,14 @@ export function validateAbilityLearning(
     return { ok: false, error: '双修功法仅限女性 NPC 学习和修行。' };
   }
   if (ability.category === 'secret_art' && ['增强资质', '爆发绝招'].includes(String(ability.subCategory))
-    && (!(Number.isInteger(ability.tier) && ability.tier >= 7) || !(Number.isInteger(ability.qualityTier) && Number(ability.qualityTier) >= 4))) {
+    && (!(Number.isInteger(definitionTier) && Number(definitionTier) >= 7) || !(Number.isInteger(ability.qualityTier) && Number(ability.qualityTier) >= 4))) {
     return { ok: false, error: '增强资质与爆发绝招属于高阶稀有秘术，必须达到七阶及以上且品质为紫色或更高。' };
   }
-  const minimumCultivationTier = Math.max(categoryDefinition.requiresCultivation || ability.requiresCultivation ? ability.tier : 0, ability.minimumCultivationTier || 0);
+  const minimumCultivationTier = Math.max(
+    categoryDefinition.requiresCultivation || ability.requiresCultivation
+      ? (isTechniqueV2 ? 1 : ability.tier) : 0,
+    ability.minimumCultivationTier || 0,
+  );
   if (minimumCultivationTier > 0 && (!Number.isInteger(context.cultivationTier) || context.cultivationTier < minimumCultivationTier)) {
     return { ok: false, error: `修为不足：该能力要求至少${minimumCultivationTier}阶修为。` };
   }
