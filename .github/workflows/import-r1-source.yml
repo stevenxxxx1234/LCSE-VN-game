@@ -6,6 +6,7 @@ on:
       - work/pre-v20.72.0-preparatory-r1
     paths:
       - incoming/*.zip
+      - .github/workflows/import-r1-source.yml
   workflow_dispatch:
     inputs:
       archive_path:
@@ -57,7 +58,22 @@ jobs:
             incoming/*.zip) ;;
             *) echo "Archive must be placed under incoming/ and end in .zip"; exit 2 ;;
           esac
-          test -f "$ARCHIVE_PATH"
+          mkdir -p "$(dirname "$ARCHIVE_PATH")"
+          if [ ! -f "$ARCHIVE_PATH" ]; then
+            archive_name="$(basename "$ARCHIVE_PATH")"
+            case "$archive_name" in
+              VN-Simulator-V20.73.72.4-R1-Root-Cause-Fixes-Candidate.zip)
+                curl --fail --location --retry 3 --retry-delay 2 \
+                  "https://raw.githubusercontent.com/stevenxxxx1234/LCSE-VN-game/main/$archive_name" \
+                  --output "$ARCHIVE_PATH"
+                ;;
+              *)
+                echo "Archive is absent from the working branch and no approved source URL exists for: $archive_name"
+                exit 2
+                ;;
+            esac
+          fi
+          test -s "$ARCHIVE_PATH"
           echo "path=$ARCHIVE_PATH" >> "$GITHUB_OUTPUT"
 
       - name: Verify and import the exact R1 archive
@@ -139,8 +155,8 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Install candidate dependencies
-        run: npm ci
+      - name: Install candidate dependencies (R1 has no lockfile)
+        run: npm install --ignore-scripts --no-audit --no-fund
 
       - name: Typecheck and build candidate
         run: |
