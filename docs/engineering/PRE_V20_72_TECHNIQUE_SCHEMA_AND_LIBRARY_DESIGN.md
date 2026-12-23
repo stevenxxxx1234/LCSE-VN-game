@@ -241,10 +241,9 @@ Do not create a second technique store or a parallel per-mode ability list. Keep
 The following additive contracts are required. Names are proposed schema terms, not claims that R1 already stores them.
 
 - `potentialTier`: authored/book/offer maximum potential, 1–12.
-- `runtimeTier`: currently achieved and executable tier, 1–12.
 - `masteryProgress`: 0–100 within the current runtime tier, retaining existing progression precision.
 - `masteryStage`: derived enum `initial | middle | late | great_perfection | transcendent`; the first four map to the existing quarter bands. `transcendent` is allowed only when runtimeTier equals the character's corresponding capability tier and the rank is fully mastered.
-- `minimumLearningTier`: explicit learning gate; it is not inferred from potentialTier. Existing category/aptitude/prerequisite requirements remain independently validated.
+- `minimumEnlightenmentTier`: explicit enlightenment gate; it is not inferred from potentialTier. Existing `minimumCultivationTier`, aptitude, elemental affinity and prerequisite requirements remain independently validated.
 - `effectMode`: exactly one of `state | active | passive`. Active and passive payloads are mutually exclusive. State modifiers are a separate typed payload and may accompany a skill mode only where the category template explicitly allows it.
 - `effectScope`: `general_runtime | combat | dual_scene | cultivation | spirit_cultivation | utility`; the resolver must check both the mode and scope before projection.
 - `femaleOnly` and `dualCultivation`: explicit independent flags. A dualCultivation record must imply femaleOnly and femaleNpcOnly. FemaleOnly alone does not imply dualCultivation.
@@ -257,9 +256,9 @@ Legacy compatibility rule: do not rewrite or discard existing `Character.skills`
 
 The new evaluator must be a pure deterministic domain function used by player training, NPC WorldTick practice and any future institution/teacher training. It must receive an immutable snapshot containing:
 
-- ability identity, potentialTier, runtimeTier, masteryProgress, qualityTier, effect template and creditedSuccessfulUses;
-- the character's corresponding capability tier (cultivation for ordinary techniques; spirit capability for spirit techniques), 悟性 level and 悟性资质 as separate inputs;
-- committed elapsed training hours and the number of newly committed successful uses not yet credited;
+- ability identity, potentialTier, attained `tier`, proficiency, `masteryRealm`, qualityTier, effect template and `creditedUseCount`;
+- the character's corresponding capability tier (cultivation for ordinary techniques; min(cultivation, spirit) for spirit techniques), 悟性 level, 悟性资质 and optional `minimumEnlightenmentTier` as separate inputs;
+- committed elapsed training hours and the number of newly committed successful uses not yet credited by `creditedUseCount`;
 - the exact ruleset/version and evidence snapshot.
 
 The user's initial rank-gap example is retained as a calibration anchor, not silently treated as a fully calibrated global balance curve:
@@ -270,7 +269,7 @@ The user's initial rank-gap example is retained as a calibration anchor, not sil
 
 - A tier-7 potential book learned by a tier-3 character begins at runtime tier 1 (unless a separately configured minimumLearningTier says otherwise); it cannot execute above tier 3 until the character's capability grows.
 - Training cannot raise runtimeTier above `min(potentialTier, characterCapabilityTier)`.
-- Use-count credit is consumed once, only after a successful committed execution and verified readback.
+- Use-count credit is consumed once, only after a successful committed execution and verified readback; `creditedUseCount` advances in the same authoritative transaction.
 -悟性 level, 悟性资质, elemental aptitude, potentialTier and qualityTier are distinct dimensions; no field may be used as a proxy for another.
 - Existing `TECHNIQUE_RULESET_V1` combat/growth coefficients remain frozen until a separately versioned balance calibration has replay evidence. Progression-rate calibration must not silently retune combat damage, lifespan, passive EP or save data.
 
@@ -290,15 +289,17 @@ No source code was changed by this audit. This is the implementation contract fo
 
 ### II.4.1 Legacy field mapping and the extra 超然境 state
 
+The detailed PRE-02 schema authority is `PRE_V20_72_TECHNIQUE_POTENTIAL_RUNTIME_MASTERY_CONTRACT.md`; this PRE-01 document must not create a competing rank/progression schema.
+
 To avoid creating duplicate rank authorities, the implementation must use this mapping:
 
 - `AbilityRecord.tier` remains the compatibility field for the currently attained/runnable rank on new records.
 - `potentialTier` is the new maximum authored/book/offer ceiling.
-- `proficiency` remains the authoritative 0–100 progress within the current runtime rank. Existing `currentEP` and `subTier` remain compatibility projections until a versioned migration is accepted.
+- `proficiency` remains the authoritative 0–100 progress within the current runtime rank. `masteryRealm` is the explicit 1–5 progression state; existing `currentEP` and `subTier` remain compatibility projections until a versioned migration is accepted.
 - No separate persisted `runtimeTier` field is required if `tier` remains the runtime rank. The term “runtimeTier” in formulas means the effective runtime value returned by the domain resolver.
 - New tier-7 potential books create `tier = 1`, `potentialTier = 7`; the current character capability limits execution and training to `min(potentialTier, capabilityTier)`.
 - For a legacy record without `potentialTier`, the saved `tier` is interpreted as its legacy potential ceiling. A pure resolver derives `effectiveRuntimeTier = min(legacyTier, capabilityTier)` without mutating the stored record. On the first explicit write only, the versioned migration writes `potentialTier = legacyTier` and `tier = effectiveRuntimeTier`, with backup, transaction and readback.
-- `masteryStage` is a derived display state from `proficiency`: 初境/中境/后境/大圆满 correspond to the existing four 25-point bands. The extra 超然境 is **not** inferred from proficiency 100 alone: it requires runtime rank equal to the corresponding character capability tier plus a separately specified deterministic transcendence condition. That condition and whether it consumes additional progress/time must be calibrated and explicitly approved before implementation; no new coefficient is assumed here.
+- `masteryRealm` 1–4 represents 初境/中境/后境/大圆满; `subTier` remains the 1–4 compatibility projection. Realm 5 represents 超然境 and is not inferred from proficiency 100 alone: it requires runtime rank equal to the corresponding character capability ceiling plus the separately versioned breakthrough condition specified in the PRE-02 contract. Its rollover to the next runtime rank after a character breakthrough must preserve the original proficiency and event history.
 
 
 ### II.3.1 Dual-only skill generic-use leak — confirmed R1 call path
