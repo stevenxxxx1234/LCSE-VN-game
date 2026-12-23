@@ -40,7 +40,6 @@ jobs:
           git checkout -B "$TARGET_BRANCH" "refs/remotes/origin/$TARGET_BRANCH"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          echo "GH_AUTH_HEADER=$auth_header" >> "$GITHUB_ENV"
 
       - name: Set up Python 3.11
         uses: actions/setup-python@v5
@@ -88,11 +87,12 @@ jobs:
 
       - name: Create and push dedicated immutable source-baseline branch
         env:
-          GH_AUTH_HEADER: ${{ env.GH_AUTH_HEADER }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          auth_header="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
           git switch -c source/r1-v20.73.72.4
           git add -A
           git diff --cached --check
           git commit -m "baseline: import verified VN Simulator R1 source tree"
-          git -c http.extraheader="$GH_AUTH_HEADER" push origin HEAD:refs/heads/source/r1-v20.73.72.4
+          git -c http.extraheader="$auth_header" push origin HEAD:refs/heads/source/r1-v20.73.72.4
