@@ -82,6 +82,39 @@ const exhaustedBudget = resolveFactionStudy({
 assert.equal(exhaustedBudget.ok, false, 'potential tier remains the deterministic curriculum duration and annual budget cost');
 assert.match(exhaustedBudget.reason, /年度课程总等阶预算不足/);
 
+const dualHeartOffer = {
+  ...offer,
+  id: 'offer_female_dual_heart',
+  abilityId: 'technique:female-dual-heart',
+  name: '女性专属合元心法',
+  subCategory: '主修心法',
+  femaleOnly: true,
+  dualCultivation: true,
+  femaleNpcOnly: true,
+  effectMode: 'state',
+  effectScope: 'cultivation',
+};
+assert.deepEqual(validateFactionLearningOffer(dualHeartOffer), [],
+  'faction curriculum accepts a correctly declared dual-marked female main heart');
+const maleDualHeartStudy = resolveFactionStudy({
+  character, faction, offer: dualHeartOffer, currentYear: 0, currentYearUsedTier: 0, isNpc: true,
+});
+assert.equal(maleDualHeartStudy.ok, false,
+  'male NPCs are blocked from female-exclusive dual-heart faction courses');
+assert.match(maleDualHeartStudy.reason, /女性专属/);
+const femaleNpcDualHeartStudy = resolveFactionStudy({
+  character: { ...character, gender: '女性' },
+  faction, offer: dualHeartOffer, currentYear: 0, currentYearUsedTier: 0, isNpc: true,
+});
+assert.equal(femaleNpcDualHeartStudy.ok, true,
+  'female NPCs can study a potential-rank-seven dual heart at their current lower cultivation rank');
+const femaleProtagonistDualHeartStudy = resolveFactionStudy({
+  character: { ...character, gender: '女性' },
+  faction, offer: dualHeartOffer, currentYear: 0, currentYearUsedTier: 0, isNpc: false,
+});
+assert.equal(femaleProtagonistDualHeartStudy.ok, false,
+  'female-only dual-heart policy is stricter than the broad female-exclusive policy and allows NPCs only');
+
 const unsupportedPerceptionOffer = validateFactionLearningOffer({
   ...offer,
   id: 'offer_perception_stub',
