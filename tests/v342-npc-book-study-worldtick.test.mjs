@@ -28,6 +28,12 @@ assert.match(executor, /NPC_BOOK_STUDY_POST_COMMAND_READBACK_MISMATCH/);
 assert.match(executor, /finalReadback\.combatStats\.cultivationEP !== result\.cultivationEP[\s\S]*?spiritEP !== result\.spiritEP[\s\S]*?enlightenmentEP !== result\.enlightenmentEP/,
   'cached-command outer readback also verifies all three EP channels remain unchanged by the book-study mutation');
 assert.match(executor, /sourceBookConsumed: false/);
+assert.match(executor, /isBookStudyAbilityReadbackValid/,
+  'book study readback must compare V2 potential and capability-capped runtime rank separately');
+assert.match(executor, /isTechniquePotentialReadbackValid/,
+  'book and insight acquisition share one technique potential/runtime readback contract');
+assert.match(rules, /spiritTierAtPlanning/,
+  'NPC spirit-book study contracts snapshot and revalidate the spirit rank');
 assert.doesNotMatch(executor, /removeItem|removeItemFromInventory|_internal_removeItem|setState\(\{[^}]*inventories/, 'NPC study must not consume or mutate the owned book inventory');
 
 const schedulerStart = actionHandler.indexOf('async function executeReadyNpcBookStudyTasks');
