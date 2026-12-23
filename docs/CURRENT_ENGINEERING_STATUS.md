@@ -278,3 +278,12 @@ This section supersedes earlier branch-head and local-worktree snapshots where t
 - Added v5 test-only delta `R1-PRE-V20.72-Selective-Candidate-v5-save-preflight-guard.patch.gz` (commit `f030164d0d3a0131f4bc4674c30d0908b906c834caf47b54e385e8db76e0bd64`; blob `2e555ef4c408b42682441d579e66519ee100c44df9bcf328896c7d87df772731`).
 - Confirmed the stale guard also fails on untouched R1; corrected it to assert the actual authoritative commit boundary. test:v228-p1a-save-preflight now passes on the final candidate and clean v4+v5 replay.
 - No production save/import code was modified. The aggregate npm test is being rerun from the beginning after this correction.
+
+
+## 23. Git branch checkpoint
+
+- Governance/engineering branch: `work/pre-v20.72.0-preparatory-r1`
+- Current work-branch head at checkpoint: `db1a247e880ee7dcb1772823eecc18917aaa567b92431a7914d504d9f5baf4db`
+- main ref at checkpoint: `e6c9a085861e43e7f9871f45ef429711f18a555f18adece3bb81692a60a4e16b`
+- Source baseline branch `source/r1-v20.73.72.4` is not yet created; it is created only by the verified import workflow after the exact archive is uploaded.
+- No code has been merged into main; all current work is isolated to the governance branch and local R1 patch candidate.
