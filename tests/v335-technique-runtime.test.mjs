@@ -423,7 +423,8 @@ assert.equal(longevity.channel, 'utility', 'longevity arts are not misclassified
 const combatStats = { totalExternalHealth: 1000, totalInternalHealth: 1000, totalHitRate: 100, totalDodgeRate: 0,
   totalPhysicalDamage: 100, totalEnergyDamage: 100, totalMentalDamage: 100, totalExternalDamageReduction: 0, totalInternalDamageReduction: 0,
   fireAffinityAptitude: { tier: 5 }, goldAffinityAptitude: { tier: 1 }, woodAffinityAptitude: { tier: 1 }, waterAffinityAptitude: { tier: 1 },
-  earthAffinityAptitude: { tier: 1 }, windAffinityAptitude: { tier: 1 }, thunderAffinityAptitude: { tier: 1 } };
+  earthAffinityAptitude: { tier: 1 }, windAffinityAptitude: { tier: 1 }, thunderAffinityAptitude: { tier: 1 },
+  cultivationLevel: { tier: 3, subTier: 1 }, spirit: { tier: 3, subTier: 1 }, enlightenment: { tier: 1, subTier: 1 } };
 const attacker = { characterId: 'char_attack_0001', name: '攻击者', lifeStatus: 'alive', combatStats };
 const defender = { characterId: 'char_attack_0002', name: '防御者', lifeStatus: 'alive', combatStats: { ...combatStats, totalDodgeRate: 0 }, combatResources: { currentExternalHealth: 1000, currentInternalHealth: 1000 } };
 const defenseChannelAttacker = {
@@ -456,6 +457,52 @@ assert.equal(physicalUnreduced.damage, 100,
 const techniqueAttack = combatExecutor.resolveCombatAbilityAttack({ commandId: 'v335-technique-attack',
   ability: { id: 'kill_1', name: '火元攻式', category: 'technique', subCategory: '杀法', tier: 3, qualityTier: 3, damageMode: 'energy', elementalAffinity: ['火'], effectProfile: { combatChannel: 'elemental_energy' } }, attacker, defender });
 assert.ok(techniqueAttack.components[0].rawDamage > 140, 'technique attack damage scales by ability tier, quality and matching elemental aptitude');
+const legacyHighRankAttack = combatExecutor.resolveCombatAbilityAttack({
+  commandId: 'v335-legacy-high-rank-capped-attack',
+  ability: {
+    id: 'legacy-kill-rank7', name: '旧存档七阶杀法', category: 'technique', subCategory: '杀法',
+    tier: 7, qualityTier: 3, damageMode: 'energy', elementalAffinity: ['火'],
+    effectProfile: technique.createTechniqueEffectProfile({
+      category: 'technique', subCategory: '杀法', tier: 7, qualityTier: 3, combatChannel: 'elemental_energy',
+    }),
+  }, attacker, defender,
+});
+const legacyRankThreeAttack = combatExecutor.resolveCombatAbilityAttack({
+  commandId: 'v335-legacy-rank3-reference',
+  ability: {
+    id: 'legacy-kill-rank3', name: '三阶杀法基准', category: 'technique', subCategory: '杀法',
+    tier: 3, qualityTier: 3, damageMode: 'energy', elementalAffinity: ['火'],
+    effectProfile: technique.createTechniqueEffectProfile({
+      category: 'technique', subCategory: '杀法', tier: 3, qualityTier: 3, combatChannel: 'elemental_energy',
+    }),
+  }, attacker, defender,
+});
+assert.equal(legacyHighRankAttack.components[0].rawDamage, legacyRankThreeAttack.components[0].rawDamage,
+  'legacy active attacks use the same capability-capped rank as passive projections without rewriting the old record');
+const v2HighPotentialAttack = combatExecutor.resolveCombatAbilityAttack({
+  commandId: 'v335-v2-potential-rank7-runtime-rank1',
+  ability: {
+    id: 'v2-kill-rank7', name: '七阶潜力一阶运行杀法', category: 'technique', subCategory: '杀法',
+    tier: 1, potentialTier: 7, progressionModelVersion: 2, masteryRealm: 1, proficiency: 20,
+    qualityTier: 3, damageMode: 'energy', elementalAffinity: ['火'],
+    effectProfile: technique.createTechniqueEffectProfile({
+      category: 'technique', subCategory: '杀法', tier: 1, qualityTier: 3, proficiency: 20, combatChannel: 'elemental_energy',
+    }),
+  }, attacker, defender,
+});
+const runtimeRankOneAttack = combatExecutor.resolveCombatAbilityAttack({
+  commandId: 'v335-v2-runtime-rank1-reference',
+  ability: {
+    id: 'v2-kill-rank1', name: '一阶运行杀法', category: 'technique', subCategory: '杀法',
+    tier: 1, potentialTier: 1, progressionModelVersion: 2, masteryRealm: 1, proficiency: 20,
+    qualityTier: 3, damageMode: 'energy', elementalAffinity: ['火'],
+    effectProfile: technique.createTechniqueEffectProfile({
+      category: 'technique', subCategory: '杀法', tier: 1, qualityTier: 3, proficiency: 20, combatChannel: 'elemental_energy',
+    }),
+  }, attacker, defender,
+});
+assert.equal(v2HighPotentialAttack.components[0].rawDamage, runtimeRankOneAttack.components[0].rawDamage,
+  'a potential-rank-seven V2 killing method deals only runtime-rank-one damage before progression');
 const equippedAttack = combatExecutor.resolveCombatAbilityAttack({ commandId: 'v335-technique-attack-equipped',
   ability: { id: 'kill_1', name: '火元攻式', category: 'technique', subCategory: '杀法', tier: 3, qualityTier: 3, damageMode: 'energy', elementalAffinity: ['火'], effectProfile: { combatChannel: 'elemental_energy', combatDamageBonusBps: 500 } },
   attacker: { ...attacker, activeTechniqueLoadout: { schemaVersion: 1, killing: ['kill_1'], movement: [], defense: [], auxiliary: [], secretArt: [] } }, defender });
