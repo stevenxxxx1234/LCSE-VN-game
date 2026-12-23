@@ -236,15 +236,20 @@ const v2RareSecret = {
     category: 'secret_art', subCategory: '增强资质', tier: 1, qualityTier: 4,
   }),
 };
-const rareSecretLoadout = technique.emptyTechniqueLoadout();
-rareSecretLoadout.secretArt = [v2RareSecret.id];
-assert.deepEqual(technique.validateTechniqueLoadout(rareSecretLoadout, [v2RareSecret], 1), [],
-  'V2 rare secret-art equipment gate uses potential rank while the resulting passive effect remains runtime-rank one');
-const invalidRareSecretLoadout = { ...rareSecretLoadout, secretArt: [v2RareSecret.id] };
-assert.ok(technique.validateTechniqueLoadout(invalidRareSecretLoadout, [{
-  ...v2RareSecret, potentialTier: 6,
-}], 1).some(error => error.includes('七阶')),
-  'rare secret arts below potential rank seven remain ineligible');
+assert.equal(technique.techniqueLoadoutSlotForAbility(v2RareSecret), null,
+  'the canonical aptitude-enhancement secret art is a pure state effect, not an equipable passive skill');
+const rareSecretStateBonus = technique.resolveTechniqueRuntimeBonuses({
+  characterId: 'rare-secret-state-character',
+  combatStats: { cultivationLevel: { tier: 3, subTier: 1 }, spirit: { tier: 2, subTier: 1 }, enlightenment: { tier: 2, subTier: 1 } },
+  skills: [v2RareSecret],
+  activeTechniqueLoadout: technique.emptyTechniqueLoadout(),
+});
+assert.ok(rareSecretStateBonus.aptitudeGrowthBonusBps > 0,
+  'a qualifying high-potential aptitude secret art applies its state modifier without a loadout');
+assert.ok(technique.validateTechniqueLoadout({
+  schemaVersion: 1, killing: [], movement: [], defense: [], auxiliary: [], secretArt: [v2RareSecret.id],
+}, [v2RareSecret], 1).some(error => error.includes('类别不匹配')),
+  'state-only secret arts are rejected from passive/active skill slots; their potential and rarity gates remain in learning rules');
 
 const lowRareSecretBook = abilityCatalog.resolveBookAbility({
   id: 'book_secret_aptitude_low', name: '低阶增强资质秘术', description: '测试用', category: '书籍', type: ItemType.ULTIMATE_SKILL_BOOK,
