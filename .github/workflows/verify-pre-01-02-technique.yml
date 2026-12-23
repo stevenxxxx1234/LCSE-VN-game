@@ -21,6 +21,7 @@ on:
       - services/abilityService.ts
       - services/factionAcademyService.ts
       - services/combatService.ts
+      - domain/combatAbilityExecutor.ts
       - services/combatCalculator.ts
       - components/CharacterScreen.tsx
       - tests/v335-technique-runtime.test.mjs
