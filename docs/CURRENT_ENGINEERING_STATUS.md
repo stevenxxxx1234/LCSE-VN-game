@@ -260,3 +260,12 @@ This section supersedes earlier branch-head and local-worktree snapshots where t
 - Added the version crosswalk document and link in README.
 - test:v212-domain, test:v216-source-audit, test:v217-contracts and test:v220-p1-write-boundary now pass individually after these fixture/contract corrections.
 - The aggregate npm test is being rerun from the beginning. Its prior attempt exposed only the stale V20.12 positive fixture, protected-file hash expectations for the additive types.ts change, and the incorrect V20.20 version equality assertion; those are now reconciled without relaxing production invariants.
+
+
+## 21. Aggregate test follow-up — v4 harness corrections
+
+- Added v4 patch delta `R1-PRE-V20.72-Selective-Candidate-v4-test-and-version-delta.patch.gz` (commit `2bb16dd8093de8abb9f7b8e133ad148d9d9a0525ead92e77bdfa642eb9305e09`; blob `4fb2229859697991677cf87e66de568439b0c31e0b2d445052aa7332bad5d746`).
+- Full-suite run exposed a stale positive fixture containing prohibited cooking content, old protected-file hash expectations after the additive optional CombatStats type extension, and a V20.20 test that incorrectly equated four-part game version with npm SemVer build metadata.
+- Corrected only test fixtures/guards and added version-axis errata; production world-content policy, VERSION and APP_VERSION remain unchanged.
+- Clean v3 replay plus v4 delta matched the final candidate byte-for-byte across all five changed files. test:v212, v216 source audit, v217 contracts and v220 write-boundary passed on that replay.
+- The aggregate `npm test` is being rerun from the beginning against the v4 final candidate. It is not yet marked PASS.
