@@ -94,7 +94,7 @@ const TechniqueLibraryPanel: React.FC<TechniqueLibraryPanelProps> = ({
   };
 
   const loadDefinition = (row: TechniqueDefinitionRecord) => {
-    setEditing(true);
+    setEditing(row.status === 'active');
     setName(row.name); setDescription(row.description);
     setCategory(row.category as AbilityCategory); setSubCategory(row.subCategory);
     setPotentialTier(row.potentialTier); setQualityTier(row.qualityTier);
@@ -140,13 +140,14 @@ const TechniqueLibraryPanel: React.FC<TechniqueLibraryPanelProps> = ({
       if (editing && selected) {
         const updated = await updateDefinition(selected.definitionId, selected.definitionVersion, input, now);
         setSelectedKey(`${updated.definitionId}@${updated.definitionVersion}`);
+        loadDefinition(updated);
         setMessage(`已创建版本 ${updated.definitionVersion}；旧版本保持只读并标记为 superseded。`);
       } else {
         const created = await createDefinition(input);
         setSelectedKey(`${created.definitionId}@${created.definitionVersion}`);
+        loadDefinition(created);
         setMessage('功法定义已创建并写入统一功法库。');
       }
-      resetEditor();
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : String(reason));
     } finally { setBusy(false); }
@@ -159,7 +160,7 @@ const TechniqueLibraryPanel: React.FC<TechniqueLibraryPanelProps> = ({
       const copy = await duplicateDefinition(selected.definitionId, makeDefinitionId(), now);
       setSelectedKey(`${copy.definitionId}@${copy.definitionVersion}`);
       loadDefinition(copy);
-      setMessage('已创建独立功法定义副本。');
+      setMessage('已创建独立功法定义副本；可继续修改副本并保存为新版本。');
     } catch (reason) { setError(reason instanceof Error ? reason.message : String(reason)); }
     finally { setBusy(false); }
   };
@@ -210,7 +211,7 @@ const TechniqueLibraryPanel: React.FC<TechniqueLibraryPanelProps> = ({
             {references.length ? <ul className="mt-2 max-h-28 space-y-1 overflow-y-auto">{references.map((row,index) => <li key={`${row.ownerType}:${row.ownerId}:${index}`} className="text-slate-400">{row.ownerType} · {row.ownerId} · v{row.definitionVersion}</li>)}</ul> : <p className="mt-1 text-slate-500">未发现角色、书籍、势力课程或 NPC 记忆引用。</p>}
           </div>}
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            <label className="text-xs text-slate-300">名称<input value={name} onChange={event => setName(event.target.value)} className="mt-1 w-full rounded border border-slate-700 bg-slate-900 p-2 text-sm" /></label>
+            <label className="text-xs text-slate-300">名称<input value={name} disabled={selectionMode || !!selected && selected.status !== 'active'} onChange={event => setName(event.target.value)} className="mt-1 w-full rounded border border-slate-700 bg-slate-900 p-2 text-sm disabled:opacity-50" /></label>
             <label className="text-xs text-slate-300">类别<select value={category} disabled={editing} onChange={event => { const value = event.target.value as AbilityCategory; const row = ABILITY_CATEGORY_CATALOG.find(item => item.id === value)!; setCategory(value); setSubCategory(row.subCategories[0]); }} className="mt-1 w-full rounded border border-slate-700 bg-slate-900 p-2 text-sm">{ABILITY_CATEGORY_CATALOG.filter(row => ['technique','spirit_technique','secret_art'].includes(row.id)).map(row => <option key={row.id} value={row.id}>{row.label}</option>)}</select></label>
             <label className="text-xs text-slate-300">子类别<select value={subCategory} disabled={editing} onChange={event => setSubCategory(event.target.value)} className="mt-1 w-full rounded border border-slate-700 bg-slate-900 p-2 text-sm">{subCategories.map(value => <option key={value}>{value}</option>)}</select></label>
             <label className="text-xs text-slate-300">潜力等阶（1–12）<input type="number" min={1} max={12} value={potentialTier} onChange={event => setPotentialTier(Number(event.target.value))} className="mt-1 w-full rounded border border-slate-700 bg-slate-900 p-2 text-sm" /></label>
