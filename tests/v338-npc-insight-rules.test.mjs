@@ -20,6 +20,39 @@ const base = {
 };
 
 const first = insight.resolveNpcInsightCandidate(base);
+const femaleHeartActor = { ...base, gender: '女性' };
+const femaleHeartCandidate = insight.resolveNpcInsightCandidate(femaleHeartActor);
+assert.equal(femaleHeartCandidate.category, 'technique');
+assert.equal(femaleHeartCandidate.subCategory, '主修心法');
+assert.equal(femaleHeartCandidate.effectMode, 'state');
+assert.equal(femaleHeartCandidate.effectScope, 'cultivation');
+assert.equal(femaleHeartCandidate.femaleOnly, true);
+assert.equal(femaleHeartCandidate.dualCultivation, true,
+  'female NPC main-heart insight uses the dedicated female dual-heart template');
+assert.equal(femaleHeartCandidate.femaleNpcOnly, true);
+assert.notEqual(
+  insight.npcInsightGoalId(base.characterId, first),
+  insight.npcInsightGoalId(femaleHeartActor.characterId, femaleHeartCandidate),
+  'female dual-heart and ordinary main-heart goals have distinct stable identities',
+);
+const femaleHeartProfile = npc.ensureNpcAgentProfile(femaleHeartActor, 0);
+const femaleHeartGoal = femaleHeartProfile.goals.find(row => row.type === 'insight');
+const femaleHeartContract = insight.createNpcInsightGoalContract(
+  { ...femaleHeartActor, npcAgent: femaleHeartProfile }, femaleHeartGoal.id, 0,
+);
+assert.ok(femaleHeartContract);
+assert.equal(femaleHeartContract.dualCultivation, true);
+assert.equal(femaleHeartContract.effectMode, 'state');
+assert.equal(femaleHeartContract.effectScope, 'cultivation');
+assert.equal(insight.validateNpcInsightGoalContract(
+  { ...femaleHeartActor, npcAgent: femaleHeartProfile },
+  femaleHeartContract, femaleHeartContract.dueAtWorldHours,
+).ok, true);
+assert.equal(insight.validateNpcInsightGoalContract(
+  { ...femaleHeartActor, gender: '男性', npcAgent: femaleHeartProfile },
+  femaleHeartContract, femaleHeartContract.dueAtWorldHours,
+).state, 'FALSE',
+  'a pending female-exclusive dual-heart insight contract cannot be replayed by a male character');
 assert.deepEqual({ category: first.category, subCategory: first.subCategory, tier: first.tier, qualityTier: first.qualityTier, durationHours: first.durationHours },
   { category: 'technique', subCategory: '主修心法', tier: 2, qualityTier: 1, durationHours: 48 });
 assert.equal(insight.resolveNpcInsightCandidate({ ...base, skills: [heart] }).subCategory, '精神修炼');
