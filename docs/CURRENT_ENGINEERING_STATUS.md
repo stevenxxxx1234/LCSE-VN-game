@@ -3,7 +3,7 @@
 更新时间：2026-12-23  
 当前实际阶段：**V20.72.0 阶段前的预备工程**  
 唯一源代码基线：R1 / V20.73.72.4  
-最新已核验工作分支 HEAD：`772848e04ed8a95be492d4f5654e3d69430afb1be524c48a2d60d584f814078d`（docs: distinguish existing R1 effect formulas from proposed progression coefficients）。此前旧快照中的 `602aab...` 已过时。  
+最新已核验工作分支 HEAD：`a6fb5fae6e43d5f5b979a5fa9dc3fef5525575fde52f1ef0233f569af23454b8`（当前候选补丁清单与测试边界记录）。此前旧快照中的 HEAD 均已过时。  
 状态性质：项目总纲、资料权威、全阶段路线、逐项需求追踪、架构决策、LCSE 转化边界和交付门禁已经建立；代码仍处于候选审计，不是阶段版本验收。
 
 ## 1. GitHub 仓库真实状态
@@ -304,3 +304,52 @@ This section supersedes earlier branch-head and local-worktree snapshots where t
 - Added v6 test-only patch `R1-PRE-V20.72-Selective-Candidate-v6-version-guard.patch.gz` (commit `8b714ff6c0988fa378e17419398c8ec06098376bd8b264a83d270324b925deed`; blob `a00f8eca74f0e69c748041bc7b8a24e18f2da67454302cc59ecf30c6f0eb27d9`).
 - test:v242-launcher passed on final candidate and clean v5+v6 replay. No production launcher/version code changed.
 - The full aggregate npm test is rerunning after the correction; no aggregate PASS is claimed yet.
+
+
+## 26. 2026-12-23 session recovery, source revalidation and V7 test guard
+
+### Repository truth at this checkpoint
+
+- Work branch: `work/pre-v20.72.0-preparatory-r1`
+- Current work-branch HEAD before this status update: `a6fb5fae6e43d5f5b979a5fa9dc3fef5525575fde52f1ef0233f569af23454b8`
+- `main` remains `e6c9a085861e43e7f9871f45ef429711f18a555f18adece3bb81692a60a4e16b`.
+- The GitHub tree contains project governance documents, source-import tooling, and compressed R1 candidate patch artifacts. It still does **not** contain the full 1,250-file R1 application source tree.
+- The import workflow file exists in the branch, but no Actions run is visible for this branch and the workflow API read returned 404. Do not claim the workflow has run or that the source baseline branch exists.
+
+### Exact R1 archive recovered in the current working container
+
+- Materialized the exact R1 ZIP from Library folder `游戏更新与制作`.
+- SHA-256 rechecked: `ca012c5fc0012f5bcd605c119699377d1f90e8642aa2f7ff5ac2fc7e6130ee31`.
+- Size: 2,923,615 bytes; ZIP integrity check passed; 1,271 ZIP entries, including directory entries.
+- Safely extracted 1,250 files using Python 3.11 ZIP GBK filename decoding and the same documented path policy (archive README retained under docs/legacy; overlong path components mapped deterministically). The local extraction is at `/mnt/data/r1-source` in this session only; it is not a GitHub branch.
+- Confirmed package.json `20.73.72+4`, `VERSION` `20.73.72.1`, and `domain/version.ts::APP_VERSION` `20.73.72.1`. These version axes remain separate.
+
+### Fresh R1 baseline verification
+
+After applying only the v6 test-guard delta locally (no v1–v5 production candidate code was applied to this local baseline), 19 focused R1 tests passed:
+
+`v212-domain`, `v235-global-content-policy`, `v239-faction-admission`, `v239-ui-regressions`, `v239-dual-mode-preservation`, `v242-launcher`, `v335-technique-runtime`, `v338-npc-insight-rules`, `v356-npc-job-search`, `v357-npc-job-application`, `v358-faction-organization-repair`, `v360-spirit-progression`, `v363-startup-recovery-safety`, `v364-startup-single-flight`, `v375-story-archive-generations`, `v376-lcse-l0-authoritative-boundary`, `v382-legacy-idb-archive-object-compatibility`, `v383-persistent-storage-legacy-object-runtime`, and `v384-ability-service-store-api`.
+
+The unmodified R1 baseline test harness also exposed stale expectations:
+- `v213-domain`: test taxonomy omits the already-existing 元素能量防御 subcategory.
+- `v220-p1-write-boundary`: test equates four-part VERSION with package SemVer/build metadata.
+- `v228-p1a-save-preflight`: test looks for a low-level IDB write in the wrong function instead of checking the actual commitStoryArchiveActivation boundary.
+- `v249-regression`: test rejects the valid R1 SemVer build metadata `20.73.72+4`.
+- `v242-launcher` failed before applying v6; after applying the v6 test-only delta it passed.
+
+A full `npm test` attempt reached the V20.13 test entry and exceeded the 300-second tool limit; it did not complete and is not a PASS. The 19 focused tests above were rerun individually and all passed. Project-wide `npm run typecheck` still fails because `vite/client` types are not installed; `npm run build` fails because the Vite executable is not installed. No browser, Windows or long-horizon runtime verification is claimed.
+
+### V7 correction committed to the engineering branch
+
+- Added `docs/engineering/patches/R1-PRE-V20.72-Selective-Candidate-v7-v249-version-guard.patch.gz`.
+- Commit: `cf845229dcf994f84de67783628f289a7f0287e65fe8f58439162dd1935835c7`; blob: `66f381d3d36a1580020081988a2830e8302b690eb40614ace79d5aeb0e2d80c7`.
+- Raw patch SHA-256: `2ef6a9cf5925e728e076511c081c857dc82100d7e998d3bf819ba4efc501d6ae`; gzip SHA-256: `06c501d35d84733e34839109c9fc677c54cbda37a49b6d7730b7a4488a9607c3`.
+- The patch changes only `tests/v249-target-video-template-regression.test.mjs`: accept valid SemVer prerelease/build metadata, validate the package core against the first three VERSION components, and validate APP_VERSION against VERSION.
+- `test:v249-regression` failed on untouched R1 only at the stale package-version regex; it passed after the V7 test-only correction.
+- The candidate patch manifest was updated to include V7 and the additional test path.
+
+### Engineering decision
+
+- Do not start V20.72.0 or label PRE accepted. PRE-01 remains open; PRE-02 and PRE-03 still require a full consumer migration and unified library; PRE-04 dual-scene settlement still has no verified production caller; PRE-05 through PRE-12 remain unaccepted.
+- Do not port the older 59-path candidate from memory. It is not present in this session and has no recovered, hash-verified artifact.
+- The next source-dependent engineering action is to synchronize the exact R1 source tree into the GitHub repository's dedicated `source/r1-v20.73.72.4` branch, then apply/replay the v1–v7 patch chain in a clean candidate branch and run the full verification batches. The current connector exposes text/blob writes but no direct local-file/binary ZIP upload action; therefore this session has not yet transferred the 2.9 MB Library archive to GitHub. Do not pretend that source import has completed.
