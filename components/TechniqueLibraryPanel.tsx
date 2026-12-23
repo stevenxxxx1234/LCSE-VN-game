@@ -329,12 +329,13 @@ const TechniqueLibraryPanel: React.FC<TechniqueLibraryPanelProps> = ({
             <label className="text-xs text-slate-300">最低修为（可空）<input type="number" min={1} max={12} value={minimumCultivationTier} disabled={editorReadOnly} onChange={event => setMinimumCultivationTier(event.target.value)} className="mt-1 w-full rounded border border-slate-700 bg-slate-900 p-2 text-sm" /></label>
             <label className="text-xs text-slate-300">最低悟性（可空）<input type="number" min={1} max={12} value={minimumEnlightenmentTier} disabled={editorReadOnly} onChange={event => setMinimumEnlightenmentTier(event.target.value)} className="mt-1 w-full rounded border border-slate-700 bg-slate-900 p-2 text-sm" /></label>
             <label className="text-xs text-slate-300">最低资质（可空，1–5）<input type="number" min={1} max={5} value={minimumAptitudeTier} disabled={editorReadOnly} onChange={event => setMinimumAptitudeTier(event.target.value)} className="mt-1 w-full rounded border border-slate-700 bg-slate-900 p-2 text-sm" /></label>
-            {requiresCombatChannel && <label className="text-xs text-slate-300">攻击伤害模式
+            {requiresCombatChannel && <label className="text-xs text-slate-300">攻击/功能通道
               <select value={category === 'spirit_technique' && subCategory === '精神攻击' ? 'mental' : damageMode} onChange={event => setDamageMode(event.target.value as typeof damageMode)} className="mt-1 w-full rounded border border-slate-700 bg-slate-900 p-2 text-sm">
                 {category === 'spirit_technique' && subCategory === '精神攻击'
                   ? <option value="mental">精神伤害</option>
-                  : <><option value="">请选择</option><option value="physical">物理伤害</option><option value="energy">元素能量伤害</option><option value="hybrid">混合伤害</option></>}
-                  : <><option value="">请选择</option><option value="physical">物理伤害</option><option value="energy">元素能量伤害</option><option value="utility">功能通道（非伤害）</option></>}
+                  : category === 'secret_art' && subCategory === '爆发绝招'
+                    ? <><option value="">请选择</option><option value="physical">物理伤害</option><option value="energy">元素能量伤害</option><option value="hybrid">混合伤害</option><option value="utility">功能通道（非伤害）</option></>
+                    : <><option value="">请选择</option><option value="physical">物理伤害</option><option value="energy">元素能量伤害</option><option value="hybrid">混合伤害</option></>}
               </select>
             </label>}
             {requiresCombatChannel && damageMode === 'hybrid' && <div className="col-span-full grid grid-cols-2 gap-2">
