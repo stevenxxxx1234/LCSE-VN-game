@@ -407,6 +407,41 @@ export function retireTechniqueTemplateExampleRecord(
   };
 }
 
+export function validateTechniqueTemplateExampleRecord(value: unknown): string[] {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    return ['TECHNIQUE_TEMPLATE_EXAMPLE_RECORD_INVALID'];
+  }
+  const row = value as Record<string, unknown>;
+  if (typeof row.exampleId !== 'string' || !/^[a-zA-Z0-9:_-]{8,180}$/.test(row.exampleId)
+    || !Number.isSafeInteger(row.exampleVersion) || Number(row.exampleVersion) < 1
+    || row.rulesetId !== TECHNIQUE_TEMPLATE_EXAMPLE_RULESET_V1.id
+    || typeof row.title !== 'string' || !row.title.trim()
+    || typeof row.expectedTemplateId !== 'string' || !row.expectedTemplateId.trim()
+    || !Number.isSafeInteger(row.expectedTemplateVersion) || Number(row.expectedTemplateVersion) !== 1
+    || typeof row.locked !== 'boolean'
+    || !['active', 'superseded', 'retired'].includes(String(row.status))
+    || !Number.isFinite(row.createdAtWorldHours) || Number(row.createdAtWorldHours) < 0
+    || !Number.isFinite(row.updatedAtWorldHours) || Number(row.updatedAtWorldHours) < Number(row.createdAtWorldHours)
+    || typeof row.createdBy !== 'string' || !row.createdBy.trim()) {
+    return ['TECHNIQUE_TEMPLATE_EXAMPLE_RECORD_INVALID'];
+  }
+  try {
+    const normalized = normalizeExampleInput(
+      row.kind as TechniqueTemplateExampleKind,
+      row.input as ExampleInput,
+      String(row.expectedTemplateId),
+      String(row.title),
+      Number(row.updatedAtWorldHours),
+    );
+    if (normalized.expectedTemplateId !== row.expectedTemplateId) {
+      return ['TECHNIQUE_TEMPLATE_EXAMPLE_TEMPLATE_MISMATCH'];
+    }
+  } catch (error) {
+    return [error instanceof Error ? error.message : String(error)];
+  }
+  return [];
+}
+
 export function duplicateTechniqueTemplateExampleRecord(
   current: TechniqueTemplateExample,
   newExampleId: string,
