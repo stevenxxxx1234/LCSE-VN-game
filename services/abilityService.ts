@@ -17,7 +17,7 @@ import { validateNpcBookStudyGoalContract, type NpcBookStudyGoalContract } from 
 import { createNpcWorkShiftCommandIdentity, validateNpcWorkShiftContract, type NpcWorkShiftContract } from '../domain/npcWorkRules';
 import { appendRecordedCharacterEvent, ensureCharacterActivityTimeline } from '../domain/characterTimelineRules';
 import { appendLearningSource, createLearningSourceRecord } from '../domain/learningSourceRules';
-import { addTrainingProficiency, buildAbilityLearningContext, buildTechniqueCapabilityContext, validateAbilityLearning, validateAbilitySlot, validateAbilityUse } from '../domain/abilityRules';
+import { calculateAbilityTrainingProgression, buildAbilityLearningContext, buildTechniqueCapabilityContext, validateAbilityLearning, validateAbilitySlot, validateAbilityUse } from '../domain/abilityRules';
 import { calculateBookReadingTime } from './systemCalculator';
 import { ecsManager } from './ecsManager';
 import { useCharacterStore } from '../stores/useCharacterStore';
@@ -795,10 +795,17 @@ export async function trainAbility(characterIdentifier: string, abilityId: strin
   if (!ability) throw new Error('找不到要训练的技能。');
   assertDualCultivationAccess(character, ability);
   assertAliveForTimedAction(character, hours);
-  const plan = addTrainingProficiency(ability, hours, character.combatStats.cultivationLevel.tier);
+  const plan = calculateAbilityTrainingProgression(ability, character, hours);
   return runAbilityCommand({
     commandType: 'ability.skill.train', actorId: character.characterId!, targetId: character.characterId,
-    origin: 'ability:training', parameters: { characterId: character.characterId, abilityId, hours, tierAfter: plan.tier, proficiencyAfter: plan.proficiency },
+    origin: 'ability:training', parameters: {
+      characterId: character.characterId, abilityId, hours,
+      tierAfter: plan.tier, proficiencyAfter: plan.proficiency,
+      potentialTierAfter: plan.techniqueResult?.potentialTier,
+      masteryRealmAfter: plan.techniqueResult?.masteryRealm,
+      creditedUseCountAfter: plan.techniqueResult?.creditedUseCount,
+      progressionModel: plan.techniqueResult ? 'technique-progression-v2' : 'legacy-skill-v1',
+    },
     beforeCommit: () => advanceWorldTime(hours),
     mutate: () => {
       const current = findCharacter(character.characterId!);
@@ -806,21 +813,41 @@ export async function trainAbility(characterIdentifier: string, abilityId: strin
       const currentAbility = currentSkills.find(skill => skill.id === abilityId);
       if (!currentAbility) throw new Error('训练期间该技能已不再存在。');
       assertDualCultivationAccess(current, currentAbility);
-      const currentPlan = addTrainingProficiency(currentAbility, hours, current.combatStats.cultivationLevel.tier);
-      const updated = { ...currentAbility, tier: currentPlan.tier, proficiency: currentPlan.proficiency, currentEP: currentPlan.proficiency, subTier: Math.min(4, Math.floor(currentPlan.proficiency / 25) + 1),
-        ...(['technique', 'spirit_technique', 'secret_art'].includes(currentAbility.category) ? { effectProfile: {
-          ...currentAbility.effectProfile,
-          ...createTechniqueEffectProfile({ category: currentAbility.category, subCategory: currentAbility.subCategory, tier: currentPlan.tier,
-            qualityTier: currentAbility.qualityTier, proficiency: currentPlan.proficiency,
+      const currentPlan = calculateAbilityTrainingProgression(currentAbility, current, hours);
+      const progression = currentPlan.techniqueResult;
+      const updated: AbilityRecord = progression ? {
+        ...currentPlan.ability,
+        tier: progression.tier,
+        potentialTier: progression.potentialTier,
+        progressionModelVersion: 2,
+        masteryRealm: progression.masteryRealm,
+        creditedUseCount: progression.creditedUseCount,
+        proficiency: progression.proficiency,
+        currentEP: progression.proficiency,
+        subTier: progression.subTier,
+        effectProfile: {
+          ...currentPlan.ability.effectProfile,
+          ...createTechniqueEffectProfile({
+            category: currentAbility.category, subCategory: currentAbility.subCategory,
+            tier: progression.tier, qualityTier: currentAbility.qualityTier,
+            proficiency: progression.proficiency,
             combatChannel: typeof currentAbility.effectProfile?.combatChannel === 'string' ? currentAbility.effectProfile.combatChannel : undefined,
             physicalRatio: typeof currentAbility.effectProfile?.physicalRatio === 'number' ? currentAbility.effectProfile.physicalRatio : undefined,
             energyRatio: typeof currentAbility.effectProfile?.energyRatio === 'number' ? currentAbility.effectProfile.energyRatio : undefined,
-            techniqueEffectKind: typeof currentAbility.effectProfile?.techniqueEffectKind === 'string' ? currentAbility.effectProfile.techniqueEffectKind as TechniqueEffectKind : undefined,
+            techniqueEffectKind: typeof currentAbility.effectProfile?.techniqueEffectKind === 'string'
+              ? currentAbility.effectProfile.techniqueEffectKind as TechniqueEffectKind : undefined,
           }),
           ...(currentAbility.category === 'secret_art' && currentAbility.subCategory === '延寿'
             && Number.isInteger(currentAbility.effectProfile?.lifespanBonusDays)
             ? { lifespanBonusDays: currentAbility.effectProfile!.lifespanBonusDays as number } : {}),
-        } } : {}) };
+        },
+      } : {
+        ...currentAbility,
+        tier: currentPlan.tier,
+        proficiency: currentPlan.proficiency,
+        currentEP: currentPlan.proficiency,
+        subTier: Math.min(4, Math.floor(currentPlan.proficiency / 25) + 1),
+      };
       updateCharacterSkills(current.characterId!, currentSkills.map(skill => skill.id === abilityId ? updated : skill));
       return updated;
     },
