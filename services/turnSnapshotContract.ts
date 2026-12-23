@@ -2,6 +2,7 @@ import type { Country, GamePhase, Goal, Item, StorySegment, WorldEvent, EroticSt
 import type { LcseRuntimeSnapshot } from '../domain/lcse/persistence';
 import { validateLcseRuntimeSnapshot } from '../domain/lcse/persistence';
 import { validateWorldTickRuntimeState, type WorldTickRuntimeState } from '../domain/worldTickRuntime';
+import { validateTechniqueDefinitionRecord, type TechniqueDefinitionRecord } from '../domain/techniqueLibraryRules';
 
 export type GameTurnMode = 'story' | 'interaction' | 'cruise';
 export type GameTurnSnapshotStatus = 'pending' | 'committed' | 'restoring';
@@ -30,7 +31,7 @@ export interface GameTurnSnapshot {
     characterInventories?: { inventories: Record<string, Item[]> };
     /** Added with the system-owned item pool; absent in older snapshots. */
     systemInventory?: { inventory: Item[] };
-    world: { worldEvents: WorldEvent[]; countries: Country[]; cultivationSystemMap: Record<string, number>; worldTickRuntime?: WorldTickRuntimeState };
+    world: { worldEvents: WorldEvent[]; countries: Country[]; cultivationSystemMap: Record<string, number>; worldTickRuntime?: WorldTickRuntimeState; techniqueLibrary?: TechniqueDefinitionRecord[] };
     relations: { edges: Record<string, unknown> };
     journal: { goals: Goal[]; rumors: Rumor[]; trackedGoalId: string | null };
     eroticStatus: { cards: Record<string, EroticStatusCard> };
@@ -117,6 +118,20 @@ export function validateTurnSnapshotShape(value: unknown): value is GameTurnSnap
         || !isRecord(world.cultivationSystemMap)
         || !Object.values(world.cultivationSystemMap).every(isFiniteNumber)
         || (world.worldTickRuntime !== undefined && !validateWorldTickRuntimeState(world.worldTickRuntime).valid)) return false;
+
+    // Optional for snapshots created before PRE-03 introduced the canonical
+    // technique library. When present, every immutable definition/version must
+    // survive the same rollback boundary as the character ability that references it.
+    if (world.techniqueLibrary !== undefined) {
+        if (!Array.isArray(world.techniqueLibrary)) return false;
+        const seenTechniqueVersions = new Set<string>();
+        for (const definition of world.techniqueLibrary) {
+            if (validateTechniqueDefinitionRecord(definition).length > 0) return false;
+            const key = `${definition.definitionId}@${definition.definitionVersion}`;
+            if (seenTechniqueVersions.has(key)) return false;
+            seenTechniqueVersions.add(key);
+        }
+    }
 
     if (!isRecord(value.relations) || !isRecord(value.relations.edges)) return false;
     const journal = value.journal;
