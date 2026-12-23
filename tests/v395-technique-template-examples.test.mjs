@@ -61,8 +61,9 @@ for (const example of dualExamples) {
 
 const filtered = examples.listTechniqueTemplateExamples({ kind: 'dual-cultivation' });
 assert.deepEqual(filtered.map(row => row.exampleId), dualExamples.map(row => row.exampleId));
-assert.throws(() => examples.buildTechniqueExampleCreateInput(catalog[0], 'short', 96),
-  /TECHNIQUE_DEFINITION_ID_INVALID/);
+const invalidIdInput = examples.buildTechniqueExampleCreateInput(catalog[0], 'short', 96);
+assert.throws(() => library.buildTechniqueDefinition(invalidIdInput), /TECHNIQUE_DEFINITION_ID_INVALID/,
+  'the canonical definition validator, not the example selector, rejects malformed IDs');
 assert.throws(() => examples.buildTechniqueExampleCreateInput(catalog[0], 'techdef:example-invalid-time', -1),
   /TECHNIQUE_TEMPLATE_EXAMPLE_INVALID/);
 
