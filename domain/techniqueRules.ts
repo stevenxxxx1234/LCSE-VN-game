@@ -178,8 +178,9 @@ export function validateTechniqueLoadout(loadout: TechniqueLoadoutV1, skills: re
         continue;
       }
       const ability = record(matches[0]);
+      const eligibilityTier = ability.progressionModelVersion === 2 ? ability.potentialTier : ability.tier;
       if (ability.category === 'secret_art' && ['增强资质', '爆发绝招'].includes(String(ability.subCategory))
-        && (!(Number.isInteger(ability.tier) && Number(ability.tier) >= 7)
+        && (!(Number.isInteger(eligibilityTier) && Number(eligibilityTier) >= 7)
           || !(Number.isInteger(ability.qualityTier) && Number(ability.qualityTier) >= 4))) {
         errors.push('增强资质与爆发绝招必须达到七阶及以上且品质紫色及以上，不能装备低阶或低品质记录。');
       }
