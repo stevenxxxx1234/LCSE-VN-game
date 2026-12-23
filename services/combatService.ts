@@ -4,6 +4,7 @@ import { useGameStore } from '../stores/useGameStore';
 import { beginTurnTransaction, commitTurnTransaction, rollbackTurnTransaction } from './turnTransaction';
 import { resolveBasicAttack, type CombatAttackResult } from './combatCalculator';
 import { resolveTechniqueEffectProfileAtRuntime, resolveTechniqueRuntimeBonuses } from '../domain/techniqueRules';
+import { buildTechniqueCapabilityContext } from '../domain/abilityRules';
 import { resolveTechniqueRuntimeState, type TechniqueProgressionRecord } from '../domain/techniqueProgressionRules';
 
 function resolveCharacter(identifier: string): Character | undefined {
@@ -178,11 +179,7 @@ export async function executeCombatRound(input: {
         attackerEffects: attacker.combatEffects || [], defenderEffects: defender.combatEffects || [],
       });
       const runtimeAbility = usedAbility?.progressionModelVersion === 2 ? (() => {
-        const context = {
-          cultivationTier: attacker.combatStats.cultivationLevel.tier,
-          spiritTier: attacker.combatStats.spirit.tier,
-          enlightenmentTier: attacker.combatStats.enlightenment.tier,
-        };
+        const context = buildTechniqueCapabilityContext(attacker);
         const runtime = resolveTechniqueRuntimeState(usedAbility as TechniqueProgressionRecord, context);
         return {
           ...usedAbility,
