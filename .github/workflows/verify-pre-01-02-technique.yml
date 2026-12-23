@@ -53,6 +53,9 @@ on:
       - services/turnSnapshotContract.ts
       - services/turnTransaction.ts
       - tests/v396-technique-library-turn-snapshot.test.mjs
+      - domain/techniqueInsightDefinitionRules.ts
+      - services/abilityService.ts
+      - tests/v397-insight-technique-library-integration.test.mjs
       - services/IAiProvider.ts
       - services/openAICompatibleProvider.ts
       - services/geminiProvider.ts
@@ -143,6 +146,9 @@ jobs:
 
       - name: Run V396 technique library rollback snapshot contract
         run: npm run test:v396-technique-library-snapshot
+
+      - name: Run V397 insight technique canonical library integration
+        run: npm run test:v397-insight-technique-library
 
       - name: Run existing technique, NPC, mode and persistence regression gates
         shell: bash
