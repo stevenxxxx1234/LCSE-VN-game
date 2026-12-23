@@ -37,6 +37,8 @@ export interface NpcInsightGoalContract {
   dueAtWorldHours: number;
   cultivationTierAtPlanning: number;
   enlightenmentTierAtPlanning: number;
+  /** Required for spirit-technique insight because its runtime ceiling uses spirit rank. */
+  spiritTierAtPlanning?: number;
   abilityId: string;
   techniqueEffectKind?: TechniqueEffectKind;
   damageMode?: AbilityDamageMode;
@@ -155,7 +157,10 @@ export function createNpcInsightGoalContract(character: Character, goalId: strin
   if (!candidate || npcInsightGoalId(character.characterId, candidate) !== goalId) return null;
   const cultivationTier = character.combatStats.cultivationLevel.tier;
   const enlightenmentTier = character.combatStats.enlightenment.tier;
-  const identity = identityForContract({ actorCharacterId: character.characterId, goalId, createdAtWorldHours, ...candidate });
+  const spiritTier = candidate.category === 'spirit_technique'
+    ? character.combatStats.spirit?.tier : undefined;
+  const identity = identityForContract({ actorCharacterId: character.characterId, goalId, createdAtWorldHours, ...candidate,
+    ...(spiritTier !== undefined ? { spiritTierAtPlanning: spiritTier } : {}) });
   const abilityId = `${candidate.category}:npc-insight-${hash(identity)}`;
   return {
     schemaVersion: 1, ruleId: NPC_INSIGHT_RULESET_V1.id,
@@ -163,6 +168,7 @@ export function createNpcInsightGoalContract(character: Character, goalId: strin
     category: candidate.category, subCategory: candidate.subCategory, tier: candidate.tier, qualityTier: candidate.qualityTier,
     durationHours: candidate.durationHours, createdAtWorldHours, dueAtWorldHours: createdAtWorldHours + candidate.durationHours,
     cultivationTierAtPlanning: cultivationTier, enlightenmentTierAtPlanning: enlightenmentTier, abilityId,
+    ...(spiritTier !== undefined ? { spiritTierAtPlanning: spiritTier } : {}),
     ...(candidate.techniqueEffectKind ? { techniqueEffectKind: candidate.techniqueEffectKind } : {}),
     ...(candidate.damageMode ? { damageMode: candidate.damageMode } : {}),
     ...(candidate.elementalAffinity?.length ? { elementalAffinity: [...candidate.elementalAffinity] } : {}),
@@ -188,6 +194,8 @@ export function validateNpcInsightGoalContract(
     || !Number.isFinite(value.createdAtWorldHours) || Number(value.createdAtWorldHours) < 0
     || !Number.isFinite(value.dueAtWorldHours) || Number(value.dueAtWorldHours) !== Number(value.createdAtWorldHours) + value.durationHours
     || !validNonNegativeInt(value.cultivationTierAtPlanning) || !validNonNegativeInt(value.enlightenmentTierAtPlanning)
+    || value.category === 'spirit_technique' && !validNonNegativeInt(value.spiritTierAtPlanning)
+    || value.spiritTierAtPlanning !== undefined && !validNonNegativeInt(value.spiritTierAtPlanning)
     || typeof value.abilityId !== 'string' || !value.abilityId.startsWith(`${value.category}:npc-insight-`)
     || !Number.isFinite(nowWorldHours) || nowWorldHours < 0) {
     return { ok: false, state: 'FALSE', reason: 'NPC_INSIGHT_IDENTITY_OR_TASK_CONTRACT_MISMATCH' };
@@ -204,7 +212,8 @@ export function validateNpcInsightGoalContract(
   }
   const identity = identityForContract({ actorCharacterId: value.actorCharacterId!, goalId: value.goalId!, createdAtWorldHours: value.createdAtWorldHours!,
     category: value.category!, subCategory: value.subCategory!, tier: value.tier!, qualityTier: value.qualityTier!,
-    techniqueEffectKind: value.techniqueEffectKind, damageMode: value.damageMode, elementalAffinity: value.elementalAffinity });
+    techniqueEffectKind: value.techniqueEffectKind, damageMode: value.damageMode, elementalAffinity: value.elementalAffinity,
+    ...(value.spiritTierAtPlanning !== undefined ? { spiritTierAtPlanning: value.spiritTierAtPlanning } : {}) });
   if (value.contractId !== `npc.insight.contract:${hash(identity)}` || value.abilityId !== `${value.category}:npc-insight-${hash(identity)}`) {
     return { ok: false, state: 'CONFLICT', reason: 'NPC_INSIGHT_STABLE_IDENTITY_MISMATCH' };
   }
@@ -220,7 +229,9 @@ export function validateNpcInsightGoalContract(
     || currentCandidate.techniqueEffectKind !== value.techniqueEffectKind || currentCandidate.damageMode !== value.damageMode
     || JSON.stringify(currentCandidate.elementalAffinity || []) !== JSON.stringify(value.elementalAffinity || [])
     || character.combatStats.cultivationLevel.tier !== value.cultivationTierAtPlanning
-    || character.combatStats.enlightenment.tier !== value.enlightenmentTierAtPlanning) {
+    || character.combatStats.enlightenment.tier !== value.enlightenmentTierAtPlanning
+    || value.spiritTierAtPlanning !== undefined
+      && character.combatStats.spirit?.tier !== value.spiritTierAtPlanning) {
     return { ok: false, state: 'CONFLICT', reason: 'NPC_INSIGHT_CANDIDATE_SNAPSHOT_STALE' };
   }
   const skills = normalizeAbilityList(character.skills as unknown[], nowWorldHours);
