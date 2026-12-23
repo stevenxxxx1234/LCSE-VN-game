@@ -20,7 +20,7 @@ export const TECHNIQUE_LIBRARY_RULESET_V1 = Object.freeze({
 } as const);
 
 export type TechniqueDefinitionStatus = 'active' | 'retired' | 'superseded';
-export type TechniqueDefinitionSource = 'manual' | 'ai-assisted' | 'faction' | 'world' | 'insight';
+export type TechniqueDefinitionSource = 'manual' | 'ai-assisted' | 'faction' | 'world' | 'insight' | 'book';
 
 export interface TechniqueDefinitionRecord extends TechniqueDefinitionMetadata {
   definitionId: string;
@@ -157,7 +157,7 @@ function validateInput(input: CreateTechniqueDefinitionInput): void {
       || Math.abs(input.physicalRatio + input.energyRatio - 1) > 1e-6)) {
     throw new Error('TECHNIQUE_HYBRID_RATIO_REQUIRED');
   }
-  if (!['manual', 'ai-assisted', 'faction', 'world', 'insight'].includes(input.source ?? 'manual')) {
+  if (!['manual', 'ai-assisted', 'faction', 'world', 'insight', 'book'].includes(input.source ?? 'manual')) {
     throw new Error('TECHNIQUE_DEFINITION_SOURCE_INVALID');
   }
 }
