@@ -188,6 +188,7 @@ export function normalizeLegacyFactionLeadership<T extends Faction>(faction: T):
 export function deriveFactionRoster(faction: Faction, characters: readonly Character[]): FactionRosterEntry[] {
   faction = normalizeLegacyFactionLeadership(faction);
   const result = new Map<string, FactionRosterEntry>();
+  const byId = new Map(characters.filter(row => row.characterId).map(row => [row.characterId!, row]));
 
   for (const assignment of cleanRoleAssignments(faction)) {
     const character = byId.get(assignment.characterId) || null;
