@@ -153,7 +153,7 @@ const result = await runtime.runLiveProfessionHireShadow(request);
 assert.deepEqual(callOrder, ['createContracts', 'prepare', 'independentCheck']);
 assert.equal(result.capture.executionInvocations, 0);
 assert.equal(result.capture.mutationInvocations, 0);
-assert.equal(result.capture.adapterVersion, '1.0.0');
+assert.equal(result.capture.adapterVersion, '2.0.0');
 assert.equal(result.capture.prepared.snapshot.worldVersion, 12);
 assert.equal(result.capture.prepared.snapshot.structures.find(row => row.structureId === character.characterId)?.entityVersion, 5);
 assert.equal(result.evaluation.differential.status, 'MATCH', JSON.stringify(result.evaluation.differential));
