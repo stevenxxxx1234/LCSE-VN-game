@@ -81,6 +81,11 @@ on:
       - tests/v414-pre07-membership-employment-read-model.test.mjs
       - tests/v415-pre07-appointments-independent-from-membership.test.mjs
       - tests/v416-faction-membership-five-tier-rules.test.mjs
+      - tests/v417-faction-membership-policy-configuration.test.mjs
+      - domain/factionMembershipRules.ts
+      - domain/v416ModelExtensions.ts
+      - services/factionIdentityService.ts
+      - components/FactionScreen.tsx
       - domain/factionMembershipRules.ts
       - domain/v416ModelExtensions.ts
       - tests/v224-faction-identity.test.mjs
@@ -274,6 +279,9 @@ jobs:
 
       - name: Run V416 PRE-07 five-tier membership policy and contribution ledger
         run: npm run test:v416-faction-membership-five-tier
+
+      - name: Run V417 optional membership plan configuration
+        run: npm run test:v417-faction-membership-policy-configuration
 
       - name: Run V371 faction membership exit/application regression
         run: npm run test:v371-faction-membership-confirmation-ui
