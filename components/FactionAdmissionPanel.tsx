@@ -11,7 +11,7 @@ import { submitFactionAdmissionApplication, withdrawFactionAdmissionApplication 
 
 export interface FactionAdmissionPanelProps {
   factionId: string;
-  applicantCharacterId: string;
+  applicantCharacterId?: string;
 }
 
 function newRequestId(): string {
@@ -21,7 +21,31 @@ function newRequestId(): string {
     : `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 12)}`}`;
 }
 
-export function FactionAdmissionPanel({ factionId, applicantCharacterId }: FactionAdmissionPanelProps) {
+function resolveCurrentApplicantCharacterId(): string {
+  const characters = useCharacterStore.getState() as any;
+  const game = useGameStore.getState() as any;
+  const candidates = [
+    typeof characters.getProtagonist === 'function' ? characters.getProtagonist() : undefined,
+    characters.protagonist,
+    characters.playerCharacter,
+    characters.mainCharacter,
+  ];
+  const directId = [
+    characters.protagonistCharacterId, characters.playerCharacterId, characters.mainCharacterId,
+    game.protagonistCharacterId, game.playerCharacterId, game.mainCharacterId,
+  ].find(value => typeof value === 'string' && value.trim());
+  for (const candidate of candidates) {
+    const id = candidate?.characterId || candidate?.id;
+    if (typeof id === 'string' && id.trim()) return id;
+  }
+  if (typeof directId === 'string') return directId;
+  const marked = useCharacterStore.getState().getAllCharacters()
+    .filter(row => (row as any).isProtagonist === true || (row as any).isPlayerCharacter === true);
+  return marked.length === 1 ? marked[0].characterId || '' : '';
+}
+
+export function FactionAdmissionPanel({ factionId, applicantCharacterId: requestedApplicantId }: FactionAdmissionPanelProps) {
+  const applicantCharacterId = requestedApplicantId || resolveCurrentApplicantCharacterId();
   const [plan, setPlan] = useState<FactionAdmissionPlan | null>(null);
   const [territorialOptionIds, setTerritorialOptionIds] = useState<string[]>([]);
   const [requestMembership, setRequestMembership] = useState(false);
@@ -35,6 +59,7 @@ export function FactionAdmissionPanel({ factionId, applicantCharacterId }: Facti
 
   const refresh = () => {
     try {
+      if (!applicantCharacterId) throw new Error('当前没有可识别的主角角色 ID，无法提交组织准入申请。');
       const countries = useWorldStore.getState().countries || [];
       const characters = useCharacterStore.getState().getAllCharacters()
         .filter(row => row.characterId === applicantCharacterId);
