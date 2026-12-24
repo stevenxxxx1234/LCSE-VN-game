@@ -1,6 +1,17 @@
 import { SkillType, type Faction } from '../types';
 import { assertWorldTextAllowed } from './worldContentPolicy';
-import type { FactionMembershipProgramKind } from './factionMembershipRules';
+import type {
+  FactionMembershipProgramKind,
+  FactionMembershipPolicy,
+  FactionMembershipQualificationEvidence,
+  FactionMembershipContributionReceipt,
+} from './factionMembershipRules';
+import {
+  restoreFactionMembershipRecordFromCohort,
+  validateFactionMembershipPolicy,
+} from './factionMembershipRules';
+import type { FactionRoleKind, FactionRoleAssignment } from './factionIdentityRules';
+import type { FactionPositionTier } from './factionPositionRules';
 import { allWorldFactions } from './worldTerritory';
 
 export const FACTION_COHORT_RULESET_V1 = Object.freeze({
@@ -56,6 +67,38 @@ export interface CohortProfessionSnapshotV1 {
   employerName: string;
 }
 
+export interface CohortProfessionProfileV1 {
+  profileId: string;
+  count: number;
+  professions: CohortProfessionSnapshotV1[];
+}
+
+/** Full, per-individual B-layer ledger required to materialize without dropping history. */
+export interface MemberCohortMembershipSnapshotV1 {
+  highestTierAttained: 1 | 2 | 3 | 4 | 5;
+  updatedAtHours: number;
+  contributionPoints: number;
+  lifetimeSpend: number;
+  serviceHours: number;
+  attendanceCount: number;
+  qualificationEvidence: FactionMembershipQualificationEvidence;
+  contributionReceipts: FactionMembershipContributionReceipt[];
+}
+
+/** Exact C-layer appointment snapshot; never reconstructed from a title string alone. */
+export interface MemberCohortPositionSnapshotV1 {
+  roleKind: Exclude<FactionRoleKind, 'employee'>;
+  title: string;
+  assignedAtHours?: number;
+  source?: FactionRoleAssignment['source'];
+  organizationPositionTier?: FactionPositionTier;
+  highestOrganizationPositionTier?: FactionPositionTier;
+  organizationPositionPolicyVersion?: 1;
+  organizationPositionContributionPoints?: number;
+  organizationPositionServiceHours?: number;
+  organizationPositionAttendanceCount?: number;
+}
+
 export interface CohortIndividualProfileBaseV1 {
   /** Stable joint profile identity; all fields below describe the same people. */
   profileId: string;
@@ -80,7 +123,10 @@ export interface MemberCohortIndividualizationProfileV1 extends CohortIndividual
   membershipTier: number;
   membershipStatus: 'active' | 'suspended';
   joinedAtHours: number;
+  /** Required for V444 materialization; older V441/V443 cohort profiles remain readable without it. */
+  membershipSnapshot?: MemberCohortMembershipSnapshotV1;
   positionId: string | null;
+  positionSnapshot?: MemberCohortPositionSnapshotV1;
   /** Missing means the host Faction; explicit branch IDs remain independently addressable. */
   organizationUnitFactionId?: string;
 }
@@ -153,6 +199,8 @@ export interface MemberCohortV1 {
   unassessedCharmCount: number;
   skillProfileDistribution: CohortSkillProfileV1[];
   unassessedSkillProfileCount: number;
+  professionProfileDistribution?: CohortProfessionProfileV1[];
+  unassessedProfessionProfileCount?: number;
   /** Optional joint profile index. Marginal distributions are never used to fabricate individual records. */
   individualizationProfiles?: MemberCohortIndividualizationProfileV1[];
   unprofiledIndividualizationCount?: number;
@@ -474,15 +522,70 @@ function validateSkillProfileDistribution(
         errors.push(`FACTION_COHORT_${label}_SKILL_PROFILE_SKILL_TEXT_FORBIDDEN`);
       }
       const key = [
-        skill.name, skill.type, skill.category || '', skill.subCategory || '',
-        skill.tier, skill.subTier, skill.currentEP,
-        skill.qualityTier ?? '', skill.proficiency ?? '',
+        skill.id, skill.name, skill.description, skill.type, skill.category || '', skill.subCategory || '',
+        skill.tier, skill.subTier, skill.currentEP, skill.qualityTier ?? '', skill.proficiency ?? '',
       ].join('|');
       if (skillKeys.has(key)) errors.push(`FACTION_COHORT_${label}_SKILL_PROFILE_DUPLICATE_SKILL`);
       skillKeys.add(key);
     }
   }
   if (total !== expectedCount) errors.push(`FACTION_COHORT_${label}_SKILL_PROFILE_TOTAL_MISMATCH`);
+}
+
+function validateProfessionProfileDistribution(
+  profiles: unknown,
+  unassessedCount: unknown,
+  expectedCount: number,
+  label: string,
+  errors: string[],
+): void {
+  if (!Array.isArray(profiles) || profiles.length > FACTION_COHORT_RULESET_V1.maximumDistributionBuckets
+    || !isNonNegativeSafeInteger(unassessedCount, FACTION_COHORT_RULESET_V1.maximumCohortCount)) {
+    errors.push(`FACTION_COHORT_${label}_PROFESSION_PROFILES_INVALID`);
+    return;
+  }
+  const ids = new Set<string>();
+  let total = unassessedCount;
+  for (const raw of profiles) {
+    if (!isRecord(raw) || Object.keys(raw).some(key => !['profileId', 'count', 'professions'].includes(key))) {
+      errors.push(`FACTION_COHORT_${label}_PROFESSION_PROFILE_INVALID`);
+      continue;
+    }
+    if (!isStableId(raw.profileId) || ids.has(raw.profileId)) errors.push(`FACTION_COHORT_${label}_PROFESSION_PROFILE_ID_INVALID`);
+    if (isStableId(raw.profileId)) ids.add(raw.profileId);
+    if (!isNonNegativeSafeInteger(raw.count, FACTION_COHORT_RULESET_V1.maximumCohortCount) || raw.count < 1) {
+      errors.push(`FACTION_COHORT_${label}_PROFESSION_PROFILE_COUNT_INVALID`);
+    } else total += raw.count;
+    if (!Array.isArray(raw.professions) || raw.professions.length > 40) {
+      errors.push(`FACTION_COHORT_${label}_PROFESSION_PROFILE_ROWS_INVALID`);
+      continue;
+    }
+    const professionIds = new Set<string>();
+    for (const profession of raw.professions) {
+      if (!isRecord(profession) || Object.keys(profession).some(key => ![
+        'id', 'name', 'description', 'type', 'tier', 'annualSalary', 'employerName',
+      ].includes(key))
+        || !isStableId(profession.id) || professionIds.has(profession.id)
+        || typeof profession.name !== 'string' || !profession.name.trim() || profession.name.length > 80
+        || typeof profession.description !== 'string' || profession.description.length > 500
+        || !Object.values(SkillType).includes(profession.type as SkillType)
+        || !isNonNegativeSafeInteger(profession.tier, 12)
+        || typeof profession.annualSalary !== 'number' || !Number.isFinite(profession.annualSalary) || profession.annualSalary < 0
+        || typeof profession.employerName !== 'string' || profession.employerName.length > 120) {
+        errors.push(`FACTION_COHORT_${label}_PROFESSION_PROFILE_PROFESSION_INVALID`);
+        continue;
+      }
+      professionIds.add(profession.id);
+      try {
+        assertWorldTextAllowed(profession.name, '职业画像名称');
+        assertWorldTextAllowed(profession.description, '职业画像说明');
+        assertWorldTextAllowed(profession.employerName, '职业画像雇主');
+      } catch {
+        errors.push(`FACTION_COHORT_${label}_PROFESSION_PROFILE_TEXT_FORBIDDEN`);
+      }
+    }
+  }
+  if (total !== expectedCount) errors.push(`FACTION_COHORT_${label}_PROFESSION_PROFILE_TOTAL_MISMATCH`);
 }
 
 function validateAptitudes(
@@ -674,6 +777,15 @@ function individualSkillSignature(skills: readonly CohortSkillProfileSkillV1[]):
   return JSON.stringify(normalized);
 }
 
+function individualProfessionSignature(professions: readonly CohortProfessionSnapshotV1[]): string {
+  const normalized = professions.map(profession => [
+    profession.id, profession.name, profession.description, profession.type,
+    profession.tier, profession.annualSalary, profession.employerName,
+  ]);
+  normalized.sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)));
+  return JSON.stringify(normalized);
+}
+
 function validateMemberProfileMarginals(
   profiles: readonly MemberCohortIndividualizationProfileV1[],
   cohort: MemberCohortV1,
@@ -695,6 +807,8 @@ function validateMemberProfileMarginals(
     APTITUDES.map(aptitude => [aptitude, new Map<string, number>()]),
   );
   const skills = new Map<string, number>();
+  const professions = new Map<string, number>();
+  let unassessedProfessions = 0;
   let unassessedAge = 0;
   let unassessedCharm = 0;
   let unassessedSkills = 0;
@@ -734,6 +848,8 @@ function validateMemberProfileMarginals(
     }
     if (!profile.skillsAssessed) unassessedSkills += count;
     else addProfileBucket(skills, individualSkillSignature(profile.skills || []), count);
+    if (!profile.professionsAssessed) unassessedProfessions += count;
+    else addProfileBucket(professions, individualProfessionSignature(profile.professions || []), count);
   }
 
   assertProfileBucketsAreSubset(gender, cohort.genderDistribution, 'MEMBER_GENDER', errors);
@@ -769,6 +885,15 @@ function validateMemberProfileMarginals(
   const skillBuckets = new Map((cohort.skillProfileDistribution || []).filter(row => row && Array.isArray(row.skills))
     .map(row => [individualSkillSignature(row.skills), row.count]));
   assertProfileBucketsAreSubset(skills, Object.fromEntries(skillBuckets), 'MEMBER_SKILL_PROFILE', errors);
+  if (cohort.professionProfileDistribution !== undefined) {
+    const professionBuckets = new Map(cohort.professionProfileDistribution
+      .filter(row => row && Array.isArray(row.professions))
+      .map(row => [individualProfessionSignature(row.professions), row.count]));
+    assertProfileBucketsAreSubset(professions, Object.fromEntries(professionBuckets), 'MEMBER_PROFESSION_PROFILE', errors);
+    if (unassessedProfessions > (cohort.unassessedProfessionProfileCount ?? 0)) {
+      errors.push('FACTION_COHORT_MEMBER_INDIVIDUAL_PROFILE_MARGINAL_MISMATCH');
+    }
+  }
 }
 
 function validateUnitProfileMarginals(
@@ -878,7 +1003,7 @@ function validateMemberIndividualizationProfiles(
       'profileId', 'count', 'sourceEventId', 'createdAtWorldHours', 'gender', 'ageInDays', 'charmValue',
       'cultivationTier', 'spiritTier', 'combatStats', 'aptitudes', 'skillsAssessed', 'skills',
       'professionsAssessed', 'professions', 'membershipTier', 'membershipStatus', 'joinedAtHours',
-      'positionId', 'organizationUnitFactionId',
+      'membershipSnapshot', 'positionId', 'positionSnapshot', 'organizationUnitFactionId',
     ].includes(key))) {
       errors.push('FACTION_MEMBER_COHORT_INDIVIDUAL_PROFILE_OBJECT_INVALID');
       continue;
@@ -977,7 +1102,8 @@ export function validateMemberCohort(value: unknown, context: FactionCohortValid
     'joinedAtHoursDistribution', 'unassessedJoinedAtCount',
     'cultivationTierDistribution', 'spiritTierDistribution', 'combatStatDistribution',
     'ageInDaysDistribution', 'unassessedAgeCount', 'charmValueDistribution', 'unassessedCharmCount',
-    'skillProfileDistribution', 'unassessedSkillProfileCount', 'individualizationProfiles',
+    'skillProfileDistribution', 'unassessedSkillProfileCount', 'professionProfileDistribution',
+    'unassessedProfessionProfileCount', 'individualizationProfiles',
     'unprofiledIndividualizationCount', 'aptitudeTierDistribution', 'positionDistribution',
     'unassignedPositionCount', 'contributionPointsTotal',
     'contributionReceipts', 'startedAtWorldHours', 'updatedAtWorldHours',
@@ -1035,6 +1161,17 @@ export function validateMemberCohort(value: unknown, context: FactionCohortValid
   validateExactValueDistribution(cohort.charmValueDistribution, cohort.unassessedCharmCount,
     count, 'MEMBER_CHARM', 1_000_000, errors);
   validateSkillProfileDistribution(cohort.skillProfileDistribution, cohort.unassessedSkillProfileCount, count, 'MEMBER', errors);
+  if (cohort.professionProfileDistribution !== undefined) {
+    validateProfessionProfileDistribution(
+      cohort.professionProfileDistribution,
+      cohort.unassessedProfessionProfileCount,
+      count,
+      'MEMBER',
+      errors,
+    );
+  } else if (cohort.unassessedProfessionProfileCount !== undefined) {
+    errors.push('FACTION_MEMBER_COHORT_PROFESSION_UNASSESSED_WITHOUT_DISTRIBUTION');
+  }
   validateAptitudes(cohort.aptitudeTierDistribution, count, 'MEMBER', errors);
   validateMemberIndividualizationProfiles(
     cohort.individualizationProfiles,
