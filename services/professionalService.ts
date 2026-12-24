@@ -79,17 +79,6 @@ export async function hireCharacterToFaction(input: {
     throw new Error('合同 ID 已被其他角色使用');
   }
   const existing = employee.professions.find(row => row.id === input.contractId);
-  if (existing) {
-    if (existing.contractStatus !== 'terminated' && existing.employerFactionId === input.factionId
-      && existing.jobOpeningId === input.jobOpeningId && existing.name === name && existing.description === description
-      && existing.annualSalary === input.annualSalary && existing.tier === input.tier
-      && existing.linkedSkillId === input.skillId && existing.linkedSkillCategory === requiredSkillCategory
-      && existing.linkedSkillSubCategory === requiredSkillSubCategory
-      && JSON.stringify(existing.schedule ?? null) === JSON.stringify(schedule ?? null)
-      && existing.organizationPositionTier === positionGrade.organizationPositionTier
-      && existing.organizationPositionRoleKind === positionGrade.organizationPositionRoleKind) return existing;
-    throw new Error('合同 ID 已存在且内容不一致');
-  }
   const initialCountries = useWorldStore.getState().countries;
   const found = locateFaction(initialCountries, input.factionId);
   if (!found) throw new Error('招聘单位不存在');
@@ -140,6 +129,17 @@ export async function hireCharacterToFaction(input: {
     return { organizationPositionRoleKind: roleKind, organizationPositionTier: grade as FactionPositionTier };
   };
   const positionGrade = resolvePositionGrade(found.faction, jobOpening);
+  if (existing) {
+    if (existing.contractStatus !== 'terminated' && existing.employerFactionId === input.factionId
+      && existing.jobOpeningId === input.jobOpeningId && existing.name === name && existing.description === description
+      && existing.annualSalary === input.annualSalary && existing.tier === input.tier
+      && existing.linkedSkillId === input.skillId && existing.linkedSkillCategory === requiredSkillCategory
+      && existing.linkedSkillSubCategory === requiredSkillSubCategory
+      && JSON.stringify(existing.schedule ?? null) === JSON.stringify(schedule ?? null)
+      && existing.organizationPositionTier === positionGrade.organizationPositionTier
+      && existing.organizationPositionRoleKind === positionGrade.organizationPositionRoleKind) return existing;
+    throw new Error('合同 ID 已存在且内容不一致');
+  }
   const now = useGameStore.getState().gameTimeInHours;
   let preparedHire: { profession: Profession; expectedEntityVersion: number } | null = null;
   const committedProfession = await executeAuthoritativeMutation({
