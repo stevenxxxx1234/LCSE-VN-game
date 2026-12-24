@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
-import { readFileSync } from 'node:fs';
 
 const require = createRequire(import.meta.url);
 const population = require('../.test-build/domain/territoryPopulationRules.js');
@@ -99,7 +98,6 @@ const countryWorld = [{
   id: 'country:v442:north',
   name: '北境共和国',
   description: '',
-  population: 100,
   factions: [ownerFaction],
   territorialState: undefined,
   territoryPopulation: surveyed,
@@ -108,6 +106,14 @@ const countryWorld = [{
     name: '海湾市',
     description: '',
     population: 30,
+    territoryPopulation: population.createInitialTerritoryPopulationState({
+      territoryId: 'city:v442:harbor',
+      territoryKind: 'city',
+      totalPopulationCount: 30,
+      actorCharacterId: actor,
+      occurredAtWorldHours: 10,
+      sourceEventId: 'evt:v442:city-population-init',
+    }),
     factions: [],
   }],
 }];
@@ -128,8 +134,15 @@ assert.equal(population.getTerritoryPopulationCount(surveyed), 100);
 // cannot silently disagree with the existing Country/City population snapshot.
 assert.ok(population.validateTerritoryPopulationWorldGraph([{
   ...countryWorld[0],
-  territoryPopulation: { ...surveyed, totalPopulationCount: 99 },
-}]).errors.includes('TERRITORY_POPULATION_COUNTRY_COUNT_READMODEL_MISMATCH'));
+  cities: [{
+    ...countryWorld[0].cities[0],
+    territoryPopulation: {
+      ...countryWorld[0].cities[0].territoryPopulation,
+      totalPopulationCount: 29,
+    },
+  }],
+}]).errors.includes('TERRITORY_POPULATION_CITY_COUNT_READMODEL_MISMATCH'),
+'City Population must reconcile to the existing City.population scalar');
 
 assert.ok(population.validateTerritoryPopulationState({
   ...surveyed,
