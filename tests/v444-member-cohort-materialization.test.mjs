@@ -52,7 +52,30 @@ const profile = {
   professionsAssessed: true,
   professions,
   employmentContractsAssessed: true,
-  employmentContracts: [],
+  employmentContracts: [{
+    id: 'profession:v444:employment:001',
+    name: '档案管理员',
+    description: '负责整理组织的公共档案。',
+    type: SkillType.LIFE,
+    tier: 2,
+    annualSalary: 36_000,
+    employerName: '北境政府',
+    employerFactionId: factionId,
+    jobOpeningId: 'job-opening:v444:archives',
+    contractStatus: 'active',
+    salaryLastSettledAtHours: 10,
+    salaryFractionalRemainder: 0.25,
+    schedule: {
+      priority: 3,
+      blocks: [{
+        daysOfWeek: [0, 2, 4],
+        startHour: 9,
+        endHour: 17,
+        activity: '整理行政档案',
+        location: { countryName: '北境共和国', cityName: '未登记' },
+      }],
+    },
+  }],
   membershipTier: 1,
   membershipStatus: 'active',
   joinedAtHours: 10,
@@ -495,8 +518,11 @@ try {
   assert.equal(hostAfter.memberCohorts.flatMap(row => row.contributionReceipts)
     .some(row => row.receiptId === 'member-receipt:v444:001'), false);
   const created = characters.find(row => row.characterId === output.characterId);
-  assert.deepEqual(created.professions, [],
-    'the explicitly assessed empty employment snapshot must remain distinct from unassessed data');
+  assert.deepEqual(created.professions, profile.employmentContracts,
+    'the active C-layer employment contract, salary settlement cursor and work schedule must survive B-layer materialization');
+  assert.equal(created.professions[0].contractStatus, 'active');
+  assert.equal(created.professions[0].employerFactionId, factionId);
+  assert.equal(created.professions[0].salaryFractionalRemainder, 0.25);
   assert.equal(created.professionQualifications.length, 0);
   assert.deepEqual(created.relationships, [],
     'materialization must not invent interpersonal relationships from aggregate demographics');
