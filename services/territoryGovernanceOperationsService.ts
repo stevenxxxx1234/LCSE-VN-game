@@ -33,6 +33,17 @@ function requireRequestId(value: unknown): string {
   return value;
 }
 
+function stableTerritoryClaimSuffix(territoryId: string, requestId: string): string {
+  const source = `${territoryId}|${requestId}`;
+  let first = 0x811c9dc5;
+  let second = 0x9e3779b9;
+  for (let index = 0; index < source.length; index += 1) {
+    first = Math.imul(first ^ source.charCodeAt(index), 0x01000193);
+    second = Math.imul(second ^ source.charCodeAt(index), 0x85ebca6b);
+  }
+  return `${(first >>> 0).toString(16).padStart(8, '0')}${(second >>> 0).toString(16).padStart(8, '0')}`;
+}
+
 function makeAttemptEventId(action: string, requestId: string): string {
   const cryptoApi = globalThis.crypto;
   const attempt = cryptoApi && typeof cryptoApi.randomUUID === 'function'
@@ -120,12 +131,14 @@ function updateTerritoryState(
       return { ...country, territorialState: nextState };
     }
     if (kind === 'city') {
+      let cityMatches = 0;
       const cities = (country.cities || []).map(city => {
         if (city.id !== territoryId) return city;
+        cityMatches += 1;
         matches += 1;
         return { ...city, territorialState: nextState };
       });
-      return cities === country.cities ? country : { ...country, cities };
+      return cityMatches ? { ...country, cities } : country;
     }
     return country;
   });
@@ -267,7 +280,7 @@ export async function submitTerritoryClaim(input: {
     },
     mutate: async eventId => {
       const countries = readCountries();
-      const country = findTerritoryCountry(countries, input.territoryId, input.territoryKind);
+      findTerritoryCountry(countries, input.territoryId, input.territoryKind);
       const claimant = findFaction(countries, input.claimantFactionId);
       assertTerritorialAuthorityController(claimant, input.actorCharacterId);
       findActor(input.actorCharacterId);
@@ -278,7 +291,7 @@ export async function submitTerritoryClaim(input: {
       }
       const now = useGameStore.getState().gameTimeInHours;
       const claim: TerritoryClaimRecordV1 = {
-        claimId: `claim:${input.requestId}`,
+        claimId: `claim:${stableTerritoryClaimSuffix(input.territoryId, input.requestId)}`,
         claimantFactionId: claimant.id,
         status: 'asserted',
         claimedAtWorldHours: now,
@@ -297,8 +310,7 @@ export async function submitTerritoryClaim(input: {
           .map(row => row.characterId)
           .filter((id): id is string => typeof id === 'string' && !!id)),
       });
-      const committed = await validateAndCommitState(countries, country ? input.territoryId : input.territoryId,
-        input.territoryKind, next);
+      const committed = await validateAndCommitState(countries, input.territoryId, input.territoryKind, next);
       const matches = committed.claims.filter(row => row.claimId === claim.claimId);
       if (matches.length !== 1 || JSON.stringify(matches[0]) !== JSON.stringify(claim)) {
         throw new Error('TERRITORY_CLAIM_SUBMIT_READBACK_MISMATCH');
