@@ -12,6 +12,29 @@ import { validateFactionJobOpening } from './professionRules';
 import { validateFactionPositionPolicy, type FactionPositionRoleKind, type FactionPositionTier } from './factionPositionRules';
 import { findWorldFactionLocations } from './worldTerritory';
 
+export type FactionAdmissionApplicationStatus = 'pending' | 'approved' | 'rejected' | 'withdrawn';
+
+export interface FactionAdmissionApplicationRecord {
+  schemaVersion: 1;
+  applicationId: string;
+  requestId: string;
+  factionId: string;
+  factionNameSnapshot: string;
+  applicantCharacterId: string;
+  submittedAtWorldHours: number;
+  sourceEventId: string;
+  status: FactionAdmissionApplicationStatus;
+  selectedDimensions: FactionAdmissionDimension[];
+  selection: FactionAdmissionSelection;
+  selectedTerritorialOptions: FactionAdmissionTerritorialOption[];
+  selectedMembershipOption?: FactionAdmissionMembershipOption;
+  selectedJobOptions: FactionAdmissionJobOption[];
+  reviewedAtWorldHours?: number;
+  reviewedByCharacterId?: string;
+  reviewEventId?: string;
+  reviewNote?: string;
+}
+
 export type FactionAdmissionDimension = 'A' | 'B' | 'C';
 export type FactionAdmissionTerritorialKind = TerritorialAffiliationKind;
 
