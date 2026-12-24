@@ -10,6 +10,10 @@ export type GameCommandType =
   | 'character.clear'
   | 'territory.affiliation.grant'
   | 'territory.affiliation.end'
+  | 'territory.governance.charter.establish'
+  | 'territory.governance.authority.configure'
+  | 'territory.governance.city.delegate'
+  | 'territory.governance.city.revoke'
   | 'faction.admission.apply'
   | 'faction.admission.withdraw'
   | 'faction.admission.approve'
@@ -158,6 +162,8 @@ function canonicalJson(value: unknown): string {
 export const GAME_COMMAND_TYPES: readonly GameCommandType[] = [
   'character.create', 'character.update', 'character.remove', 'character.purge', 'character.rename', 'character.clear',
   'territory.affiliation.grant', 'territory.affiliation.end',
+  'territory.governance.charter.establish', 'territory.governance.authority.configure',
+  'territory.governance.city.delegate', 'territory.governance.city.revoke',
   'faction.admission.apply', 'faction.admission.withdraw',
   'equipment.equip', 'equipment.unequip', 'combat.resolve-basic-attack', 'combat.resolve-round', 'combat.disposition', 'crafting.execute',
   'economy.service.deliver', 'economy.currency.transfer', 'economy.asset.purchase', 'economy.asset.sell', 'inheritance.distribute', 'npc-agent.decide', 'npc.work.execute', 'npc.social.execute', 'npc.job.apply', 'npc.job.review', 'world.advance', 'world.initialize', 'relationship.set', 'relationship.remove', 'world.npc-schedule',
