@@ -49,6 +49,17 @@ assert.ok(!layers.members.some(row => row.characterId === formerOnly.characterId
   'a terminated historical contract cannot manufacture current membership');
 assert.ok(layers.positions.some(row => row.characterId === 'c:v414:manager'
   && row.roleTitles.includes('运营经理')));
+const appointedOnly = {
+  ...faction,
+  members: [],
+  memberCharacterIds: [],
+  roleAssignments: [{ characterId: 'c:v414:manager', characterName: '经理', roleKind: 'manager', title: '运营经理' }],
+};
+const appointedLayers = identity.deriveFactionRosterLayers(appointedOnly, characters);
+assert.equal(appointedLayers.members.length, 0,
+  'a standalone appointment cannot manufacture a B-layer membership record');
+assert.equal(appointedLayers.positions.length, 1,
+  'a standalone appointment remains visible in the position projection');
 assert.deepEqual(layers.employees.map(row => row.characterId).sort(), [
   'c:v414:both', 'c:v414:employee', 'c:v414:former',
 ]);
@@ -93,6 +104,7 @@ assert.ok(affiliation.includes('退出后仍可继续在该组织任职'));
 assert.doesNotMatch(affiliation, /hasActiveEmployment|请先结束该势力的在职合同/u);
 assert.ok(editor.includes('deriveFactionRosterLayers'));
 assert.ok(editor.includes('正式成员名册（B 层）'));
+assert.ok(editor.includes('组织任命与管理职务'));
 assert.ok(editor.includes('独立雇佣合同名册（C 层）'));
 assert.ok(editor.includes('逐出成员不会解除这些合同'));
 assert.ok(screen.includes('deriveFactionRosterLayers'));
