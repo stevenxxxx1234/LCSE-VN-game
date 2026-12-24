@@ -1076,6 +1076,359 @@ export function validateFactionCohortWorldGraph(
   return { ok: errors.length === 0, errors: [...new Set(errors)] };
 }
 
+
+export interface CohortIndividualSkillRequirementV1 {
+  type: SkillType;
+  category?: string;
+  subCategory?: string;
+  minimumTier: number;
+  minimumSubTier?: number;
+}
+
+export interface CohortIndividualProfileFilterV1 {
+  gender?: CohortGender[];
+  minimumAgeInDays?: number;
+  maximumAgeInDays?: number;
+  minimumCharmValue?: number;
+  maximumCharmValue?: number;
+  minimumCultivationTier?: number;
+  maximumCultivationTier?: number;
+  minimumSpiritTier?: number;
+  maximumSpiritTier?: number;
+  minimumAptitudes?: Partial<Record<CohortAptitude, number>>;
+  minimumCombatStats?: Partial<Record<CohortCombatAttribute, { tier: number; subTier: number }>>;
+  requiredSkills?: CohortIndividualSkillRequirementV1[];
+}
+
+export interface MemberCohortIndividualSelectionFilterV1 extends CohortIndividualProfileFilterV1 {
+  memberKinds?: FactionMemberKind[];
+  programKinds?: FactionMembershipProgramKind[];
+  minimumMembershipTier?: number;
+  maximumMembershipTier?: number;
+  positionIds?: string[];
+  organizationUnitFactionIds?: string[];
+}
+
+export interface UnitCohortIndividualSelectionFilterV1 extends CohortIndividualProfileFilterV1 {
+  unitTemplateIds?: string[];
+  unitCategories?: UnitCategory[];
+  combatRoles?: UnitCombatRole[];
+  minimumMilitaryRank?: number;
+  maximumMilitaryRank?: number;
+  equipmentSetIds?: string[];
+  supplyStatuses?: Array<'supplied' | 'undersupplied' | 'critical'>;
+}
+
+export interface CohortIndividualSelectionResultV1<T> {
+  ok: boolean;
+  errors: string[];
+  matchedCount: number;
+  /** People without a validated joint profile remain visible, but are never guessed into the match count. */
+  unprofiledCount: number;
+  selectionIndexComplete: boolean;
+  matchedProfiles: T[];
+}
+
+function validateIndividualProfileFilter(
+  filter: CohortIndividualProfileFilterV1,
+  errors: string[],
+): void {
+  const numericBounds: Array<[unknown, number, string]> = [
+    [filter.minimumAgeInDays, 36_500_000, 'AGE_MIN'],
+    [filter.maximumAgeInDays, 36_500_000, 'AGE_MAX'],
+    [filter.minimumCharmValue, 1_000_000, 'CHARM_MIN'],
+    [filter.maximumCharmValue, 1_000_000, 'CHARM_MAX'],
+    [filter.minimumCultivationTier, 12, 'CULTIVATION_MIN'],
+    [filter.maximumCultivationTier, 12, 'CULTIVATION_MAX'],
+    [filter.minimumSpiritTier, 12, 'SPIRIT_MIN'],
+    [filter.maximumSpiritTier, 12, 'SPIRIT_MAX'],
+  ];
+  for (const [value, maximum, label] of numericBounds) {
+    if (value !== undefined
+      && (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || value > maximum
+        || ['AGE_MIN', 'AGE_MAX', 'CULTIVATION_MIN', 'CULTIVATION_MAX', 'SPIRIT_MIN', 'SPIRIT_MAX'].includes(label)
+          && !Number.isSafeInteger(value))) {
+      errors.push(`FACTION_COHORT_SELECTION_${label}_INVALID`);
+    }
+  }
+  if (filter.minimumAgeInDays !== undefined && filter.maximumAgeInDays !== undefined
+    && filter.minimumAgeInDays > filter.maximumAgeInDays) errors.push('FACTION_COHORT_SELECTION_AGE_RANGE_INVALID');
+  if (filter.minimumCharmValue !== undefined && filter.maximumCharmValue !== undefined
+    && filter.minimumCharmValue > filter.maximumCharmValue) errors.push('FACTION_COHORT_SELECTION_CHARM_RANGE_INVALID');
+  if (filter.minimumCultivationTier !== undefined && filter.maximumCultivationTier !== undefined
+    && filter.minimumCultivationTier > filter.maximumCultivationTier) errors.push('FACTION_COHORT_SELECTION_CULTIVATION_RANGE_INVALID');
+  if (filter.minimumSpiritTier !== undefined && filter.maximumSpiritTier !== undefined
+    && filter.minimumSpiritTier > filter.maximumSpiritTier) errors.push('FACTION_COHORT_SELECTION_SPIRIT_RANGE_INVALID');
+
+  if (filter.gender !== undefined && (!Array.isArray(filter.gender) || !filter.gender.length
+    || filter.gender.some(value => !GENDERS.includes(value)) || new Set(filter.gender).size !== filter.gender.length)) {
+    errors.push('FACTION_COHORT_SELECTION_GENDER_INVALID');
+  }
+  if (filter.minimumAptitudes !== undefined) {
+    if (!isRecord(filter.minimumAptitudes)
+      || Object.keys(filter.minimumAptitudes).some(key => !APTITUDES.includes(key as CohortAptitude))) {
+      errors.push('FACTION_COHORT_SELECTION_APTITUDE_FILTER_INVALID');
+    } else {
+      for (const value of Object.values(filter.minimumAptitudes)) {
+        if (!Number.isInteger(value) || Number(value) < 1 || Number(value) > 5) {
+          errors.push('FACTION_COHORT_SELECTION_APTITUDE_TIER_INVALID');
+        }
+      }
+    }
+  }
+  if (filter.minimumCombatStats !== undefined) {
+    if (!isRecord(filter.minimumCombatStats)
+      || Object.keys(filter.minimumCombatStats).some(key => !COMBAT_ATTRIBUTES.includes(key as CohortCombatAttribute))) {
+      errors.push('FACTION_COHORT_SELECTION_COMBAT_FILTER_INVALID');
+    } else {
+      for (const raw of Object.values(filter.minimumCombatStats)) {
+        if (!isRecord(raw) || !Number.isInteger(raw.tier) || raw.tier < 0 || raw.tier > 12
+          || !Number.isInteger(raw.subTier) || raw.subTier < 0 || raw.subTier > 4
+          || raw.tier === 0 && raw.subTier !== 0) {
+          errors.push('FACTION_COHORT_SELECTION_COMBAT_TIER_INVALID');
+        }
+      }
+    }
+  }
+  if (filter.requiredSkills !== undefined) {
+    if (!Array.isArray(filter.requiredSkills) || filter.requiredSkills.length > 40) {
+      errors.push('FACTION_COHORT_SELECTION_SKILL_FILTER_INVALID');
+    } else {
+      for (const skill of filter.requiredSkills) {
+        if (!skill || !Object.values(SkillType).includes(skill.type)
+          || !Number.isInteger(skill.minimumTier) || skill.minimumTier < 0 || skill.minimumTier > 12
+          || skill.minimumSubTier !== undefined
+            && (!Number.isInteger(skill.minimumSubTier) || skill.minimumSubTier < 0 || skill.minimumSubTier > 4)
+          || skill.category !== undefined && (typeof skill.category !== 'string' || !skill.category.trim() || skill.category.length > 80)
+          || skill.subCategory !== undefined && (typeof skill.subCategory !== 'string' || !skill.subCategory.trim() || skill.subCategory.length > 80)) {
+          errors.push('FACTION_COHORT_SELECTION_SKILL_REQUIREMENT_INVALID');
+          continue;
+        }
+        try {
+          if (skill.category) assertWorldTextAllowed(skill.category, 'Cohort 筛选技能类别');
+          if (skill.subCategory) assertWorldTextAllowed(skill.subCategory, 'Cohort 筛选技能方向');
+        } catch {
+          errors.push('FACTION_COHORT_SELECTION_SKILL_FILTER_TEXT_FORBIDDEN');
+        }
+      }
+    }
+  }
+}
+
+function profileMatchesFilter(
+  profile: CohortIndividualProfileBaseV1,
+  filter: CohortIndividualProfileFilterV1,
+): boolean {
+  if (filter.gender && !filter.gender.includes(profile.gender)) return false;
+  if (filter.minimumAgeInDays !== undefined
+    && (profile.ageInDays === null || profile.ageInDays < filter.minimumAgeInDays)) return false;
+  if (filter.maximumAgeInDays !== undefined
+    && (profile.ageInDays === null || profile.ageInDays > filter.maximumAgeInDays)) return false;
+  if (filter.minimumCharmValue !== undefined
+    && (profile.charmValue === null || profile.charmValue < filter.minimumCharmValue)) return false;
+  if (filter.maximumCharmValue !== undefined
+    && (profile.charmValue === null || profile.charmValue > filter.maximumCharmValue)) return false;
+  if (filter.minimumCultivationTier !== undefined && profile.cultivationTier < filter.minimumCultivationTier) return false;
+  if (filter.maximumCultivationTier !== undefined && profile.cultivationTier > filter.maximumCultivationTier) return false;
+  if (filter.minimumSpiritTier !== undefined && profile.spiritTier < filter.minimumSpiritTier) return false;
+  if (filter.maximumSpiritTier !== undefined && profile.spiritTier > filter.maximumSpiritTier) return false;
+
+  for (const [aptitude, minimum] of Object.entries(filter.minimumAptitudes || {}) as Array<[CohortAptitude, number]>) {
+    const tier = profile.aptitudes[aptitude];
+    if (tier === null || tier < minimum) return false;
+  }
+  for (const [attribute, minimum] of Object.entries(filter.minimumCombatStats || {}) as Array<
+    [CohortCombatAttribute, { tier: number; subTier: number }]
+  >) {
+    const current = profile.combatStats[attribute];
+    if (current.tier < minimum.tier
+      || current.tier === minimum.tier && current.subTier < minimum.subTier) return false;
+  }
+  if (filter.requiredSkills?.length) {
+    if (!profile.skillsAssessed) return false;
+    for (const required of filter.requiredSkills) {
+      const matched = profile.skills.some(skill =>
+        skill.type === required.type
+        && (required.category === undefined || skill.category === required.category)
+        && (required.subCategory === undefined || skill.subCategory === required.subCategory)
+        && (skill.tier > required.minimumTier
+          || skill.tier === required.minimumTier && skill.subTier >= (required.minimumSubTier ?? 0))
+      );
+      if (!matched) return false;
+    }
+  }
+  return true;
+}
+
+function validateCohortSelectionIds(values: unknown, label: string): string[] {
+  if (!Array.isArray(values) || !values.length
+    || values.some(value => !isStableId(value)) || new Set(values).size !== values.length) {
+    throw new Error(`FACTION_COHORT_SELECTION_${label}_INVALID`);
+  }
+  return values as string[];
+}
+
+/** Queries only joint, explicit member profiles; never intersects independent marginals by guesswork. */
+export function selectMemberCohortIndividuals(
+  cohort: MemberCohortV1,
+  filter: MemberCohortIndividualSelectionFilterV1 = {},
+  factionIds: ReadonlySet<string> = new Set([
+    cohort.factionId,
+    ...(cohort.organizationUnitFactionId ? [cohort.organizationUnitFactionId] : []),
+    ...(cohort.individualizationProfiles || []).flatMap(row => row.organizationUnitFactionId ? [row.organizationUnitFactionId] : []),
+  ]),
+): CohortIndividualSelectionResultV1<MemberCohortIndividualizationProfileV1> {
+  const errors = validateMemberCohort(cohort, { hostFactionId: cohort.factionId, factionIds }).errors;
+  try { validateIndividualProfileFilter(filter, errors); }
+  catch (error) { errors.push(error instanceof Error ? error.message : 'FACTION_COHORT_SELECTION_FILTER_INVALID'); }
+  if (filter.memberKinds !== undefined
+    && (!Array.isArray(filter.memberKinds) || !filter.memberKinds.length
+      || filter.memberKinds.some(value => !MEMBER_KINDS.includes(value))
+      || new Set(filter.memberKinds).size !== filter.memberKinds.length)) {
+    errors.push('FACTION_COHORT_SELECTION_MEMBER_KIND_INVALID');
+  }
+  if (filter.programKinds !== undefined
+    && (!Array.isArray(filter.programKinds) || !filter.programKinds.length
+      || filter.programKinds.some(value => ![
+        'school-student', 'sect-member', 'commercial-subscriber', 'association-member', 'party-member', 'generic-member',
+      ].includes(value))
+      || new Set(filter.programKinds).size !== filter.programKinds.length)) {
+    errors.push('FACTION_COHORT_SELECTION_PROGRAM_KIND_INVALID');
+  }
+  for (const [value, label] of [
+    [filter.minimumMembershipTier, 'MEMBERSHIP_TIER_MIN'],
+    [filter.maximumMembershipTier, 'MEMBERSHIP_TIER_MAX'],
+  ] as const) {
+    if (value !== undefined && (!Number.isInteger(value) || value < 1 || value > 5)) {
+      errors.push(`FACTION_COHORT_SELECTION_${label}_INVALID`);
+    }
+  }
+  if (filter.minimumMembershipTier !== undefined && filter.maximumMembershipTier !== undefined
+    && filter.minimumMembershipTier > filter.maximumMembershipTier) errors.push('FACTION_COHORT_SELECTION_MEMBERSHIP_RANGE_INVALID');
+  let positionIds: string[] | undefined;
+  let organizationUnitFactionIds: string[] | undefined;
+  try {
+    if (filter.positionIds !== undefined) positionIds = validateCohortSelectionIds(filter.positionIds, 'POSITION_IDS');
+    if (filter.organizationUnitFactionIds !== undefined) organizationUnitFactionIds = validateCohortSelectionIds(filter.organizationUnitFactionIds, 'ORG_UNIT_IDS');
+  } catch (error) { errors.push(error instanceof Error ? error.message : 'FACTION_COHORT_SELECTION_IDS_INVALID'); }
+  if (filter.memberKinds && !filter.memberKinds.includes(cohort.memberKind)
+    || filter.programKinds && !filter.programKinds.includes(cohort.programKind)) {
+    return { ok: errors.length === 0, errors, matchedCount: 0, unprofiledCount: cohort.count, selectionIndexComplete: false, matchedProfiles: [] };
+  }
+  if (errors.length) return {
+    ok: false, errors: [...new Set(errors)], matchedCount: 0,
+    unprofiledCount: cohort.individualizationProfiles === undefined ? cohort.count : cohort.unprofiledIndividualizationCount,
+    selectionIndexComplete: false, matchedProfiles: [],
+  };
+  if (cohort.individualizationProfiles === undefined) return {
+    ok: true, errors: [], matchedCount: 0, unprofiledCount: cohort.count,
+    selectionIndexComplete: false, matchedProfiles: [],
+  };
+  const matchedProfiles = cohort.individualizationProfiles.filter(profile =>
+    profileMatchesFilter(profile, filter)
+    && (filter.minimumMembershipTier === undefined || profile.membershipTier >= filter.minimumMembershipTier)
+    && (filter.maximumMembershipTier === undefined || profile.membershipTier <= filter.maximumMembershipTier)
+    && (!positionIds || profile.positionId !== null && positionIds.includes(profile.positionId))
+    && (!organizationUnitFactionIds || organizationUnitFactionIds.includes(profile.organizationUnitFactionId || cohort.organizationUnitFactionId || cohort.factionId))
+  );
+  return {
+    ok: true,
+    errors: [],
+    matchedCount: matchedProfiles.reduce((sum, row) => sum + row.count, 0),
+    unprofiledCount: cohort.unprofiledIndividualizationCount || 0,
+    selectionIndexComplete: (cohort.unprofiledIndividualizationCount || 0) === 0,
+    matchedProfiles,
+  };
+}
+
+/** Queries only joint military profiles and optionally verifies the referenced active UnitTemplate. */
+export function selectUnitCohortIndividuals(
+  cohort: UnitCohortV1,
+  filter: UnitCohortIndividualSelectionFilterV1 = {},
+  options: {
+    factionIds?: ReadonlySet<string>;
+    unitTemplate?: UnitTemplateV1;
+  } = {},
+): CohortIndividualSelectionResultV1<UnitCohortIndividualizationProfileV1> {
+  const factionIds = options.factionIds || new Set([cohort.factionId]);
+  const templateMap = options.unitTemplate
+    ? new Map([[options.unitTemplate.templateId, options.unitTemplate]])
+    : undefined;
+  const errors = validateUnitCohort(cohort, {
+    hostFactionId: cohort.factionId, factionIds, ...(templateMap ? { unitTemplates: templateMap } : {}),
+  }).errors;
+  try { validateIndividualProfileFilter(filter, errors); }
+  catch (error) { errors.push(error instanceof Error ? error.message : 'FACTION_COHORT_SELECTION_FILTER_INVALID'); }
+  for (const [value, label] of [
+    [filter.minimumMilitaryRank, 'MILITARY_RANK_MIN'],
+    [filter.maximumMilitaryRank, 'MILITARY_RANK_MAX'],
+  ] as const) {
+    if (value !== undefined && (!Number.isInteger(value) || value < 1 || value > 5)) {
+      errors.push(`FACTION_COHORT_SELECTION_${label}_INVALID`);
+    }
+  }
+  if (filter.minimumMilitaryRank !== undefined && filter.maximumMilitaryRank !== undefined
+    && filter.minimumMilitaryRank > filter.maximumMilitaryRank) errors.push('FACTION_COHORT_SELECTION_MILITARY_RANK_RANGE_INVALID');
+  for (const values of [filter.unitTemplateIds, filter.equipmentSetIds]) {
+    if (values !== undefined && (!Array.isArray(values) || !values.length
+      || values.some(value => !isStableId(value)) || new Set(values).size !== values.length)) {
+      errors.push('FACTION_COHORT_SELECTION_UNIT_IDS_INVALID');
+    }
+  }
+  if (filter.unitCategories !== undefined && (!Array.isArray(filter.unitCategories) || !filter.unitCategories.length
+    || filter.unitCategories.some(value => !UNIT_CATEGORIES.includes(value)))) {
+    errors.push('FACTION_COHORT_SELECTION_UNIT_CATEGORY_INVALID');
+  }
+  if (filter.combatRoles !== undefined && (!Array.isArray(filter.combatRoles) || !filter.combatRoles.length
+    || filter.combatRoles.some(value => !UNIT_ROLES.includes(value)))) {
+    errors.push('FACTION_COHORT_SELECTION_COMBAT_ROLE_INVALID');
+  }
+  if (filter.supplyStatuses !== undefined && (!Array.isArray(filter.supplyStatuses) || !filter.supplyStatuses.length
+    || filter.supplyStatuses.some(value => !['supplied', 'undersupplied', 'critical'].includes(value)))) {
+    errors.push('FACTION_COHORT_SELECTION_SUPPLY_STATUS_INVALID');
+  }
+  if ((filter.unitCategories?.length || filter.combatRoles?.length) && !options.unitTemplate) {
+    errors.push('FACTION_COHORT_SELECTION_UNIT_TEMPLATE_REQUIRED_FOR_ROLE_FILTER');
+  }
+  if (options.unitTemplate && (options.unitTemplate.factionId !== cohort.factionId
+    || options.unitTemplate.templateId !== cohort.unitTemplateId || !options.unitTemplate.active)) {
+    errors.push('FACTION_COHORT_SELECTION_UNIT_TEMPLATE_MISMATCH');
+  }
+  if (filter.unitTemplateIds && !filter.unitTemplateIds.includes(cohort.unitTemplateId)) {
+    return { ok: errors.length === 0, errors, matchedCount: 0, unprofiledCount: cohort.count, selectionIndexComplete: false, matchedProfiles: [] };
+  }
+  if (filter.unitCategories && options.unitTemplate && !filter.unitCategories.includes(options.unitTemplate.category)
+    || filter.combatRoles && options.unitTemplate && !filter.combatRoles.includes(options.unitTemplate.combatRole)) {
+    return { ok: errors.length === 0, errors, matchedCount: 0, unprofiledCount: cohort.count, selectionIndexComplete: false, matchedProfiles: [] };
+  }
+  if (errors.length) return {
+    ok: false, errors: [...new Set(errors)], matchedCount: 0,
+    unprofiledCount: cohort.individualizationProfiles === undefined ? cohort.count : cohort.unprofiledIndividualizationCount,
+    selectionIndexComplete: false, matchedProfiles: [],
+  };
+  if (cohort.individualizationProfiles === undefined) return {
+    ok: true, errors: [], matchedCount: 0, unprofiledCount: cohort.count,
+    selectionIndexComplete: false, matchedProfiles: [],
+  };
+  const equipmentSetIds = filter.equipmentSetIds && new Set(filter.equipmentSetIds);
+  const supplyStatuses = filter.supplyStatuses && new Set(filter.supplyStatuses);
+  const matchedProfiles = cohort.individualizationProfiles.filter(profile =>
+    profileMatchesFilter(profile, filter)
+    && (filter.minimumMilitaryRank === undefined || profile.militaryRank >= filter.minimumMilitaryRank)
+    && (filter.maximumMilitaryRank === undefined || profile.militaryRank <= filter.maximumMilitaryRank)
+    && (!equipmentSetIds || profile.equipmentSetId !== null && equipmentSetIds.has(profile.equipmentSetId))
+    && (!supplyStatuses || supplyStatuses.has(profile.supplyStatus))
+  );
+  return {
+    ok: true,
+    errors: [],
+    matchedCount: matchedProfiles.reduce((sum, row) => sum + row.count, 0),
+    unprofiledCount: cohort.unprofiledIndividualizationCount || 0,
+    selectionIndexComplete: (cohort.unprofiledIndividualizationCount || 0) === 0,
+    matchedProfiles,
+  };
+}
+
 export function getFactionMemberCohortCount(faction: Faction): number {
   const rows = (faction as Faction & { memberCohorts?: unknown }).memberCohorts;
   if (!Array.isArray(rows)) return 0;
