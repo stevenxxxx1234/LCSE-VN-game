@@ -262,6 +262,7 @@ export interface GameCommandCommitNotice {
 
 export class GameCommandExecutor {
   private readonly completed = new Map<string, { fingerprint: string; result: unknown }>();
+  private readonly inFlight = new Map<string, { fingerprint: string; promise: Promise<unknown> }>();
   private readonly maxCompleted = 20_000;
   private commitObserver: ((notice: GameCommandCommitNotice) => void) | null = null;
 
@@ -369,7 +370,113 @@ export class GameCommandExecutor {
     return result;
   }
 
-  clearProcessCache(): void { this.completed.clear(); }
+  /**
+   * Async sibling of execute(). The handler is awaited before the command is
+   * marked complete, worldVersion advances, or the commit observer journals it.
+   * This is required for multi-store admission workflows and async domain services.
+   */
+  async executeAsync<T>(
+    command: GameCommand,
+    context: {
+      getWorldVersion: () => number;
+      getEntityVersion: (entityId: string) => number | undefined;
+      incrementWorldVersion: () => void;
+    },
+    handler: () => T | Promise<T>,
+  ): Promise<T> {
+    const validation = validateGameCommand(command);
+    if (!validation.ok) throw new Error(`GameCommand rejected: ${validation.errors.join('; ')}`);
+    const fingerprint = fingerprintGameCommand(command);
+    const prior = this.completed.get(command.commandId);
+    if (prior) {
+      if (prior.fingerprint !== fingerprint) {
+        throw new GameCommandConflictError(`Command ID ${command.commandId} was reused with a different payload`);
+      }
+      return prior.result as T;
+    }
+
+    const pending = this.inFlight.get(command.commandId);
+    if (pending) {
+      if (pending.fingerprint !== fingerprint) {
+        throw new GameCommandConflictError(`Command ID ${command.commandId} is in flight with a different payload`);
+      }
+      return pending.promise as Promise<T>;
+    }
+
+    const actualWorldVersion = context.getWorldVersion();
+    if (actualWorldVersion !== command.expectedWorldVersion) {
+      throw new GameCommandConflictError(`World version conflict: expected ${command.expectedWorldVersion}, actual ${actualWorldVersion}`);
+    }
+    const actualEntityVersion = command.targetId ? context.getEntityVersion(command.targetId) : undefined;
+    if (command.targetId && command.expectedEntityVersion !== null) {
+      if (actualEntityVersion === undefined || actualEntityVersion !== command.expectedEntityVersion) {
+        throw new GameCommandConflictError(`Entity version conflict for ${command.targetId}`);
+      }
+    }
+
+    assertAuthoritativeCommandMetaLogic({
+      commandId: command.commandId,
+      commandType: command.commandType,
+      actorId: command.actorId,
+      targetId: command.targetId,
+      expectedWorldVersion: command.expectedWorldVersion,
+      actualWorldVersion,
+      expectedEntityVersion: command.expectedEntityVersion,
+      actualEntityVersion,
+      eventId: command.eventId,
+      fingerprint,
+      handlerAvailable: typeof handler === 'function',
+      phase: 'PRE_EXECUTION',
+    });
+
+    const pendingPromise = (async (): Promise<T> => {
+      const result = await handler();
+      assertAuthoritativeCommandMetaLogic({
+        commandId: command.commandId,
+        commandType: command.commandType,
+        actorId: command.actorId,
+        targetId: command.targetId,
+        expectedWorldVersion: command.expectedWorldVersion,
+        actualWorldVersion,
+        expectedEntityVersion: command.expectedEntityVersion,
+        actualEntityVersion,
+        eventId: command.eventId,
+        fingerprint,
+        handlerAvailable: typeof handler === 'function',
+        phase: 'RESULT_CORRESPONDENCE',
+        resultKnown: true,
+        result,
+      });
+      context.incrementWorldVersion();
+      this.completed.set(command.commandId, { fingerprint, result });
+      try {
+        this.commitObserver?.({
+          command, fingerprint, worldVersionBefore: actualWorldVersion,
+          worldVersionAfter: context.getWorldVersion(), result,
+        });
+      } catch (observerError) {
+        console.error('[domain-event-journal] commit observer failed', observerError);
+      }
+      if (this.completed.size > this.maxCompleted) {
+        const oldest = this.completed.keys().next().value;
+        if (oldest) this.completed.delete(oldest);
+      }
+      return result;
+    })();
+    this.inFlight.set(command.commandId, { fingerprint, promise: pendingPromise });
+    try {
+      return await pendingPromise;
+    } finally {
+      if (this.inFlight.get(command.commandId)?.promise === pendingPromise) {
+        this.inFlight.delete(command.commandId);
+      }
+    }
+  }
+
+  clearProcessCache(): void {
+    this.completed.clear();
+    this.inFlight.clear();
+  }
 }
 
 export const gameCommandExecutor = new GameCommandExecutor();
