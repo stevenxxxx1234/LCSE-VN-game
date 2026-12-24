@@ -335,6 +335,11 @@ try {
     factionId, applicationId: rejectedApplication.applicationId, dimension: 'C',
     reviewerCharacterId: reviewerId, requestId: 'review:v433:unauthorized',
   }), /REVIEW_PERMISSION_DENIED/);
+  // Restore the real root Controller after the deliberate unauthorized-controller fixture.
+  countries = [{
+    ...countries[0],
+    factions: countries[0].factions.map(row => row.id === factionId ? faction : row),
+  }, ...countries.slice(1)];
 
   // A-layer sign-off belongs to the actual territorial Controller. A target
   // organization's manager may review B/C but cannot substitute for the issuer.
