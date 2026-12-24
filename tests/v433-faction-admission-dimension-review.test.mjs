@@ -257,7 +257,11 @@ try {
   assert.equal(calls.end[0].mode, 'voluntary');
   assert.equal(calls.end[0].affiliationId, 'territorial-affiliation:v433:prior');
   assert.equal(characters[0].territorialAffiliations.find(row => row.affiliationId === 'territorial-affiliation:v433:prior').status, 'ended');
-  assert.equal(characters[0].territorialAffiliations.length, 1);
+  assert.equal(characters[0].territorialAffiliations.length, 2);
+  assert.equal(characters[0].territorialAffiliations.filter(row => row.status === 'active').length, 1);
+  assert.ok(characters[0].territorialAffiliations.some(row =>
+    row.affiliationId === 'territorial-affiliation:v433:1'
+      && row.kind === 'citizen' && row.status === 'active'));
   assert.equal(characters[0].professions.length, 0);
 
   const approvedB = await service.approveFactionAdmissionDimension({
