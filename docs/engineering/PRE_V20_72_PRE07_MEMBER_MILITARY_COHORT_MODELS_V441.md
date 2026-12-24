@@ -28,9 +28,12 @@ V441 仅建立数据契约、领域校验与只读聚合计数，不做自动招
 - membership programKind 与 memberKind；
 - count；
 - 性别分布；
+- ageInDays 与 Character charm 数值的精确分布（不把年龄折算或魅力值阈值凭空猜成固定分段）；
 - B 层 membershipTierDistribution（1–5）；
 - cultivation / spirit skill tiers（0 表示未评估，1–12 为已评估修行/精神技能）；
-- cultivation / spirit / enlightenment / charm 四类 aptitude tier distributions（0 未评估，1–5 资质阶）；
+- 11 项战斗属性（enlightenment、strength、agility、constitution、gold/wood/water/fire/earth/wind/thunder control）的主阶 + 子阶联合分布，使用 tier:subTier 组合桶，保留原 Character TieredStat 的两级结构；
+- 按相同技能集合聚合的 skillProfileDistribution，记录 SkillType、分类/子类、技能主阶/子阶，支持按职业/技能资格筛选，不把一个人的多个技能误算成多个人数；
+- 14 项 Character AptitudeStat（cultivation、spirit、enlightenment、strength、agility、constitution、charm、gold/wood/water/fire/earth/wind/thunder affinity）分布（0 未评估，1–5 资质阶）；
 - C 层 organization position 分布快照与未分配职位人数；
 - contributionPointsTotal + append-only event-backed receipts；
 - 建立/更新时间、执行者、来源事件和 revision。
@@ -115,7 +118,8 @@ validateFactionCohortWorldGraph 遍历完整 Faction Graph，拒绝重复 Factio
 
 覆盖：
 - 合法 MemberCohort 与 UnitTemplate/UnitCohort；
-- 性别、B 五阶、技能等级、资质、职位、装备、补给各分布总数；
+- 性别、年龄、魅力值、B 五阶、技能等级、11 项战斗属性主/子阶、14 项资质、职位、装备、补给各分布总数；
+- skillProfile 含有效 SkillType、技能分类/子类和主/子阶，并且所有技能档案组 + 未评估组人数等于 Cohort 总数；
 - programKind 与 memberKind 映射；
 - 组织岗位分布与分支 Faction 引用；
 - 贡献积分/来源事件收据总数一致；
