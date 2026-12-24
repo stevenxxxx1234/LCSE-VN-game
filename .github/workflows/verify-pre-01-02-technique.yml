@@ -108,6 +108,9 @@ on:
       - components/FactionScreen.tsx
       - tests/v427-faction-position-five-tier.test.mjs
       - tests/v428-profession-position-work-shift-attendance.test.mjs
+      - domain/factionAdmissionRules.ts
+      - tests/v429-faction-explicit-admission-plan.test.mjs
+      - docs/engineering/PRE_V20_72_PRE07_EXPLICIT_A_B_C_ADMISSION_V429.md
       - services/abilityService.ts
       - docs/engineering/PRE_V20_72_PRE07_C_LAYER_WORK_ATTENDANCE_V428.md
       - docs/engineering/PRE_V20_72_PRE07_C_LAYER_FIVE_TIER_POSITION_POLICY_V427.md
@@ -362,6 +365,9 @@ jobs:
 
       - name: Run V428 C-layer Profession work-shift attendance evidence
         run: npm run test:v428-profession-position-work-shift-attendance
+
+      - name: Run V429 explicit A/B/C faction admission plan
+        run: npm run test:v429-faction-explicit-admission-plan
 
       - name: Run V371 faction membership exit/application regression
         run: npm run test:v371-faction-membership-confirmation-ui
