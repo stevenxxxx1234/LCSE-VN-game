@@ -15,7 +15,27 @@ export const FACTION_COHORT_RULESET_V1 = Object.freeze({
 } as const);
 
 export type CohortGender = '男性' | '女性' | '未知';
-export type CohortAptitude = 'cultivation' | 'spirit' | 'enlightenment' | 'charm';
+export type CohortAptitude =
+  | 'cultivation' | 'spirit' | 'enlightenment'
+  | 'strength' | 'agility' | 'constitution' | 'charm'
+  | 'goldAffinity' | 'woodAffinity' | 'waterAffinity' | 'fireAffinity'
+  | 'earthAffinity' | 'windAffinity' | 'thunderAffinity';
+export type CohortCombatAttribute =
+  | 'enlightenment' | 'strength' | 'agility' | 'constitution'
+  | 'goldControl' | 'woodControl' | 'waterControl' | 'fireControl'
+  | 'earthControl' | 'windControl' | 'thunderControl';
+export interface CohortSkillProfileSkillV1 {
+  skillType: SkillType;
+  category: string;
+  subCategory: string;
+  tier: number;
+  subTier: number;
+}
+export interface CohortSkillProfileV1 {
+  profileId: string;
+  count: number;
+  skills: CohortSkillProfileSkillV1[];
+}
 export type FactionMemberKind =
   | 'ordinary'
   | 'student'
@@ -70,7 +90,14 @@ export interface MemberCohortV1 {
   /** 0 is unassessed/unknown, 1–12 are cultivation/spirit skill tiers. */
   cultivationTierDistribution: TierCountDistribution;
   spiritTierDistribution: TierCountDistribution;
-  /** Each aptitude distribution uses 0=unknown and 1–5=aptitude tier. */
+  /** Combat attributes preserve main tier + sub-tier as an exact bucket key, e.g. "3:2"; "0:0" is unassessed. */
+  combatStatDistribution: Record<CohortCombatAttribute, Record<string, number>>;
+  /** Age in game-days and charm value remain exact value distributions, not guessed age bands. */
+  ageInDaysDistribution: Record<string, number>;
+  charmValueDistribution: Record<string, number>;
+  skillProfileDistribution: CohortSkillProfileV1[];
+  unassessedSkillProfileCount: number;
+  /** Each aptitude distribution covers all 14 game aptitudes; 0=unknown and 1–5=aptitude tier. */
   aptitudeTierDistribution: CohortAptitudeDistribution;
   positionDistribution: MemberCohortPositionDistributionRowV1[];
   unassignedPositionCount: number;
@@ -166,6 +193,11 @@ export interface UnitCohortV1 {
   genderDistribution: CohortGenderDistribution;
   cultivationTierDistribution: TierCountDistribution;
   spiritTierDistribution: TierCountDistribution;
+  combatStatDistribution: Record<CohortCombatAttribute, Record<string, number>>;
+  ageInDaysDistribution: Record<string, number>;
+  charmValueDistribution: Record<string, number>;
+  skillProfileDistribution: CohortSkillProfileV1[];
+  unassessedSkillProfileCount: number;
   aptitudeTierDistribution: CohortAptitudeDistribution;
   equipmentSetDistribution: Array<{ equipmentSetId: string; count: number }>;
   unassignedEquipmentCount: number;
@@ -198,7 +230,14 @@ export interface CohortValidation {
 }
 
 const STABLE_ID = /^[a-zA-Z0-9:._-]{3,180}$/;
-const APTITUDES: readonly CohortAptitude[] = ['cultivation', 'spirit', 'enlightenment', 'charm'];
+const APTITUDES: readonly CohortAptitude[] = [
+  'cultivation', 'spirit', 'enlightenment', 'strength', 'agility', 'constitution', 'charm',
+  'goldAffinity', 'woodAffinity', 'waterAffinity', 'fireAffinity', 'earthAffinity', 'windAffinity', 'thunderAffinity',
+];
+const COMBAT_ATTRIBUTES: readonly CohortCombatAttribute[] = [
+  'enlightenment', 'strength', 'agility', 'constitution',
+  'goldControl', 'woodControl', 'waterControl', 'fireControl', 'earthControl', 'windControl', 'thunderControl',
+];
 const GENDERS: readonly CohortGender[] = ['男性', '女性', '未知'];
 const MEMBER_KINDS: readonly FactionMemberKind[] = [
   'ordinary', 'student', 'sect-disciple', 'commercial-subscriber', 'association-member', 'party-member',
