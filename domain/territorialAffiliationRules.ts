@@ -1,3 +1,6 @@
+import type { Country, Faction } from '../types';
+import { normalizeWorldGraphIds } from './worldGraphRules';
+
 /** 
  * V20.72 PRE-07 A-layer territorial identity records.
  * These are independent from physical Location, B-layer membership and C-layer work/positions.
@@ -200,4 +203,100 @@ export function endTerritorialAffiliation(
   const finalErrors = validateTerritorialAffiliationRecords(records);
   if (finalErrors.length) throw new Error(`TERRITORIAL_AFFILIATION_END_INVALID:${finalErrors.join(';')}`);
   return { records, updatedRecord, changed: true };
+}
+
+
+export interface TerritorialAffiliationWorldReference {
+  affiliationId: string;
+  territoryId: string;
+  territoryKind: TerritorialRegionKind;
+  kind: TerritorialAffiliationKind;
+  militaryFactionId?: string;
+}
+
+export interface TerritorialAffiliationReferenceValidation {
+  ok: boolean;
+  errors: string[];
+  normalizedWorldCountryCount: number;
+  referencedTerritoryCount: number;
+}
+
+/**
+ * Cross-validates append-only A-layer identity evidence against the actual
+ * Country/City/Faction graph. Names remain historical display snapshots and
+ * are never used to bind identities.
+ *
+ * Country is the root regional node in the current R1 graph; City is any
+ * descendant geographic node. "Citizen" is restricted to a root jurisdiction,
+ * while residency may refer to either root or descendant. Military service
+ * keeps a separate FactionId reference and does not imply organization membership.
+ */
+export function validateTerritorialAffiliationWorldReferences(
+  records: unknown,
+  worldCountries: readonly Country[],
+): TerritorialAffiliationReferenceValidation {
+  const errors = validateTerritorialAffiliationRecords(records);
+  let normalized: Country[];
+  try {
+    normalized = normalizeWorldGraphIds(worldCountries);
+  } catch {
+    return {
+      ok: false,
+      errors: [...errors, 'TERRITORIAL_AFFILIATION_WORLD_GRAPH_INVALID'],
+      normalizedWorldCountryCount: 0,
+      referencedTerritoryCount: 0,
+    };
+  }
+
+  const territories = new Map<string, { kind: TerritorialRegionKind; countryId: string; currentName: string }>();
+  const factionIds = new Set<string>();
+  for (const country of normalized) {
+    territories.set(country.id, { kind: 'country', countryId: country.id, currentName: country.name });
+    for (const faction of country.factions || []) factionIds.add(faction.id);
+    for (const city of country.cities || []) {
+      territories.set(city.id, { kind: 'city', countryId: country.id, currentName: city.name });
+      for (const faction of city.factions || []) factionIds.add(faction.id);
+    }
+  }
+
+  if (Array.isArray(records)) {
+    for (const raw of records as unknown[]) {
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) continue;
+      const row = raw as Partial<TerritorialAffiliationRecord>;
+      if (typeof row.affiliationId !== 'string' || typeof row.territoryId !== 'string') continue;
+      const territory = territories.get(row.territoryId);
+      if (!territory) {
+        errors.push(`TERRITORIAL_AFFILIATION_TERRITORY_NOT_FOUND:${row.affiliationId}`);
+        continue;
+      }
+      if (territory.kind !== row.territoryKind) {
+        errors.push(`TERRITORIAL_AFFILIATION_TERRITORY_KIND_MISMATCH:${row.affiliationId}`);
+      }
+      if (row.kind === 'citizen' && territory.kind !== 'country') {
+        errors.push(`TERRITORIAL_AFFILIATION_CITIZENSHIP_REQUIRES_ROOT_JURISDICTION:${row.affiliationId}`);
+      }
+      if (row.kind === 'military'
+        && (typeof row.militaryFactionId !== 'string' || !factionIds.has(row.militaryFactionId))) {
+        errors.push(`TERRITORIAL_AFFILIATION_MILITARY_FACTION_NOT_FOUND:${row.affiliationId}`);
+      }
+    }
+  }
+
+  const uniqueErrors = [...new Set(errors)];
+  const validRecords = Array.isArray(records) ? records as TerritorialAffiliationRecord[] : [];
+  return {
+    ok: uniqueErrors.length === 0,
+    errors: uniqueErrors,
+    normalizedWorldCountryCount: normalized.length,
+    referencedTerritoryCount: new Set(validRecords.map(row => row?.territoryId).filter(value => typeof value === 'string')).size,
+  };
+}
+
+/** Throwing adapter for authoritative command preconditions and snapshot gates. */
+export function assertTerritorialAffiliationWorldReferences(
+  records: unknown,
+  worldCountries: readonly Country[],
+): void {
+  const result = validateTerritorialAffiliationWorldReferences(records, worldCountries);
+  if (!result.ok) throw new Error(`TERRITORIAL_AFFILIATION_WORLD_REFERENCE_INVALID:${result.errors.join(';')}`);
 }
