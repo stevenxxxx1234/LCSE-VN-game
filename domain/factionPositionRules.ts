@@ -483,3 +483,147 @@ export function applyFactionPositionWorkShiftAttendance(
   };
   return { profession: nextProfession, receipt, changed: true };
 }
+
+
+export interface FactionPositionServiceDeliveryInput {
+  employerFactionId: string;
+  characterId: string;
+  contractId: string;
+  sourceReferenceId: string;
+  occurredAtHours: number;
+}
+
+/**
+ * Creates an opt-in C-layer receipt for a real professional service transaction.
+ * It only awards organization-configured contribution points; a service receipt
+ * does not imply unmeasured service hours or attendance.
+ */
+export function createFactionPositionServiceDeliveryReceipt(
+  input: FactionPositionServiceDeliveryInput,
+  policy: FactionPositionPolicy,
+  profession: import('../types').Profession,
+): FactionPositionContributionReceipt | undefined {
+  const policyErrors = validateFactionPositionPolicy(policy);
+  if (policyErrors.length) throw new Error(`FACTION_POSITION_POLICY_INVALID:${policyErrors.join(';')}`);
+  if (!policy.enabled || (policy.serviceDeliveryContributionPoints ?? 0) === 0) return undefined;
+  const points = policy.serviceDeliveryContributionPoints ?? 0;
+  if (!isNonNegativeSafeInteger(points, FACTION_POSITION_RULESET_V1.maximumPositionContributionPoints)) {
+    throw new Error('FACTION_POSITION_SERVICE_DELIVERY_POINTS_INVALID');
+  }
+  if (!validStablePositionId(input?.employerFactionId)
+    || !validStablePositionId(input?.characterId)
+    || !validStablePositionId(input?.contractId)
+    || !validStablePositionId(input?.sourceReferenceId)
+    || !Number.isFinite(input.occurredAtHours) || input.occurredAtHours < 0) {
+    throw new Error('FACTION_POSITION_SERVICE_DELIVERY_INPUT_INVALID');
+  }
+  if (!profession || profession.id !== input.contractId
+    || profession.employerFactionId !== input.employerFactionId
+    || profession.contractStatus !== 'active') {
+    throw new Error('FACTION_POSITION_SERVICE_DELIVERY_CONTRACT_MISMATCH');
+  }
+  const roleKind = profession.organizationPositionRoleKind;
+  const tier = profession.organizationPositionTier;
+  const highest = profession.highestOrganizationPositionTier ?? tier;
+  if (roleKind === undefined && tier === undefined) return undefined;
+  if (!roleKind || !isTier(tier) || !isTier(highest)
+    || profession.organizationPositionPolicyVersion !== 1
+    || tier < policy.initialTierByRoleKind[roleKind] || highest < tier) {
+    throw new Error('FACTION_POSITION_SERVICE_DELIVERY_POSITION_INVALID');
+  }
+  const sourceHash = stablePositionSourceHash(JSON.stringify([
+    input.employerFactionId, input.characterId, input.contractId, input.sourceReferenceId,
+  ]));
+  const sourceId = `c-position-service-delivery:${sourceHash}`;
+  return {
+    receiptId: `receipt:${sourceId}`,
+    sourceId,
+    sourceReferenceId: input.sourceReferenceId,
+    kind: 'service-delivery',
+    contributionPoints: points,
+    serviceHours: 0,
+    attendanceCount: 0,
+    occurredAtHours: input.occurredAtHours,
+    description: '完成经在职 Profession、生活职业技能和双方服务交易账本核验的岗位服务交付（按组织配置记贡献点）',
+  };
+}
+
+export function applyFactionPositionServiceDelivery(
+  input: FactionPositionServiceDeliveryInput & {
+    policy: FactionPositionPolicy;
+    profession: import('../types').Profession;
+  },
+): FactionPositionWorkShiftAttendanceUpdate | undefined {
+  const receipt = createFactionPositionServiceDeliveryReceipt(input, input.policy, input.profession);
+  if (!receipt) return undefined;
+  const profession = input.profession;
+  const receipts = profession.organizationPositionReceipts || [];
+  if (!Array.isArray(receipts) || receipts.length > FACTION_POSITION_RULESET_V1.maximumReceiptsPerAssignment) {
+    throw new Error('FACTION_POSITION_RECEIPT_LIMIT_EXCEEDED');
+  }
+  const receiptIds = new Set<string>();
+  for (const raw of receipts as unknown[]) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+      throw new Error('FACTION_POSITION_RECEIPT_INVALID');
+    }
+    const row = raw as FactionPositionContributionReceipt;
+    if (!validStablePositionId(row.receiptId) || !validStablePositionId(row.sourceId)
+      || !validStablePositionId(row.sourceReferenceId)
+      || !['work-shift-attendance', 'service-delivery', 'performance'].includes(row.kind)
+      || !isNonNegativeSafeInteger(row.contributionPoints, FACTION_POSITION_RULESET_V1.maximumPositionContributionPoints)
+      || typeof row.serviceHours !== 'number' || !Number.isFinite(row.serviceHours) || row.serviceHours < 0
+      || !isNonNegativeSafeInteger(row.attendanceCount, FACTION_POSITION_RULESET_V1.maximumPositionAttendanceCount)
+      || !Number.isFinite(row.occurredAtHours) || row.occurredAtHours < 0
+      || typeof row.description !== 'string' || !row.description.trim()) {
+      throw new Error('FACTION_POSITION_RECEIPT_INVALID');
+    }
+    if (receiptIds.has(row.receiptId)) throw new Error('FACTION_POSITION_RECEIPT_DUPLICATE_ID');
+    receiptIds.add(row.receiptId);
+  }
+  const prior = receipts.find(row => row.receiptId === receipt.receiptId);
+  if (prior) {
+    if (!samePositionReceipt(prior, receipt)) throw new Error('FACTION_POSITION_RECEIPT_ID_CONFLICT');
+    return { profession, receipt: prior, changed: false };
+  }
+  if (receipts.length >= FACTION_POSITION_RULESET_V1.maximumReceiptsPerAssignment) {
+    throw new Error('FACTION_POSITION_RECEIPT_LIMIT_EXCEEDED');
+  }
+  const priorPoints = profession.organizationPositionContributionPoints ?? 0;
+  const priorHours = profession.organizationPositionServiceHours ?? 0;
+  const priorAttendance = profession.organizationPositionAttendanceCount ?? 0;
+  if (!isNonNegativeSafeInteger(priorPoints, FACTION_POSITION_RULESET_V1.maximumPositionContributionPoints)
+    || typeof priorHours !== 'number' || !Number.isFinite(priorHours) || priorHours < 0
+    || priorHours > FACTION_POSITION_RULESET_V1.maximumPositionServiceHours
+    || !isNonNegativeSafeInteger(priorAttendance, FACTION_POSITION_RULESET_V1.maximumPositionAttendanceCount)) {
+    throw new Error('FACTION_POSITION_EVIDENCE_INVALID');
+  }
+  if (receipt.occurredAtHours < (receipts.length ? receipts[receipts.length - 1].occurredAtHours : 0)) {
+    throw new Error('FACTION_POSITION_RECEIPT_TIME_OUT_OF_ORDER');
+  }
+  const contributionPoints = priorPoints + receipt.contributionPoints;
+  if (!isNonNegativeSafeInteger(contributionPoints, FACTION_POSITION_RULESET_V1.maximumPositionContributionPoints)) {
+    throw new Error('FACTION_POSITION_EVIDENCE_INVALID');
+  }
+  const evidence = {
+    contributionPoints,
+    serviceHours: priorHours,
+    attendanceCount: priorAttendance,
+  };
+  const resolved = resolveFactionPositionTier({
+    policy: input.policy,
+    roleKind: profession.organizationPositionRoleKind!,
+    evidence,
+    previousHighestTierAttained: profession.highestOrganizationPositionTier ?? profession.organizationPositionTier,
+  });
+  const nextProfession: import('../types').Profession = {
+    ...profession,
+    organizationPositionTier: resolved.currentTier,
+    highestOrganizationPositionTier: resolved.highestTierAttained,
+    organizationPositionPolicyVersion: 1,
+    organizationPositionContributionPoints: evidence.contributionPoints,
+    organizationPositionServiceHours: evidence.serviceHours,
+    organizationPositionAttendanceCount: evidence.attendanceCount,
+    organizationPositionReceipts: [...receipts, receipt],
+  };
+  return { profession: nextProfession, receipt, changed: true };
+}
