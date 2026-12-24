@@ -3,9 +3,9 @@
 ## Repository governance
 
 - Repository: `stevenxxxx1234/LCSE-VN-game`
-- Protected working line: `work/pre-v20.72.0-preparatory-r1`
+- Immutable source line: `source/r1-v20.73.72.4` (R1 archive import; preserve unchanged).
 - Production/default branch: `main` (read-only for this project workflow unless a separately approved release action is required).
-- Current working branch is intentionally isolated from `main`.
+- Current development line: `feature/pre-01-02-technique-progression`; latest verified source-code commit at V416 acceptance: `778f450234a292d7f8f9ca5561f0841468c9dc870cbb7e4c9c1d79cf8dccb89c`. The branch is isolated from `main`.
 
 ## Authoritative source baseline
 
@@ -14,7 +14,7 @@
 - Baseline authority: R1 only.
 - R2 and R3 are comparison references only; they must not replace or be wholesale merged into R1.
 - The archive checksum and ZIP integrity were verified before inspection.
-- The baseline archive is currently retained in the project's source Library. This repository status commit does not claim that the full source tree has already been imported into GitHub.
+- The complete R1 source tree is present on `source/r1-v20.73.72.4`; the feature branch compares as 511 commits ahead / 0 behind that source ref. The old claim that the repository contains documentation only is obsolete.
 
 ## Actual roadmap position
 
@@ -25,6 +25,16 @@ Required order:
 1. Finish the complete pre-V20.72.0 preparatory work in the stage-expansion document.
 2. Then enter V20.72.0 and proceed in order through V20.80.0.
 3. After the browser world simulation is stable and closed-loop, proceed to the Godot presentation client. The simulation core remains engine-independent; Godot and any later UE5 client must not become authorities for world rules.
+
+## Latest checkpoint (2026-12-24)
+
+- Current working branch: `feature/pre-01-02-technique-progression`.
+- Code checkpoint V416: `778f450234a292d7f8f9ca5561f0841468c9dc870cbb7e4c9c1d79cf8dccb89c`.
+- The following audit/document commits supersede that code checkpoint without changing production code: `faa373ec6d0ec2bc58e80487001633c00d3dfa4ada72c83daf0adbd9b1c9861d`, `bd980820efc5849cfff60f7501b3b12227a710c29abea53da605c551ecca8404`, `5473fe24d4dc37657cf437c18e599dd6e591f297668cda9fbd35906107b84f09`.
+- GitHub Actions run `51585555291` for the V416 code checkpoint passed TypeScript, production build, V387–V416, V371, V305 and existing NPC/two-mode/persistence regression.
+- V412 career admission, V413 employment/membership separation, V414 layered identity projections, V415 appointment/member separation, and V416 five-tier membership policy/receipt rules have passed CI as bounded sub-units.
+- PRE-07 remains NOT_ACCEPTED: V416 membership policy/records are not yet wired into organization create/edit, application transactions, contribution-source services, or member UI; territorial residents/citizens/nationality remain unmodeled.
+- The previous initial R1 audit evidence remains historical; current acceptance evidence and remaining work are detailed in `docs/CURRENT_ENGINEERING_STATUS.md` and `docs/engineering/PRE_V20_72_PRE07_FIVE_TIER_MEMBERSHIP_POLICY_V416.md`.
 
 ## Non-negotiable compatibility boundaries
 
@@ -66,6 +76,6 @@ A full TypeScript check, Vite production build, complete aggregate test suite, a
 
 ## Status
 
-- Roadmap: pre-V20.72.0 preparatory engineering — audit in progress.
-- Code changes: none in this baseline/status commit.
+- Roadmap: pre-V20.72.0 preparatory engineering — implementation and acceptance in progress; no PRE item is RELEASE_ACCEPTED yet.
+- Production code: V387–V416 candidate line; V416 code CI passed, but PRE-01–PRE-12 release acceptance remains open.
 - Main branch: unchanged.
