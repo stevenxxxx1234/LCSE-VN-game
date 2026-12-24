@@ -545,7 +545,8 @@ try {
   assert.ok(/personalityTraitsText:\s*[\w$.]+\.personalityTraitsText/.test(serviceSource));
   assert.ok(/motivation:\s*[\w$.]+\.motivation/.test(serviceSource));
   assert.ok(/preferences:\s*\{\s*\.\.\.[\w$.]+\.preferences/.test(serviceSource));
-  assert.ok(/lifespanDays:\s*[\w$.]+\.lifespanDays/.test(serviceSource));
+  assert.ok(serviceSource.includes('calculateLifespan(candidate)'),
+    'the existing numeric rule pack must derive total lifespan from the preserved inputs');
   assert.ok(/lifeSupportHistory:\s*(?:structuredClone\()?[\w$.]+\.lifeSupportHistory/.test(serviceSource));
   assert.ok(serviceSource.includes('COHORT_CHARACTER_SNAPSHOT_REQUIRED'));
   assert.ok(serviceSource.includes('COHORT_CHARACTER_CHARM_VALUE_UNASSESSED'));
@@ -566,7 +567,7 @@ try {
     '寿命/延寿历史', '寿命按现有数值规则计算',
   ]) assert.ok(panelSource.includes(required), `materialization UI missing ${required}`);
   assert.ok(panelSource.includes('characterProfileDraft'));
-  assert.ok(panelSource.includes('characterSnapshot: {'),
+  assert.ok(panelSource.includes('characterSnapshot = {') && panelSource.includes('characterSnapshot,'),
     'the submitted snapshot must include the authored profile fields rather than display-only inputs');
   console.log('V444 MemberCohort single-person materialization, B membership restoration, C appointment readback, one-person decrement, idempotency and cross-store rollback — PASS');
 } finally {
