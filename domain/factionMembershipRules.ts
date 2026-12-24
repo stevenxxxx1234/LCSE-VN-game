@@ -642,10 +642,15 @@ export function validateFactionMembershipRecord(
   const receipts = row.contributionReceipts as FactionMembershipContributionReceipt[];
   const receiptIds = new Set<string>();
   const aggregate = { contributionPoints: 0, lifetimeSpend: 0, serviceHours: 0, attendanceCount: 0 };
+  let lastReceiptTime = Number(row.joinedAtHours);
   for (const receipt of receipts) {
-    errors.push(...validateReceipt(receipt, Number(row.joinedAtHours)));
+    const receiptErrors = validateReceipt(receipt, Number(row.joinedAtHours));
+    errors.push(...receiptErrors);
+    if (receiptErrors.length || !receipt || typeof receipt !== 'object') continue;
     if (receiptIds.has(receipt.receiptId)) errors.push(`FACTION_MEMBERSHIP_DUPLICATE_RECEIPT:${receipt.receiptId}`);
     receiptIds.add(receipt.receiptId);
+    if (receipt.occurredAtHours < lastReceiptTime) errors.push(`FACTION_MEMBERSHIP_RECEIPT_ORDER_INVALID:${receipt.receiptId}`);
+    lastReceiptTime = receipt.occurredAtHours;
     aggregate.contributionPoints += receipt.contributionPoints;
     aggregate.lifetimeSpend += receipt.currencyAmount;
     aggregate.serviceHours += receipt.serviceHours;
