@@ -572,6 +572,7 @@ export async function studyFactionOffer(characterIdentifier: string, factionId: 
         factionId,
         characterId: character.characterId!,
         offerId: offer.id,
+        sourceReferenceId: transferId,
         tuition: offer.tuition,
         occurredAtHours: now,
         membershipRecords: faction.membershipRecords,
