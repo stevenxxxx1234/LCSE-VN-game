@@ -1,5 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import type { Character, Faction } from '../types';
+import type { FactionMembershipPolicy, FactionMembershipProgramKind } from '../domain/factionMembershipRules';
+import { createDefaultFactionMembershipPolicy } from '../domain/factionMembershipRules';
+import '../domain/v416ModelExtensions';
 import type { FactionAdmissionPolicy, FactionLearningOffer } from '../domain/v213ModelExtensions';
 import type { FactionJobOpening } from '../domain/v215ModelExtensions';
 import { ABILITY_CATEGORY_CATALOG, ELEMENTAL_AFFINITIES, type AbilityCategory, type ElementalAffinity } from '../domain/abilityCatalog';
@@ -24,6 +27,27 @@ const roleOptions: Array<{ value: Exclude<FactionRoleKind, 'employee'>; label: s
 
 const fieldClass = 'w-full rounded border border-gray-600 bg-gray-950 px-2 py-2 text-sm text-white';
 
+const MEMBERSHIP_PROGRAM_OPTIONS: Array<{ value: FactionMembershipProgramKind; label: string }> = [
+  { value: 'school-student', label: '学校学员' },
+  { value: 'sect-member', label: '宗门成员' },
+  { value: 'commercial-subscriber', label: '商业订阅会员' },
+  { value: 'association-member', label: '协会成员' },
+  { value: 'party-member', label: '政党/政府成员' },
+  { value: 'generic-member', label: '通用组织成员' },
+];
+
+function cloneMembershipPolicy(policy: FactionMembershipPolicy): FactionMembershipPolicy {
+  return {
+    ...policy,
+    tiers: policy.tiers.map(row => ({
+      ...row,
+      allOf: { ...row.allOf },
+      anyOf: row.anyOf.map(group => ({ ...group })),
+    })),
+  };
+}
+
+
 const FactionOrganizationEditor: React.FC<{
   faction: Faction;
   onClose: () => void;
@@ -33,6 +57,10 @@ const FactionOrganizationEditor: React.FC<{
   const [tier, setTier] = useState(faction.tier);
   const [description, setDescription] = useState(faction.description || '');
   const [admissionPolicy, setAdmissionPolicy] = useState<FactionAdmissionPolicy>(() => faction.admissionPolicy || createDefaultFactionAdmissionPolicy({ organizationType: faction.organizationType || 'general', factionName: faction.name || '组织', tier: faction.tier || 1, administrativeLevel: faction.administrativeLevel || 3 }));
+  // Missing membershipPolicy means a pre-V416 save: preserve legacy application behavior
+  // until the designer explicitly configures the optional B-layer membership program.
+  const [membershipPolicy, setMembershipPolicy] = useState<FactionMembershipPolicy | null>(() =>
+    faction.membershipPolicy ? cloneMembershipPolicy(faction.membershipPolicy) : null);
   
   const [ownerId, setOwnerId] = useState(faction.ownerCharacterId || '');
   const [controllerId, setControllerId] = useState(faction.controllerCharacterId || faction.leaderCharacterId || '');
@@ -61,6 +89,7 @@ const FactionOrganizationEditor: React.FC<{
   useEffect(() => {
     setName(faction.name); setTier(faction.tier); setDescription(faction.description || '');
     setAdmissionPolicy(faction.admissionPolicy ? { ...faction.admissionPolicy } : createDefaultFactionAdmissionPolicy({ organizationType: faction.organizationType || 'general', factionName: faction.name || '组织', tier: faction.tier || 1, administrativeLevel: faction.administrativeLevel || 3 }));
+    setMembershipPolicy(faction.membershipPolicy ? cloneMembershipPolicy(faction.membershipPolicy) : null);
     const rawOwner = typeof (faction as any).owner === 'string' ? (faction as any).owner.trim() : '';
     const rawController = typeof (faction as any).controller === 'string' ? (faction as any).controller.trim() : '';
     const legacyOwnerMatches = rawOwner && !faction.ownerCharacterId ? characters.filter(character => character.name.trim() === rawOwner) : [];
@@ -70,7 +99,7 @@ const FactionOrganizationEditor: React.FC<{
       ? characters.filter(character => character.name.trim() === faction.leader.trim()) : [];
     setControllerId(faction.controllerCharacterId || faction.leaderCharacterId || faction.roleAssignments?.find(row => row.roleKind === 'leader')?.characterId || (legacyControllerMatches.length === 1 ? legacyControllerMatches[0].characterId || '' : '') || (legacyLeaderMatches.length === 1 ? legacyLeaderMatches[0].characterId || '' : ''));
     const split = splitLegacyFactionCatalogs(faction); setOffers(split.learningOffers.map(row => ({ ...row }))); setTechniques(split.techniqueOffers.map(row => ({ ...row }))); setJobOpenings((faction.jobOpenings || []).map(row => ({ ...row })));  
-  }, [faction.id, faction.name, faction.tier, faction.description, faction.leader, faction.learningOffers, faction.leaderCharacterId, faction.techniqueOffers, faction.jobOpenings, faction.ownerCharacterId, faction.controllerCharacterId, (faction as any).owner, (faction as any).controller, faction.admissionPolicy, faction.organizationType, faction.administrativeLevel]);
+  }, [faction.id, faction.name, faction.tier, faction.description, faction.leader, faction.learningOffers, faction.leaderCharacterId, faction.techniqueOffers, faction.jobOpenings, faction.ownerCharacterId, faction.controllerCharacterId, (faction as any).owner, (faction as any).controller, faction.admissionPolicy, faction.membershipPolicy, faction.organizationType, faction.administrativeLevel]);
 
   const run = async (label: string, operation: () => Promise<unknown>) => {
     if (busy) return;
@@ -109,6 +138,7 @@ const FactionOrganizationEditor: React.FC<{
       name, tier: Number(tier), description,
       ownerCharacterId: ownerId || null, controllerCharacterId: controllerId || null,
       learningOffers: offers, techniqueOffers: techniques, jobOpenings, admissionPolicy,
+      ...(membershipPolicy ? { membershipPolicy: cloneMembershipPolicy(membershipPolicy) } : {}),
     } });
   });
 
@@ -311,6 +341,76 @@ const FactionOrganizationEditor: React.FC<{
             {admissionNumberField('minimumThunderAffinityAptitudeTier', '雷元素亲和至少', 1, 5)}
           </div>
         </div>
+      </section>
+
+      <section className="space-y-3 border-t border-gray-700 pt-3">
+        <div>
+          <h4 className="font-semibold text-violet-300">五级正式成员计划（B 层）</h4>
+          <p className="text-xs text-gray-500">成员等级与组织任命、职位职级、雇佣合同及课程 Enrollment 分开保存。旧存档没有此字段时仍按原规则运行；打开并保存其他组织资料不会自动启用或迁移旧成员。</p>
+        </div>
+        {!membershipPolicy ? (
+          <div className="rounded border border-gray-800 bg-gray-950/70 p-3 space-y-2">
+            <p className="text-sm text-gray-300">当前为旧版兼容状态：尚未显式配置五级成员计划。</p>
+            <p className="text-xs text-gray-500">选择配置后，系统会按当前组织类型生成五级称号与默认晋级依据。公司/通用运营组织默认不启用会员体系，可由组织设计者明确开启。</p>
+            <button type="button" disabled={busy} onClick={() => setMembershipPolicy(createDefaultFactionMembershipPolicy({ organizationType: faction.organizationType || 'general' }))} className="rounded bg-violet-800 px-3 py-2 text-xs text-white disabled:opacity-40">配置五级成员计划</button>
+          </div>
+        ) : (
+          <div className="rounded border border-violet-900/60 bg-violet-950/15 p-3 space-y-3">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+              <label className="text-xs text-gray-400">成员计划类型
+                <select className={fieldClass} value={membershipPolicy.programKind} disabled={busy}
+                  onChange={event => {
+                    const value = event.target.value as FactionMembershipProgramKind;
+                    const defaults = createDefaultFactionMembershipPolicy({ programKind: value });
+                    setMembershipPolicy(current => current ? {
+                      ...current,
+                      programKind: value,
+                      enabled: true,
+                      tierRetention: defaults.tierRetention,
+                      tiers: cloneMembershipPolicy(defaults).tiers,
+                    } : defaults);
+                  }}>
+                  {MEMBERSHIP_PROGRAM_OPTIONS.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+                </select>
+              </label>
+              <label className="text-xs text-gray-400">等级保留规则
+                <select className={fieldClass} value={membershipPolicy.tierRetention} disabled={busy}
+                  onChange={event => setMembershipPolicy(current => current ? { ...current, tierRetention: event.target.value as FactionMembershipPolicy['tierRetention'] } : current)}>
+                  <option value="current-eligibility">按当前资格升降级</option>
+                  <option value="highest-attained">保留历史最高等级</option>
+                </select>
+              </label>
+              <label className="flex items-center gap-2 text-xs text-gray-300 pt-5">
+                <input type="checkbox" checked={membershipPolicy.enabled} disabled={busy}
+                  onChange={event => setMembershipPolicy(current => current ? { ...current, enabled: event.target.checked } : current)} />
+                启用正式成员等级体系
+              </label>
+            </div>
+            <div className="space-y-2">
+              <div className="text-xs font-semibold text-gray-300">五级成员称号与说明</div>
+              {membershipPolicy.tiers.map((tierRule, index) => (
+                <div key={tierRule.tier} className="grid grid-cols-1 md:grid-cols-2 gap-2 rounded border border-gray-800 p-2">
+                  <label className="text-xs text-gray-400">第 {tierRule.tier} 级称号
+                    <input className={fieldClass} value={tierRule.label} maxLength={60} disabled={busy}
+                      onChange={event => setMembershipPolicy(current => current ? {
+                        ...current,
+                        tiers: current.tiers.map((row, rowIndex) => rowIndex === index ? { ...row, label: event.target.value } : row),
+                      } : current)} />
+                  </label>
+                  <label className="text-xs text-gray-400">等级说明
+                    <textarea className={fieldClass} rows={2} value={tierRule.description} maxLength={300} disabled={busy}
+                      onChange={event => setMembershipPolicy(current => current ? {
+                        ...current,
+                        tiers: current.tiers.map((row, rowIndex) => rowIndex === index ? { ...row, description: event.target.value } : row),
+                      } : current)} />
+                  </label>
+                  <p className="md:col-span-2 text-[10px] text-gray-600">默认晋级依据由当前计划模板提供；本编辑器只改称号/说明，不会改写贡献台账或伪造资格数据。</p>
+                </div>
+              ))}
+            </div>
+            <p className="text-[11px] text-gray-500">当前仅完成计划配置与可选字段持久化。申请事务、贡献来源回读和成员等级自动评定将在后续工程单元接入；现有申请审批、学员课程 Enrollment 与雇佣合同流程保持原样。</p>
+          </div>
+        )}
       </section>
 
       <section className="space-y-2 border-t border-gray-700 pt-3">
