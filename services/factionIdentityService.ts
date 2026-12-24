@@ -272,6 +272,15 @@ export async function removeFactionRoleAssignment(input: {
     });
     await useWorldStore.getState()._internal_setCountries(nextCountries);
     const committed = locateFaction(useWorldStore.getState().countries, input.factionId).faction;
+    if (roleKind === 'member') {
+      const stillHasMemberRole = (committed.roleAssignments || []).some(row =>
+        row.characterId === character.characterId && row.roleKind === 'member');
+      const stillEnrolled = (committed.enrollments || []).some(row => row.characterId === character.characterId);
+      if (!stillHasMemberRole && !stillEnrolled
+        && (committed.memberCharacterIds || []).includes(character.characterId!)) {
+        throw new Error('成员身份移除后仍残留成员 ID，已回滚。');
+      }
+    }
     if (roleKind === 'owner' && committed.ownerCharacterId === character.characterId) throw new Error('所有者身份未能移除，已回滚。');
     if (roleKind === 'controller' && committed.controllerCharacterId === character.characterId) throw new Error('掌控人身份未能移除，已回滚。');
     if (roleKind !== 'owner' && roleKind !== 'controller'
