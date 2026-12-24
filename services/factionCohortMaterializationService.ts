@@ -378,7 +378,7 @@ function buildMaterializedCharacter(input: {
     throw new Error('COHORT_CHARACTER_APTITUDE_UNASSESSED');
   }
   if (!profile.combatStats || Object.values(profile.combatStats).some(stat =>
-    !stat || stat.tier === 0 && stat.subTier === 0)) {
+    !stat || stat.tier === 0)) {
     throw new Error('COHORT_CHARACTER_COMBAT_STATS_UNASSESSED');
   }
 
