@@ -190,9 +190,12 @@ assert.ok(workRules.includes('contractId: `npc.work.shift:${character.characterI
   'the source key distinguishes actor, profession and exact shift start');
 assert.ok(workRules.includes('Stable semantic identity: one attendance fact per actor and scheduled shift.'));
 const v344 = read('tests/v344-npc-work-attendance-execution.test.mjs');
-assert.ok(v344.includes('does not represent a full shift') || v344.includes('不代表完整班次工时'));
+assert.ok(v344.includes("assert.doesNotMatch(abilityService, /work_output_created|productionQuantity|consumedMaterialIds|salaryLedger/"),
+  'the existing work-attendance contract explicitly excludes invented production and payroll settlement');
 const v345 = read('tests/v345-npc-work-attendance-transaction.test.mjs');
 assert.ok(v345.includes('executeNpcWorkShiftDuringWorldTick'));
+assert.ok(v345.includes('executeAuthoritativeMutation') || v345.includes('inWorldTransaction'),
+  'membership attendance remains nested in the existing authoritative NPC work transaction');
 
 const editor = read('components/FactionOrganizationEditor.tsx');
 assert.ok(editor.includes("membershipPolicy.attendanceSources || []).includes('work-shift')"));
