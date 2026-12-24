@@ -1234,6 +1234,44 @@ export function validateMemberCohortCharacterSnapshot(
       .every(key => Array.isArray(assetsSnapshot[key]))) {
     errors.push('CHARACTER_SNAPSHOT_ASSETS_INVALID');
   }
+  else {
+    const assetTextFields: Array<[string, readonly string[]]> = [
+      ['realEstate', ['name', 'description']],
+      ['businesses', ['name', 'description']],
+      ['stocks', ['name', 'companyInfo']],
+      ['vehicles', ['name', 'description']],
+      ['specialVehicles', ['name', 'description']],
+      ['knowledgeReserve', ['name', 'description']],
+      ['ownedFactions', ['name', 'description', 'leader']],
+    ];
+    for (const [collection, fields] of assetTextFields) {
+      for (const raw of assetsSnapshot[collection] as unknown[]) {
+        if (!isRecord(raw)) {
+          errors.push('CHARACTER_SNAPSHOT_ASSET_ENTRY_INVALID');
+          continue;
+        }
+        for (const field of fields) {
+          if (raw[field] === undefined) continue;
+          if (typeof raw[field] !== 'string') {
+            errors.push('CHARACTER_SNAPSHOT_ASSET_TEXT_INVALID');
+            continue;
+          }
+          try { assertWorldTextAllowed(raw[field] as string, `人物资产 ${collection} ${field}`); }
+          catch { errors.push('CHARACTER_SNAPSHOT_ASSET_TEXT_FORBIDDEN'); }
+        }
+        if (collection === 'ownedFactions' && raw.members !== undefined) {
+          if (!Array.isArray(raw.members)) errors.push('CHARACTER_SNAPSHOT_ASSET_MEMBERS_INVALID');
+          else for (const member of raw.members) {
+            if (typeof member !== 'string') errors.push('CHARACTER_SNAPSHOT_ASSET_MEMBER_INVALID');
+            else {
+              try { assertWorldTextAllowed(member, '持有组织成员姓名'); }
+              catch { errors.push('CHARACTER_SNAPSHOT_ASSET_TEXT_FORBIDDEN'); }
+            }
+          }
+        }
+      }
+    }
+  }
   if (!isRecord(value.equipment)
     || Object.keys(value.equipment).some(key => !Object.values(EquipmentSlot).includes(key as EquipmentSlot))) {
     errors.push('CHARACTER_SNAPSHOT_EQUIPMENT_INVALID');
@@ -1243,6 +1281,17 @@ export function validateMemberCohortCharacterSnapshot(
     try {
       const inventory = normalizeInventoryItems(value.inventoryItems as Item[]);
       if (!inventory.ok || inventory.removedDuplicateIds.length > 0) errors.push('CHARACTER_SNAPSHOT_INVENTORY_INVALID');
+      for (const rawItem of value.inventoryItems) {
+        if (!isRecord(rawItem) || typeof rawItem.name !== 'string' || !rawItem.name.trim()
+          || typeof rawItem.description !== 'string') {
+          errors.push('CHARACTER_SNAPSHOT_INVENTORY_ITEM_FIELDS_INVALID');
+          continue;
+        }
+        try {
+          assertWorldTextAllowed(rawItem.name, '人物个人物品名称');
+          assertWorldTextAllowed(rawItem.description, '人物个人物品说明');
+        } catch { errors.push('CHARACTER_SNAPSHOT_INVENTORY_ITEM_TEXT_FORBIDDEN'); }
+      }
     } catch { errors.push('CHARACTER_SNAPSHOT_INVENTORY_INVALID'); }
   }
   if (isRecord(value.equipment) && Array.isArray(value.inventoryItems)) {
