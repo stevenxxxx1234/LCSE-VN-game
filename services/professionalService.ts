@@ -11,6 +11,9 @@ import { useCharacterStore } from '../stores/useCharacterStore';
 import { useGameStore } from '../stores/useGameStore';
 import { useWorldStore } from '../stores/useWorldStore';
 import { allWorldFactions, mapWorldFactions } from '../domain/worldTerritory';
+import type { FactionPositionRoleKind, FactionPositionTier } from '../domain/factionPositionRules';
+import { validateFactionPositionPolicy } from '../domain/factionPositionRules';
+import '../domain/v427ModelExtensions';
 
 function findCharacter(id: string): Character {
   const matches = useCharacterStore.getState().getAllCharacters().filter(row => row.characterId === id);
@@ -50,6 +53,7 @@ export async function hireCharacterToFaction(input: {
   contractId: string; characterId: string; factionId: string; skillId: string;
   positionName: string; description: string; annualSalary: number; tier: number; schedule?: unknown;
   requiredSkillCategory?: string; requiredSkillSubCategory?: string; jobOpeningId?: string; expectedWorldVersion?: number;
+  organizationPositionRoleKind?: FactionPositionRoleKind; organizationPositionTier?: FactionPositionTier;
 }): Promise<Profession> {
   if (!input.contractId?.trim() || !input.factionId?.trim()) throw new Error('雇佣合同与势力 ID 不能为空');
   if (!Number.isSafeInteger(input.annualSalary) || input.annualSalary < 0) throw new Error('年薪必须为非负安全整数');
@@ -81,7 +85,9 @@ export async function hireCharacterToFaction(input: {
       && existing.annualSalary === input.annualSalary && existing.tier === input.tier
       && existing.linkedSkillId === input.skillId && existing.linkedSkillCategory === requiredSkillCategory
       && existing.linkedSkillSubCategory === requiredSkillSubCategory
-      && JSON.stringify(existing.schedule ?? null) === JSON.stringify(schedule ?? null)) return existing;
+      && JSON.stringify(existing.schedule ?? null) === JSON.stringify(schedule ?? null)
+      && existing.organizationPositionTier === positionGrade.organizationPositionTier
+      && existing.organizationPositionRoleKind === positionGrade.organizationPositionRoleKind) return existing;
     throw new Error('合同 ID 已存在且内容不一致');
   }
   const initialCountries = useWorldStore.getState().countries;
@@ -100,6 +106,40 @@ export async function hireCharacterToFaction(input: {
       || jobOpening.positionTier !== input.tier || jobOpening.requiredSkillCategory !== requiredSkillCategory
       || jobOpening.requiredSkillSubCategory !== requiredSkillSubCategory) throw new Error('岗位合同参数与公开招聘条件不一致。');
   }
+  const resolvePositionGrade = (
+    faction: NonNullable<ReturnType<typeof locateFaction>>['faction'],
+    opening: typeof jobOpening,
+  ): { organizationPositionRoleKind?: FactionPositionRoleKind; organizationPositionTier?: FactionPositionTier } => {
+    const policy = faction.positionPolicy;
+    if (!policy || !policy.enabled) {
+      if (input.organizationPositionRoleKind !== undefined || input.organizationPositionTier !== undefined) {
+        throw new Error('组织未启用 C 层五阶职位策略，不能写入职位等级。');
+      }
+      return {};
+    }
+    const errors = validateFactionPositionPolicy(policy);
+    if (errors.length) throw new Error(`组织五阶职位策略无效：${errors.join('；')}`);
+    const roleKind = opening?.organizationPositionRoleKind || input.organizationPositionRoleKind;
+    const grade = opening?.organizationPositionTier ?? input.organizationPositionTier;
+    if (!roleKind || !Number.isInteger(grade) || (grade as number) < 1 || (grade as number) > 5) {
+      throw new Error('组织已启用五阶职位策略，招聘岗位必须明确配置运营职位类别与五阶等级。');
+    }
+    if (opening && (opening.organizationPositionRoleKind !== roleKind || opening.organizationPositionTier !== grade)) {
+      throw new Error('岗位合同的 C 层职位等级与公开招聘条件不一致。');
+    }
+    const minimum = policy.initialTierByRoleKind[roleKind];
+    if (!Number.isInteger(minimum) || (grade as number) < minimum) {
+      throw new Error('岗位 C 层职位等级低于该职位类别的组织起始等级。');
+    }
+    if (input.organizationPositionRoleKind !== undefined && input.organizationPositionRoleKind !== roleKind) {
+      throw new Error('申请的组织职位类别与公开岗位不一致。');
+    }
+    if (input.organizationPositionTier !== undefined && input.organizationPositionTier !== grade) {
+      throw new Error('申请的组织职位等级与公开岗位不一致。');
+    }
+    return { organizationPositionRoleKind: roleKind, organizationPositionTier: grade as FactionPositionTier };
+  };
+  const positionGrade = resolvePositionGrade(found.faction, jobOpening);
   const now = useGameStore.getState().gameTimeInHours;
   let preparedHire: { profession: Profession; expectedEntityVersion: number } | null = null;
   const committedProfession = await executeAuthoritativeMutation({
@@ -125,7 +165,16 @@ export async function hireCharacterToFaction(input: {
         || latestOpening.requiredSkillCategory !== requiredSkillCategory
         || latestOpening.requiredSkillSubCategory !== requiredSkillSubCategory
         || latestSkill?.category !== requiredSkillCategory || latestSkill?.subCategory !== requiredSkillSubCategory);
-      if (!latestFaction || latestEmployee.lifeStatus === 'deceased' || !latestSkillQualification.ok || openingInvalid || latestFaction.faction.tier < input.tier
+      let latestPositionGrade: ReturnType<typeof resolvePositionGrade> = {};
+      try {
+        if (latestFaction) latestPositionGrade = resolvePositionGrade(latestFaction.faction, latestOpening);
+      } catch {
+        latestPositionGrade = {};
+      }
+      const positionGradeInvalid = !latestFaction
+        || latestPositionGrade.organizationPositionRoleKind !== positionGrade.organizationPositionRoleKind
+        || latestPositionGrade.organizationPositionTier !== positionGrade.organizationPositionTier;
+      if (!latestFaction || latestEmployee.lifeStatus === 'deceased' || !latestSkillQualification.ok || openingInvalid || positionGradeInvalid || latestFaction.faction.tier < input.tier
         || !Number.isSafeInteger(latestEmployerBalance) || latestEmployerBalance < latestPayrollCommitment
         || latestEmployee.professions.some(row => row.id === input.contractId)) {
         throw new Error('正式入职前岗位、技能、雇主资金或角色状态发生变化');
@@ -138,6 +187,15 @@ export async function hireCharacterToFaction(input: {
         linkedSkillSubCategory: requiredSkillSubCategory,
         salaryLastSettledAtHours: now, salaryFractionalRemainder: 0,
         contractStatus: 'active', ...(schedule ? { schedule } : {}),
+        ...(positionGrade.organizationPositionRoleKind && positionGrade.organizationPositionTier ? {
+          organizationPositionRoleKind: positionGrade.organizationPositionRoleKind,
+          organizationPositionTier: positionGrade.organizationPositionTier,
+          organizationPositionPolicyVersion: 1 as const,
+          organizationPositionContributionPoints: 0,
+          organizationPositionServiceHours: 0,
+          organizationPositionAttendanceCount: 0,
+          organizationPositionReceipts: [],
+        } : {}),
       };
       // PRE-07: an employment contract is layer C (operational role), not
       // automatic layer B organization membership or school enrollment. Preserve
