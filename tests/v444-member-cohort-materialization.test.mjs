@@ -104,6 +104,10 @@ const profile = {
       action: 'cultivation',
       description: '依据已记录的延寿修炼记录。',
     }],
+    activeTechniqueLoadout: {
+      schemaVersion: 1, killing: [], movement: [], defense: [], auxiliary: [], secretArt: [],
+    },
+    territorialAffiliations: [],
     height: '175cm',
     location: { countryName: '北境共和国', cityName: '未登记' },
     assets: {
@@ -423,6 +427,8 @@ try {
   assert.equal(materializedProfileCharacter.motivation, '希望通过组织服务改善边境居民生活。');
   assert.equal(materializedProfileCharacter.charm, 32);
   assert.equal(materializedProfileCharacter.height, '175cm');
+  assert.deepEqual(materializedProfileCharacter.activeTechniqueLoadout, profile.characterSnapshot.activeTechniqueLoadout);
+  assert.deepEqual(materializedProfileCharacter.territorialAffiliations, []);
   assert.deepEqual(materializedProfileCharacter.preferences, {
     text: '偏好安静的居住环境与规律作息。',
     isLocked: false,
