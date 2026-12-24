@@ -38,6 +38,22 @@ const draft = createProfessionHireEventTaskDraft({
 });
 draft.goalContract.status = 'validated';
 const transitionSpecification = createProfessionHireTransitionSpecification(draft.goalContract, draft.task);
+assert.equal(draft.goalContract.goalVersion, 2, 'PRE-07 employment/membership separation is a versioned contract change');
+assert.deepEqual(draft.goalContract.result.expectedFacts.map(row => row.id), [
+  'hire.result.profession-active',
+  'hire.result.membership-unchanged',
+  'hire.result.enrollment-unchanged',
+  'hire.result.opening-capacity-decremented',
+]);
+assert.equal(transitionSpecification.transitionVersion, 2);
+assert.deepEqual(transitionSpecification.outputStructureTypes, [
+  'Character.Profession',
+  'FactionJobOpening.openingsRemaining',
+], 'hiring only creates a Profession contract and consumes an opening; it does not create a membership or enrollment projection');
+assert.ok(transitionSpecification.readbackRequirements.some(row =>
+  row.readbackId === 'hire.readback.membership-unchanged.final' && row.stage === 'POST_COMMIT'));
+assert.ok(transitionSpecification.readbackRequirements.some(row =>
+  row.readbackId === 'hire.readback.enrollment-unchanged.final' && row.stage === 'POST_COMMIT'));
 
 const skill = {
   id: 'skill-hire-001', name: '金融投资', type: SkillType.LIFE, tier: 2,
