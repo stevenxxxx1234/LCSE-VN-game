@@ -113,6 +113,10 @@ on:
       - domain/factionOrganizationStructureRules.ts
       - domain/v430ModelExtensions.ts
       - tests/v430-faction-organization-structure.test.mjs
+      - tests/v431-faction-organization-editor-persistence.test.mjs
+      - services/factionIdentityService.ts
+      - components/FactionOrganizationEditor.tsx
+      - docs/engineering/PRE_V20_72_PRE07_ORGANIZATION_STRUCTURE_EDITOR_V431.md
       - docs/engineering/PRE_V20_72_PRE07_ORGANIZATION_STRUCTURE_CONTROL_EQUITY_V430.md
       - docs/engineering/PRE_V20_72_PRE07_EXPLICIT_A_B_C_ADMISSION_V429.md
       - services/abilityService.ts
@@ -375,6 +379,9 @@ jobs:
 
       - name: Run V430 organization hierarchy, control and equity separation
         run: npm run test:v430-faction-organization-structure
+
+      - name: Run V431 organization structure editor persistence
+        run: npm run test:v431-faction-organization-editor-persistence
 
       - name: Run V371 faction membership exit/application regression
         run: npm run test:v371-faction-membership-confirmation-ui
