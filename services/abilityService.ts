@@ -783,19 +783,28 @@ export async function executeNpcWorkShiftDuringWorldTick(input: {
     // the one-shift attendance fact. This does not award service hours or wages.
     const liveCountries = useWorldStore.getState().countries || [];
     const employerRows = allWorldFactions(liveCountries).filter(row => row.id === contract.employerFactionId);
-    if (employerRows.length > 1) throw new Error('NPC_WORK_SHIFT_EMPLOYER_FACTION_ID_AMBIGUOUS');
-    const employerFaction = employerRows[0];
-    const membershipAttendance = employerFaction?.membershipPolicy?.enabled
-      ? applyFactionMembershipWorkShiftAttendance({
-        factionId: contract.employerFactionId,
-        characterId: contract.actorCharacterId,
-        contractId: contract.contractId,
-        sourceReferenceId: domainEventId,
-        occurredAtHours: input.worldTimeHours,
-        membershipRecords: employerFaction.membershipRecords,
-        policy: employerFaction.membershipPolicy,
-      })
-      : undefined;
+    const employerFaction = employerRows.length === 1 ? employerRows[0] : undefined;
+    let membershipAttendance: ReturnType<typeof applyFactionMembershipWorkShiftAttendance> | undefined;
+    if (employerFaction?.membershipPolicy?.enabled) {
+      try {
+        membershipAttendance = applyFactionMembershipWorkShiftAttendance({
+          factionId: contract.employerFactionId,
+          characterId: contract.actorCharacterId,
+          contractId: contract.contractId,
+          sourceReferenceId: domainEventId,
+          occurredAtHours: input.worldTimeHours,
+          membershipRecords: employerFaction.membershipRecords,
+          policy: employerFaction.membershipPolicy,
+        });
+      } catch (error) {
+        // A corrupt, ambiguous or incompatible optional B-layer ledger must not
+        // invalidate the already-verified C-layer work attendance command.
+        // Unexpected failures still abort the cross-store transaction.
+        const reason = error instanceof Error ? error.message : String(error);
+        if (!reason.startsWith('FACTION_MEMBERSHIP_')) throw error;
+        membershipAttendance = undefined;
+      }
+    }
     if (membershipAttendance) {
       if (membershipAttendance.changed) {
         const nextCountries = mapWorldFactions(liveCountries, faction => faction.id === contract.employerFactionId
