@@ -87,6 +87,12 @@ on:
       - domain/factionMembershipContributionRules.ts
       - tests/v420-faction-membership-course-purchase-contribution.test.mjs
       - tests/v422-faction-work-shift-membership-attendance.test.mjs
+      - domain/territorialAffiliationRules.ts
+      - domain/v423ModelExtensions.ts
+      - domain/characterRuntimeExtensions.ts
+      - stores/useCharacterStore.ts
+      - tests/v423-territorial-affiliation-runtime-projection.test.mjs
+      - docs/engineering/PRE_V20_72_PRE07_TERRITORIAL_AFFILIATION_MODEL_V423.md
       - components/FactionOrganizationEditor.tsx
       - services/abilityService.ts
       - docs/engineering/PRE_V20_72_PRE07_WORK_SHIFT_MEMBERSHIP_ATTENDANCE_V422.md
@@ -316,6 +322,9 @@ jobs:
 
       - name: Run V422 opt-in verified work-shift membership attendance
         run: npm run test:v422-faction-work-shift-membership-attendance
+
+      - name: Run V423 territorial affiliation runtime projection
+        run: npm run test:v423-territorial-affiliation-runtime-projection
 
       - name: Run V371 faction membership exit/application regression
         run: npm run test:v371-faction-membership-confirmation-ui
