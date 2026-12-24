@@ -60,6 +60,8 @@ export interface FactionMembershipPolicy {
   tierRetention: 'current-eligibility' | 'highest-attained';
   /** Optional explicit sources that may count toward attendanceCount; absent/empty is fail-closed. */
   attendanceSources?: FactionMembershipAttendanceSource[];
+  /** Points per verified service delivered by an active member as part of this exact organization. Zero disables this source. */
+  serviceDeliveryContributionPoints?: number;
   tiers: FactionMembershipTierRule[];
 }
 
@@ -114,6 +116,7 @@ export interface CreateFactionMembershipPolicyInput {
   tierRetention?: 'current-eligibility' | 'highest-attained';
   tiers?: readonly FactionMembershipTierRule[];
   enabled?: boolean;
+  serviceDeliveryContributionPoints?: number;
 }
 
 export interface CreateFactionMembershipRecordInput {
@@ -316,6 +319,7 @@ export function createDefaultFactionMembershipPolicy(input: {
       programKind: 'generic-member',
       tierRetention: input.tierRetention || 'current-eligibility',
       attendanceSources: [],
+      serviceDeliveryContributionPoints: 0,
       tiers: defaultTierRules('generic-member'),
     };
   }
@@ -326,6 +330,7 @@ export function createDefaultFactionMembershipPolicy(input: {
     programKind,
     tierRetention: input.tierRetention || (programKind === 'commercial-subscriber' ? 'highest-attained' : 'current-eligibility'),
     attendanceSources: [],
+    serviceDeliveryContributionPoints: 0,
     tiers: defaultTierRules(programKind),
   };
 }
@@ -337,6 +342,7 @@ export function createFactionMembershipPolicy(input: CreateFactionMembershipPoli
     enabled: input.enabled !== false,
     programKind: input.programKind,
     tierRetention: input.tierRetention || (input.programKind === 'commercial-subscriber' ? 'highest-attained' : 'current-eligibility'),
+    serviceDeliveryContributionPoints: input.serviceDeliveryContributionPoints ?? 0,
     tiers: (input.tiers || defaultTierRules(input.programKind)).map(row => ({
       ...row, allOf: { ...row.allOf }, anyOf: row.anyOf.map(group => ({ ...group })),
     })),
@@ -362,6 +368,12 @@ export function validateFactionMembershipPolicy(value: unknown): string[] {
       || policy.attendanceSources.some(source => source !== 'work-shift')
       || new Set(policy.attendanceSources).size !== policy.attendanceSources.length)) {
     return ['FACTION_MEMBERSHIP_ATTENDANCE_SOURCES_INVALID'];
+  }
+  if (policy.serviceDeliveryContributionPoints !== undefined
+    && (!Number.isSafeInteger(policy.serviceDeliveryContributionPoints)
+      || Number(policy.serviceDeliveryContributionPoints) < 0
+      || Number(policy.serviceDeliveryContributionPoints) > 1_000_000_000)) {
+    return ['FACTION_MEMBERSHIP_SERVICE_DELIVERY_POINTS_INVALID'];
   }
   if (policy.programKind === 'school-student'
     && Array.isArray(policy.attendanceSources)
