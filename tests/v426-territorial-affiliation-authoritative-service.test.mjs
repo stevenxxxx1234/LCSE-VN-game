@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { createRequire } from 'node:module';
 import Module from 'node:module';
 
 const require = createRequire(import.meta.url);
+const ts = require('typescript');
 const {
   createGameCommand,
   fingerprintGameCommand,
@@ -257,7 +259,20 @@ Module._load = function(request, parent, isMain) {
 };
 
 try {
-  const service = require('../.test-build/services/territorialAffiliationService.js');
+  const serviceFilename = path.resolve(process.cwd(), '.test-build/services/territorialAffiliationService.js');
+  const serviceModule = new Module(serviceFilename, module);
+  serviceModule.filename = serviceFilename;
+  serviceModule.paths = Module._nodeModulePaths(path.dirname(serviceFilename));
+  const serviceSourceText = readFileSync(new URL('../services/territorialAffiliationService.ts', import.meta.url), 'utf8');
+  const serviceJavascript = ts.transpileModule(serviceSourceText, {
+    compilerOptions: {
+      module: ts.ModuleKind.CommonJS,
+      target: ts.ScriptTarget.ES2022,
+      esModuleInterop: true,
+    },
+  }).outputText;
+  serviceModule._compile(serviceJavascript, serviceFilename);
+  const service = serviceModule.exports;
   const serviceSource = readFileSync(new URL('../services/territorialAffiliationService.ts', import.meta.url), 'utf8');
   const mutationSource = readFileSync(new URL('../services/authoritativeMutation.ts', import.meta.url), 'utf8');
   const charactersSource = readFileSync(new URL('../stores/useCharacterStore.ts', import.meta.url), 'utf8');
