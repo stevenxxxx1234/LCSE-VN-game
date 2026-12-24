@@ -193,9 +193,13 @@ const v344 = read('tests/v344-npc-work-attendance-execution.test.mjs');
 assert.ok(v344.includes('assert.doesNotMatch(abilityService, /work_output_created|productionQuantity|consumedMaterialIds|salaryLedger/'),
   'the existing work-attendance contract explicitly excludes invented production and payroll settlement');
 const v345 = read('tests/v345-npc-work-attendance-transaction.test.mjs');
-assert.ok(v345.includes('executeNpcWorkShiftDuringWorldTick'));
-assert.ok(v345.includes('executeAuthoritativeMutation') || v345.includes('inWorldTransaction'),
-  'membership attendance remains nested in the existing authoritative NPC work transaction');
+assert.ok(v345.includes('runTransactionLifecycle'));
+assert.ok(v345.includes('hasActiveTurnTransaction()') && v345.includes('executeInside()'),
+  'membership attendance must join the active parent transaction rather than creating a nested parent');
+assert.ok(v345.includes("['committed', 'rolled_back']") || v345.includes("'committed', 'rolled_back'"),
+  'the existing work-shift transaction contract retains commit/rollback evidence');
+assert.ok(execute.includes('executeAuthoritativeMutation'),
+  'the production work-shift mutation remains within the existing authoritative mutation boundary');
 
 const editor = read('components/FactionOrganizationEditor.tsx');
 assert.ok(editor.includes("membershipPolicy.attendanceSources || []).includes('work-shift')"));
