@@ -3,6 +3,7 @@ import { allWorldFactions, findWorldFactionLocations } from './worldTerritory';
 import type { Character, Country, Faction } from '../types';
 import type { Profession } from '../types';
 import './v213ModelExtensions';
+import './v214ModelExtensions';
 import './v215ModelExtensions';
 import { validateFactionMembershipPolicy, validateFactionMembershipRecord, type FactionMembershipRecord } from './factionMembershipRules';
 import { resolveFactionPositionAssignment, validateFactionPositionPolicy, type FactionPositionTier, type FactionPositionRoleKind } from './factionPositionRules';
