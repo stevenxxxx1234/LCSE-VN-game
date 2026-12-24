@@ -15,6 +15,8 @@ export interface ProfessionHireEntryInput {
   jobOpeningId: string;
   requiredSkillCategory: string;
   requiredSkillSubCategory: string;
+  organizationPositionRoleKind?: import('../../domain/factionPositionRules').FactionPositionRoleKind;
+  organizationPositionTier?: import('../../domain/factionPositionRules').FactionPositionTier;
   schedule?: unknown;
 }
 
