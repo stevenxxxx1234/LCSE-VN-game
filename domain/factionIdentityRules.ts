@@ -5,6 +5,8 @@ import type { Profession } from '../types';
 import './v213ModelExtensions';
 import './v215ModelExtensions';
 import { validateFactionMembershipPolicy, validateFactionMembershipRecord, type FactionMembershipRecord } from './factionMembershipRules';
+import { resolveFactionPositionAssignment, validateFactionPositionPolicy, type FactionPositionTier, type FactionPositionRoleKind } from './factionPositionRules';
+import './v427ModelExtensions';
 import './v416ModelExtensions';
 
 export type FactionRoleKind = 'member' | 'leader' | 'owner' | 'controller' | 'manager' | 'supervisor' | 'executive' | 'custom' | 'employee';
@@ -15,6 +17,13 @@ export interface FactionRoleAssignment {
   title: string;
   assignedAtHours?: number;
   source?: 'manual' | 'admission' | 'employment' | 'ownership' | 'migration';
+  /** C-layer organizational rank; independent from B-layer membership tier and skill tier. */
+  organizationPositionTier?: FactionPositionTier;
+  highestOrganizationPositionTier?: FactionPositionTier;
+  organizationPositionPolicyVersion?: 1;
+  organizationPositionContributionPoints?: number;
+  organizationPositionServiceHours?: number;
+  organizationPositionAttendanceCount?: number;
 }
 export interface FactionRosterEntry {
   characterId: string | null;
@@ -25,6 +34,12 @@ export interface FactionRosterEntry {
   unresolvedLegacy: boolean;
   /** Valid current B-layer record; absent on legacy name/ID-only projections. */
   membershipRecord?: FactionMembershipRecord;
+  organizationPositionTier?: FactionPositionTier;
+  organizationPositionTierLabel?: string;
+  highestOrganizationPositionTier?: FactionPositionTier;
+  organizationPositionContributionPoints?: number;
+  organizationPositionServiceHours?: number;
+  organizationPositionAttendanceCount?: number;
 }
 export interface FactionEmployeeRosterEntry {
   characterId: string;
@@ -103,6 +118,42 @@ export function assignFactionRole(
   let assignments = cleanRoleAssignments(faction);
   if (singletonField) assignments = assignments.filter(row => row.roleKind !== roleKind || row.characterId === character.characterId);
   const existingIndex = assignments.findIndex(row => row.characterId === character.characterId && row.roleKind === roleKind);
+  const priorAssignment = existingIndex >= 0 ? assignments[existingIndex] : undefined;
+  let positionFields: Pick<FactionRoleAssignment,
+    'organizationPositionTier' | 'highestOrganizationPositionTier' | 'organizationPositionPolicyVersion'
+    | 'organizationPositionContributionPoints' | 'organizationPositionServiceHours' | 'organizationPositionAttendanceCount'> = {};
+  if (roleKind !== 'member' && faction.positionPolicy) {
+    const policyErrors = validateFactionPositionPolicy(faction.positionPolicy);
+    if (policyErrors.length) throw new Error(`组织五阶职位策略无效：${policyErrors.join('；')}`);
+    if (faction.positionPolicy.enabled) {
+      positionFields = resolveFactionPositionAssignment({
+        policy: faction.positionPolicy,
+        roleKind: roleKind as FactionPositionRoleKind,
+        existing: priorAssignment,
+      });
+    } else if (priorAssignment?.organizationPositionTier !== undefined) {
+      // Disabling a policy is not a deletion/migration command. Preserve existing grade facts.
+      positionFields = {
+        organizationPositionTier: priorAssignment.organizationPositionTier,
+        highestOrganizationPositionTier: priorAssignment.highestOrganizationPositionTier,
+        organizationPositionPolicyVersion: priorAssignment.organizationPositionPolicyVersion,
+        organizationPositionContributionPoints: priorAssignment.organizationPositionContributionPoints,
+        organizationPositionServiceHours: priorAssignment.organizationPositionServiceHours,
+        organizationPositionAttendanceCount: priorAssignment.organizationPositionAttendanceCount,
+      };
+    }
+  } else if (roleKind !== 'member' && priorAssignment?.organizationPositionTier !== undefined) {
+    // Legacy organizations without a five-tier policy preserve existing explicit data,
+    // but do not infer or backfill a grade from title, roleKind or employee skill tier.
+    positionFields = {
+      organizationPositionTier: priorAssignment.organizationPositionTier,
+      highestOrganizationPositionTier: priorAssignment.highestOrganizationPositionTier,
+      organizationPositionPolicyVersion: priorAssignment.organizationPositionPolicyVersion,
+      organizationPositionContributionPoints: priorAssignment.organizationPositionContributionPoints,
+      organizationPositionServiceHours: priorAssignment.organizationPositionServiceHours,
+      organizationPositionAttendanceCount: priorAssignment.organizationPositionAttendanceCount,
+    };
+  }
   const nextAssignment: FactionRoleAssignment = {
     characterId: character.characterId,
     characterName: character.name,
@@ -110,6 +161,7 @@ export function assignFactionRole(
     title: title.trim(),
     ...(assignedAtHours !== undefined ? { assignedAtHours } : {}),
     source,
+    ...positionFields,
   };
   if (existingIndex >= 0) assignments[existingIndex] = nextAssignment;
   else assignments.push(nextAssignment);
@@ -264,6 +316,10 @@ export function deriveFactionRosterLayers(
   const memberRowsByKey = new Map<string, FactionRosterEntry>();
   for (const row of memberRows) memberRowsByKey.set(row.characterId || `legacy:${row.characterName}`, row);
 
+  const positionPolicy = normalized.positionPolicy;
+  if (positionPolicy && validateFactionPositionPolicy(positionPolicy).length) {
+    throw new Error('FACTION_POSITION_ROSTER_POLICY_INVALID');
+  }
   const membershipPolicy = normalized.membershipPolicy;
   if (membershipPolicy && validateFactionMembershipPolicy(membershipPolicy).length === 0) {
     const currentRecords = (normalized.membershipRecords || []).filter(record =>
@@ -295,6 +351,25 @@ export function deriveFactionRosterLayers(
     const character = byId.get(assignment.characterId) || null;
     pushRole(positions, character, assignment.characterId, character?.name || assignment.characterName,
       assignment.title, 'role-assignment', !character);
+    const projectedPosition = positions.get(assignment.characterId);
+    if (!projectedPosition) throw new Error('FACTION_POSITION_ROSTER_PROJECTION_FAILED');
+    if (assignment.organizationPositionTier !== undefined) {
+      if (!positionPolicy || !positionPolicy.enabled
+        || !Number.isInteger(assignment.organizationPositionTier)
+        || assignment.organizationPositionTier < 1 || assignment.organizationPositionTier > 5
+        || !Number.isInteger(assignment.highestOrganizationPositionTier)
+        || (assignment.highestOrganizationPositionTier || 0) < assignment.organizationPositionTier
+        || assignment.organizationPositionPolicyVersion !== 1) {
+        throw new Error('FACTION_POSITION_ASSIGNMENT_INVALID');
+      }
+      projectedPosition.organizationPositionTier = assignment.organizationPositionTier;
+      projectedPosition.highestOrganizationPositionTier = assignment.highestOrganizationPositionTier;
+      projectedPosition.organizationPositionTierLabel = positionPolicy.tiers.find(row =>
+        row.tier === assignment.organizationPositionTier)?.label;
+      projectedPosition.organizationPositionContributionPoints = assignment.organizationPositionContributionPoints || 0;
+      projectedPosition.organizationPositionServiceHours = assignment.organizationPositionServiceHours || 0;
+      projectedPosition.organizationPositionAttendanceCount = assignment.organizationPositionAttendanceCount || 0;
+    }
   }
   for (const [roleKind, id] of [
     ['controller', normalized.controllerCharacterId], ['owner', normalized.ownerCharacterId],
