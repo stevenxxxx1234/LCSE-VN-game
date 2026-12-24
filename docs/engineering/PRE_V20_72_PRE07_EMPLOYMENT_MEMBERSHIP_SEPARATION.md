@@ -84,7 +84,7 @@ V413 已在 GitHub Actions run `51481448971`（commit `cf8009522798c098ad2fed856
 - A 层：国家/领地治理实体、居民或人口名册、国籍、迁入迁出、双重或多重国籍、军事身份。现有 Country / 地域登记不能自动证明主权关系。
 - B 层：正式成员独立申请、退出与开除、五级成员等级、贡献积分、组织类型专属成员晋升与准入公式。
 - C 层：五级职位职级、工时/贡献成长、管理岗位资历门槛，以及岗位离职后职位身份与成员身份各自保留/终止的完整 UI / 规则。
-- 旧 `assignFactionRole` 仍会把部分显式岗位分配同步到旧 `memberCharacterIds` 兼容投影；这一历史行为被保留，尚未完成迁移。旧 `deriveFactionRoster` 仍是合并视图 API，但主界面和组织编辑器已改用新分层读模型。新读模型只按稳定 `employerFactionId` 汇总雇佣合同；只有旧 `employerName` 而无稳定势力 ID 的合同仍需单独审计/迁移策略。
+- 旧 `assignFactionRole` 仍会把部分显式岗位分配同步到旧 `memberCharacterIds` 兼容投影；这一历史行为被保留，尚未完成迁移。当前 `removeFactionRoleAssignment(roleKind='member')` 还会因在职雇佣合同而保留成员 ID/姓名投影，这与 V414 的退出服务路径不一致，需下一单元修正。旧 `deriveFactionRoster` 仍是合并视图 API，但主界面和组织编辑器已改用新分层读模型。新读模型只按稳定 `employerFactionId` 汇总雇佣合同；只有旧 `employerName` 而无稳定势力 ID 的合同仍需单独审计/迁移策略。
 
 ## 7. 回滚原则
 
