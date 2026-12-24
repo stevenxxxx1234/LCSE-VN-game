@@ -8,7 +8,7 @@ import { allWorldFactions, findWorldRegion, moveWorldRegionSubtree, renameWorldR
 import { useInteractionStore } from '../stores/useInteractionStore';
 import CharacterScreen from './CharacterScreen';
 import FactionOrganizationEditor from './FactionOrganizationEditor';
-import { deriveFactionRoster } from '../domain/factionIdentityRules';
+import { deriveFactionRosterLayers } from '../domain/factionIdentityRules';
 import { deleteFactionOrganization, moveFactionOrganization } from '../services/factionIdentityService';
 import { executeAuthoritativeMutation } from '../services/authoritativeMutation';
 import * as actionHandler from '../services/actionHandler';
@@ -520,7 +520,7 @@ const FactionScreen: React.FC<FactionScreenProps> = ({ onClose }) => {
         onClose();
     };
 
-    const selectedFactionRoster = selectedFaction ? deriveFactionRoster(selectedFaction, getAllCharacters()) : [];
+    const selectedFactionRosterLayers = selectedFaction ? deriveFactionRosterLayers(selectedFaction, getAllCharacters()) : { members: [], positions: [], employees: [] };
 
     return (
         <div className="fixed inset-0 bg-black/70 z-40 flex items-center justify-center animate-fade-in" onClick={event => { event.stopPropagation(); onClose(); }}>
@@ -772,27 +772,54 @@ const FactionScreen: React.FC<FactionScreenProps> = ({ onClose }) => {
                                       </div>;
                                     })}
                                 </div>
-                                <div>
-                                    <div className="flex items-center justify-between gap-2 mb-2">
-                                        <h4 className="text-indigo-300 font-semibold">组织成员与任职人员</h4>
-                                        <span className="text-xs text-gray-500">按 CharacterId、组织身份和雇佣合同合并</span>
+                                <div className="space-y-4">
+                                    <div>
+                                        <div className="flex items-center justify-between gap-2 mb-2">
+                                            <h4 className="text-indigo-300 font-semibold">正式成员与学员（B 层）</h4>
+                                            <span className="text-xs text-gray-500">独立成员/Enrollment 事实</span>
+                                        </div>
+                                        {selectedFactionRosterLayers.members.length === 0 ? (
+                                            <p className="text-gray-500 text-sm">暂无正式成员记录；只有雇佣合同不会自动成为成员。</p>
+                                        ) : (
+                                            <ul className="space-y-2">
+                                                {selectedFactionRosterLayers.members.map((row, index) => (
+                                                    <li key={row.characterId || `legacy-${row.characterName}-${index}`} className="flex flex-wrap items-center gap-2 p-2 bg-gray-900/60 rounded">
+                                                        {row.character ? <button type="button" className="text-pink-300 hover:underline text-sm font-medium" onClick={() => setPanelChar(row.character!.characterId || row.character!.name)}>{row.character.name}</button>
+                                                          : <span className="text-amber-300 text-sm">{row.characterName}（未解析旧身份）</span>}
+                                                        {row.character && <span className="text-xs text-gray-500">{row.character.gender} · {row.character.combatStats?.cultivationLevel?.name || '未设修为'}</span>}
+                                                        <div className="flex flex-wrap gap-1">{row.roleTitles.map((title, roleIndex) => <span key={`${title}-${roleIndex}`} className="text-[11px] rounded bg-indigo-900/70 px-2 py-1 text-indigo-200">{title}</span>)}</div>
+                                                        {row.unresolvedLegacy && <span className="text-[10px] text-amber-400">旧版姓名记录无法唯一对应角色，请手动校正</span>}
+                                                        {row.character && <button type="button" className="text-xs px-2 py-1 rounded bg-indigo-700 text-white hover:bg-indigo-600" onClick={() => setRemoteTarget(row.character!.name)}>剧情互动</button>}
+                                                    </li>
+                                                ))}
+                                            </ul>
+                                        )}
                                     </div>
-                                    {selectedFactionRoster.length === 0 ? (
-                                        <p className="text-gray-500 text-sm">暂无登记成员。可编辑势力并添加新人物或指定现有人物身份。</p>
-                                    ) : (
-                                        <ul className="space-y-2">
-                                            {selectedFactionRoster.map((row, index) => (
-                                                <li key={row.characterId || `legacy-${row.characterName}-${index}`} className="flex flex-wrap items-center gap-2 p-2 bg-gray-900/60 rounded">
-                                                    {row.character ? <button type="button" className="text-pink-300 hover:underline text-sm font-medium" onClick={() => setPanelChar(row.character!.characterId || row.character!.name)}>{row.character.name}</button>
-                                                      : <span className="text-amber-300 text-sm">{row.characterName}（未解析旧身份）</span>}
-                                                    {row.character && <span className="text-xs text-gray-500">{row.character.gender} · {row.character.combatStats?.cultivationLevel?.name || '未设修为'}</span>}
-                                                    <div className="flex flex-wrap gap-1">{row.roleTitles.map((title, roleIndex) => <span key={`${title}-${roleIndex}`} className="text-[11px] rounded bg-indigo-900/70 px-2 py-1 text-indigo-200">{title}</span>)}</div>
-                                                    {row.unresolvedLegacy && <span className="text-[10px] text-amber-400">旧版姓名记录无法唯一对应角色，请手动校正</span>}
-                                                    {row.character && <button type="button" className="text-xs px-2 py-1 rounded bg-indigo-700 text-white hover:bg-indigo-600" onClick={() => setRemoteTarget(row.character!.name)}>剧情互动</button>}
-                                                </li>
-                                            ))}
-                                        </ul>
-                                    )}
+                                    <div className="border-t border-gray-700 pt-3">
+                                        <div className="flex items-center justify-between gap-2 mb-2">
+                                            <h4 className="text-emerald-300 font-semibold">独立雇佣合同人员（C 层）</h4>
+                                            <span className="text-xs text-gray-500">按 employerFactionId 读取</span>
+                                        </div>
+                                        {selectedFactionRosterLayers.employees.length === 0 ? <p className="text-gray-500 text-sm">暂无稳定势力 ID 绑定的雇佣合同。</p> : (
+                                            <ul className="space-y-2">
+                                                {selectedFactionRosterLayers.employees.map(row => (
+                                                    <li key={row.characterId} className="flex flex-wrap items-center gap-2 p-2 bg-gray-900/60 rounded">
+                                                        <button type="button" className="text-pink-300 hover:underline text-sm font-medium" onClick={() => setPanelChar(row.character.characterId || row.character.name)}>{row.characterName}</button>
+                                                        <div className="flex flex-wrap gap-1">{row.professionContracts.map(contract => <span key={contract.id} className={`text-[11px] rounded px-2 py-1 ${contract.contractStatus === 'terminated' ? 'bg-gray-800 text-gray-400' : 'bg-emerald-900/70 text-emerald-200'}`}>{contract.name} · {contract.contractStatus === 'terminated' ? '已离职' : '在职'}</span>)}</div>
+                                                        {row.character && <button type="button" className="text-xs px-2 py-1 rounded bg-indigo-700 text-white hover:bg-indigo-600" onClick={() => setRemoteTarget(row.character.name)}>剧情互动</button>}
+                                                    </li>
+                                                ))}
+                                            </ul>
+                                        )}
+                                    </div>
+                                    {selectedFactionRosterLayers.positions.length > 0 && <div className="border-t border-gray-700 pt-3">
+                                        <h4 className="text-amber-300 font-semibold mb-2">组织任命 / 管理职务</h4>
+                                        <ul className="space-y-2">{selectedFactionRosterLayers.positions.map((row, index) => <li key={row.characterId || `legacy-position-${row.characterName}-${index}`} className="flex flex-wrap items-center gap-2 p-2 bg-gray-900/60 rounded">
+                                            {row.character ? <button type="button" className="text-pink-300 hover:underline text-sm font-medium" onClick={() => setPanelChar(row.character!.characterId || row.character!.name)}>{row.characterName}</button> : <span className="text-amber-300 text-sm">{row.characterName}（未解析）</span>}
+                                            <div className="flex flex-wrap gap-1">{row.roleTitles.map((title, roleIndex) => <span key={`${title}-${roleIndex}`} className="text-[11px] rounded bg-amber-900/70 px-2 py-1 text-amber-200">{title}</span>)}</div>
+                                            {row.unresolvedLegacy && <span className="text-[10px] text-amber-400">旧版职务姓名无法唯一对应角色</span>}
+                                        </li>)}</ul>
+                                    </div>}
                                 </div>
 
                                 <div className="border-t border-gray-700 pt-3 flex flex-wrap items-center justify-between gap-2">
