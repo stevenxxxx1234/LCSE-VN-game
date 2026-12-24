@@ -187,28 +187,35 @@ function validateSkillProfiles(value: unknown, unassessed: unknown, total: numbe
     }
     const keys = new Set<string>();
     for (const skill of raw.skills) {
-      if (!skill || typeof skill.name !== 'string' || !skill.name.trim() || skill.name.length > 80
+      if (!isRecord(skill) || Object.keys(skill).some(key => ![
+        'id', 'name', 'description', 'type', 'tier', 'subTier', 'currentEP',
+        'category', 'subCategory', 'qualityTier', 'proficiency',
+      ].includes(key))
+        || typeof skill.id !== 'string' || !ID_PATTERN.test(skill.id)
+        || typeof skill.name !== 'string' || !skill.name.trim() || skill.name.length > 80
+        || typeof skill.description !== 'string' || skill.description.length > 500
         || !Object.values(SkillType).includes(skill.type as SkillType)
-        || !Number.isInteger(skill.tier) || skill.tier < 0 || skill.tier > 12
-        || !Number.isInteger(skill.subTier) || skill.subTier < 0 || skill.subTier > 4
+        || typeof skill.tier !== 'number' || !Number.isInteger(skill.tier) || skill.tier < 0 || skill.tier > 12
+        || typeof skill.subTier !== 'number' || !Number.isInteger(skill.subTier) || skill.subTier < 0 || skill.subTier > 4
         || typeof skill.currentEP !== 'number' || !Number.isFinite(skill.currentEP) || skill.currentEP < 0
         || skill.category !== undefined && (typeof skill.category !== 'string' || !skill.category.trim() || skill.category.length > 80)
-        || skill.subCategory !== undefined && (typeof skill.subCategory !== 'string' || skill.subCategory.length > 80)
+        || skill.subCategory !== undefined && (typeof skill.subCategory !== 'string' || !skill.subCategory.trim() || skill.subCategory.length > 80)
         || (skill.category === undefined) !== (skill.subCategory === undefined)
-        || skill.qualityTier !== undefined && (!Number.isInteger(skill.qualityTier) || skill.qualityTier < 1 || skill.qualityTier > 5)
+        || skill.qualityTier !== undefined && (typeof skill.qualityTier !== 'number' || !Number.isInteger(skill.qualityTier) || skill.qualityTier < 1 || skill.qualityTier > 5)
         || skill.proficiency !== undefined && (typeof skill.proficiency !== 'number' || !Number.isFinite(skill.proficiency) || skill.proficiency < 0 || skill.proficiency > 100)) {
         errors.push('TERRITORY_POPULATION_SKILL_PROFILE_SKILL_INVALID');
         continue;
       }
       try {
         assertWorldTextAllowed(skill.name, '人口技能名称');
+        assertWorldTextAllowed(skill.description, '人口技能说明');
         if (skill.category) assertWorldTextAllowed(skill.category, '人口技能类别');
         if (skill.subCategory) assertWorldTextAllowed(skill.subCategory, '人口技能子类别');
       } catch {
         errors.push('TERRITORY_POPULATION_SKILL_PROFILE_SKILL_TEXT_FORBIDDEN');
       }
       const key = [
-        skill.name, skill.type, skill.category || '', skill.subCategory || '',
+        skill.id, skill.name, skill.description, skill.type, skill.category || '', skill.subCategory || '',
         skill.tier, skill.subTier, skill.currentEP,
         skill.qualityTier ?? '', skill.proficiency ?? '',
       ].join('|');
