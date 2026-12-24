@@ -44,7 +44,9 @@ const skillProfile = (profileId, count, overrides = {}) => [{
   profileId,
   count,
   skills: [{
+    id: 'skill:v441:operations',
     name: '行政运营',
+    description: '行政运营与组织协调技能。',
     type: SkillType.LIFE,
     tier: 2,
     subTier: 0,
@@ -78,6 +80,8 @@ const makeProfileBase = (profileId, count, overrides = {}) => ({
   aptitudes: makeAptitudeProfile(),
   skillsAssessed: false,
   skills: [],
+  professionsAssessed: false,
+  professions: [],
   ...overrides,
 });
 
@@ -92,6 +96,9 @@ const memberCohort = {
   count: 3,
   genderDistribution: genderDistribution(3, 1, 2),
   membershipTierDistribution: rangeMap(1, 5, { 1: 1, 2: 1, 3: 1 }),
+  membershipStatusDistribution: { active: 2, suspended: 1 },
+  joinedAtHoursDistribution: { '10': 1, '20': 1, '30': 1 },
+  unassessedJoinedAtCount: 0,
   cultivationTierDistribution: rangeMap(0, 12, { 0: 1, 3: 1, 4: 1 }),
   spiritTierDistribution: rangeMap(0, 12, { 0: 2, 2: 1 }),
   combatStatDistribution: combatStatDistribution(3, {
@@ -110,7 +117,8 @@ const memberCohort = {
       cultivationTier: 0, spiritTier: 0,
       aptitudes: makeAptitudeProfile({ cultivation: 3, spirit: 2, enlightenment: 1 }),
       skillsAssessed: true, skills: skillProfile('skill-profile:v441:one', 1)[0].skills,
-      membershipTier: 1, positionId: null, organizationUnitFactionId: branchId,
+      membershipTier: 1, membershipStatus: 'suspended', joinedAtHours: 10,
+      positionId: null, organizationUnitFactionId: branchId,
     }),
     makeProfileBase('member-profile:v441:002', 1, {
       gender: '女性', ageInDays: 3600, charmValue: 45,
@@ -118,7 +126,18 @@ const memberCohort = {
       combatStats: makeCombatProfile({ strength: { tier: 3, subTier: 1 } }),
       aptitudes: makeAptitudeProfile({ cultivation: 4, spirit: 2, enlightenment: 2, charm: 2 }),
       skillsAssessed: true, skills: skillProfile('skill-profile:v441:two', 1)[0].skills,
-      membershipTier: 2, positionId: 'position:v441:branch-supervisor', organizationUnitFactionId: branchId,
+      membershipTier: 2, membershipStatus: 'active', joinedAtHours: 20,
+      professionsAssessed: true,
+      professions: [{
+        id: 'profession:v441:operations',
+        name: '行政运营',
+        description: '组织运营与行政管理资格。',
+        type: SkillType.LIFE,
+        tier: 2,
+        annualSalary: 1200,
+        employerName: '北境协会',
+      }],
+      positionId: 'position:v441:branch-supervisor', organizationUnitFactionId: branchId,
     }),
     makeProfileBase('member-profile:v441:003', 1, {
       gender: '女性', ageInDays: null, charmValue: null,
@@ -129,7 +148,8 @@ const memberCohort = {
       }),
       aptitudes: makeAptitudeProfile({ cultivation: 4, spirit: 3, enlightenment: 2, charm: 2, thunderAffinity: 3 }),
       skillsAssessed: false, skills: [],
-      membershipTier: 3, positionId: null, organizationUnitFactionId: branchId,
+      membershipTier: 3, membershipStatus: 'active', joinedAtHours: 30,
+      positionId: null, organizationUnitFactionId: branchId,
     }),
   ],
   unprofiledIndividualizationCount: 0,
@@ -285,11 +305,15 @@ const memberSelection = rules.selectMemberCohortIndividuals(memberCohort, {
   maximumAgeInDays: 4000,
   minimumCharmValue: 40,
   minimumMembershipTier: 2,
+  membershipStatuses: ['active'],
+  minimumJoinedAtHours: 15,
+  maximumJoinedAtHours: 25,
   positionIds: ['position:v441:branch-supervisor'],
   requiredSkills: [{
     type: SkillType.LIFE, category: 'life_profession', subCategory: '经营与管理',
     minimumTier: 2, minimumSubTier: 0,
   }],
+  requiredProfessions: [{ id: 'profession:v441:operations', minimumTier: 2 }],
 }, factionIds);
 assert.equal(memberSelection.ok, true, memberSelection.errors.join(';'));
 assert.equal(memberSelection.matchedCount, 1);
