@@ -1,5 +1,7 @@
-import type { CharacterId, City, Country } from '../types';
+import type { Country } from '../types';
+import type { CharacterId } from './characterIdentity';
 import { isValidCharacterId } from './characterIdentity';
+import './v438ModelExtensions';
 import { assertWorldTextAllowed } from './worldContentPolicy';
 import { normalizeWorldGraphIds } from './worldGraphRules';
 import { allWorldFactions } from './worldTerritory';
@@ -214,9 +216,9 @@ function validateOccupation(
   errors: string[],
   factionIds?: ReadonlySet<string>,
 ): void {
-  if (!isRecord(value) || !['status', 'occupyingFactionId', 'occupiedAtWorldHours', 'sourceEventId']
-    .every(key => key in value || key === 'status')
-    || Object.keys(value).some(key => !['status', 'occupyingFactionId', 'occupiedAtWorldHours', 'sourceEventId'].includes(key))) {
+  if (!isRecord(value)
+    || Object.keys(value).some(key => !['status', 'occupyingFactionId', 'occupiedAtWorldHours', 'sourceEventId'].includes(key))
+    || !('status' in value)) {
     errors.push('TERRITORY_STATE_OCCUPATION_INVALID');
     return;
   }
@@ -386,6 +388,7 @@ function validateTransitions(value: unknown, state: TerritoryStateV1, errors: st
   const eventIds = new Set<string>();
   let expectedRevision = 0;
   let previousTime = 0;
+  if (value.length === 0) errors.push('TERRITORY_STATE_TRANSITION_HISTORY_REQUIRED');
   for (const raw of value) {
     if (!isRecord(raw) || Object.keys(raw).some(key => ![
       'transitionId', 'transitionType', 'changedFacets', 'fromRevision', 'toRevision',
@@ -409,7 +412,7 @@ function validateTransitions(value: unknown, state: TerritoryStateV1, errors: st
     if (raw.fromRevision !== expectedRevision || raw.toRevision !== expectedRevision + 1) {
       errors.push('TERRITORY_STATE_TRANSITION_REVISION_SEQUENCE_INVALID');
     }
-    if (Number.isSafeInteger(raw.toRevision) && Number(raw.toRevision) > 0) expectedRevision = Number(raw.toRevision);
+    if (typeof raw.toRevision === 'number' && Number.isSafeInteger(raw.toRevision) && raw.toRevision > 0) expectedRevision = raw.toRevision;
     if (!isValidCharacterId(raw.actorCharacterId)) errors.push('TERRITORY_STATE_TRANSITION_ACTOR_INVALID');
     if (!isWorldHour(raw.occurredAtWorldHours) || raw.occurredAtWorldHours < previousTime || !isStableId(raw.sourceEventId)) {
       errors.push('TERRITORY_STATE_TRANSITION_TIME_OR_SOURCE_INVALID');
@@ -486,7 +489,7 @@ export function createInitialTerritoryState(input: {
     throw new Error('TERRITORY_STATE_INITIALIZATION_INPUT_INVALID');
   }
   const transition: TerritoryTransitionRecordV1 = {
-    transitionId: `territory-transition:${input.sourceEventId}`,
+    transitionId: input.sourceEventId,
     transitionType: 'initialized',
     changedFacets: ['initialized'],
     fromRevision: 0,
@@ -556,7 +559,8 @@ export function applyTerritoryStatePatch(input: {
     || !isStableId(input.sourceEventId) || input.occurredAtWorldHours < input.current.updatedAtWorldHours) {
     throw new Error('TERRITORY_STATE_PATCH_PROVENANCE_INVALID');
   }
-  const patchKeys = Object.keys(input.patch) as Array<keyof TerritoryStatePatchV1>;
+  const patchKeys = (Object.keys(input.patch) as Array<keyof TerritoryStatePatchV1>)
+    .filter(key => JSON.stringify(input.current[key] ?? null) !== JSON.stringify(input.patch[key] ?? null));
   if (!patchKeys.length || patchKeys.some(key => ![
     'legalOwnerFactionId', 'controllerFactionId', 'sovereignFactionId', 'occupation',
     'claims', 'taxPolicy', 'localGovernor', 'factionReach', 'administrativeCapacityPoints',
