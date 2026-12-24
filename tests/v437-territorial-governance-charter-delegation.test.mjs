@@ -343,7 +343,17 @@ try {
   assert.equal(malformedCharter.ok, false);
   assert.ok(malformedCharter.errors.includes('TERRITORIAL_GOVERNANCE_CHARTER_GOVERNMENT_MUST_BE_ROOT_REGISTERED'));
 
-  console.log('V437 Country governance charter, root government Controller authorization, scoped A issuers, City delegation provenance, active-identity safeguards and readback — PASS');
+  const panelSource = readFileSync(new URL('../components/TerritorialGovernancePanel.tsx', import.meta.url), 'utf8');
+  const screenSource = readFileSync(new URL('../components/FactionScreen.tsx', import.meta.url), 'utf8');
+  assert.ok(panelSource.includes('建立国家治理章程'));
+  assert.ok(panelSource.includes('保存国家签发权限'));
+  assert.ok(panelSource.includes('建立委托'));
+  assert.ok(panelSource.includes('撤销委托'));
+  assert.ok(panelSource.includes('旧版城市登记政策保持可读'));
+  assert.ok(screenSource.includes('<TerritorialGovernancePanel'));
+  assert.ok(screenSource.includes('!selectedFaction.cityId && selectedFaction.organizationType === \'government\''),
+    'governance entry is available only for a directly registered root Government Faction');
+  console.log('V437 Country governance charter, root government Controller authorization, scoped A issuers, City delegation provenance, active-identity safeguards and UI wiring — PASS');
 } finally {
   Module._load = originalLoad;
 }
