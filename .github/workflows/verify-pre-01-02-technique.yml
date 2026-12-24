@@ -93,6 +93,10 @@ on:
       - stores/useCharacterStore.ts
       - tests/v423-territorial-affiliation-runtime-projection.test.mjs
       - tests/v424-territorial-affiliation-world-reference.test.mjs
+      - domain/v425ModelExtensions.ts
+      - domain/territorialAuthorityRules.ts
+      - tests/v425-territorial-authority-policy.test.mjs
+      - docs/engineering/PRE_V20_72_PRE07_TERRITORIAL_ISSUER_POLICY_V425.md
       - docs/engineering/PRE_V20_72_PRE07_TERRITORIAL_REFERENCE_INTEGRITY_V424.md
       - docs/engineering/PRE_V20_72_PRE07_TERRITORIAL_AFFILIATION_MODEL_V423.md
       - components/FactionOrganizationEditor.tsx
@@ -330,6 +334,9 @@ jobs:
 
       - name: Run V424 territorial affiliation world reference integrity
         run: npm run test:v424-territorial-affiliation-world-reference
+
+      - name: Run V425 explicit territorial authority issuer policy
+        run: npm run test:v425-territorial-authority-policy
 
       - name: Run V371 faction membership exit/application regression
         run: npm run test:v371-faction-membership-confirmation-ui
