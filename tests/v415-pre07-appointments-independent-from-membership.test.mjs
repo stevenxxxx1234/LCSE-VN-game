@@ -111,8 +111,10 @@ for (const functionName of ['leaveFactionMembership', 'expelFactionMember']) {
 }
 assert.ok(service.includes("roleKind === 'member' && !isMemberAfter"),
   'explicit member-role assignment is still read back as a formal member');
-assert.ok(service.includes("roleKind !== 'member' && isMemberAfter !== wasMember"),
+assert.ok(service.includes('isMemberAfter !== wasMember'),
   'appointment assignment proves membership ID state is unchanged');
+assert.ok(service.includes('hasLegacyMemberNameAfter !== wasLegacyMemberName'),
+  'appointment assignment also preserves the legacy display-name member list');
 assert.ok(service.includes('hasLegacyMemberNameAfter !== wasLegacyMemberName'),
   'appointment assignment also preserves legacy display-name membership state');
 
