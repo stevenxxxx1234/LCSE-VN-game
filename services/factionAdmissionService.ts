@@ -1,4 +1,4 @@
-import type { Faction, Character } from '../types';
+import type { Faction, Character, Country } from '../types';
 import { useWorldStore } from '../stores/useWorldStore';
 import { useCharacterStore } from '../stores/useCharacterStore';
 import { useGameStore } from '../stores/useGameStore';
@@ -11,8 +11,9 @@ import {
   type FactionAdmissionSelection,
 } from '../domain/factionAdmissionRules';
 import '../domain/v432ModelExtensions';
-import { createFactionMembershipRecord } from '../domain/factionMembershipRules';
-import { resolveFactionMembershipApplicationMode } from '../domain/factionMembershipApplicationRules';
+import { assertTerritorialAuthorityController } from '../domain/territorialAuthorityRules';
+import { findWorldFactionLocations } from '../domain/worldTerritory';
+import { applyToFaction } from './factionAcademyService';
 import { validateFactionJobOpening } from '../domain/professionRules';
 import { grantTerritorialAffiliation, endTerritorialAffiliation } from './territorialAffiliationService';
 import { hireCharacterToFaction } from './professionalService';
@@ -248,6 +249,50 @@ function assertAdmissionReviewer(faction: Faction, reviewerCharacterId: string):
     row.characterId === reviewerCharacterId
     && ['leader', 'owner', 'controller', 'manager', 'executive'].includes(row.roleKind));
   if (!privileged) throw new Error('FACTION_ADMISSION_REVIEW_PERMISSION_DENIED');
+}
+
+function createAdmissionChildRequestId(prefix: 'a-renounce' | 'a-grant', applicationId: string, optionOrAffiliationId: string): string {
+  const value = `${applicationId}:${optionOrAffiliationId}`;
+  let first = 0x811c9dc5;
+  let second = 0x9e3779b9;
+  for (let index = 0; index < value.length; index += 1) {
+    first = Math.imul(first ^ value.charCodeAt(index), 0x01000193);
+    second = Math.imul(second ^ value.charCodeAt(index), 0x85ebca6b);
+  }
+  return `${prefix}:${(first >>> 0).toString(16).padStart(8, '0')}${(second >>> 0).toString(16).padStart(8, '0')}`;
+}
+
+/** A-layer review is delegated to each exact territorial issuer, not the target organization. */
+function assertAdmissionDimensionReviewer(
+  countries: readonly Country[],
+  faction: Faction,
+  application: FactionAdmissionApplicationRecord,
+  dimension: FactionAdmissionDimension,
+  reviewerCharacterId: string,
+): void {
+  const reviewer = findCharacter(reviewerCharacterId);
+  if (reviewer.lifeStatus === 'deceased') throw new Error('FACTION_ADMISSION_REVIEWER_DECEASED');
+  const applicant = findCharacter(application.applicantCharacterId);
+  if (applicant.lifeStatus === 'deceased') throw new Error('FACTION_ADMISSION_DECEASED_APPLICANT');
+
+  if (dimension !== 'A') {
+    assertAdmissionReviewer(faction, reviewerCharacterId);
+    return;
+  }
+
+  if (!application.selectedTerritorialOptions.length) {
+    throw new Error('FACTION_ADMISSION_TERRITORIAL_ISSUER_OPTIONS_MISSING');
+  }
+  const issuerIds = [...new Set(application.selectedTerritorialOptions.map(row => row.issuerFactionId))];
+  for (const issuerFactionId of issuerIds) {
+    const matches = findWorldFactionLocations(countries, issuerFactionId);
+    if (matches.length !== 1) {
+      throw new Error(matches.length
+        ? 'FACTION_ADMISSION_TERRITORIAL_ISSUER_AMBIGUOUS'
+        : 'FACTION_ADMISSION_TERRITORIAL_ISSUER_NOT_FOUND');
+    }
+    assertTerritorialAuthorityController(matches[0].faction, reviewerCharacterId);
+  }
 }
 
 function summarizeApplicationStatus(
