@@ -489,6 +489,21 @@ try {
   assert.equal(worldVersion, 10);
   failWorldSet = false;
 
+  const serviceSource = readFileSync(new URL('../services/factionCohortMaterializationService.ts', import.meta.url), 'utf8');
+  const panelSource = readFileSync(new URL('../components/FactionMemberCohortPanel.tsx', import.meta.url), 'utf8');
+  for (const required of [
+    'description: snapshot.description',
+    'personalityTraitsText: snapshot.personalityTraitsText',
+    'motivation: snapshot.motivation',
+    'preferences: { ...snapshot.preferences }',
+    'lifespanDays: snapshot.lifespanDays',
+    'lifeSupportHistory: snapshot.lifeSupportHistory',
+    "if (profile.charmValue === null)",
+  ]) assert.ok(serviceSource.includes(required), `materializer must preserve Character field ${required}`);
+  for (const required of [
+    '人物背景说明', '性格特征', '人生动机', '偏好设置',
+    '当前剩余寿命', '寿命/延寿历史',
+  ]) assert.ok(panelSource.includes(required), `materialization UI missing ${required}`);
   console.log('V444 MemberCohort single-person materialization, B membership restoration, C appointment readback, one-person decrement, idempotency and cross-store rollback — PASS');
 } finally {
   Module._load = originalLoad;
