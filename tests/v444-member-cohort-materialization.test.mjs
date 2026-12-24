@@ -491,12 +491,12 @@ try {
 
   const serviceSource = readFileSync(new URL('../services/factionCohortMaterializationService.ts', import.meta.url), 'utf8');
   const panelSource = readFileSync(new URL('../components/FactionMemberCohortPanel.tsx', import.meta.url), 'utf8');
-  assert.match(serviceSource, /description:\\s*[A-Za-z_$][\\w$]*(?:\\.[A-Za-z_$][\\w$]*)*\\.description/);
-  assert.match(serviceSource, /personalityTraitsText:\\s*[A-Za-z_$][\\w$]*(?:\\.[A-Za-z_$][\\w$]*)*\\.personalityTraitsText/);
-  assert.match(serviceSource, /motivation:\\s*[A-Za-z_$][\\w$]*(?:\\.[A-Za-z_$][\\w$]*)*\\.motivation/);
-  assert.match(serviceSource, /preferences:\\s*\\{\\s*\\.\\.\\.[A-Za-z_$][\\w$]*(?:\\.[A-Za-z_$][\\w$]*)*\\.preferences/);
-  assert.match(serviceSource, /lifespanDays:\\s*[A-Za-z_$][\\w$]*(?:\\.[A-Za-z_$][\\w$]*)*\\.lifespanDays/);
-  assert.match(serviceSource, /lifeSupportHistory:\\s*[A-Za-z_$][\\w$]*(?:\\.[A-Za-z_$][\\w$]*)*\\.lifeSupportHistory/);
+  assert.ok(/description:\s*[\w$.]+\.description/.test(serviceSource));
+  assert.ok(/personalityTraitsText:\s*[\w$.]+\.personalityTraitsText/.test(serviceSource));
+  assert.ok(/motivation:\s*[\w$.]+\.motivation/.test(serviceSource));
+  assert.ok(/preferences:\s*\{\s*\.\.\.[\w$.]+\.preferences/.test(serviceSource));
+  assert.ok(/lifespanDays:\s*[\w$.]+\.lifespanDays/.test(serviceSource));
+  assert.ok(/lifeSupportHistory:\s*(?:structuredClone\()?[\w$.]+\.lifeSupportHistory/.test(serviceSource));
   assert.ok(serviceSource.includes('COHORT_CHARACTER_SNAPSHOT_REQUIRED'));
   assert.ok(serviceSource.includes('COHORT_CHARACTER_CHARM_VALUE_UNASSESSED'));
   assert.ok(serviceSource.includes('COHORT_CHARACTER_PROFILE_READBACK_MISMATCH'));
