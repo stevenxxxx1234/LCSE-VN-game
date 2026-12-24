@@ -36,6 +36,7 @@ import { useCharacterInventoryStore } from '../stores/useCharacterInventoryStore
 import { useWorldStore } from '../stores/useWorldStore';
 import { useGameStore } from '../stores/useGameStore';
 import { createEmptyEroticCard, useEroticStatusStore } from '../stores/useEroticStatusStore';
+import '../domain/v213ModelExtensions';
 import '../domain/v416ModelExtensions';
 import '../domain/v217ModelExtensions';
 import '../domain/v423ModelExtensions';
@@ -216,6 +217,9 @@ export async function materializeMemberCohortIndividual(
         row.membershipId === membershipRecord.membershipId || row.characterId === newCharacterId)) {
         throw new Error('FACTION_MEMBER_COHORT_MEMBERSHIP_ID_COLLISION');
       }
+      if ((hostFaction.enrollments || []).some(row => row.characterId === newCharacterId)) {
+        throw new Error('FACTION_MEMBER_COHORT_COURSE_ENROLLMENT_ID_COLLISION');
+      }
       const reduced = decrementMemberCohortForMaterialization({
         cohort,
         profileId: profile.profileId,
@@ -262,6 +266,17 @@ export async function materializeMemberCohortIndividual(
           next = {
             ...next,
             membershipRecords: [...(next.membershipRecords || []), membershipRecord],
+            ...(profile.enrollmentSnapshot ? {
+              enrollments: [
+                ...(next.enrollments || []).filter(row => row.characterId !== newCharacterId),
+                {
+                  characterId: newCharacterId,
+                  joinedAtHours: profile.joinedAtHours,
+                  annualStudyYear: profile.enrollmentSnapshot.annualStudyYear,
+                  annualStudyTierUsed: profile.enrollmentSnapshot.annualStudyTierUsed,
+                },
+              ],
+            } : {}),
             memberCohorts: [
               ...(next.memberCohorts || []).filter(row => row.cohortId !== cohort.cohortId),
               ...(reduced.cohort ? [reduced.cohort] : []),
@@ -292,6 +307,18 @@ export async function materializeMemberCohortIndividual(
         && row.characterId === newCharacterId && row.status === profile.membershipStatus)) {
         throw new Error('FACTION_MEMBER_COHORT_MEMBERSHIP_READBACK_MISMATCH');
       }
+      if (profile.enrollmentSnapshot) {
+        const enrollments = (afterHost.enrollments || []).filter(row => row.characterId === newCharacterId);
+        const expectedEnrollment = {
+          characterId: newCharacterId,
+          joinedAtHours: profile.joinedAtHours,
+          annualStudyYear: profile.enrollmentSnapshot.annualStudyYear,
+          annualStudyTierUsed: profile.enrollmentSnapshot.annualStudyTierUsed,
+        };
+        if (enrollments.length !== 1 || JSON.stringify(enrollments[0]) !== JSON.stringify(expectedEnrollment)) {
+          throw new Error('FACTION_MEMBER_COHORT_STUDENT_ENROLLMENT_READBACK_MISMATCH');
+        }
+      }
       if (afterHost.memberCharacterIds?.filter(id => id === newCharacterId).length !== 1) {
         throw new Error('FACTION_MEMBER_COHORT_MEMBER_ID_READBACK_MISMATCH');
       }
@@ -317,6 +344,15 @@ export async function materializeMemberCohortIndividual(
         || persistedHost[0].faction.memberCharacterIds?.filter(id => id === newCharacterId).length !== 1) {
         throw new Error('FACTION_MEMBER_COHORT_CROSS_STORE_READBACK_MISMATCH');
       }
+      if (profile.enrollmentSnapshot) {
+        const persistedEnrollments = (persistedHost[0].faction.enrollments || []).filter(row => row.characterId === newCharacterId);
+        if (persistedEnrollments.length !== 1
+          || persistedEnrollments[0].joinedAtHours !== profile.joinedAtHours
+          || persistedEnrollments[0].annualStudyYear !== profile.enrollmentSnapshot.annualStudyYear
+          || persistedEnrollments[0].annualStudyTierUsed !== profile.enrollmentSnapshot.annualStudyTierUsed) {
+          throw new Error('FACTION_MEMBER_COHORT_STUDENT_ENROLLMENT_PERSISTED_READBACK_MISMATCH');
+        }
+      }
       assertCharacterMatchesMemberProfile(persistedCharacter, profile);
       const persistedInventory = useCharacterInventoryStore.getState().inventories?.[newCharacterId];
       if (!persistedInventory || JSON.stringify(persistedInventory) !== JSON.stringify(inventoryNormalization.items)) {
@@ -341,6 +377,20 @@ function assertMaterializableMemberProfile(
   if (profile.count !== 1) throw new Error('FACTION_MEMBER_COHORT_MATERIALIZATION_REQUIRES_COUNT_ONE_PROFILE');
   if (!profile.membershipSnapshot) throw new Error('FACTION_MEMBER_COHORT_MEMBERSHIP_LEDGER_SNAPSHOT_REQUIRED');
   if (!profile.characterSnapshot) throw new Error('FACTION_MEMBER_COHORT_COMPLETE_CHARACTER_VALUE_SNAPSHOT_REQUIRED');
+  if (cohort.memberKind === 'student' && !profile.enrollmentSnapshot) {
+    throw new Error('FACTION_MEMBER_COHORT_STUDENT_ENROLLMENT_SNAPSHOT_REQUIRED');
+  }
+  if (cohort.memberKind !== 'student' && profile.enrollmentSnapshot) {
+    throw new Error('FACTION_MEMBER_COHORT_NON_STUDENT_HAS_COURSE_ENROLLMENT_SNAPSHOT');
+  }
+  if (profile.enrollmentSnapshot
+    && (!Number.isSafeInteger(profile.enrollmentSnapshot.annualStudyYear)
+      || profile.enrollmentSnapshot.annualStudyYear < 0
+      || !Number.isSafeInteger(profile.enrollmentSnapshot.annualStudyTierUsed)
+      || profile.enrollmentSnapshot.annualStudyTierUsed < 0
+      || profile.enrollmentSnapshot.annualStudyTierUsed > 12)) {
+    throw new Error('FACTION_MEMBER_COHORT_STUDENT_ENROLLMENT_SNAPSHOT_INVALID');
+  }
   const snapshotValidation = validateMemberCohortCharacterSnapshot(
     profile.characterSnapshot,
     profile.ageInDays,
