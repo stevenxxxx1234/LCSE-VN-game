@@ -1,5 +1,6 @@
 import { EquipmentSlot, FemaleBodyType, MaleBodyType, SkillType, type Character, type Faction, type Item, type Location, type PlayerAssets } from '../types';
 import { assertWorldTextAllowed } from './worldContentPolicy';
+import { normalizeInventoryItems } from './itemOwnership';
 import type {
   FactionMembershipProgramKind,
   FactionMembershipPolicy,
