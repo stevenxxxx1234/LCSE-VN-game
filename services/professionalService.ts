@@ -2,6 +2,7 @@ import { MAX_PROGRESSION_TIER, MIN_PROGRESSION_TIER } from '../domain/numericRul
 import type { Character, Country, Profession } from '../types';
 import { SkillType } from '../types';
 import '../domain/v214ModelExtensions';
+import '../domain/v427ModelExtensions';
 import type { ServiceReceiptRecord } from '../domain/v214ModelExtensions';
 import { appendEconomyLedger, settleMonthlySalary } from '../domain/economy';
 import { assertWorldTextAllowed } from '../domain/worldContentPolicy';
