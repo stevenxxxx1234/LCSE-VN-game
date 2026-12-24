@@ -88,6 +88,7 @@ export function assignFactionRole(
   title = defaultFactionRoleTitle(roleKind),
   assignedAtHours?: number,
   source: FactionRoleAssignment['source'] = 'manual',
+  options: { membershipEffect?: 'add' | 'preserve' } = {},
 ): Faction {
   if (!character.characterId?.trim()) throw new Error('组织身份分配必须使用稳定 CharacterId。');
   if (!character.name?.trim()) throw new Error('组织身份分配缺少角色姓名。');
@@ -109,8 +110,16 @@ export function assignFactionRole(
   if (existingIndex >= 0) assignments[existingIndex] = nextAssignment;
   else assignments.push(nextAssignment);
 
-  const ids = [...new Set([...(faction.memberCharacterIds || []), character.characterId])];
-  const names = [...new Set([...(faction.members || []), character.name])];
+  // Legacy callers keep the historical implicit-membership projection by
+  // default. New PRE-07 entry flows explicitly pass membershipEffect='preserve'
+  // for appointments/ownership so a C/position fact does not create B membership.
+  const addMembership = roleKind === 'member' || options.membershipEffect !== 'preserve';
+  const ids = addMembership
+    ? [...new Set([...(faction.memberCharacterIds || []), character.characterId])]
+    : [...(faction.memberCharacterIds || [])];
+  const names = addMembership
+    ? [...new Set([...(faction.members || []), character.name])]
+    : [...(faction.members || [])];
   return {
     ...faction,
     members: names,
