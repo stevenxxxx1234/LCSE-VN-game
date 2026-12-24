@@ -14,6 +14,7 @@ import {
   decrementMemberCohortForMaterialization,
   type CohortAptitude,
   type CohortCombatAttribute,
+  type MemberCohortCharacterSnapshotV1,
   type MemberCohortIndividualizationProfileV1,
   type MemberCohortV1,
   validateMemberCohort,
@@ -46,6 +47,8 @@ export interface MaterializeMemberCohortIndividualInput {
   actorCharacterId: string;
   displayName: string;
   requestId: string;
+  /** Explicit A-layer values supplied for this one-person conversion when the joint profile lacks them. */
+  characterSnapshot?: MemberCohortCharacterSnapshotV1;
 }
 
 export interface MaterializeMemberCohortIndividualResult {
@@ -131,10 +134,12 @@ export async function materializeMemberCohortIndividual(
         membershipPolicy: hostFaction.membershipPolicy,
       });
       if (!validation.ok) throw new Error(`FACTION_MEMBER_COHORT_INVALID:${validation.errors.join(';')}`);
-      const profile = (cohort.individualizationProfiles || []).find(row => row.profileId === input.profile
-  if (!profile.characterSnapshot) throw new Error('COHORT_CHARACTER_SNAPSHOT_REQUIRED');
-  if (profile.charmValue === null) throw new Error('COHORT_CHARACTER_CHARM_VALUE_UNASSESSED');
-Id);
+      const storedProfile = (cohort.individualizationProfiles || []).find(row => row.profileId === input.profileId);
+      if (!storedProfile) throw new Error('FACTION_MEMBER_COHORT_INDIVIDUAL_PROFILE_NOT_FOUND');
+      const profile: MemberCohortIndividualizationProfileV1 = {
+        ...storedProfile,
+        ...(input.characterSnapshot ? { characterSnapshot: structuredClone(input.characterSnapshot) } : {}),
+      };
       if (!profile) throw new Error('FACTION_MEMBER_COHORT_INDIVIDUAL_PROFILE_NOT_FOUND');
       assertMaterializableMemberProfile(profile, cohort);
       const displayName = assertUniqueCharacterDisplayName(characters, input.displayName);
@@ -222,7 +227,7 @@ Id);
       || profileCharacterReadback[0].motivation !== preview.motivation
       || JSON.stringify(profileCharacterReadback[0].preferences) !== JSON.stringify(preview.preferences)
       || profileCharacterReadback[0].lifespanDays !== preview.lifespanDays
-      || JSON.stringify(profileCharacterReadback[0].lifeSupportHistory) !== JSON.stringify(preview.lifeSupportHistory)) {
+      || profileCharacterReadback[0].height !== preview.height) {
       throw new Error('COHORT_CHARACTER_PROFILE_READBACK_MISMATCH');
     }
 
@@ -364,24 +369,6 @@ function assertMaterializableMemberProfile(
 }
 
 function buildMaterializedCharacter(input: {
-  const snapshot = profile.characterSnapshot;
-  if (!snapshot) throw new Error('COHORT_CHARACTER_SNAPSHOT_REQUIRED');
-  if (profile.ageInDays === null) throw new Error('COHORT_CHARACTER_AGE_UNASSESSED');
-  if (profile.charmValue === null) throw new Error('COHORT_CHARACTER_CHARM_VALUE_UNASSESSED');
-  if (profile.cultivationTier === 0 || profile.spiritTier === 0) {
-    throw new Error('COHORT_CHARACTER_PROGRESSION_UNASSESSED');
-  }
-  if (!profile.skillsAssessed || !profile.professionsAssessed) {
-    throw new Error('COHORT_CHARACTER_SKILLS_OR_PROFESSIONS_UNASSESSED');
-  }
-  if (!profile.aptitudes || Object.values(profile.aptitudes).some(value => value === null || value === undefined)) {
-    throw new Error('COHORT_CHARACTER_APTITUDE_UNASSESSED');
-  }
-  if (!profile.combatStats || Object.values(profile.combatStats).some(stat =>
-    !stat || stat.tier === 0)) {
-    throw new Error('COHORT_CHARACTER_COMBAT_STATS_UNASSESSED');
-  }
-
   characterId: string;
   displayName: string;
   profile: MemberCohortIndividualizationProfileV1;
@@ -389,10 +376,28 @@ function buildMaterializedCharacter(input: {
   cultivationSystemMap?: Record<string, number>;
 }): Character {
   const { profile } = input;
-  const characterSnapshot = profile.characterSnapshot!;
-  const ageInDays = profile.ageInDays!;
-  const cultivationSubTier = profile.cultivationSubTier!;
-  const spiritSubTier = profile.spiritSubTier!;
+  const characterSnapshot = profile.characterSnapshot;
+  if (!characterSnapshot) throw new Error('COHORT_CHARACTER_SNAPSHOT_REQUIRED');
+  if (profile.ageInDays === null) throw new Error('COHORT_CHARACTER_AGE_UNASSESSED');
+  if (profile.charmValue === null) throw new Error('COHORT_CHARACTER_CHARM_VALUE_UNASSESSED');
+  if (profile.cultivationTier === 0 || profile.spiritTier === 0) {
+    throw new Error('COHORT_CHARACTER_PROGRESSION_UNASSESSED');
+  }
+  if (profile.cultivationSubTier === undefined || profile.spiritSubTier === undefined) {
+    throw new Error('COHORT_CHARACTER_PROGRESSION_SUB_TIER_UNASSESSED');
+  }
+  if (!profile.skillsAssessed || !profile.professionsAssessed) {
+    throw new Error('COHORT_CHARACTER_SKILLS_OR_PROFESSIONS_UNASSESSED');
+  }
+  if (!profile.aptitudes || Object.values(profile.aptitudes).some(value => value === null || value === undefined)) {
+    throw new Error('COHORT_CHARACTER_APTITUDE_UNASSESSED');
+  }
+  if (!profile.combatStats || Object.values(profile.combatStats).some(stat => !stat || stat.tier === 0)) {
+    throw new Error('COHORT_CHARACTER_COMBAT_STATS_UNASSESSED');
+  }
+  const ageInDays = profile.ageInDays;
+  const cultivationSubTier = profile.cultivationSubTier;
+  const spiritSubTier = profile.spiritSubTier;
   const cultivationEP = getEPForTier(profile.cultivationTier, cultivationSubTier);
   const spiritEP = getEPForTier(profile.spiritTier, spiritSubTier);
   const spiritAptitudeTier = profile.aptitudes.spirit!;
@@ -409,7 +414,6 @@ function buildMaterializedCharacter(input: {
     attribute, getEPForTier(stat.tier, stat.subTier),
   ]));
   const aptitudes = profile.aptitudes;
-  const charmAptitude = aptitudes.charm!;
   const combatStats = {
     cultivationLevel: makeTiered(profile.cultivationTier, cultivationSubTier),
     spirit: makeTiered(profile.spiritTier, spiritSubTier),
@@ -430,7 +434,7 @@ function buildMaterializedCharacter(input: {
     strengthAptitude: makeAptitude(aptitudes.strength!),
     agilityAptitude: makeAptitude(aptitudes.agility!),
     constitutionAptitude: makeAptitude(aptitudes.constitution!),
-    charmAptitude: makeAptitude(charmAptitude),
+    charmAptitude: makeAptitude(aptitudes.charm!),
     goldAffinityAptitude: makeAptitude(aptitudes.goldAffinity!),
     woodAffinityAptitude: makeAptitude(aptitudes.woodAffinity!),
     waterAffinityAptitude: makeAptitude(aptitudes.waterAffinity!),
@@ -453,26 +457,25 @@ function buildMaterializedCharacter(input: {
     gender: profile.gender,
     age: Math.floor(ageInDays / 365),
     ageInDays,
-    lifespanDays: snapshot.lifespanDays,
-    lifeSupportHistory: structuredClone(snapshot.lifeSupportHistory),
-    description: snapshot.description,
+    lifespanDays: characterSnapshot.lifespanDays,
+    description: characterSnapshot.description,
     height: characterSnapshot.height,
     bodyType: profile.bodyType as Character['bodyType'],
     location: characterSnapshot.location || { countryName: '未知国度', cityName: '未登记' },
-    personalityTraitsText: snapshot.personalityTraitsText,
-    motivation: snapshot.motivation,
-    charm: profile.charmValue ?? 0,
+    personalityTraitsText: characterSnapshot.personalityTraitsText,
+    motivation: characterSnapshot.motivation,
+    charm: profile.charmValue,
     stats: [],
     attributes: [],
-    assets: characterSnapshot.assets as PlayerAssets,
+    assets: structuredClone(characterSnapshot.assets) as PlayerAssets,
     skills: profile.skills.map(skill => ({ ...skill })) as Skill[],
     professions: [],
     professionQualifications: profile.professions.map(row => ({ ...row })),
     combatStats,
     affinities: [],
-    preferences: characterSnapshot.preferences, isLocked: false },
+    preferences: { ...characterSnapshot.preferences },
     relationships: [],
-    equipment: characterSnapshot.equipment,
+    equipment: structuredClone(characterSnapshot.equipment),
     isFollowed: false,
     lifeStatus: 'alive',
     combatStatus: 'active',
