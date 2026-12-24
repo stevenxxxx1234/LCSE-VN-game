@@ -11,6 +11,9 @@ import FactionOrganizationEditor from './FactionOrganizationEditor';
 import { FactionAdmissionPanel } from './FactionAdmissionPanel';
 import { FactionAdmissionReviewPanel } from './FactionAdmissionReviewPanel';
 import TerritorialGovernancePanel from './TerritorialGovernancePanel';
+import FactionMemberCohortPanel from './FactionMemberCohortPanel';
+import '../domain/v441ModelExtensions';
+import '../domain/v444ModelExtensions';
 import { deriveFactionRosterLayers } from '../domain/factionIdentityRules';
 import { deleteFactionOrganization, moveFactionOrganization } from '../services/factionIdentityService';
 import { executeAuthoritativeMutation } from '../services/authoritativeMutation';
@@ -849,6 +852,11 @@ const FactionScreen: React.FC<FactionScreenProps> = ({ onClose }) => {
                                             </ul>
                                         )}
                                     </div>
+                                    <FactionMemberCohortPanel
+                                        faction={selectedFaction}
+                                        actorCharacterId={protagonist?.characterId}
+                                        onUpdated={() => refreshSelectedFaction(selectedFaction.id)}
+                                    />
                                     <div className="border-t border-gray-700 pt-3">
                                         <div className="flex items-center justify-between gap-2 mb-2">
                                             <h4 className="text-emerald-300 font-semibold">独立雇佣合同人员（C 层）</h4>
