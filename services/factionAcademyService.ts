@@ -12,6 +12,7 @@ import { buildTechniqueCapabilityContext } from '../domain/abilityRules';
 import { migrateLegacyTechniqueForExplicitWrite, isTechniqueProgressionCategory, resolveTechniqueRuntimeState, type TechniqueProgressionRecord } from '../domain/techniqueProgressionRules';
 import { appendLearningSource, compareAbilityMastery, createLearningSourceRecord } from '../domain/learningSourceRules';
 import { appendEconomyLedger } from '../domain/economy';
+import { applyFactionMembershipCoursePurchase } from '../domain/factionMembershipContributionRules';
 import { beginTurnTransaction, commitTurnTransaction, rollbackTurnTransaction, hasActiveTurnTransaction } from './turnTransaction';
 import { useCharacterStore } from '../stores/useCharacterStore';
 import { useWorldStore } from '../stores/useWorldStore';
@@ -565,6 +566,18 @@ export async function studyFactionOffer(characterIdentifier: string, factionId: 
     const characterLedger = { id: `${transferId}:character`, kind: 'tuition' as const, occurredAtHours: now,
       amount: -offer.tuition, currencyBefore: character.assets.currency, currencyAfter: characterCurrencyAfter,
       description: `支付组织 ${factionId} 课程学费`, referenceId: transferId, counterpartyFactionId: factionId };
+    const membershipMode = resolveFactionMembershipApplicationMode(faction.membershipPolicy);
+    const membershipContribution = membershipMode.kind === 'enabled'
+      ? applyFactionMembershipCoursePurchase({
+        factionId,
+        characterId: character.characterId!,
+        offerId: offer.id,
+        tuition: offer.tuition,
+        occurredAtHours: now,
+        membershipRecords: faction.membershipRecords,
+        policy: membershipMode.policy,
+      })
+      : undefined;
     useCharacterStore.getState()._internal_updateCharacter(character.characterId!, {
       skills: skillsAfter,
       assets: offer.tuition > 0 ? appendEconomyLedger({ ...character.assets, currency: characterCurrencyAfter }, [characterLedger])
@@ -585,9 +598,19 @@ export async function studyFactionOffer(characterIdentifier: string, factionId: 
       enrollments: (current.enrollments || []).map(row => row.characterId === character.characterId
         ? { ...row, annualStudyYear: currentYear, annualStudyTierUsed: latestPlan.annualStudyTierUsed }
         : row),
+      ...(membershipContribution?.changed ? { membershipRecords: membershipContribution.membershipRecords } : {}),
     }));
     if (!updated) throw new Error('组织课程结算时无法更新成员学分记录。');
     await useWorldStore.getState()._internal_setCountries(countries);
+    if (membershipContribution?.changed) {
+      const committedFaction = findFactionIn(useWorldStore.getState().countries || [], factionId);
+      const committedMembershipRows = (committedFaction?.membershipRecords || []).filter(row =>
+        row.membershipId === membershipContribution.updatedRecord.membershipId);
+      if (committedMembershipRows.length !== 1
+        || JSON.stringify(committedMembershipRows[0]) !== JSON.stringify(membershipContribution.updatedRecord)) {
+        throw new Error('组织课程学费对应的正式成员累计消费凭证权威回读失败。');
+      }
+    }
     return learned;
   });
 }
