@@ -274,6 +274,8 @@ export interface Item {
     // 扩展字段
     charmBonus?: number; // 仅情爱妆扮
     eroticTags?: EroticTag[]; // 仅情爱妆扮
+    /** Explicit access restriction; absent on legacy items means unrestricted. */
+    femaleOnly?: boolean;
     effects?: any;
 }
 
