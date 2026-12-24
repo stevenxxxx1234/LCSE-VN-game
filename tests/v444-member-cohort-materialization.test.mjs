@@ -8,6 +8,7 @@ const require = createRequire(import.meta.url);
 const cohortRules = require('../.test-build/domain/factionCohortRules.js');
 const membershipRules = require('../.test-build/domain/factionMembershipRules.js');
 const { SkillType, MaleBodyType } = require('../.test-build/types.js');
+const { CHARM_RULES_V1, LIFESPAN_RULES_V1 } = require('../.test-build/domain/numericRulePack.js');
 
 const factionId = 'faction:v444:north-government';
 const countryId = 'country:v444:north';
@@ -28,7 +29,7 @@ const membershipPolicy = membershipRules.createDefaultFactionMembershipPolicy({
 const aptitudeDistribution = Object.fromEntries(aptitudeKeys.map(key => [
   key, Object.fromEntries(Array.from({ length: 6 }, (_, tier) => [String(tier), tier === 1 ? 1 : 0])),
 ]));
-const combatDistribution = Object.fromEntries(combatKeys.map(key => [key, { '0:0': 1 }]));
+const combatDistribution = Object.fromEntries(combatKeys.map(key => [key, { '1:0': 1 }]));
 const skills = [];
 const professions = [];
 const profile = {
@@ -38,13 +39,13 @@ const profile = {
   createdAtWorldHours: 1,
   gender: '男性',
   ageInDays: 7200,
-  charmValue: null,
+  charmValue: 32,
   bodyType: MaleBodyType.NORMAL,
-  cultivationTier: 0,
+  cultivationTier: 1,
   cultivationSubTier: 0,
-  spiritTier: 0,
+  spiritTier: 1,
   spiritSubTier: 0,
-  combatStats: Object.fromEntries(combatKeys.map(key => [key, { tier: 0, subTier: 0 }])),
+  combatStats: Object.fromEntries(combatKeys.map(key => [key, { tier: 1, subTier: 0 }])),
   aptitudes: Object.fromEntries(aptitudeKeys.map(key => [key, 1])),
   skillsAssessed: true,
   skills,
@@ -88,6 +89,30 @@ const profile = {
     organizationPositionAttendanceCount: 0,
   },
   organizationUnitFactionId: factionId,
+  characterSnapshot: {
+    description: '在北境边境长大的组织成员，长期参与城防与行政工作。',
+    personalityTraitsText: '谨慎、守信、务实。',
+    motivation: '希望通过组织服务改善边境居民生活。',
+    preferences: {
+      text: '偏好安静的居住环境与规律作息。',
+      isLocked: false,
+    },
+    lifespanBonusDays: 7_300,
+    lifeSupportHistory: [{
+      id: 'life-support:v444:001',
+      occurredAtHours: 10,
+      action: 'cultivation',
+      description: '依据已记录的延寿修炼记录。',
+    }],
+    height: '175cm',
+    location: { countryName: '北境共和国', cityName: '未登记' },
+    assets: {
+      currency: 0, realEstate: [], businesses: [], stocks: [], vehicles: [],
+      specialVehicles: [], ownedFactions: [], knowledgeReserve: [],
+    },
+    equipment: {},
+    inventoryItems: [],
+  },
 };
 const cohort = {
   schemaVersion: 1,
@@ -103,13 +128,13 @@ const cohort = {
   membershipStatusDistribution: { active: 1, suspended: 0 },
   joinedAtHoursDistribution: { '10': 1 },
   unassessedJoinedAtCount: 0,
-  cultivationTierDistribution: Object.fromEntries(Array.from({ length: 13 }, (_, i) => [String(i), i === 0 ? 1 : 0])),
-  spiritTierDistribution: Object.fromEntries(Array.from({ length: 13 }, (_, i) => [String(i), i === 0 ? 1 : 0])),
+  cultivationTierDistribution: Object.fromEntries(Array.from({ length: 13 }, (_, i) => [String(i), i === 1 ? 1 : 0])),
+  spiritTierDistribution: Object.fromEntries(Array.from({ length: 13 }, (_, i) => [String(i), i === 1 ? 1 : 0])),
   combatStatDistribution: combatDistribution,
   ageInDaysDistribution: { '7200': 1 },
   unassessedAgeCount: 0,
-  charmValueDistribution: {},
-  unassessedCharmCount: 1,
+  charmValueDistribution: { '32': 1 },
+  unassessedCharmCount: 0,
   skillProfileDistribution: [{ profileId: 'skill-profile:v444:empty', count: 1, skills }],
   unassessedSkillProfileCount: 0,
   professionProfileDistribution: [{ profileId: 'profession-profile:v444:empty', count: 1, professions }],
@@ -195,6 +220,7 @@ let failWorldSet = false;
 const completed = new Map();
 let commandTypes = [];
 let characterWrites = 0;
+let inventories = {};
 
 const useWorldStore = {
   getState: () => ({
@@ -216,7 +242,15 @@ const useCharacterStore = {
     sanitizeAndCalculateStats(input) {
       return {
         ...input,
-        charm: input.charm ?? 30,
+        charm: Math.round(
+          CHARM_RULES_V1.maleBaseByAptitude[input.combatStats?.charmAptitude?.tier || 1]
+          + Math.min(CHARM_RULES_V1.maleCultivationCap,
+            (input.combatStats?.cultivationLevel?.tier || 0) * CHARM_RULES_V1.maleCultivationPerTier)
+          + (CHARM_RULES_V1.maleBodyBonus[input.bodyType] || 0)),
+        lifespanDays: Math.floor(LIFESPAN_RULES_V1.baseDays
+          + ((input.combatStats?.cultivationLevel?.tier || 0) >= 2
+            ? (LIFESPAN_RULES_V1.bonusYearsByCultivationTier[input.combatStats.cultivationLevel.tier] || 0) * LIFESPAN_RULES_V1.daysPerYear : 0)
+          + (input.lifespanBonusDays || 0)),
         combatStats: input.combatStats,
       };
     },
@@ -229,6 +263,10 @@ const useCharacterStore = {
       characterWrites += 1;
     },
   }),
+};
+const useCharacterInventoryStore = {
+  getState: () => ({ inventories }),
+  setState(next) { inventories = next.inventories; },
 };
 const useEroticStatusStore = {
   getState: () => ({
@@ -279,6 +317,7 @@ const assignFactionRole = (current, character, roleKind, title, assignedAtHours,
 const originalLoad = Module._load;
 Module._load = function(request, parent, isMain) {
   if (request === '../stores/useCharacterStore') return { useCharacterStore };
+  if (request === '../stores/useCharacterInventoryStore') return { useCharacterInventoryStore };
   if (request === '../stores/useWorldStore') return { useWorldStore };
   if (request === '../stores/useGameStore') return { useGameStore };
   if (request === '../stores/useEroticStatusStore') return {
@@ -302,6 +341,7 @@ Module._load = function(request, parent, isMain) {
   };
   if (request === '../domain/aptitudeRules') return { calculateAptitudeDerivedEP: () => 0 };
   if (request === './systemCalculator') return {
+    calculateLifespan: character => Math.floor(LIFESPAN_RULES_V1.baseDays + (character.lifespanBonusDays || 0)),
     getEPForTier: (tier, subTier) => tier * 100 + subTier * 10,
     generateTieredStatName: (tier, subTier) => tier === 0 ? '未入阶' : `${tier}阶${subTier}`,
   };
@@ -317,6 +357,7 @@ Module._load = function(request, parent, isMain) {
         countries: structuredClone(countries),
         characters: structuredClone(characters),
         cards: structuredClone(cards),
+        inventories: structuredClone(inventories),
         worldVersion,
         characterWrites,
       };
@@ -328,6 +369,7 @@ Module._load = function(request, parent, isMain) {
         countries = before.countries;
         characters = before.characters;
         cards = before.cards;
+        inventories = before.inventories;
         worldVersion = before.worldVersion;
         characterWrites = before.characterWrites;
         throw error;
@@ -379,18 +421,23 @@ try {
   assert.equal(materializedProfileCharacter.description, '在北境边境长大的组织成员，长期参与城防与行政工作。');
   assert.equal(materializedProfileCharacter.personalityTraitsText, '谨慎、守信、务实。');
   assert.equal(materializedProfileCharacter.motivation, '希望通过组织服务改善边境居民生活。');
+  assert.equal(materializedProfileCharacter.charm, 32);
+  assert.equal(materializedProfileCharacter.height, '175cm');
   assert.deepEqual(materializedProfileCharacter.preferences, {
     text: '偏好安静的居住环境与规律作息。',
     isLocked: false,
   });
-  assert.equal(materializedProfileCharacter.lifespanDays, 43_800);
-  assert.deepEqual(materializedProfileCharacter.lifeSupportHistory, []);
+  assert.equal(materializedProfileCharacter.lifespanDays, 43_800,
+    'total lifespan is derived by the existing numeric lifespan rule, not supplied as a new formula');
+  assert.equal(materializedProfileCharacter.lifespanBonusDays, 7_300);
+  assert.deepEqual(materializedProfileCharacter.lifeSupportHistory, profile.characterSnapshot.lifeSupportHistory);
 
   assert.equal(output.characterId, 'char_materialized_v444_0001');
   assert.equal(output.membershipId, 'membership:cohort:char-materialized-v444-0001');
   assert.equal(output.remainingCohortCount, 0);
   assert.equal(characterWrites, 1);
   assert.equal(characters.length, 2);
+  assert.deepEqual(inventories[output.characterId], []);
   assert.ok(characters.some(row => row.characterId === output.characterId));
   const hostAfter = findWorldFactionLocations(countries, factionId)[0].faction;
   assert.equal(hostAfter.memberCohorts.length, 0);
@@ -440,6 +487,7 @@ try {
   const beforeFailure = {
     countries: structuredClone(countries),
     characters: structuredClone(characters),
+    inventories: structuredClone(inventories),
     worldVersion,
     characterWrites,
   };
@@ -474,6 +522,7 @@ try {
   worldVersion = 10;
   characterWrites = 0;
   cards = {};
+  inventories = {};
   failWorldSet = true;
   await assert.rejects(service.materializeMemberCohortIndividual({
     factionId,
@@ -485,6 +534,7 @@ try {
   }), /MOCK_WORLD_WRITE_FAILED/);
   assert.equal(characters.length, 1);
   assert.equal(characterWrites, 0);
+  assert.deepEqual(inventories, {});
   assert.equal(findWorldFactionLocations(countries, factionId)[0].faction.memberCohorts[0].count, 1);
   assert.equal(worldVersion, 10);
   failWorldSet = false;
@@ -513,7 +563,7 @@ try {
     'unassessed Charm must not be silently converted into real zero Charm');
   for (const required of [
     '人物背景说明', '性格特征', '人生动机', '偏好设置',
-    '当前剩余寿命', '寿命/延寿历史',
+    '寿命/延寿历史', '寿命按现有数值规则计算',
   ]) assert.ok(panelSource.includes(required), `materialization UI missing ${required}`);
   assert.ok(panelSource.includes('characterProfileDraft'));
   assert.ok(panelSource.includes('characterSnapshot: {'),
