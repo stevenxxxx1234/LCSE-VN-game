@@ -496,7 +496,11 @@ function buildMaterializedCharacter(input: {
     ...(characterSnapshot.activeSpiritMethodId ? { activeSpiritMethodId: characterSnapshot.activeSpiritMethodId } : {}),
     ...(characterSnapshot.activeDefenseTechniqueId ? { activeDefenseTechniqueId: characterSnapshot.activeDefenseTechniqueId } : {}),
     ...(characterSnapshot.activeMovementTechniqueId ? { activeMovementTechniqueId: characterSnapshot.activeMovementTechniqueId } : {}),
-    ...(characterSnapshot.activeTechniqueLoadout ? { activeTechniqueLoadout: structuredClone(characterSnapshot.activeTechniqueLoadout) } : {}),
+    activeTechniqueLoadout: normalizeTechniqueLoadout(characterSnapshot.activeTechniqueLoadout, profile.skills, {
+      activeCultivationMethodId: characterSnapshot.activeCultivationMethodId,
+      activeDefenseTechniqueId: characterSnapshot.activeDefenseTechniqueId,
+      activeMovementTechniqueId: characterSnapshot.activeMovementTechniqueId,
+    }),
     ...(characterSnapshot.territorialAffiliations
       ? { territorialAffiliations: structuredClone(characterSnapshot.territorialAffiliations) } : {}),
     description: characterSnapshot.description,
@@ -591,8 +595,15 @@ function assertCharacterMatchesMemberProfile(
     || character.activeSpiritMethodId !== snapshot.activeSpiritMethodId
     || character.activeDefenseTechniqueId !== snapshot.activeDefenseTechniqueId
     || character.activeMovementTechniqueId !== snapshot.activeMovementTechniqueId
-    || snapshot.activeTechniqueLoadout !== undefined
-      && JSON.stringify(character.activeTechniqueLoadout) !== JSON.stringify(snapshot.activeTechniqueLoadout)
+    || JSON.stringify(character.activeTechniqueLoadout || normalizeTechniqueLoadout(snapshot.activeTechniqueLoadout, profile.skills, {
+      activeCultivationMethodId: snapshot.activeCultivationMethodId,
+      activeDefenseTechniqueId: snapshot.activeDefenseTechniqueId,
+      activeMovementTechniqueId: snapshot.activeMovementTechniqueId,
+    })) !== JSON.stringify(normalizeTechniqueLoadout(snapshot.activeTechniqueLoadout, profile.skills, {
+      activeCultivationMethodId: snapshot.activeCultivationMethodId,
+      activeDefenseTechniqueId: snapshot.activeDefenseTechniqueId,
+      activeMovementTechniqueId: snapshot.activeMovementTechniqueId,
+    }))
     || snapshot.territorialAffiliations !== undefined
       && JSON.stringify(character.territorialAffiliations || []) !== JSON.stringify(snapshot.territorialAffiliations)
     || (character.location.countryName !== (snapshot.location?.countryName || '未知国度'))
