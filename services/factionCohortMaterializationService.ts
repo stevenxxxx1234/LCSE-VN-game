@@ -43,6 +43,7 @@ import '../domain/v441ModelExtensions';
 import '../domain/v444ModelExtensions';
 import { normalizeInventoryItems, validateUniqueItemOwnership } from '../domain/itemOwnership';
 import { normalizeAbilityList } from '../domain/abilityCatalog';
+import { assertWorldTextAllowed } from '../domain/worldContentPolicy';
 import { validateTerritorialAffiliationWorldReferences } from '../domain/territorialAffiliationRules';
 
 export interface MaterializeMemberCohortIndividualInput {
@@ -546,6 +547,12 @@ function assertSnapshotValuesPreserved(
   path: string,
 ): void {
   if (expected === undefined) return;
+  if (typeof expected === 'string') {
+    const sanitizerNormalizes = /^(?:assets\\.(?:realEstate|businesses|vehicles|specialVehicles|knowledgeReserve)\\[\\d+\\]\\.(?:name|description)|assets\\.stocks\\[\\d+\\]\\.(?:name|companyInfo)|assets\\.ownedFactions\\[\\d+\\]\\.(?:name|description|leader)|assets\\.ownedFactions\\[\\d+\\]\\.members\\[\\d+\\]|equipment\\.[^.]+\\.(?:name|description))$/u.test(path);
+    const projected = sanitizerNormalizes ? assertWorldTextAllowed(expected, path) : expected;
+    if (!Object.is(projected, actual)) throw new Error(`FACTION_MEMBER_COHORT_SNAPSHOT_VALUE_LOST:${path}`);
+    return;
+  }
   if (expected === null || typeof expected !== 'object') {
     if (!Object.is(expected, actual)) {
       throw new Error(`FACTION_MEMBER_COHORT_SNAPSHOT_VALUE_LOST:${path}`);
@@ -616,11 +623,21 @@ function assertCharacterMatchesMemberProfile(
     throw new Error('FACTION_MEMBER_COHORT_CHARACTER_CHARM_READBACK_MISMATCH');
   }
   const snapshot = profile.characterSnapshot;
+  const normalizedProfessionQualifications = profile.professions.map(row => ({
+    ...row,
+    name: assertWorldTextAllowed(row.name, '职业资格名称'),
+    description: assertWorldTextAllowed(row.description, '职业资格说明'),
+    employerName: assertWorldTextAllowed(row.employerName, '职业资格来源组织'),
+  }));
+  const expectedPreferences = snapshot ? {
+    ...snapshot.preferences,
+    text: assertWorldTextAllowed(snapshot.preferences.text, '人物偏好'),
+  } : undefined;
   if (!snapshot
-    || character.description !== snapshot.description
-    || character.personalityTraitsText !== snapshot.personalityTraitsText
-    || character.motivation !== snapshot.motivation
-    || JSON.stringify(character.preferences) !== JSON.stringify(snapshot.preferences)
+    || character.description !== assertWorldTextAllowed(snapshot.description, '角色简介')
+    || character.personalityTraitsText !== assertWorldTextAllowed(snapshot.personalityTraitsText, '人物性格')
+    || character.motivation !== assertWorldTextAllowed(snapshot.motivation, '人物动机')
+    || JSON.stringify(character.preferences) !== JSON.stringify(expectedPreferences)
     || character.height !== snapshot.height
     || character.lifespanDays <= character.ageInDays
     || (character as Character & { lifespanBonusDays?: number }).lifespanBonusDays !== snapshot.lifespanBonusDays
@@ -640,9 +657,9 @@ function assertCharacterMatchesMemberProfile(
     ))
     || snapshot.territorialAffiliations !== undefined
       && JSON.stringify(character.territorialAffiliations || []) !== JSON.stringify(snapshot.territorialAffiliations)
-    || (character.location.countryName !== (snapshot.location?.countryName || '未知国度'))
-    || (character.location.cityName !== (snapshot.location?.cityName || '未登记'))
-    || JSON.stringify(character.professionQualifications || []) !== JSON.stringify(profile.professions)) {
+    || character.location.countryName !== assertWorldTextAllowed(snapshot.location?.countryName || '未知国度', '角色国家/区域')
+    || character.location.cityName !== assertWorldTextAllowed(snapshot.location?.cityName || '未登记', '角色城市')
+    || JSON.stringify(character.professionQualifications || []) !== JSON.stringify(normalizedProfessionQualifications)) {
     throw new Error('FACTION_MEMBER_COHORT_CHARACTER_VALUE_SNAPSHOT_READBACK_MISMATCH');
   }
   assertSnapshotValuesPreserved(snapshot.assets, character.assets, 'assets');
