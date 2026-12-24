@@ -254,7 +254,7 @@ const companyWorld = [{
 const companyPlan = admission.buildFactionAdmissionPlan({
   worldCountries: companyWorld,
   factionId: company.id,
-  character: { characterId, professions: [], skills: [] },
+  character: { characterId, professions: [], skills: [{ id: 'skill:v429:operations', name: '行政运营', category: 'life_profession', subCategory: '经营与管理', tier: 4 }] },
 });
 assert.equal(companyPlan.territorial.length, 0);
 assert.equal(companyPlan.membership, undefined);
