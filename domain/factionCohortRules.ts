@@ -579,9 +579,10 @@ function validateIndividualProfileBase(
     errors.push(`FACTION_COHORT_${label}_INDIVIDUAL_SKILL_PROFILE_INVALID`);
   } else {
     const skillValidation: string[] = [];
+    const profileCount = isNonNegativeSafeInteger(raw.count) ? raw.count : 0;
     validateSkillProfileDistribution(raw.skillsAssessed
-      ? [{ profileId: raw.profileId, count: raw.count, skills: raw.skills }]
-      : [], raw.skillsAssessed ? 0 : raw.count, raw.count, `${label}_INDIVIDUAL`, skillValidation);
+      ? [{ profileId: raw.profileId, count: profileCount, skills: raw.skills }]
+      : [], raw.skillsAssessed ? 0 : profileCount, profileCount, `${label}_INDIVIDUAL`, skillValidation);
     errors.push(...skillValidation);
   }
 }
