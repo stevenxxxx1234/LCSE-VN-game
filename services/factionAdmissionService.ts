@@ -406,7 +406,6 @@ export async function approveFactionAdmissionDimension(input: {
     mutate: async () => {
       const countries = useWorldStore.getState().countries || [];
       const faction = findFaction(countries, input.factionId);
-      assertAdmissionReviewer(faction, input.reviewerCharacterId);
       const rows = faction.factionAdmissionApplications || [];
       const matches = rows.filter(row => row.applicationId === input.applicationId);
       if (matches.length !== 1) throw new Error('FACTION_ADMISSION_APPLICATION_NOT_FOUND');
@@ -419,6 +418,7 @@ export async function approveFactionAdmissionDimension(input: {
         throw new Error('FACTION_ADMISSION_DIMENSION_ALREADY_REVIEWED_OR_NOT_SELECTED');
       }
       const applicant = findCharacter(application.applicantCharacterId);
+      assertAdmissionDimensionReviewer(countries, faction, application, input.dimension, input.reviewerCharacterId);
       const now = useGameStore.getState().gameTimeInHours;
 
       if (input.dimension === 'A') {
@@ -437,56 +437,72 @@ export async function approveFactionAdmissionDimension(input: {
         }
         for (const affiliationId of application.selection.endExistingTerritorialAffiliationIds) {
           await endTerritorialAffiliation({
-            actorCharacterId: applicant.characterId,
-            targetCharacterId: applicant.characterId,
-            characterId: applicant.characterId,
+            // Renunciation is the applicant's explicit choice made at submission;
+            // execute it as the applicant, not as the target territory's issuer.
+            actorCharacterId: applicant.characterId!,
+            characterId: applicant.characterId!,
             affiliationId,
-            requestId: `${requestId}:renounce:${affiliationId}`,
-            reason: 'voluntary-renunciation',
-            endedByEventId: eventId,
-          } as unknown as Parameters<typeof endTerritorialAffiliation>[0]);
+            requestId: createAdmissionChildRequestId('a-renounce', application.applicationId, affiliationId),
+            mode: 'voluntary',
+          });
         }
         for (const option of selectedOptions) {
           await grantTerritorialAffiliation({
-            issuerFactionId: option.issuerFactionId,
             actorCharacterId: input.reviewerCharacterId,
-            targetCharacterId: applicant.characterId,
-            characterId: applicant.characterId,
+            characterId: applicant.characterId!,
             territoryId: option.territoryId,
             territoryKind: option.territoryKind,
             kind: option.kind,
-            affiliationKind: option.kind,
-            militaryFactionId: option.militaryFactionId,
-            requestId: `${requestId}:grant:${option.optionId}`,
-            sourceEventId: eventId,
-            occurredAtHours: now,
-          } as unknown as Parameters<typeof grantTerritorialAffiliation>[0]);
+            ...(option.militaryFactionId ? { militaryFactionId: option.militaryFactionId } : {}),
+            requestId: createAdmissionChildRequestId('a-grant', application.applicationId, option.optionId),
+          });
+        }
+        const committedApplicant = findCharacter(applicant.characterId!);
+        const committedAffiliations = committedApplicant.territorialAffiliations || [];
+        for (const option of selectedOptions) {
+          const matches = committedAffiliations.filter(row => row.status === 'active'
+            && row.territoryId === option.territoryId
+            && row.territoryKind === option.territoryKind
+            && row.kind === option.kind
+            && row.militaryFactionId === option.militaryFactionId);
+          if (matches.length !== 1) {
+            throw new Error('FACTION_ADMISSION_TERRITORIAL_GRANT_READBACK_MISMATCH');
+          }
         }
       } else if (input.dimension === 'B') {
-        const membershipMode = resolveFactionMembershipApplicationMode(faction.membershipPolicy);
-        if (membershipMode.kind !== 'enabled' || !application.selectedMembershipOption) {
-          throw new Error('FACTION_ADMISSION_MEMBERSHIP_POLICY_NOT_AVAILABLE');
-        }
-        if ((faction.membershipRecords || []).some(row => row.characterId === applicant.characterId
-          && (row.status === 'active' || row.status === 'suspended'))) {
-          throw new Error('FACTION_ADMISSION_MEMBERSHIP_ALREADY_ACTIVE');
-        }
-        const record = createFactionMembershipRecord({
-          membershipId: `${application.applicationId}:membership`,
+        const livePlan = buildFactionAdmissionPlan({
+          worldCountries: useWorldStore.getState().countries || [],
           factionId: faction.id,
-          characterId: applicant.characterId!,
-          programKind: membershipMode.policy.programKind,
-          joinedAtHours: now,
-          policy: membershipMode.policy,
+          character: findCharacter(applicant.characterId!),
         });
-        const nextCountries = mapWorldFactions(countries, row => row.id === faction.id
-          ? {
-            ...row,
-            membershipRecords: [...(row.membershipRecords || []), record],
-            memberCharacterIds: [...new Set([...(row.memberCharacterIds || []), applicant.characterId!])],
-          }
-          : row);
-        await useWorldStore.getState()._internal_setCountries(nextCountries);
+        if (!application.selectedMembershipOption || !livePlan.membership
+          || livePlan.membership.programKind !== application.selectedMembershipOption.programKind) {
+          throw new Error('FACTION_ADMISSION_MEMBERSHIP_POLICY_CHANGED');
+        }
+        if (livePlan.existingActiveMembership) throw new Error('FACTION_ADMISSION_MEMBERSHIP_ALREADY_ACTIVE');
+
+        // Reuse the mature V418 membership admission path. It owns qualification
+        // evidence, application decisions, legacy member arrays, course Enrollment,
+        // application-fee double-entry ledger and complete readback. Its nested
+        // transaction now joins this parent approval transaction.
+        const membershipResult = await applyToFaction(applicant.characterId!, faction.id);
+        if (!membershipResult.accepted) {
+          return await commitAdmissionDecision(
+            faction.id, application.applicationId, input.dimension, 'rejected',
+            input.reviewerCharacterId, now, eventId,
+            membershipResult.reason || input.note,
+          );
+        }
+        if (!membershipResult.membershipId) {
+          throw new Error('FACTION_ADMISSION_MEMBERSHIP_RECORD_MISSING');
+        }
+        const committedFaction = findFaction(useWorldStore.getState().countries || [], faction.id);
+        const membershipRows = (committedFaction.membershipRecords || []).filter(row =>
+          row.membershipId === membershipResult.membershipId
+          && row.factionId === faction.id
+          && row.characterId === applicant.characterId
+          && row.status === 'active');
+        if (membershipRows.length !== 1) throw new Error('FACTION_ADMISSION_MEMBERSHIP_READBACK_MISMATCH');
       } else {
         const currentFaction = findFaction(useWorldStore.getState().countries || [], faction.id);
         for (const job of application.selectedJobOptions) {
@@ -514,7 +530,7 @@ export async function approveFactionAdmissionDimension(input: {
             characterId: applicant.characterId!,
             factionId: currentFaction.id,
             skillId,
-            name: opening.title,
+            positionName: opening.title,
             description: opening.description,
             annualSalary: opening.annualSalary,
             tier: opening.positionTier,
@@ -524,7 +540,7 @@ export async function approveFactionAdmissionDimension(input: {
             organizationPositionRoleKind: opening.organizationPositionRoleKind,
             organizationPositionTier: opening.organizationPositionTier,
             expectedWorldVersion: useGameStore.getState().worldVersion,
-          } as unknown as Parameters<typeof hireCharacterToFaction>[0]);
+          });
         }
       }
 
