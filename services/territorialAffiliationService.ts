@@ -28,6 +28,8 @@ export interface GrantTerritorialAffiliationInput {
   kind: TerritorialAffiliationKind;
   militaryFactionId?: string;
   expectedWorldVersion?: number;
+  /** Optional per-attempt event identity; a retry reuses requestId but gets a new eventId. */
+  eventId?: string;
 }
 
 export interface EndTerritorialAffiliationInput {
@@ -37,6 +39,8 @@ export interface EndTerritorialAffiliationInput {
   requestId: string;
   mode: TerritorialAffiliationEndMode;
   expectedWorldVersion?: number;
+  /** Optional per-attempt event identity; a retry reuses requestId but gets a new eventId. */
+  eventId?: string;
 }
 
 const REQUEST_ID_PATTERN = /^[a-zA-Z0-9:._-]{8,96}$/;
@@ -44,6 +48,22 @@ const REQUEST_ID_PATTERN = /^[a-zA-Z0-9:._-]{8,96}$/;
 function requireRequestId(value: unknown): string {
   if (typeof value !== 'string' || !REQUEST_ID_PATTERN.test(value)) {
     throw new Error('TERRITORIAL_AFFILIATION_REQUEST_ID_INVALID');
+  }
+  return value;
+}
+
+function makeAttemptEventId(prefix: 'granted' | 'ended', requestId: string): string {
+  const cryptoApi = globalThis.crypto;
+  const attemptId = cryptoApi && typeof cryptoApi.randomUUID === 'function'
+    ? cryptoApi.randomUUID()
+    : `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 12)}`;
+  return `evt:territorial-affiliation:${prefix}:${requestId}:${attemptId}`;
+}
+
+function resolveAttemptEventId(value: unknown, prefix: 'granted' | 'ended', requestId: string): string {
+  if (value === undefined) return makeAttemptEventId(prefix, requestId);
+  if (typeof value !== 'string' || !/^[a-zA-Z0-9:._-]{3,180}$/.test(value)) {
+    throw new Error('TERRITORIAL_AFFILIATION_EVENT_ID_INVALID');
   }
   return value;
 }
@@ -142,7 +162,7 @@ export async function grantTerritorialAffiliation(
 
   const affiliationId = `territorial-affiliation:${requestId}`;
   const commandId = `cmd:territorial-affiliation:grant:${requestId}`;
-  const eventId = `evt:territorial-affiliation:granted:${requestId}`;
+  const eventId = resolveAttemptEventId(input.eventId, 'granted', requestId);
   const parameters = {
     requestId,
     affiliationId,
@@ -236,7 +256,7 @@ export async function endTerritorialAffiliation(
   }
 
   const commandId = `cmd:territorial-affiliation:end:${requestId}`;
-  const eventId = `evt:territorial-affiliation:ended:${requestId}`;
+  const eventId = resolveAttemptEventId(input.eventId, 'ended', requestId);
   const parameters = {
     requestId,
     affiliationId: input.affiliationId,
