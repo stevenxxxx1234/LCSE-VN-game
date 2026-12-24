@@ -18,7 +18,6 @@ import { validateTechniqueDefinitionRecord, type TechniqueDefinitionRecord } fro
 import './v217ModelExtensions';
 import './v416ModelExtensions';
 import { validateFactionMembershipPolicy, type FactionMembershipPolicy } from './factionMembershipRules';
-import './v416ModelExtensions';
 
 /** Create a faction offer as a reference to one exact canonical library version. */
 export function createFactionOfferFromTechniqueDefinition(input: {
