@@ -190,18 +190,28 @@ async function executeAuthoritativeMutation(input) {
       commandId: input.commandId,
       eventId: input.eventId,
     });
+    const eventIndex = state.events.push({
+      eventId: command.eventId,
+      commandId: command.commandId,
+      commandType: command.commandType,
+      actorId: command.actorId,
+      targetId: command.targetId,
+      transactionId: activeTransactionId,
+      status: 'pending',
+    }) - 1;
+    // Keep the attempted command visible to rollback even when its mutation
+    // handler throws after a nested CharacterStore write but before execute()
+    // can produce its normal completion receipt.
     const result = executor.execute(command, commandContext, input.mutate);
-    state.events.push({
-      ...createDomainEvent({
-        command,
-        commandFingerprint: fingerprintGameCommand(command),
-        transactionId: activeTransactionId,
-        worldVersionBefore: command.expectedWorldVersion,
-        worldVersionAfter: state.worldVersion,
-        status: 'pending',
-        result,
-        occurredAt: state.gameTimeInHours,
-      }),
+    state.events[eventIndex] = createDomainEvent({
+      command,
+      commandFingerprint: fingerprintGameCommand(command),
+      transactionId: activeTransactionId,
+      worldVersionBefore: command.expectedWorldVersion,
+      worldVersionAfter: state.worldVersion,
+      status: 'pending',
+      result,
+      occurredAt: state.gameTimeInHours,
     });
     return result;
   });
