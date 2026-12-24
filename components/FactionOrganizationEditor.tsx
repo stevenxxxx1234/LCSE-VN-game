@@ -14,6 +14,8 @@ import TechniqueLibraryPanel from './TechniqueLibraryPanel';
 import { createDefaultFactionAdmissionPolicy, splitLegacyFactionCatalogs } from '../domain/factionAcademyRules';
 import { deriveFactionRosterLayers, type FactionRoleKind } from '../domain/factionIdentityRules';
 import { cloneFactionPositionPolicy, createDefaultFactionPositionPolicy, type FactionPositionPolicy, type FactionPositionRoleKind, type FactionPositionTier } from '../domain/factionPositionRules';
+import { cloneFactionOrganizationStructure, createDefaultFactionOrganizationStructure, type FactionOrganizationControlMode, type FactionOrganizationNodeKind } from '../domain/factionOrganizationStructureRules';
+import '../domain/v430ModelExtensions';
 import '../domain/v427ModelExtensions';
 import { saveFactionOrganization, assignExistingCharacterRole, removeFactionRoleAssignment, generateFactionMember, expelFactionMember } from '../services/factionIdentityService';
 import { useCharacterStore } from '../stores/useCharacterStore';
@@ -66,6 +68,8 @@ const FactionOrganizationEditor: React.FC<{
     faction.membershipPolicy ? cloneMembershipPolicy(faction.membershipPolicy) : null);
   const [positionPolicy, setPositionPolicy] = useState<FactionPositionPolicy | null>(() =>
     faction.positionPolicy ? cloneFactionPositionPolicy(faction.positionPolicy) : null);
+  const [organizationStructure, setOrganizationStructure] = useState(() =>
+    faction.organizationStructure ? cloneFactionOrganizationStructure(faction.organizationStructure) : null);
   
   const [ownerId, setOwnerId] = useState(faction.ownerCharacterId || '');
   const [controllerId, setControllerId] = useState(faction.controllerCharacterId || faction.leaderCharacterId || '');
@@ -96,6 +100,7 @@ const FactionOrganizationEditor: React.FC<{
     setAdmissionPolicy(faction.admissionPolicy ? { ...faction.admissionPolicy } : createDefaultFactionAdmissionPolicy({ organizationType: faction.organizationType || 'general', factionName: faction.name || '组织', tier: faction.tier || 1, administrativeLevel: faction.administrativeLevel || 3 }));
     setMembershipPolicy(faction.membershipPolicy ? cloneMembershipPolicy(faction.membershipPolicy) : null);
     setPositionPolicy(faction.positionPolicy ? cloneFactionPositionPolicy(faction.positionPolicy) : null);
+    setOrganizationStructure(faction.organizationStructure ? cloneFactionOrganizationStructure(faction.organizationStructure) : null);
     const rawOwner = typeof (faction as any).owner === 'string' ? (faction as any).owner.trim() : '';
     const rawController = typeof (faction as any).controller === 'string' ? (faction as any).controller.trim() : '';
     const legacyOwnerMatches = rawOwner && !faction.ownerCharacterId ? characters.filter(character => character.name.trim() === rawOwner) : [];
@@ -146,6 +151,7 @@ const FactionOrganizationEditor: React.FC<{
       learningOffers: offers, techniqueOffers: techniques, jobOpenings, admissionPolicy,
       ...(membershipPolicy ? { membershipPolicy: cloneMembershipPolicy(membershipPolicy) } : {}),
       ...(positionPolicy ? { positionPolicy: cloneFactionPositionPolicy(positionPolicy) } : {}),
+      organizationStructure: organizationStructure ? cloneFactionOrganizationStructure(organizationStructure) : null,
     } });
   });
 
@@ -247,6 +253,65 @@ const FactionOrganizationEditor: React.FC<{
       initialTierByRoleKind: { ...current.initialTierByRoleKind, [roleKind]: tier },
     } : current);
   };
+  const organizationFactionOptions = allWorldFactions(useWorldStore.getState().countries || [])
+    .filter(row => row.id !== faction.id)
+    .sort((a, b) => a.name.localeCompare(b.name, 'zh-Hans'));
+  const updateOrganizationStructure = (patch: Partial<NonNullable<typeof organizationStructure>>) =>
+    setOrganizationStructure(current => current ? { ...current, ...patch } : current);
+  const selectOrganizationNodeKind = (nodeKind: FactionOrganizationNodeKind) => {
+    setOrganizationStructure(current => {
+      const base = current || createDefaultFactionOrganizationStructure(nodeKind);
+      const root = nodeKind === 'independent' || nodeKind === 'headquarters';
+      const parentFactionId = root ? undefined : (base.parentFactionId || '');
+      const controllerFactionIds = nodeKind === 'branch' && parentFactionId
+        ? [...new Set([parentFactionId, ...base.controllerFactionIds])]
+        : base.controllerFactionIds.filter(id => !root || id !== faction.id);
+      return {
+        ...base,
+        nodeKind,
+        ...(parentFactionId ? { parentFactionId } : root ? {} : { parentFactionId: '' }),
+        controlMode: nodeKind === 'branch' && parentFactionId ? 'operational' : (controllerFactionIds.length ? base.controlMode : 'none'),
+        controllerFactionIds,
+        equityHoldings: nodeKind === 'branch' || nodeKind === 'division' ? [] : base.equityHoldings,
+      };
+    });
+  };
+  const selectOrganizationParent = (parentFactionId: string) => {
+    setOrganizationStructure(current => {
+      if (!current) return current;
+      const controllers = current.nodeKind === 'branch'
+        ? [...new Set([parentFactionId, ...current.controllerFactionIds].filter(Boolean))]
+        : current.controllerFactionIds.filter(id => id !== faction.id);
+      return {
+        ...current,
+        parentFactionId,
+        ...(current.nodeKind === 'branch' ? { controlMode: parentFactionId ? 'operational' : 'none', controllerFactionIds: controllers } : {}),
+      };
+    });
+  };
+  const toggleOrganizationController = (controllerId: string, checked: boolean) => {
+    setOrganizationStructure(current => {
+      if (!current) return current;
+      const ids = checked
+        ? [...new Set([...current.controllerFactionIds, controllerId])]
+        : current.controllerFactionIds.filter(id => id !== controllerId);
+      if (current.nodeKind === 'branch' && current.parentFactionId && !ids.includes(current.parentFactionId)) {
+        return current;
+      }
+      return { ...current, controllerFactionIds: ids, controlMode: ids.length ? (current.controlMode === 'none' ? 'shared' : current.controlMode) : 'none' };
+    });
+  };
+  const addOrganizationEquityHolder = () => setOrganizationStructure(current => current
+    ? { ...current, equityHoldings: [...current.equityHoldings, { holderKind: 'character', holderId: '', shareBasisPoints: 100 }] }
+    : current);
+  const updateOrganizationEquityHolder = (index: number, patch: Partial<NonNullable<typeof organizationStructure>['equityHoldings'][number]>) =>
+    setOrganizationStructure(current => current ? {
+      ...current,
+      equityHoldings: current.equityHoldings.map((row, rowIndex) => rowIndex === index ? { ...row, ...patch } : row),
+    } : current);
+  const removeOrganizationEquityHolder = (index: number) => setOrganizationStructure(current => current
+    ? { ...current, equityHoldings: current.equityHoldings.filter((_, rowIndex) => rowIndex !== index) }
+    : current);
 
   return <div className="fixed inset-0 z-[65] flex items-center justify-center bg-black/80 p-3" onClick={onClose}>
     <div className="w-full max-w-4xl max-h-[92vh] overflow-y-auto rounded-xl border border-indigo-700 bg-gray-900 p-4 space-y-4" onClick={event => event.stopPropagation()}>
@@ -451,6 +516,78 @@ const FactionOrganizationEditor: React.FC<{
             <p className="text-[11px] text-gray-500">已接入正式成员申请/退出/逐出、课程学费消费凭证回读，以及组织显式启用后的真实工作班次到岗出勤来源；成员等级按当前五级政策自动评定。工作到岗不等于完整服务工时、产出或工资；考试/绩效及其他服务时长仍须由各自权威事实入口接入，不把雇佣、普通课程 Enrollment 或叙事文本直接换算为贡献。课程 Enrollment 与雇佣合同仍保持独立。</p>
           </div>
         )}
+      </section>
+
+      <section className="space-y-3 border-t border-gray-700 pt-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div><h4 className="font-semibold text-emerald-300">总部 / 分支 / 子公司组织结构</h4>
+            <p className="text-xs text-gray-500">组织层级、指挥控制和股权持有是三张独立结构；不会根据地理位置、父组织或持股比例自动推断控制权。</p></div>
+          {!organizationStructure && <button type="button" disabled={busy}
+            onClick={() => setOrganizationStructure(createDefaultFactionOrganizationStructure('headquarters'))}
+            className="rounded bg-emerald-800 px-3 py-1.5 text-xs text-white disabled:opacity-40">显式建立总部结构</button>}
+        </div>
+        {organizationStructure && <>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-2 rounded border border-emerald-900/60 bg-gray-950/50 p-2">
+            <label className="text-xs text-gray-400">组织节点类型
+              <select className={fieldClass} value={organizationStructure.nodeKind} disabled={busy}
+                onChange={event => selectOrganizationNodeKind(event.target.value as FactionOrganizationNodeKind)}>
+                <option value="independent">独立组织</option><option value="headquarters">总部</option>
+                <option value="branch">分公司 / 分支机构</option><option value="subsidiary">子公司</option><option value="division">内部部门 / 事业部</option>
+              </select>
+            </label>
+            {organizationStructure.nodeKind !== 'independent' && organizationStructure.nodeKind !== 'headquarters'
+              ? <label className="text-xs text-gray-400">组织层级父节点（Faction ID）
+                <select className={fieldClass} value={organizationStructure.parentFactionId || ''} disabled={busy}
+                  onChange={event => selectOrganizationParent(event.target.value)}>
+                  <option value="">请选择父组织</option>
+                  {organizationFactionOptions.map(row => <option key={row.id} value={row.id}>{row.name} · {row.id}</option>)}
+                </select>
+              </label>
+              : <div className="text-xs text-gray-500 flex items-center">根节点不设置组织父节点；地理 Country/City 仍由世界地图独立管理。</div>}
+          </div>
+          <div className="rounded border border-gray-800 bg-gray-950/40 p-2 space-y-2">
+            <label className="text-xs text-gray-400">指挥 / 治理控制模式
+              <select className={fieldClass} value={organizationStructure.controlMode} disabled={busy}
+                onChange={event => updateOrganizationStructure({ controlMode: event.target.value as FactionOrganizationControlMode })}>
+                <option value="none">无显式控制</option><option value="operational">运营控制</option>
+                <option value="governance">治理控制</option><option value="full">全面控制</option><option value="shared">共同控制</option>
+              </select>
+            </label>
+            <div className="text-xs text-gray-400">控制组织（可多选）</div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-1">
+              {organizationFactionOptions.map(row => <label key={row.id} className="flex items-center gap-2 text-xs text-gray-300">
+                <input type="checkbox" disabled={busy} checked={organizationStructure.controllerFactionIds.includes(row.id)}
+                  onChange={event => toggleOrganizationController(row.id, event.target.checked)} />
+                <span>{row.name}</span><span className="text-[10px] text-gray-600">{row.id}</span>
+              </label>)}
+            </div>
+            {organizationStructure.nodeKind === 'branch' && <p className="text-[10px] text-amber-400">分支必须显式由其父组织实施运营/全面/共同控制，不能只设置层级父节点。</p>}
+          </div>
+          <div className="rounded border border-gray-800 bg-gray-950/40 p-2 space-y-2">
+            <div className="flex items-center justify-between gap-2"><span className="text-xs text-gray-300">股权 / 所有权持有人（基点，10,000 = 100%）</span>
+              <button type="button" disabled={busy || organizationStructure.nodeKind === 'branch' || organizationStructure.nodeKind === 'division'}
+                onClick={addOrganizationEquityHolder} className="rounded bg-gray-800 px-2 py-1 text-[10px] disabled:opacity-40">添加持有人</button></div>
+            {(organizationStructure.equityHoldings || []).map((holding, index) => <div key={index} className="grid grid-cols-1 md:grid-cols-4 gap-2">
+              <select className={fieldClass} value={holding.holderKind} disabled={busy}
+                onChange={event => updateOrganizationEquityHolder(index, { holderKind: event.target.value as 'faction' | 'character', holderId: '' })}>
+                <option value="character">角色股东</option><option value="faction">组织股东</option>
+              </select>
+              {holding.holderKind === 'faction'
+                ? <select className={fieldClass} value={holding.holderId} disabled={busy}
+                    onChange={event => updateOrganizationEquityHolder(index, { holderId: event.target.value })}>
+                    <option value="">请选择持股组织</option>{organizationFactionOptions.map(row => <option key={row.id} value={row.id}>{row.name}</option>)}
+                  </select>
+                : <input className={fieldClass} value={holding.holderId} disabled={busy} placeholder="Character ID"
+                    onChange={event => updateOrganizationEquityHolder(index, { holderId: event.target.value })} />}
+              <input className={fieldClass} type="number" min="1" max="10000" step="1" value={holding.shareBasisPoints} disabled={busy}
+                onChange={event => updateOrganizationEquityHolder(index, { shareBasisPoints: Number(event.target.value) })} />
+              <button type="button" disabled={busy} onClick={() => removeOrganizationEquityHolder(index)} className="rounded bg-red-950/50 px-2 text-xs text-red-300">移除</button>
+            </div>)}
+            <p className="text-[10px] text-gray-500">股权持有人与控制组织分别填写。多数持股不会自动变成运营/治理控制；分支与内部部门不发行股权。</p>
+          </div>
+          <button type="button" disabled={busy} onClick={() => setOrganizationStructure(null)}
+            className="rounded bg-red-950/50 px-3 py-1.5 text-xs text-red-300">移除组织结构配置（若仍有子级引用将被拒绝）</button>
+        </>}
       </section>
 
       <section className="space-y-3 border-t border-gray-700 pt-3">
