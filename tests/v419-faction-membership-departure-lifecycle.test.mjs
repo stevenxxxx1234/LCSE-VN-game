@@ -160,7 +160,7 @@ const removeBody = service.slice(removeStart, removeEnd);
 assert.ok(removeBody.includes('prepareFactionMembershipDeparture'),
   'manual removal of a member-role appointment also terminates its formal MembershipRecord');
 assert.ok(removeBody.includes('roleKind === \'member\''));
-assert.ok(service.includes('不能通过职位分配绕过会员资格审核'));
+assert.ok(service.includes('职位分配不能绕过会员资格审核'));
 assert.ok(service.includes('不能通过 AI 添加人物绕过正式成员申请'));
 
 assert.ok(editor.includes('const canExpel = !!row.characterId && !row.unresolvedLegacy && !protectedRole;'),
