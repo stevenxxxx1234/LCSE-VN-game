@@ -1,0 +1,253 @@
+import { useEffect, useMemo, useState } from 'react';
+import type {
+  FactionAdmissionPlan,
+  FactionAdmissionSelection,
+  FactionAdmissionApplicationRecord,
+} from '../domain/factionAdmissionRules';
+import { buildFactionAdmissionPlan } from '../domain/factionAdmissionRules';
+import { useWorldStore } from '../stores/useWorldStore';
+import { useCharacterStore } from '../stores/useCharacterStore';
+import { submitFactionAdmissionApplication, withdrawFactionAdmissionApplication } from '../services/factionAdmissionService';
+
+export interface FactionAdmissionPanelProps {
+  factionId: string;
+  applicantCharacterId: string;
+}
+
+function newRequestId(): string {
+  const cryptoApi = globalThis.crypto;
+  return `admission-request:${cryptoApi && typeof cryptoApi.randomUUID === 'function'
+    ? cryptoApi.randomUUID()
+    : `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 12)}`}`;
+}
+
+export function FactionAdmissionPanel({ factionId, applicantCharacterId }: FactionAdmissionPanelProps) {
+  const [plan, setPlan] = useState<FactionAdmissionPlan | null>(null);
+  const [territorialOptionIds, setTerritorialOptionIds] = useState<string[]>([]);
+  const [requestMembership, setRequestMembership] = useState(false);
+  const [jobOpeningIds, setJobOpeningIds] = useState<string[]>([]);
+  const [jobSkillIdByOpeningId, setJobSkillIdByOpeningId] = useState<Record<string, string>>({});
+  const [retainedAffiliationIds, setRetainedAffiliationIds] = useState<string[]>([]);
+  const [endedAffiliationIds, setEndedAffiliationIds] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+
+  const refresh = () => {
+    try {
+      const countries = useWorldStore.getState().countries || [];
+      const characters = useCharacterStore.getState().getAllCharacters()
+        .filter(row => row.characterId === applicantCharacterId);
+      if (characters.length !== 1) throw new Error('申请人角色不存在或身份不唯一。');
+      const nextPlan = buildFactionAdmissionPlan({
+        worldCountries: countries,
+        factionId,
+        character: characters[0],
+      });
+      setPlan(nextPlan);
+      setTerritorialOptionIds([]);
+      setRequestMembership(false);
+      setJobOpeningIds([]);
+      setJobSkillIdByOpeningId({});
+      setRetainedAffiliationIds([]);
+      setEndedAffiliationIds([]);
+      setError(nextPlan.errors.join('；'));
+      setMessage('');
+    } catch (reason) {
+      setPlan(null);
+      setError(reason instanceof Error ? reason.message : String(reason));
+    }
+  };
+
+  useEffect(() => {
+    refresh();
+  }, [factionId, applicantCharacterId]);
+
+  const pendingApplications = useMemo(() => {
+    const rows = useWorldStore.getState().countries || [];
+    const factions = rows.flatMap(country => [
+      ...(country.factions || []),
+      ...(country.cities || []).flatMap(city => city.factions || []),
+    ]).filter(row => row.id === factionId);
+    return factions.length === 1
+      ? (factions[0].factionAdmissionApplications || []).filter(row =>
+        row.applicantCharacterId === applicantCharacterId && row.status === 'pending')
+      : [];
+  }, [factionId, applicantCharacterId, plan]);
+
+  const toggleTerritorial = (optionId: string, checked: boolean) => {
+    setTerritorialOptionIds(current => checked
+      ? [...new Set([...current, optionId])]
+      : current.filter(id => id !== optionId));
+  };
+  const toggleJob = (jobOpeningId: string, checked: boolean) => {
+    setJobOpeningIds(current => checked
+      ? [...new Set([...current, jobOpeningId])]
+      : current.filter(id => id !== jobOpeningId));
+    if (!checked) setJobSkillIdByOpeningId(current => {
+      const next = { ...current };
+      delete next[jobOpeningId];
+      return next;
+    });
+  };
+  const decideExistingAffiliation = (affiliationId: string, keep: boolean) => {
+    setRetainedAffiliationIds(current => keep
+      ? [...new Set([...current.filter(id => id !== affiliationId), affiliationId])]
+      : current.filter(id => id !== affiliationId));
+    setEndedAffiliationIds(current => keep
+      ? current.filter(id => id !== affiliationId)
+      : [...new Set([...current.filter(id => id !== affiliationId), affiliationId]));
+  };
+
+  const submit = async () => {
+    if (!plan || busy) return;
+    setBusy(true);
+    setError('');
+    setMessage('');
+    try {
+      const selection: FactionAdmissionSelection = {
+        territorialOptionIds,
+        requestMembership,
+        jobOpeningIds,
+        jobSkillIdByOpeningId,
+        retainExistingTerritorialAffiliationIds: retainedAffiliationIds,
+        endExistingTerritorialAffiliationIds: endedAffiliationIds,
+      };
+      const result = await submitFactionAdmissionApplication({
+        factionId,
+        applicantCharacterId,
+        requestId: newRequestId(),
+        selection,
+      });
+      setMessage(`已提交统一准入申请（${result.selectedDimensions.join(' / ')}），目前为待审批状态；尚未获得国籍/居民身份、正式会员资格或雇佣合同。`);
+      refresh();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : String(reason));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const withdraw = async (application: FactionAdmissionApplicationRecord) => {
+    if (busy) return;
+    setBusy(true);
+    setError('');
+    setMessage('');
+    try {
+      await withdrawFactionAdmissionApplication({
+        factionId,
+        applicantCharacterId,
+        requestId: newRequestId(),
+        applicationId: application.applicationId,
+      });
+      setMessage('已撤回待审批申请；既有 A/B/C 身份与合同不受影响。');
+      refresh();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : String(reason));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (!plan) return <section className="rounded-lg border border-gray-700 bg-gray-900/60 p-3 text-xs text-red-300">{error || '无法读取组织准入条件。'}</section>;
+
+  return <section className="mt-3 space-y-3 rounded-lg border border-indigo-900/70 bg-gray-950/60 p-3">
+    <div className="flex items-center justify-between gap-2">
+      <div><h4 className="text-sm font-semibold text-indigo-200">统一 A / B / C 准入申请</h4>
+        <p className="text-[10px] text-gray-500">按当前真实法域授权、成员政策与招聘岗位明确选择；可组合申请，不会自动推断其他身份。</p></div>
+      <button type="button" disabled={busy} onClick={refresh} className="rounded bg-gray-800 px-2 py-1 text-[10px] text-gray-300">刷新条件</button>
+    </div>
+
+    {plan.errors.length > 0 && <div className="rounded border border-red-900/60 bg-red-950/30 p-2 text-xs text-red-300">
+      准入条件存在错误：{plan.errors.join('；')}
+    </div>}
+    {plan.warnings.map((warning, index) => <p key={index} className="text-[10px] text-amber-400">{warning}</p>)}
+
+    <div className="space-y-2">
+      <div className="text-xs font-semibold text-emerald-300">A 层 · 领地身份</div>
+      {plan.territorial.length === 0 ? <p className="text-[10px] text-gray-600">当前组织没有明确配置可由其签发的领地居民、公民或军籍身份。</p>
+        : plan.territorial.map(option => <label key={option.optionId} className="flex items-start gap-2 rounded bg-gray-900/70 p-2 text-xs text-gray-300">
+          <input type="checkbox" className="mt-0.5" disabled={busy || plan.errors.length > 0 || option.alreadyActive}
+            checked={territorialOptionIds.includes(option.optionId)}
+            onChange={event => toggleTerritorial(option.optionId, event.target.checked)} />
+          <span>{option.kind === 'citizen' ? '申请公民/国籍' : option.kind === 'resident' ? '申请居民身份' : `申请军籍（${option.militaryFactionId}）`}
+            <span className="ml-2 text-gray-500">{option.territoryName} · {option.territoryKind === 'country' ? '国家' : '城市'}</span>
+            {option.alreadyActive && <span className="ml-2 text-amber-500">已拥有</span>}
+          </span>
+        </label>)}
+      {territorialOptionIds.length > 0 && plan.existingActiveTerritorialAffiliations.length > 0 && <div className="rounded border border-amber-900/50 p-2 space-y-2">
+        <p className="text-[10px] text-amber-300">新增 A 层身份不会覆盖旧国籍或居民身份。请逐条明确保留或放弃；军籍不能在此自助退役。</p>
+        {plan.existingActiveTerritorialAffiliations.map(row => <div key={row.affiliationId} className="flex flex-wrap items-center justify-between gap-2 text-[10px] text-gray-400">
+          <span>{row.territoryNameSnapshot} · {row.kind} · {row.affiliationId}</span>
+          <span className="flex gap-2">
+            <label className="flex items-center gap-1"><input type="checkbox" disabled={busy || row.kind === 'military'}
+              checked={retainedAffiliationIds.includes(row.affiliationId)}
+              onChange={event => decideExistingAffiliation(row.affiliationId, event.target.checked)} />保留</label>
+            <label className="flex items-center gap-1"><input type="checkbox" disabled={busy || row.kind === 'military'}
+              checked={endedAffiliationIds.includes(row.affiliationId)}
+              onChange={event => decideExistingAffiliation(row.affiliationId, !event.target.checked)} />放弃</label>
+            {row.kind === 'military' && <span className="text-amber-500">需军事主管机关办理退役</span>}
+          </span>
+        </div>)}
+      </div>}
+    </div>
+
+    <div className="space-y-2 border-t border-gray-800 pt-2">
+      <div className="text-xs font-semibold text-sky-300">B 层 · 组织正式成员 / 会员</div>
+      {!plan.membership ? <p className="text-[10px] text-gray-600">该组织没有启用新的五级成员计划；不会把旧姓名名单自动迁移为会员身份。</p>
+        : <label className="flex items-center gap-2 text-xs text-gray-300">
+          <input type="checkbox" disabled={busy || plan.errors.length > 0 || plan.existingActiveMembership}
+            checked={requestMembership}
+            onChange={event => setRequestMembership(event.target.checked)} />
+          申请加入为{plan.membership.programLabel}
+          {plan.existingActiveMembership && <span className="text-amber-500">已拥有有效成员身份</span>}
+        </label>}
+    </div>
+
+    <div className="space-y-2 border-t border-gray-800 pt-2">
+      <div className="text-xs font-semibold text-cyan-300">C 层 · 运营职位 / 雇佣</div>
+      {plan.jobs.length === 0 ? <p className="text-[10px] text-gray-600">当前没有可申请的开放岗位。</p>
+        : plan.jobs.map(job => <div key={job.jobOpeningId} className="rounded bg-gray-900/70 p-2 space-y-1">
+          <label className="flex items-start gap-2 text-xs text-gray-300">
+            <input type="checkbox" className="mt-0.5" disabled={busy || plan.errors.length > 0 || plan.existingActiveEmploymentJobOpeningIds.includes(job.jobOpeningId) || job.eligibleSkills.length === 0}
+              checked={jobOpeningIds.includes(job.jobOpeningId)}
+              onChange={event => toggleJob(job.jobOpeningId, event.target.checked)} />
+            <span>{job.title} · 技能资格 {job.skillTier}/12
+              {job.gradeMode === 'five-tier' ? ` · C 层第 ${job.organizationPositionTier} 阶` : ' · 旧岗位未配置 C 五阶'}
+              <span className="ml-2 text-gray-500">剩余名额 {job.openingsRemaining}</span>
+              {plan.existingActiveEmploymentJobOpeningIds.includes(job.jobOpeningId) && <span className="ml-2 text-amber-500">已有此岗位合同</span>}
+            </span>
+          </label>
+          {jobOpeningIds.includes(job.jobOpeningId) && <label className="ml-6 block text-[10px] text-gray-400">选择本次应聘使用的技能
+            <select className="mt-1 w-full rounded border border-gray-700 bg-gray-950 p-1 text-xs" disabled={busy}
+              value={jobSkillIdByOpeningId[job.jobOpeningId] || ''}
+              onChange={event => setJobSkillIdByOpeningId(current => ({ ...current, [job.jobOpeningId]: event.target.value }))}>
+              <option value="">请选择符合岗位要求的技能</option>
+              {job.eligibleSkills.map(skill => <option key={skill.skillId} value={skill.skillId}>{skill.skillName} · {skill.tier} 阶</option>)}
+            </select>
+          </label>}
+        </div>)}
+    </div>
+
+    {pendingApplications.length > 0 && <div className="space-y-1 border-t border-gray-800 pt-2">
+      <div className="text-xs font-semibold text-amber-300">待审批申请</div>
+      {pendingApplications.map(application => <div key={application.applicationId} className="flex flex-wrap items-center justify-between gap-2 text-[10px] text-gray-400">
+        <span>{application.applicationId} · {application.selectedDimensions.join(' / ')} · {application.status}</span>
+        <button type="button" disabled={busy} onClick={() => withdraw(application)} className="rounded bg-gray-800 px-2 py-1 text-red-300">撤回申请</button>
+      </div>)}
+    </div>}
+
+    {message && <p className="text-xs text-emerald-300">{message}</p>}
+    {error && <p className="text-xs text-red-300">{error}</p>}
+    <button type="button" block disabled={busy || plan.errors.length > 0
+      || (!territorialOptionIds.length && !requestMembership && !jobOpeningIds.length)
+      || jobOpeningIds.some(id => !jobSkillIdByOpeningId[id])
+      || (territorialOptionIds.length > 0 && plan.existingActiveTerritorialAffiliations.some(row =>
+        !retainedAffiliationIds.includes(row.affiliationId) && !endedAffiliationIds.includes(row.affiliationId)))}
+      onClick={submit}
+      className="w-full rounded bg-indigo-700 px-3 py-2 text-xs font-semibold text-white disabled:opacity-40">
+      {busy ? '处理中…' : '提交所选维度的统一准入申请'}
+    </button>
+    <p className="text-[10px] text-gray-600">提交只创建待审批申请，不会立即授予领地身份、正式会员资格或雇佣合同。A/B/C 审批仍由各自授权主体处理。</p>
+  </section>;
+}
