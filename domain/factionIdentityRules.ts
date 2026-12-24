@@ -383,7 +383,7 @@ export function deriveFactionRosterLayers(
         roleKind: assignment.roleKind as FactionPositionRoleKind,
         title: assignment.title,
         tier: assignment.organizationPositionTier,
-        highestTierAttained: assignment.highestOrganizationPositionTier,
+        highestTierAttained: assignment.highestOrganizationPositionTier as FactionPositionTier,
         tierLabel: positionPolicy.tiers.find(row => row.tier === assignment.organizationPositionTier)?.label || `第${assignment.organizationPositionTier}阶`,
         contributionPoints: assignment.organizationPositionContributionPoints || 0,
         serviceHours: assignment.organizationPositionServiceHours || 0,
@@ -393,11 +393,12 @@ export function deriveFactionRosterLayers(
       if (gradeRows.some(row => row.roleKind === grade.roleKind && row.title === grade.title)) {
         throw new Error('FACTION_POSITION_ROSTER_DUPLICATE_ASSIGNMENT');
       }
-      projectedPosition.organizationPositionAssignments = [...gradeRows, grade]
+      const nextPositionAssignments = [...gradeRows, grade]
         .sort((a, b) => a.roleKind.localeCompare(b.roleKind) || a.title.localeCompare(b.title, 'zh-Hans'));
+      projectedPosition.organizationPositionAssignments = nextPositionAssignments;
       // Scalar compatibility projection is only populated for a single position;
       // multi-position characters must consume organizationPositionAssignments.
-      if (projectedPosition.organizationPositionAssignments.length === 1) {
+      if (nextPositionAssignments.length === 1) {
         projectedPosition.organizationPositionTier = grade.tier;
         projectedPosition.highestOrganizationPositionTier = grade.highestTierAttained;
         projectedPosition.organizationPositionTierLabel = grade.tierLabel;
