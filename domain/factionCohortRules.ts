@@ -83,6 +83,8 @@ export interface MemberCohortMembershipSnapshotV1 {
   attendanceCount: number;
   qualificationEvidence: FactionMembershipQualificationEvidence;
   contributionReceipts: FactionMembershipContributionReceipt[];
+  /** Exact cohort-level contribution receipt IDs transferred with this person's B-layer ledger. */
+  cohortContributionReceiptIds: string[];
 }
 
 /** Exact C-layer appointment snapshot; never reconstructed from a title string alone. */
@@ -875,6 +877,26 @@ function validateMemberProfileMarginals(
     else addProfileBucket(professions, individualProfessionSignature(profile.professions || []), count);
   }
 
+  const cohortReceiptById = new Map((cohort.contributionReceipts || []).map(row => [row.receiptId, row]));
+  const claimedCohortReceiptIds = new Set<string>();
+  for (const profile of profiles) {
+    const snapshot = profile.membershipSnapshot;
+    if (!snapshot || !Array.isArray(snapshot.cohortContributionReceiptIds)) continue;
+    let transferredPoints = 0;
+    for (const receiptId of snapshot.cohortContributionReceiptIds) {
+      const receipt = cohortReceiptById.get(receiptId);
+      if (!receipt || claimedCohortReceiptIds.has(receiptId)) {
+        errors.push('FACTION_COHORT_MEMBER_INDIVIDUAL_CONTRIBUTION_RECEIPT_MISMATCH');
+        continue;
+      }
+      claimedCohortReceiptIds.add(receiptId);
+      transferredPoints += receipt.contributionPoints;
+    }
+    if (transferredPoints !== snapshot.contributionPoints) {
+      errors.push('FACTION_COHORT_MEMBER_INDIVIDUAL_CONTRIBUTION_TOTAL_MISMATCH');
+    }
+  }
+
   assertProfileBucketsAreSubset(gender, cohort.genderDistribution, 'MEMBER_GENDER', errors);
   assertProfileBucketsAreSubset(age, cohort.ageInDaysDistribution, 'MEMBER_AGE', errors);
   assertProfileBucketsAreSubset(charm, cohort.charmValueDistribution, 'MEMBER_CHARM', errors);
@@ -1069,6 +1091,7 @@ function validateMemberIndividualizationProfiles(
       if (!isRecord(snapshot) || Object.keys(snapshot).some(key => ![
         'highestTierAttained', 'updatedAtHours', 'contributionPoints', 'lifetimeSpend',
         'serviceHours', 'attendanceCount', 'qualificationEvidence', 'contributionReceipts',
+        'cohortContributionReceiptIds',
       ].includes(key))
         || typeof snapshot.highestTierAttained !== 'number' || !Number.isInteger(snapshot.highestTierAttained)
         || (snapshot.highestTierAttained as number) < membershipTier || (snapshot.highestTierAttained as number) > 5
@@ -1079,6 +1102,9 @@ function validateMemberIndividualizationProfiles(
         || typeof snapshot.serviceHours !== 'number' || !Number.isFinite(snapshot.serviceHours) || snapshot.serviceHours < 0
         || !isNonNegativeSafeInteger(snapshot.attendanceCount)
         || !isRecord(snapshot.qualificationEvidence) || !Array.isArray(snapshot.contributionReceipts)
+        || !Array.isArray(snapshot.cohortContributionReceiptIds)
+        || snapshot.cohortContributionReceiptIds.some((id: unknown) => !isStableId(id))
+        || new Set(snapshot.cohortContributionReceiptIds).size !== snapshot.cohortContributionReceiptIds.length
         || profileCount !== 1) {
         errors.push('FACTION_MEMBER_COHORT_INDIVIDUAL_MEMBERSHIP_SNAPSHOT_INVALID');
       } else if (context.membershipPolicy) {
@@ -2143,6 +2169,9 @@ export function decrementMemberCohortForMaterialization(input: {
   if (!profile) throw new Error('FACTION_MEMBER_COHORT_INDIVIDUAL_PROFILE_NOT_FOUND');
   if (profile.count !== 1) throw new Error('FACTION_MEMBER_COHORT_MATERIALIZATION_REQUIRES_COUNT_ONE_PROFILE');
   if (!profile.membershipSnapshot) throw new Error('FACTION_MEMBER_COHORT_MEMBERSHIP_LEDGER_SNAPSHOT_REQUIRED');
+  if (!Array.isArray(profile.membershipSnapshot.cohortContributionReceiptIds)) {
+    throw new Error('FACTION_MEMBER_COHORT_COHORT_CONTRIBUTION_RECEIPT_LINKS_REQUIRED');
+  }
   if (!profile.skillsAssessed || !profile.professionsAssessed) {
     throw new Error('FACTION_MEMBER_COHORT_MATERIALIZATION_REQUIRES_ASSESSED_SKILL_AND_PROFESSION_PROFILES');
   }
@@ -2252,6 +2281,19 @@ export function decrementMemberCohortForMaterialization(input: {
     joinedAtHoursDistribution = subtractSparse(joinedAtHoursDistribution, String(profile.joinedAtHours), 'JOINED_AT');
   }
 
+  const cohortContributionReceiptIds = new Set(profile.membershipSnapshot.cohortContributionReceiptIds);
+  const transferredCohortReceipts = cohort.contributionReceipts.filter(row => cohortContributionReceiptIds.has(row.receiptId));
+  if (transferredCohortReceipts.length !== cohortContributionReceiptIds.size) {
+    throw new Error('FACTION_MEMBER_COHORT_CONTRIBUTION_RECEIPT_LINK_NOT_FOUND');
+  }
+  const transferredContributionPoints = transferredCohortReceipts.reduce((sum, row) => sum + row.contributionPoints, 0);
+  if (transferredContributionPoints !== profile.membershipSnapshot.contributionPoints
+    || transferredContributionPoints > cohort.contributionPointsTotal) {
+    throw new Error('FACTION_MEMBER_COHORT_CONTRIBUTION_RECEIPT_LINK_TOTAL_MISMATCH');
+  }
+  const contributionReceipts = cohort.contributionReceipts.filter(row => !cohortContributionReceiptIds.has(row.receiptId));
+  const contributionPointsTotal = cohort.contributionPointsTotal - transferredContributionPoints;
+
   let positionDistribution = cohort.positionDistribution;
   let unassignedPositionCount = cohort.unassignedPositionCount;
   if (profile.positionId === null) {
@@ -2303,6 +2345,8 @@ export function decrementMemberCohortForMaterialization(input: {
     ...(joinedAtHoursDistribution ? { unassessedJoinedAtCount } : {}),
     positionDistribution,
     unassignedPositionCount,
+    contributionReceipts,
+    contributionPointsTotal,
     updatedAtWorldHours: input.occurredAtWorldHours,
     updatedByCharacterId: input.updatedByCharacterId,
     sourceEventId: input.sourceEventId,
