@@ -84,6 +84,10 @@ on:
       - tests/v417-faction-membership-policy-configuration.test.mjs
       - tests/v418-faction-membership-application-integration.test.mjs
       - tests/v419-faction-membership-departure-lifecycle.test.mjs
+      - domain/factionMembershipContributionRules.ts
+      - tests/v420-faction-membership-course-purchase-contribution.test.mjs
+      - docs/engineering/PRE_V20_72_PRE07_COURSE_PURCHASE_MEMBERSHIP_CONTRIBUTION_V420.md
+      - docs/engineering/PRE_V20_72_PRE07_MEMBERSHIP_CONTRIBUTION_READ_MODEL_V421.md
       - domain/factionMembershipLifecycleRules.ts
       - services/factionIdentityService.ts
       - components/FactionOrganizationEditor.tsx
@@ -299,6 +303,12 @@ jobs:
 
       - name: Run V419 formal membership departure lifecycle
         run: npm run test:v419-faction-membership-departure-lifecycle
+
+      - name: Run V420 verified course tuition membership contribution
+        run: npm run test:v420-faction-membership-course-purchase-contribution
+
+      - name: Run V421 membership contribution read model
+        run: npm run test:v421-membership-contribution-roster-read-model
 
       - name: Run V371 faction membership exit/application regression
         run: npm run test:v371-faction-membership-confirmation-ui
