@@ -373,6 +373,19 @@ try {
     displayName: '北境事务主管甲',
     requestId: 'request:v444:materialize:001',
   });
+  const materializedProfileCharacter = characters.find(row =>
+    row.characterId === (output.characterId || output.character?.characterId));
+  assert.ok(materializedProfileCharacter, 'materialization must insert exactly one Character through the existing CharacterStore path');
+  assert.equal(materializedProfileCharacter.description, '在北境边境长大的组织成员，长期参与城防与行政工作。');
+  assert.equal(materializedProfileCharacter.personalityTraitsText, '谨慎、守信、务实。');
+  assert.equal(materializedProfileCharacter.motivation, '希望通过组织服务改善边境居民生活。');
+  assert.deepEqual(materializedProfileCharacter.preferences, {
+    text: '偏好安静的居住环境与规律作息。',
+    isLocked: false,
+  });
+  assert.equal(materializedProfileCharacter.lifespanDays, 43_800);
+  assert.deepEqual(materializedProfileCharacter.lifeSupportHistory, []);
+
   assert.equal(output.characterId, 'char_materialized_v444_0001');
   assert.equal(output.membershipId, 'membership:cohort:char-materialized-v444-0001');
   assert.equal(output.remainingCohortCount, 0);
