@@ -11,6 +11,8 @@ import type { Character } from '../types';
 import './v214ModelExtensions';
 import './v216ModelExtensions';
 import './v217ModelExtensions';
+import './v423ModelExtensions';
+import { validateTerritorialAffiliationRecords } from './territorialAffiliationRules';
 import { ensureCharacterProfileMemory } from './characterProfileRules';
 import { ensureCharacterActivityTimeline } from './characterTimelineRules';
 import { normalizeTechniqueLoadout, techniqueRuntimeSlotForAbility } from './techniqueRules';
@@ -29,6 +31,7 @@ type RuntimeExtensionProjection = Pick<Character,
   | 'captivity'
   | 'combatDispositionReceiptId'
   | 'receivedRansomAssetCredentials'
+  | 'territorialAffiliations'
 >;
 
 function nonEmptyString(value: unknown): string | undefined {
@@ -134,6 +137,18 @@ function projectRansomCredentials(source: Partial<Character>): Character['receiv
   return result;
 }
 
+function projectTerritorialAffiliations(source: Partial<Character>): Character['territorialAffiliations'] {
+  const raw = source.territorialAffiliations;
+  if (raw === undefined) return undefined;
+  const errors = validateTerritorialAffiliationRecords(raw);
+  if (errors.length) {
+    // Identity history is authoritative: reject the character rebuild instead of
+    // silently dropping malformed citizenship/residency/military evidence.
+    throw new Error(`CHARACTER_TERRITORIAL_AFFILIATIONS_INVALID:${errors.join(';')}`);
+  }
+  return raw.map(record => ({ ...record }));
+}
+
 /**
  * Preserve and validate declared Character extensions after the core Character
  * has been reconstructed and sanitized. `source` is the pre-rebuild merged state;
@@ -169,5 +184,6 @@ export function projectCharacterRuntimeExtensions(
     captivity: projectCaptivity(source, projected),
     combatDispositionReceiptId: dispositionReceipt,
     receivedRansomAssetCredentials: projectRansomCredentials(source),
+    territorialAffiliations: projectTerritorialAffiliations(source),
   };
 }
