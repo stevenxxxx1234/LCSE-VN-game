@@ -118,6 +118,7 @@ on:
       - domain/v432ModelExtensions.ts
       - services/factionAdmissionService.ts
       - tests/v432-faction-admission-submission.test.mjs
+      - tests/v433-faction-admission-dimension-review.test.mjs
       - components/FactionAdmissionPanel.tsx
       - components/FactionScreen.tsx
       - docs/engineering/PRE_V20_72_PRE07_UNIFIED_A_B_C_ADMISSION_V432.md
@@ -392,6 +393,9 @@ jobs:
 
       - name: Run V432 unified A/B/C admission application submission
         run: npm run test:v432-faction-admission-submission
+
+      - name: Run V433 authorized A/B/C dimension review and approval
+        run: npm run test:v433-faction-admission-dimension-review
 
       - name: Run V371 faction membership exit/application regression
         run: npm run test:v371-faction-membership-confirmation-ui
