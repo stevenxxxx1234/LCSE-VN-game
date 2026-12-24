@@ -28,7 +28,7 @@ V444 接续 V441（MemberCohort / UnitCohort 聚合模型）、V442（独立 Ter
 - Charm 由 CharacterStore 的既有 Charm 公式重新计算，并在写入前/写入后与画像预期值核对；
 - 总寿命由现有 calculateLifespan / 数值规则包计算，快照只保存真实 lifespanBonusDays 和 lifeSupportHistory，不允许手动指定总寿命；
 - Character 的 description、personalityTraitsText、motivation、preferences、height、location、assets、equipment、inventoryItems 等由调用界面明确给出的快照提供；默认空值仅代表明确空集合，不生成虚构人物经历；
-- Profession 资格写入独立的 professionQualifications；Character.professions 保持空，除非既有正式雇佣流程另行创建合同；不产生薪资、排班或雇佣主体关系；
+- Profession 资格写入独立的 professionQualifications；不能把资格当成在职合同。V444 还要求 employmentContractsAssessed=true 并保存完整 employmentContracts：显式空数组表示无合同；非空则按 Character.professions 恢复雇主、岗位、合同状态、薪资结算游标/小数余数及排班。未评估时拒绝转换，避免把实际雇佣关系或薪资进度清空；
 - activeCultivationMethodId、activeSpiritMethodId、防御/身法选择、完整 activeTechniqueLoadout 和完整 AbilityRecord runtime/progression/source/template metadata 原样保留，校验技能 ID/栏位真实相符；
 - territorialAffiliations 单独保存并通过 A 层 Country/City/MilitaryFaction 参照校验；不从人物 Location、B 层会员或 C 层职位推断居民/公民/军籍；
 - 不生成 relationships、affinities、NPC 关系证据或新的角色历史；女性 Character 的空情爱状态卡仍沿用既有 Character 初始化入口规则，不改写其规则。
@@ -36,6 +36,7 @@ V444 接续 V441（MemberCohort / UnitCohort 聚合模型）、V442（独立 Ter
 ## B/C 层与聚合账本事务
 
 - B 层 MembershipRecord 从快照恢复，保留原会员状态、会员阶级、最高阶级、joined/updated 时间、qualificationEvidence、贡献积分/消费/服务时长/考勤以及原始 contributionReceipts；不新收会员费用、不重新发贡献收据。
+- 学校学员的 Faction.enrollments 独立于 B 层 MembershipRecord。school-student 个体化必须保存 annualStudyYear 与 annualStudyTierUsed；通过同一权威事务恢复 enrollments 并在 WorldStore 回读。缺少学员课程额度快照时拒绝转换，不把年度已用额度重置为 0。
 - C 层职位通过既有 assignFactionRole/职位快照恢复，保留 roleKind、title、assignedAt/source 与组织职位层级/贡献快照；会员效应采取 preserve 语义，不重复改变 B 层。
 - Cohort 个体化用 decrementMemberCohortForMaterialization：只扣所选单人画像一份人数、对应边际桶/技能职业/位置/贡献收据；该会员原有 B 层收据转移到该唯一 Character 对应 MembershipRecord，不继续留在 Cohort 聚合账本中。
 - 事务复查 membership ID / CharacterId / display name，不覆盖任何已有 Character；在外层 authoritative mutation 下写入 CharacterStore、CharacterInventoryStore、EroticStatusStore 和 WorldStore，随后从已提交 Store 回读并核对。
@@ -52,7 +53,7 @@ Faction 的 MemberCohort 面板复用 V443 联合画像筛选器，列出已画�
 
 - domain/factionCohortRules.ts：完整 Character snapshot、AbilityRecord 扩展、活跃功法栏位和 A 层 affiliation 校验；V441/V443 的联合画像边际校验继续有效。
 - services/factionCohortMaterializationService.ts：单成员权威转换、B/C 恢复、Inventory ownership、Character/World/Inventory readback。
-- components/FactionMemberCohortPanel.tsx、components/FactionScreen.tsx：筛选和明确录入快照的实际 UI。
+- components/FactionMemberCohortPanel.tsx、components/FactionScreen.tsx：筛选和明确录入快照的实际 UI，并显示学员课程额度及独立雇佣合同评估状态；未评估不可转换。
 - domain/v444ModelExtensions.ts：非雇佣职业资格投影字段。
 - tests/v444-member-cohort-materialization.test.mjs：单人转换、B/C 收据/任命、Character 派生 Charm/寿命、库存/物品、身份/位置/功法快照、幂等、缺失数据拒绝、非规范 AbilityRecord 拒绝及 late WorldStore failure 回滚。
 - test:v444-member-cohort-materialization 和 .github/workflows/verify-pre-01-02-technique.yml：单独构建及 V444 gate。
