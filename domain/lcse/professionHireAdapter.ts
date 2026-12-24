@@ -179,8 +179,18 @@ function makeRuntimeComponents(request: LcseOperationRequest, goalContract: Goal
           tier: state.skill.tier, type: state.skill.type } },
       { structureId: input.factionId, structureType: 'faction', schemaVersion: 1, lifecycleStatus: 'active', entityVersion: null,
         versionScope: 'WORLD', owner: 'game', sourceRef: `world-store:faction:${input.factionId}`,
-        payload: { factionId: state.faction.id, tier: state.faction.tier, currency: state.employerBalance,
-          memberCharacterIds: state.faction.memberCharacterIds || [], enrollmentCharacterIds: (state.faction.enrollments || []).map(row => row.characterId) } },
+        payload: {
+          factionId: state.faction.id,
+          tier: state.faction.tier,
+          currency: state.employerBalance,
+          // Preserve every independent relation in the pre-state snapshot. Hiring
+          // changes only the job opening; membership and student enrollment are
+          // separate domain operations under PRE-07.
+          members: [...(state.faction.members || [])],
+          memberCharacterIds: [...(state.faction.memberCharacterIds || [])],
+          enrollments: structuredClone(state.faction.enrollments || []),
+          enrollmentCharacterIds: (state.faction.enrollments || []).map(row => row.characterId),
+        } },
       { structureId: input.jobOpeningId, structureType: 'job-opening', schemaVersion: 1, lifecycleStatus: state.opening.active ? 'active' : 'inactive', entityVersion: null,
         versionScope: 'WORLD', owner: 'game', sourceRef: `world-store:job-opening:${input.factionId}:${input.jobOpeningId}`,
         payload: { ...state.opening } },
@@ -280,12 +290,16 @@ async function readbackFor(input: HireInput, prepared: LcsePreparedOperation, re
   const faction = factions.length === 1 ? factions[0] : undefined;
   const professionRows = character?.professions.filter(row => row.id === input.contractId) || [];
   const profession = professionRows.length === 1 ? professionRows[0] as Profession : undefined;
-  const enrollmentRows = (faction?.enrollments || []).filter(row => row.characterId === input.characterId);
-  const memberRows = (faction?.memberCharacterIds || []).filter(id => id === input.characterId);
   const openingRows = (faction?.jobOpenings || []).filter(row => row.id === input.jobOpeningId);
   const opening = openingRows.length === 1 ? openingRows[0] : undefined;
+  const beforeFaction = prepared.snapshot.structures.find(row => row.structureId === input.factionId)?.payload as any;
   const beforeOpening = prepared.snapshot.structures.find(row => row.structureId === input.jobOpeningId)?.payload as any;
   const expectedOpeningsRemaining = Number(beforeOpening?.openingsRemaining) - 1;
+  const membershipUnchanged = !!faction && !!beforeFaction
+    && JSON.stringify(faction.memberCharacterIds || []) === JSON.stringify(beforeFaction.memberCharacterIds || [])
+    && JSON.stringify(faction.members || []) === JSON.stringify(beforeFaction.members || []);
+  const enrollmentUnchanged = !!faction && !!beforeFaction
+    && JSON.stringify(faction.enrollments || []) === JSON.stringify(beforeFaction.enrollments || []);
   const factStates: Array<{ id: string; okay: boolean; ambiguous: boolean; sourceRef: string; version: string }> = [
     { id: 'hire.result.profession-active', okay: !!profession && profession.contractStatus === 'active'
         && profession.employerFactionId === input.factionId && profession.jobOpeningId === input.jobOpeningId
@@ -295,9 +309,11 @@ async function readbackFor(input: HireInput, prepared: LcsePreparedOperation, re
         && profession.name === input.positionName.trim()
         && profession.description === input.description.trim() && profession.annualSalary === input.annualSalary && profession.tier === input.tier,
       ambiguous: professionRows.length > 1 || characters.length !== 1, sourceRef: `character-store:${input.characterId}`, version: `entity:${character?.entityVersion ?? 'unknown'}` },
-    { id: 'hire.result.faction-member', okay: memberRows.length === 1, ambiguous: !faction || factions.length !== 1 || memberRows.length > 1,
-      sourceRef: `world-store:faction:${input.factionId}`, version: `world:${useGameStore.getState().worldVersion || 0}` },
-    { id: 'hire.result.faction-enrollment', okay: enrollmentRows.length === 1, ambiguous: !faction || factions.length !== 1 || enrollmentRows.length > 1,
+    { id: 'hire.result.membership-unchanged', okay: membershipUnchanged,
+      ambiguous: !faction || factions.length !== 1 || !beforeFaction,
+      sourceRef: `world-store:faction:${input.factionId}:membership`, version: `world:${useGameStore.getState().worldVersion || 0}` },
+    { id: 'hire.result.enrollment-unchanged', okay: enrollmentUnchanged,
+      ambiguous: !faction || factions.length !== 1 || !beforeFaction,
       sourceRef: `world-store:faction:${input.factionId}:enrollments`, version: `world:${useGameStore.getState().worldVersion || 0}` },
     { id: 'hire.result.opening-capacity-decremented', okay: !!opening && Number.isSafeInteger(expectedOpeningsRemaining)
         && opening.openingsRemaining === Math.max(0, expectedOpeningsRemaining)
