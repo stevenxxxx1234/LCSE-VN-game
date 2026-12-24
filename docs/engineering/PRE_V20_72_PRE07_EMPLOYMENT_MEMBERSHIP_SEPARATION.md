@@ -83,8 +83,8 @@ V413 已在 GitHub Actions run `51481448971`（commit `cf8009522798c098ad2fed856
 
 - A 层：国家/领地治理实体、居民或人口名册、国籍、迁入迁出、双重或多重国籍、军事身份。现有 Country / 地域登记不能自动证明主权关系。
 - B 层：正式成员独立申请、退出与开除、五级成员等级、贡献积分、组织类型专属成员晋升与准入公式。
-- C 层：岗位与组织成员身份完全分视图、五级职位职级、工时/贡献成长、管理岗位资历门槛，以及岗位离职后成员身份保留或另行退出的 UI / 规则。
-- 旧 `assignFactionRole` 仍将部分显式岗位/角色分配同步到旧 `memberCharacterIds` 兼容投影；`deriveFactionRoster` 仍把雇佣合同合并到传统名册显示。下一单元需以新增独立读模型分阶段处理，保留旧 API 和旧存档，不可一次性重写。
+- C 层：五级职位职级、工时/贡献成长、管理岗位资历门槛，以及岗位离职后职位身份与成员身份各自保留/终止的完整 UI / 规则。
+- 旧 `assignFactionRole` 仍会把部分显式岗位分配同步到旧 `memberCharacterIds` 兼容投影；这一历史行为被保留，尚未完成迁移。旧 `deriveFactionRoster` 仍是合并视图 API，但主界面和组织编辑器已改用新分层读模型。新读模型只按稳定 `employerFactionId` 汇总雇佣合同；只有旧 `employerName` 而无稳定势力 ID 的合同仍需单独审计/迁移策略。
 
 ## 7. 回滚原则
 
@@ -93,5 +93,26 @@ V413 已在 GitHub Actions run `51481448971`（commit `cf8009522798c098ad2fed856
 
 ## 8. 后续验证状态
 
-- V414（正式成员/组织任命/雇佣合同分层读模型与成员退出独立性）已经提交并接入新 CI；在对应 Actions run 完成之前不标记通过。
+- V414（正式成员/组织任命/雇佣合同分层读模型与成员退出独立性）已在 GitHub Actions run `51483312613`（commit `73e3a70b03e2f9ca1bc1e883c6df84847d81ee3e5a2b8506764dfa106ab98522`）通过；包含类型检查、生产构建、V387–V414、V371、V305，以及既有 NPC/双模式/存档回归。
 - 本次文档只确认 PRE-07 的雇佣副作用解耦单元；不代表 A/B/C 三层身份体系全面完成，也不代表 V20.72.0 预备工程完成。
+
+## 9. V414：分层名册与成员退出独立性
+
+### 实现
+- 新增 `deriveFactionRosterLayers`，输出 `members`、`positions`、`employees` 三个只读投影。
+- B 层成员资格只根据稳定 `memberCharacterIds`、显式 `roleKind='member'` 和唯一解析的旧姓名成员记录建立。仅有 manager/owner/controller 任命不会在新投影中自动推断为成员。
+- C 层雇佣人员按 `Character.professions[].employerFactionId` 汇总，并保留在职与已终止合同列表；同一个 CharacterId 可同时存在于 B/C 两个投影。
+- 主界面和组织编辑器分别显示正式成员、任命/管理职位、雇佣合同；旧 `deriveFactionRoster` 保留供旧调用方使用，不做一次性删除或破坏式迁移。
+- `leaveFactionMembership` 与 `expelFactionMember` 不再因独立活动雇佣合同而拒绝操作。退出/逐出只处理成员关系与 Enrollment；所有者、掌控人及其他仍登记的任命职务仍必须先独立处理，不会被无声删除。
+- 主角所属组织面板已说明：退出成员身份不会自动解雇，合同在退出后继续有效。
+
+### 验证
+新增 `tests/v414-pre07-membership-employment-read-model.test.mjs`，覆盖：
+1. 仅有合同者不出现在成员投影；
+2. 有明确稳定成员 ID 的同一角色可同时出现在成员和员工投影；
+3. 独立任命可进入职位投影，但没有成员证据时不进入成员投影；
+4. 已终止雇佣合同保留在 C 层历史投影；
+5. 旧合并 `deriveFactionRoster` 行为仍可用。
+更新 V371 UI 回归和 V224 source guard，使其验证新分层读模型，而不是强制主界面继续调用旧合并 API。
+
+GitHub Actions run `51483312613`（commit `73e3a70b03e2f9ca1bc1e883c6df84847d81ee3e5a2b8506764dfa106ab98522`）完整通过。  
