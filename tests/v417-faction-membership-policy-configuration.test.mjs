@@ -103,7 +103,9 @@ assert.ok(editor.includes('faction.membershipPolicy ? cloneMembershipPolicy(fact
 assert.ok(editor.includes('...(membershipPolicy ? { membershipPolicy: cloneMembershipPolicy(membershipPolicy) } : {})'));
 assert.ok(editor.includes('五级正式成员计划（B 层）'));
 assert.ok(editor.includes('旧存档没有此字段时仍按原规则运行'));
-assert.ok(editor.includes('当前仅完成计划配置与可选字段持久化'));
+assert.ok(editor.includes('已接入正式成员申请/退出/逐出及课程学费消费凭证回读'));
+assert.ok(editor.includes('其余服务时长、出勤、考试/绩效等来源仅在对应权威事实入口接入后计入'));
+assert.ok(editor.includes('课程 Enrollment 与雇佣合同仍保持独立'));
 assert.ok(editor.includes('validateFactionMembershipPolicy') === false,
   'policy validation remains centralized at the authoritative service boundary');
 assert.ok(factionScreen.includes('membershipPolicy: createDefaultFactionMembershipPolicy({ organizationType: newFaction.organizationType })'),
