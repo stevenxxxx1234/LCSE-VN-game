@@ -118,6 +118,8 @@ on:
       - domain/v432ModelExtensions.ts
       - services/factionAdmissionService.ts
       - tests/v432-faction-admission-submission.test.mjs
+      - components/FactionAdmissionPanel.tsx
+      - components/FactionScreen.tsx
       - docs/engineering/PRE_V20_72_PRE07_UNIFIED_A_B_C_ADMISSION_V432.md
       - services/factionIdentityService.ts
       - components/FactionOrganizationEditor.tsx
