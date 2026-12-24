@@ -252,7 +252,17 @@ try {
     sourceEventId: 'evt:v437:existing-resident',
   };
   characters = characters.map(row => row.characterId === applicantId
-    ? { ...row, territorialAffiliations: [activeResident] } : row);
+    ? { ...row, territorialAffiliations: [activeResident, {
+      schemaVersion: 1,
+      affiliationId: 'territorial-affiliation:v437:active-country-citizen',
+      territoryId: 'country:v437:north',
+      territoryKind: 'country',
+      territoryNameSnapshot: '北境共和国',
+      kind: 'citizen',
+      status: 'active',
+      startedAtWorldHours: 840,
+      sourceEventId: 'evt:v437:existing-country-citizen',
+    }] } : row);
   await assert.rejects(service.revokeCityTerritorialResidencyRegistrar({
     countryId: 'country:v437:north',
     cityId: 'city:v437:harbor',
