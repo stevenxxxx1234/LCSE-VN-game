@@ -43,6 +43,7 @@ import '../domain/v441ModelExtensions';
 import '../domain/v444ModelExtensions';
 import { normalizeInventoryItems, validateUniqueItemOwnership } from '../domain/itemOwnership';
 import { normalizeAbilityList } from '../domain/abilityCatalog';
+import { normalizeTechniqueLoadout } from '../domain/techniqueRules';
 import { assertWorldTextAllowed } from '../domain/worldContentPolicy';
 import { validateTerritorialAffiliationWorldReferences } from '../domain/territorialAffiliationRules';
 
