@@ -194,7 +194,7 @@ assert.ok(v344.includes('assert.doesNotMatch(abilityService, /work_output_create
   'the existing work-attendance contract explicitly excludes invented production and payroll settlement');
 const v345 = read('tests/v345-npc-work-attendance-transaction.test.mjs');
 assert.ok(v345.includes('runTransactionLifecycle'));
-assert.ok(v345.includes('hasActiveTurnTransaction()') && v345.includes('executeInside()'),
+assert.ok(v345.includes('hasActiveTurnTransaction\\(\\)') && v345.includes('executeInside\\(\\)'),
   'membership attendance must join the active parent transaction rather than creating a nested parent');
 assert.ok(v345.includes("['committed', 'rolled_back']") || v345.includes("'committed', 'rolled_back'"),
   'the existing work-shift transaction contract retains commit/rollback evidence');
