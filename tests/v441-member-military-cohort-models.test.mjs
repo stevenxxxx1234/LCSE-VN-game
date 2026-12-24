@@ -233,7 +233,7 @@ const unitCohort = {
         strength: { tier: 3, subTier: 1 },
         thunderControl: { tier: 2, subTier: 1 },
       }),
-      aptitudes: makeAptitudeProfile({ cultivation: 3, spirit: 2, charm: 2, thunderAffinity: 2 }),
+      aptitudes: makeAptitudeProfile({ cultivation: 3, spirit: 2, charm: 1, thunderAffinity: 2 }),
       skillsAssessed: true, skills: skillProfile('skill-profile:v441:unit-one', 2)[0].skills,
       militaryRank: 3, equipmentSetId: 'equipment-set:v441:archer-standard', supplyStatus: 'supplied',
     }),
