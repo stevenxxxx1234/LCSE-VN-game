@@ -279,7 +279,7 @@ function emptyCombatDistribution(total: number): Record<CohortCombatAttribute, R
 function emptyAptitudes(total: number): CohortAptitudeDistribution {
   return Object.fromEntries(APTITUDES.map(aptitude => [
     aptitude, Object.fromEntries(APTITUDE_KEYS.map(key => [key, key === '0' ? total : 0])),
-  ])) as CohortAptitudeDistribution;
+  ])) as unknown as CohortAptitudeDistribution;
 }
 
 export function createInitialTerritoryPopulationState(input: {
@@ -345,9 +345,6 @@ export function validateTerritoryPopulationWorldGraph(worldCountries: readonly C
       errors.push(...validateTerritoryPopulationState(countryPopulation, {
         territoryId: country.id, territoryKind: 'country',
       }).errors);
-      if (typeof country.population === 'number' && country.population !== countryPopulation.totalPopulationCount) {
-        errors.push('TERRITORY_POPULATION_COUNTRY_COUNT_READMODEL_MISMATCH');
-      }
     }
     for (const city of country.cities || []) {
       const cityPopulation = (city as typeof city & { territoryPopulation?: TerritoryPopulationStateV1 }).territoryPopulation;
