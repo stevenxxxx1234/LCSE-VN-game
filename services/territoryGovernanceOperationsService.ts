@@ -367,6 +367,7 @@ export async function reviewTerritoryClaim(input: {
             status: input.decision,
             reviewedByCharacterId: input.actorCharacterId,
             reviewedAtWorldHours: useGameStore.getState().gameTimeInHours,
+            reviewSourceEventId: eventId,
           } : {}),
         }
         : row);
@@ -440,6 +441,7 @@ export async function withdrawTerritoryClaim(input: {
         status: 'withdrawn' as const,
         reviewedByCharacterId: input.actorCharacterId,
         reviewedAtWorldHours: now,
+        reviewSourceEventId: eventId,
       };
       const claims = current.claims.map(row => row.claimId === prior.claimId ? withdrawn : row);
       const next = applyTerritoryStatePatch({
