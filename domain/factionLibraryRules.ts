@@ -152,6 +152,8 @@ export function buildFactionLibraryBook(input: { offer: FactionLibraryOffer; pur
     grade: { name: `${input.offer.tier}阶品质${input.offer.qualityTier}`, tier: input.offer.tier, rarityTier: input.offer.qualityTier },
     stats: {},
     value: input.offer.price,
+    // Ownership and trade remain independent from the ability's use restriction.
+    femaleOnly: input.offer.femaleOnly === true,
     effects: { abilityDefinition: {
       id: input.offer.abilityId, name: input.offer.name, description: input.offer.description,
       category: input.offer.category, subCategory: input.offer.subCategory,
