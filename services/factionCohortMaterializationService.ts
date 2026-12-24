@@ -595,15 +595,15 @@ function assertCharacterMatchesMemberProfile(
     || character.activeSpiritMethodId !== snapshot.activeSpiritMethodId
     || character.activeDefenseTechniqueId !== snapshot.activeDefenseTechniqueId
     || character.activeMovementTechniqueId !== snapshot.activeMovementTechniqueId
-    || JSON.stringify(character.activeTechniqueLoadout || normalizeTechniqueLoadout(snapshot.activeTechniqueLoadout, profile.skills, {
-      activeCultivationMethodId: snapshot.activeCultivationMethodId,
-      activeDefenseTechniqueId: snapshot.activeDefenseTechniqueId,
-      activeMovementTechniqueId: snapshot.activeMovementTechniqueId,
-    })) !== JSON.stringify(normalizeTechniqueLoadout(snapshot.activeTechniqueLoadout, profile.skills, {
-      activeCultivationMethodId: snapshot.activeCultivationMethodId,
-      activeDefenseTechniqueId: snapshot.activeDefenseTechniqueId,
-      activeMovementTechniqueId: snapshot.activeMovementTechniqueId,
-    }))
+    || JSON.stringify(character.activeTechniqueLoadout) !== JSON.stringify(normalizeTechniqueLoadout(
+      snapshot.activeTechniqueLoadout,
+      profile.skills,
+      {
+        activeCultivationMethodId: snapshot.activeCultivationMethodId,
+        activeDefenseTechniqueId: snapshot.activeDefenseTechniqueId,
+        activeMovementTechniqueId: snapshot.activeMovementTechniqueId,
+      },
+    ))
     || snapshot.territorialAffiliations !== undefined
       && JSON.stringify(character.territorialAffiliations || []) !== JSON.stringify(snapshot.territorialAffiliations)
     || (character.location.countryName !== (snapshot.location?.countryName || '未知国度'))
