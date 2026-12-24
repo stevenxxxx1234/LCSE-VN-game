@@ -111,7 +111,9 @@ export interface CohortIndividualProfileBaseV1 {
   /** Optional exact body archetype; PRE-07 materialization requires it to reproduce derived Charm. */
   bodyType?: MaleBodyType | FemaleBodyType;
   cultivationTier: number;
+  cultivationSubTier?: number;
   spiritTier: number;
+  spiritSubTier?: number;
   combatStats: Record<CohortCombatAttribute, { tier: number; subTier: number }>;
   /** null means not assessed; 1–5 are the real Character AptitudeStat tiers. */
   aptitudes: Record<CohortAptitude, number | null>;
@@ -691,6 +693,15 @@ function validateIndividualProfileBase(
     || typeof raw.spiritTier !== 'number' || !Number.isInteger(raw.spiritTier) || raw.spiritTier < 0 || raw.spiritTier > 12) {
     errors.push(`FACTION_COHORT_${label}_INDIVIDUAL_PROGRESSION_INVALID`);
   }
+  for (const [tier, subTier, attribute] of [
+    [raw.cultivationTier, raw.cultivationSubTier, 'CULTIVATION'],
+    [raw.spiritTier, raw.spiritSubTier, 'SPIRIT'],
+  ] as const) {
+    if (subTier !== undefined && (typeof subTier !== 'number' || !Number.isInteger(subTier)
+      || subTier < 0 || subTier > 4 || tier === 0 && subTier !== 0)) {
+      errors.push(`FACTION_COHORT_${label}_INDIVIDUAL_${attribute}_SUB_TIER_INVALID`);
+    }
+  }
   if (!isRecord(raw.combatStats)
     || Object.keys(raw.combatStats).some(key => !COMBAT_ATTRIBUTES.includes(key as CohortCombatAttribute))
     || COMBAT_ATTRIBUTES.some(key => !Object.prototype.hasOwnProperty.call(raw.combatStats, key))) {
@@ -1026,7 +1037,7 @@ function validateMemberIndividualizationProfiles(
   for (const raw of profiles) {
     if (!isRecord(raw) || Object.keys(raw).some(key => ![
       'profileId', 'count', 'sourceEventId', 'createdAtWorldHours', 'gender', 'ageInDays', 'charmValue',
-      'cultivationTier', 'spiritTier', 'bodyType', 'combatStats', 'aptitudes', 'skillsAssessed', 'skills',
+      'cultivationTier', 'cultivationSubTier', 'spiritTier', 'spiritSubTier', 'bodyType', 'combatStats', 'aptitudes', 'skillsAssessed', 'skills',
       'professionsAssessed', 'professions', 'membershipTier', 'membershipStatus', 'joinedAtHours',
       'membershipSnapshot', 'positionId', 'positionSnapshot', 'organizationUnitFactionId',
     ].includes(key))) {
