@@ -9,7 +9,7 @@ const admissionService = read('services/factionAdmissionService.ts');
 
 assert.ok(screen.includes("import { FactionAdmissionPanel } from './FactionAdmissionPanel';"));
 assert.ok(screen.includes("import { FactionAdmissionReviewPanel } from './FactionAdmissionReviewPanel';"));
-const applicantPanelUse = screen.indexOf('<FactionAdmissionPanel factionId={selectedFaction.id} />');
+const applicantPanelUse = screen.indexOf('<FactionAdmissionPanel factionId={selectedFaction.id} applicantCharacterId={protagonist?.characterId} />');
 const reviewPanelUse = screen.indexOf('<FactionAdmissionReviewPanel');
 const positionSection = screen.indexOf('{selectedFactionRosterLayers.positions.length > 0 &&');
 assert.ok(applicantPanelUse > 0 && reviewPanelUse > 0);
