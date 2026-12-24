@@ -20,7 +20,7 @@ declare module '../types' {
   }
 }
 
-declare module './territorialAuthorityRules' {
+declare module './v425ModelExtensions' {
   interface CityTerritorialAuthorityPolicyV1 {
     /** The root charter government that explicitly delegated this local registry. */
     delegatedByFactionId?: string;
