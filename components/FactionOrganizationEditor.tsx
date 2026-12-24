@@ -13,6 +13,8 @@ import type { TechniqueDefinitionRecord } from '../domain/techniqueLibraryRules'
 import TechniqueLibraryPanel from './TechniqueLibraryPanel';
 import { createDefaultFactionAdmissionPolicy, splitLegacyFactionCatalogs } from '../domain/factionAcademyRules';
 import { deriveFactionRosterLayers, type FactionRoleKind } from '../domain/factionIdentityRules';
+import { cloneFactionPositionPolicy, createDefaultFactionPositionPolicy, type FactionPositionPolicy, type FactionPositionRoleKind, type FactionPositionTier } from '../domain/factionPositionRules';
+import '../domain/v427ModelExtensions';
 import { saveFactionOrganization, assignExistingCharacterRole, removeFactionRoleAssignment, generateFactionMember, expelFactionMember } from '../services/factionIdentityService';
 import { useCharacterStore } from '../stores/useCharacterStore';
 import { useGameStore } from '../stores/useGameStore';
@@ -62,6 +64,8 @@ const FactionOrganizationEditor: React.FC<{
   // until the designer explicitly configures the optional B-layer membership program.
   const [membershipPolicy, setMembershipPolicy] = useState<FactionMembershipPolicy | null>(() =>
     faction.membershipPolicy ? cloneMembershipPolicy(faction.membershipPolicy) : null);
+  const [positionPolicy, setPositionPolicy] = useState<FactionPositionPolicy | null>(() =>
+    faction.positionPolicy ? cloneFactionPositionPolicy(faction.positionPolicy) : null);
   
   const [ownerId, setOwnerId] = useState(faction.ownerCharacterId || '');
   const [controllerId, setControllerId] = useState(faction.controllerCharacterId || faction.leaderCharacterId || '');
@@ -91,6 +95,7 @@ const FactionOrganizationEditor: React.FC<{
     setName(faction.name); setTier(faction.tier); setDescription(faction.description || '');
     setAdmissionPolicy(faction.admissionPolicy ? { ...faction.admissionPolicy } : createDefaultFactionAdmissionPolicy({ organizationType: faction.organizationType || 'general', factionName: faction.name || '组织', tier: faction.tier || 1, administrativeLevel: faction.administrativeLevel || 3 }));
     setMembershipPolicy(faction.membershipPolicy ? cloneMembershipPolicy(faction.membershipPolicy) : null);
+    setPositionPolicy(faction.positionPolicy ? cloneFactionPositionPolicy(faction.positionPolicy) : null);
     const rawOwner = typeof (faction as any).owner === 'string' ? (faction as any).owner.trim() : '';
     const rawController = typeof (faction as any).controller === 'string' ? (faction as any).controller.trim() : '';
     const legacyOwnerMatches = rawOwner && !faction.ownerCharacterId ? characters.filter(character => character.name.trim() === rawOwner) : [];
@@ -140,6 +145,7 @@ const FactionOrganizationEditor: React.FC<{
       ownerCharacterId: ownerId || null, controllerCharacterId: controllerId || null,
       learningOffers: offers, techniqueOffers: techniques, jobOpenings, admissionPolicy,
       ...(membershipPolicy ? { membershipPolicy: cloneMembershipPolicy(membershipPolicy) } : {}),
+      ...(positionPolicy ? { positionPolicy: cloneFactionPositionPolicy(positionPolicy) } : {}),
     } });
   });
 
@@ -225,6 +231,22 @@ const FactionOrganizationEditor: React.FC<{
     await assignExistingCharacterRole({ factionId: faction.id, characterId: existingPersonId, roleKind: existingRole, title: existingTitle });
     setMessage(`已添加组织身份：${existingTitle}。`);
   });
+  const updatePositionPolicy = (patch: Partial<FactionPositionPolicy>) => setPositionPolicy(current => current
+    ? { ...current, ...patch }
+    : current);
+  const updatePositionTierRule = (tier: FactionPositionTier, patch: Partial<FactionPositionPolicy['tiers'][number]>) => {
+    setPositionPolicy(current => current ? {
+      ...current,
+      tiers: current.tiers.map(row => row.tier === tier ? { ...row, ...patch,
+        ...(patch.allOf ? { allOf: { ...row.allOf, ...patch.allOf } } : {}) } : row),
+    } : current);
+  };
+  const updatePositionStartingTier = (roleKind: FactionPositionRoleKind, tier: FactionPositionTier) => {
+    setPositionPolicy(current => current ? {
+      ...current,
+      initialTierByRoleKind: { ...current.initialTierByRoleKind, [roleKind]: tier },
+    } : current);
+  };
 
   return <div className="fixed inset-0 z-[65] flex items-center justify-center bg-black/80 p-3" onClick={onClose}>
     <div className="w-full max-w-4xl max-h-[92vh] overflow-y-auto rounded-xl border border-indigo-700 bg-gray-900 p-4 space-y-4" onClick={event => event.stopPropagation()}>
