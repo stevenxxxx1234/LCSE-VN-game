@@ -224,10 +224,12 @@ export async function establishCountryTerritorialGovernanceCharter(input: {
     prepare: async eventId => {
       const countries = readCountries();
       const country = findCountry(countries, input.countryId);
-      if (country.territorialGovernance) throw new Error('TERRITORIAL_GOVERNANCE_CHARTER_ALREADY_EXISTS');
       const government = findRootGovernmentFaction(country, input.governingFactionId);
       assertTerritorialAuthorityController(government, input.actorCharacterId);
       const actor = findActor(input.actorCharacterId);
+      // Authenticate the root Government Controller before revealing whether
+      // a one-time charter already exists on this Country.
+      if (country.territorialGovernance) throw new Error('TERRITORIAL_GOVERNANCE_CHARTER_ALREADY_EXISTS');
       const currentAuthority = country.territorialAuthority;
       const currentIssuers = [
         currentAuthority?.citizenshipIssuerFactionId,
