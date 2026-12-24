@@ -4,6 +4,9 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const rules = require('../.test-build/domain/factionCohortRules.js');
 const { SkillType } = require('../.test-build/types.js');
+const validSkillTypes = Object.values(SkillType).filter(value =>
+  typeof value !== 'string' || !Object.prototype.hasOwnProperty.call(SkillType, value));
+assert.ok(validSkillTypes.length > 0, 'the game must expose its canonical SkillType values');
 
 const factionId = 'faction:v441:association';
 const branchId = 'faction:v441:regional-branch';
@@ -82,8 +85,8 @@ const unitTemplate = {
     { aptitude: 'charm', minimumTier: 1 },
   ],
   requiredSkills: [
-    { skillType: SkillType.LIFE, minimumTier: 2, minimumSubTier: 0 },
-    { skillType: SkillType.CULTIVATION, minimumTier: 3, minimumSubTier: 1 },
+    { skillType: validSkillTypes[0], minimumTier: 2, minimumSubTier: 0 },
+    { skillType: validSkillTypes[1] ?? validSkillTypes[0], minimumTier: 3, minimumSubTier: 1 },
   ],
   equipmentItemIds: ['item:v441:bow', 'item:v441:armor'],
   techniqueItemIds: ['item:v441:archery-technique'],
