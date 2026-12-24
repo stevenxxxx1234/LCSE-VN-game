@@ -42,6 +42,37 @@ export interface CohortSkillProfileV1 {
   count: number;
   skills: CohortSkillProfileSkillV1[];
 }
+
+export interface CohortIndividualProfileBaseV1 {
+  /** Stable joint profile identity; all fields below describe the same people. */
+  profileId: string;
+  count: number;
+  sourceEventId: string;
+  createdAtWorldHours: number;
+  gender: CohortGender;
+  ageInDays: number | null;
+  charmValue: number | null;
+  cultivationTier: number;
+  spiritTier: number;
+  combatStats: Record<CohortCombatAttribute, { tier: number; subTier: number }>;
+  /** null means not assessed; 1–5 are the real Character AptitudeStat tiers. */
+  aptitudes: Record<CohortAptitude, number | null>;
+  skillsAssessed: boolean;
+  skills: CohortSkillProfileSkillV1[];
+}
+
+export interface MemberCohortIndividualizationProfileV1 extends CohortIndividualProfileBaseV1 {
+  membershipTier: number;
+  positionId: string | null;
+  /** Missing means the host Faction; explicit branch IDs remain independently addressable. */
+  organizationUnitFactionId?: string;
+}
+
+export interface UnitCohortIndividualizationProfileV1 extends CohortIndividualProfileBaseV1 {
+  militaryRank: number;
+  equipmentSetId: string | null;
+  supplyStatus: 'supplied' | 'undersupplied' | 'critical';
+}
 export type FactionMemberKind =
   | 'ordinary'
   | 'student'
@@ -100,6 +131,9 @@ export interface MemberCohortV1 {
   unassessedCharmCount: number;
   skillProfileDistribution: CohortSkillProfileV1[];
   unassessedSkillProfileCount: number;
+  /** Optional joint profile index. Marginal distributions are never used to fabricate individual records. */
+  individualizationProfiles?: MemberCohortIndividualizationProfileV1[];
+  unprofiledIndividualizationCount?: number;
   /** Each aptitude distribution covers all 14 game aptitudes; 0=unknown and 1–5=aptitude tier. */
   aptitudeTierDistribution: CohortAptitudeDistribution;
   positionDistribution: MemberCohortPositionDistributionRowV1[];
@@ -203,6 +237,9 @@ export interface UnitCohortV1 {
   unassessedCharmCount: number;
   skillProfileDistribution: CohortSkillProfileV1[];
   unassessedSkillProfileCount: number;
+  /** Optional joint profile index for safe filtering and later individualization. */
+  individualizationProfiles?: UnitCohortIndividualizationProfileV1[];
+  unprofiledIndividualizationCount?: number;
   aptitudeTierDistribution: CohortAptitudeDistribution;
   equipmentSetDistribution: Array<{ equipmentSetId: string; count: number }>;
   unassignedEquipmentCount: number;
