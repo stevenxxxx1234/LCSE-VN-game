@@ -42,7 +42,7 @@ TERRITORY_POPULATION_RULESET_V1 集中限制人口、年龄、魅力和画像桶
 - skillProfileDistribution 中每个档案含 SkillType、分类/子类、技能主阶/子阶；画像档案人数 + 未评估技能画像人数必须等于总人口；
 - 所有来源 transition ID 唯一，revision 连续递增，Actor、世界时刻和 sourceEventId 完整；
 - 全图 validator 检查 Country / City 的 PopulationState 目标 ID / kind；
-- 若已有旧 scalar population 字段，必须与 TerritoryPopulation.totalPopulationCount 一致；不一致会失败，而不是静默任选一个值；
+- City 有既有 population 数值字段，City TerritoryPopulation.totalPopulationCount 必须与该 City.population 同步；不一致会失败，而不是静默任选一个值。Country 类型没有旧 population 标量，因此 Country 初始化必须由根治理主体显式提供普查总数，不从城市列表、成员 Cohort 或其他来源猜测；
 - getTerritoryPopulationSnapshot 返回脱离原 WorldStore 对象的只读快照。
 
 ## 4. 初始化和变更语义
@@ -55,7 +55,7 @@ TERRITORY_POPULATION_RULESET_V1 集中限制人口、年龄、魅力和画像桶
 
 `applyTerritoryPopulationPatch` 要求提交完整协调的替代分布：总人口变化必须同时提供相符的各分布/未评估人数，不接受“只改总数”造成隐藏人口差；no-op 不产出伪 transition。
 
-V442 当前只提供纯领域初始化/变更规则、validator 和只读读模型，权威 Census/迁入迁出/出生死亡事务留待后续单元按权限和来源证据接入。
+V442 当前已提供根治理章程 Controller 授权的初始化、普查替换和仅画像更新命令，使用既有 executeAuthoritativeMutation、WorldStore 写入和提交后回读。Country 总人数首次初始化必须显式提供；City 可使用其既有 population 数值。画像更新不允许改变总人口，普查调整必须提交完整协调的全部分布。迁入迁出/出生死亡事务留待后续单元按源/目标双账本和来源证据接入。
 
 ## 5. 测试与 CI
 
@@ -76,9 +76,9 @@ V442 当前只提供纯领域初始化/变更规则、validator 和只读读模�
 - 不生成 NPC 或士兵 Character，不实现“选中一个成员从 Cohort 原子转成单一 Character”的业务命令；
 - 不实现人口对劳动力、消费市场、住房、治安、学校、税基、粮食/医疗需求的经济影响；
 - 不处理跨区域迁移的源/目标双账本原子事务、人口政策/户籍/家庭关系和个体身份延续；
-- 旧档 scalar population 与新 TerritoryPopulation 的迁移/回填需未来显式版本化流程，V442 不自动猜测旧人口画像；
+- 旧 City.population 与新 TerritoryPopulation 的初始化为显式授权命令；Country 旧档没有 population scalar，不自动从 City 列表推断根总人口；旧画像不自动回填；
 - V442 不代表 PRE-07、V20.77 或 V20.72.0 前所有预备工程完成。
 
 ## 7. CI 状态
 
-领域代码、Country/City 可选扩展、测试、独立 npm 脚本、workflow path filters 和 CI 步骤已提交到 `feature/pre-01-02-technique-progression`。必须以最新 HEAD 的完整 GitHub Actions 成功作为 CI_VERIFIED 判据；当前阶段仍需继续完成可授权的 Census 事务、人口迁移与旧档升级保护。
+领域代码、Country/City 可选扩展、权威 Census/画像服务、专项测试、独立 npm 脚本、workflow path filters 和 CI 步骤已提交到 `feature/pre-01-02-technique-progression`。必须以最新 HEAD 的完整 GitHub Actions 成功作为 CI_VERIFIED 判据；当前阶段仍需继续完成可授权的 Census 事务、人口迁移与旧档升级保护。
