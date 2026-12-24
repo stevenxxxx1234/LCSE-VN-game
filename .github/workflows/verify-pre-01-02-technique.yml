@@ -78,6 +78,14 @@ on:
       - tests/v411-female-only-item-eligibility.test.mjs
       - tests/v412-faction-profession-admission.test.mjs
       - tests/v413-pre07-employment-membership-separation.test.mjs
+      - tests/v414-pre07-membership-employment-read-model.test.mjs
+      - tests/v224-faction-identity.test.mjs
+      - tests/v224-faction-identity-source-guards.test.mjs
+      - domain/factionIdentityRules.ts
+      - services/factionIdentityService.ts
+      - components/FactionOrganizationEditor.tsx
+      - components/FactionScreen.tsx
+      - components/OrganizationAffiliationPanel.tsx
       - services/professionalService.ts
       - domain/lcse/professionHireAdapter.ts
       - domain/lcse/professionHireAdapterVersion.ts
@@ -247,6 +255,12 @@ jobs:
 
       - name: Run V413 PRE-07 employment/membership/enrollment separation
         run: npm run test:v413-pre07-employment-membership-separation
+
+      - name: Run V414 PRE-07 membership/employment independent read models
+        run: npm run test:v414-pre07-membership-employment-read-model
+
+      - name: Run V371 faction membership exit/application regression
+        run: npm run test:v371-faction-membership-confirmation-ui
 
       - name: Run V305 LCSE profession hire shadow contract
         run: npm run test:v305-profession-hire-shadow
