@@ -333,6 +333,30 @@ try {
   assert.equal(validation.ok, false);
   assert.ok(validation.errors.includes('TERRITORIAL_AUTHORITY_CITY_DELEGATION_ISSUER_MISMATCH'));
 
+  const legacyCityPolicy = authorityRules.validateTerritorialAuthorityWorldGraph([{
+    ...countries[0],
+    cities: [{
+      ...countries[0].cities[0],
+      territorialAuthority: { schemaVersion: 1, residencyIssuerFactionId: cityRegistrarId },
+    }],
+  }]);
+  assert.equal(legacyCityPolicy.ok, true,
+    'a pre-V437 city registrar policy without delegation provenance remains readable');
+
+  const partialDelegation = authorityRules.validateTerritorialAuthorityWorldGraph([{
+    ...countries[0],
+    cities: [{
+      ...countries[0].cities[0],
+      territorialAuthority: {
+        schemaVersion: 1,
+        residencyIssuerFactionId: cityRegistrarId,
+        delegatedByFactionId: rootGovernmentId,
+      },
+    }],
+  }]);
+  assert.equal(partialDelegation.ok, false,
+    'new City delegation provenance must be complete, never partially inferred');
+
   const malformedCharter = authorityRules.validateTerritorialAuthorityWorldGraph([{
     ...countries[0],
     territorialGovernance: {
