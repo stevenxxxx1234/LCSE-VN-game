@@ -89,6 +89,15 @@ Module._load = function(request, parent, isMain) {
   if (request === '../stores/useCharacterStore') return { useCharacterStore };
   if (request === '../stores/useGameStore') return { useGameStore };
   if (request === './authoritativeMutation') return { executeAuthoritativeMutation };
+  // V432 tests submission/withdrawal only. The production service imports the
+  // later approval executors eagerly; keep those unrelated production modules
+  // outside this isolated service test's module graph.
+  if (request === './factionAcademyService') return { applyToFaction: async () => { throw new Error('UNEXPECTED_B_LAYER_APPROVAL_CALL'); } };
+  if (request === './territorialAffiliationService') return {
+    grantTerritorialAffiliation: async () => { throw new Error('UNEXPECTED_A_LAYER_APPROVAL_CALL'); },
+    endTerritorialAffiliation: async () => { throw new Error('UNEXPECTED_A_LAYER_TERMINATION_CALL'); },
+  };
+  if (request === './professionalService') return { hireCharacterToFaction: async () => { throw new Error('UNEXPECTED_C_LAYER_HIRE_CALL'); } };
   return originalLoad.call(this, request, parent, isMain);
 };
 
