@@ -275,14 +275,16 @@ async function commitAdmissionDecision(
   if (prior.status === 'withdrawn' || prior.status === 'rejected' || prior.status === 'approved') {
     throw new Error('FACTION_ADMISSION_APPLICATION_ALREADY_FINAL');
   }
-  if (prior.dimensionStatuses[dimension] !== 'pending') {
+  const priorDimensionStatuses = { A: 'pending' as const, B: 'pending' as const, C: 'pending' as const, ...(prior.dimensionStatuses || {}) };
+  const priorDecisionHistory = prior.decisionHistory || [];
+  if (priorDimensionStatuses[dimension] !== 'pending') {
     throw new Error('FACTION_ADMISSION_DIMENSION_ALREADY_REVIEWED');
   }
-  const dimensionStatuses = { ...prior.dimensionStatuses, [dimension]: decision };
+  const dimensionStatuses = { ...priorDimensionStatuses, [dimension]: decision };
   const next: FactionAdmissionApplicationRecord = {
     ...prior,
     dimensionStatuses,
-    decisionHistory: [...prior.decisionHistory, {
+    decisionHistory: [...priorDecisionHistory, {
       dimension,
       decision,
       reviewedByCharacterId: reviewerCharacterId,
