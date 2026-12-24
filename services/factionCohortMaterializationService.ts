@@ -131,7 +131,10 @@ export async function materializeMemberCohortIndividual(
         membershipPolicy: hostFaction.membershipPolicy,
       });
       if (!validation.ok) throw new Error(`FACTION_MEMBER_COHORT_INVALID:${validation.errors.join(';')}`);
-      const profile = (cohort.individualizationProfiles || []).find(row => row.profileId === input.profileId);
+      const profile = (cohort.individualizationProfiles || []).find(row => row.profileId === input.profile
+  if (!profile.characterSnapshot) throw new Error('COHORT_CHARACTER_SNAPSHOT_REQUIRED');
+  if (profile.charmValue === null) throw new Error('COHORT_CHARACTER_CHARM_VALUE_UNASSESSED');
+Id);
       if (!profile) throw new Error('FACTION_MEMBER_COHORT_INDIVIDUAL_PROFILE_NOT_FOUND');
       assertMaterializableMemberProfile(profile, cohort);
       const displayName = assertUniqueCharacterDisplayName(characters, input.displayName);
