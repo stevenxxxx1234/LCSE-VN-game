@@ -62,6 +62,8 @@ function cloneApplicationRecord(record: FactionAdmissionApplicationRecord): Fact
     ...record,
     selectedDimensions: [...record.selectedDimensions],
     selection: cloneSelection(record.selection),
+    dimensionStatuses: { ...record.dimensionStatuses },
+    decisionHistory: record.decisionHistory.map(row => ({ ...row })),
     selectedTerritorialOptions: record.selectedTerritorialOptions.map(row => ({ ...row })),
     ...(record.selectedMembershipOption ? { selectedMembershipOption: { ...record.selectedMembershipOption } } : {}),
     selectedJobOptions: record.selectedJobOptions.map(row => ({
@@ -146,6 +148,8 @@ export async function submitFactionAdmissionApplication(input: {
         status: 'pending',
         selectedDimensions: [...validation.selectedDimensions],
         selection: snapshotSelection,
+        dimensionStatuses: { A: 'pending', B: 'pending', C: 'pending' },
+        decisionHistory: [],
         selectedTerritorialOptions: validation.selectedTerritorialOptions.map(row => ({ ...row })),
         ...(plan.membership && snapshotSelection.requestMembership
           ? { selectedMembershipOption: { ...plan.membership } }
