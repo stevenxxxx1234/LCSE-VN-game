@@ -270,7 +270,11 @@ const FactionScreen: React.FC<FactionScreenProps> = ({ onClose }) => {
             const contract = await hireCharacterViaLcse({ contractId, characterId: protagonist.characterId, factionId: selectedFaction.id,
                 skillId, positionName: opening.title, description: opening.description, annualSalary: opening.annualSalary,
                 tier: opening.positionTier, jobOpeningId: opening.id, requiredSkillCategory: opening.requiredSkillCategory,
-                requiredSkillSubCategory: opening.requiredSkillSubCategory });
+                requiredSkillSubCategory: opening.requiredSkillSubCategory,
+                ...(selectedFaction.positionPolicy?.enabled ? {
+                  organizationPositionRoleKind: opening.organizationPositionRoleKind,
+                  organizationPositionTier: opening.organizationPositionTier,
+                } : {}) });
             setAcademyMessage(`入职成功：${contract.name}，年薪 ${contract.annualSalary}。已生成独立雇佣合同并占用一个招聘名额；不会自动加入组织成员或学员名册，相关身份需分别申请。`);
             refreshSelectedFaction(selectedFaction.id);
         } catch (error) { setAcademyMessage(error instanceof Error ? error.message : String(error)); }
@@ -845,6 +849,9 @@ const FactionScreen: React.FC<FactionScreenProps> = ({ onClose }) => {
                                         <ul className="space-y-2">{selectedFactionRosterLayers.positions.map((row, index) => <li key={row.characterId || `legacy-position-${row.characterName}-${index}`} className="flex flex-wrap items-center gap-2 p-2 bg-gray-900/60 rounded">
                                             {row.character ? <button type="button" className="text-pink-300 hover:underline text-sm font-medium" onClick={() => setPanelChar(row.character!.characterId || row.character!.name)}>{row.characterName}</button> : <span className="text-amber-300 text-sm">{row.characterName}（未解析）</span>}
                                             <div className="flex flex-wrap gap-1">{row.roleTitles.map((title, roleIndex) => <span key={`${title}-${roleIndex}`} className="text-[11px] rounded bg-amber-900/70 px-2 py-1 text-amber-200">{title}</span>)}</div>
+                                            {row.organizationPositionAssignments?.map((assignment, gradeIndex) => <span key={`${assignment.roleKind}-${assignment.title}-${gradeIndex}`} className="rounded bg-cyan-900/60 px-2 py-1 text-[10px] text-cyan-200">
+                                                {assignment.title} · C 层第 {assignment.tier} 阶（历史最高 {assignment.highestTierAttained} 阶）
+                                            </span>)}
                                             {row.unresolvedLegacy && <span className="text-[10px] text-amber-400">旧版职务姓名无法唯一对应角色</span>}
                                         </li>)}</ul>
                                     </div>}
