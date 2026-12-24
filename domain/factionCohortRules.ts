@@ -76,10 +76,18 @@ export interface CohortProfessionProfileV1 {
 
 /** Exact Character-owned value containers; empty is a deliberate snapshot, not a missing default. */
 export interface MemberCohortCharacterSnapshotV1 {
-  height: string;
+  /** Character value fields not represented by the aggregate cohort dimensions. Empty prose is allowed when explicitly authored. */
+  description: Character['description'];
+  personalityTraitsText: Character['personalityTraitsText'];
+  motivation: Character['motivation'];
+  preferences: Character['preferences'];
+  /** Expected total lifespan produced by the existing character lifespan rules; readback must reconcile exactly. */
+  lifespanDays: Character['lifespanDays'];
+  height: Character['height'];
   location?: Location;
   assets: PlayerAssets;
   equipment: Character['equipment'];
+  /** Exact inventory is written to CharacterInventoryStore, not embedded in Character. */
   inventoryItems: Item[];
 }
 
