@@ -199,7 +199,7 @@ const TerritorialGovernancePanel: React.FC<TerritorialGovernancePanelProps> = ({
                   className="mt-1 w-full rounded border border-gray-700 bg-gray-950 p-2 text-xs text-gray-200" />
               </label>
               <button type="button"
-                disabled={busy || !actorCharacterId || !/^\\d+$/.test(countryPopulationCount)
+                disabled={busy || !actorCharacterId || !/^\d+$/.test(countryPopulationCount)
                   || !Number.isSafeInteger(Number(countryPopulationCount)) || Number(countryPopulationCount) > 1_000_000_000_000}
                 onClick={() => void run(() => initializeTerritoryPopulation({
                   territoryId: countryId,
