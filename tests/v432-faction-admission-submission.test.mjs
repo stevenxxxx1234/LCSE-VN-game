@@ -85,19 +85,20 @@ const executeAuthoritativeMutation = async input => {
 };
 
 Module._load = function(request, parent, isMain) {
-  if (request === '../stores/useWorldStore') return { useWorldStore };
-  if (request === '../stores/useCharacterStore') return { useCharacterStore };
-  if (request === '../stores/useGameStore') return { useGameStore };
-  if (request === './authoritativeMutation') return { executeAuthoritativeMutation };
+  const normalizedRequest = String(request).replace(/\\.js$/, '');
+  if (normalizedRequest === '../stores/useWorldStore') return { useWorldStore };
+  if (normalizedRequest === '../stores/useCharacterStore') return { useCharacterStore };
+  if (normalizedRequest === '../stores/useGameStore') return { useGameStore };
+  if (normalizedRequest === './authoritativeMutation') return { executeAuthoritativeMutation };
   // V432 tests submission/withdrawal only. The production service imports the
   // later approval executors eagerly; keep those unrelated production modules
   // outside this isolated service test's module graph.
-  if (request === './factionAcademyService') return { applyToFaction: async () => { throw new Error('UNEXPECTED_B_LAYER_APPROVAL_CALL'); } };
-  if (request === './territorialAffiliationService') return {
+  if (normalizedRequest === './factionAcademyService') return { applyToFaction: async () => { throw new Error('UNEXPECTED_B_LAYER_APPROVAL_CALL'); } };
+  if (normalizedRequest === './territorialAffiliationService') return {
     grantTerritorialAffiliation: async () => { throw new Error('UNEXPECTED_A_LAYER_APPROVAL_CALL'); },
     endTerritorialAffiliation: async () => { throw new Error('UNEXPECTED_A_LAYER_TERMINATION_CALL'); },
   };
-  if (request === './professionalService') return { hireCharacterToFaction: async () => { throw new Error('UNEXPECTED_C_LAYER_HIRE_CALL'); } };
+  if (normalizedRequest === './professionalService') return { hireCharacterToFaction: async () => { throw new Error('UNEXPECTED_C_LAYER_HIRE_CALL'); } };
   return originalLoad.call(this, request, parent, isMain);
 };
 
