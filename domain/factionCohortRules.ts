@@ -1230,7 +1230,12 @@ export function validateMemberCohortCharacterSnapshot(
     }
   }
   if (value.activeTechniqueLoadout !== undefined) {
-    const normalized = normalizeTechniqueLoadout(value.activeTechniqueLoadout, skills);
+    // Keep the same legacy-scalar-to-loadout projection used by CharacterStore.
+    const normalized = normalizeTechniqueLoadout(value.activeTechniqueLoadout, skills, {
+      activeCultivationMethodId: value.activeCultivationMethodId,
+      activeDefenseTechniqueId: value.activeDefenseTechniqueId,
+      activeMovementTechniqueId: value.activeMovementTechniqueId,
+    });
     if (JSON.stringify(normalized) !== JSON.stringify(value.activeTechniqueLoadout)) {
       errors.push('CHARACTER_SNAPSHOT_TECHNIQUE_LOADOUT_INVALID');
     }
