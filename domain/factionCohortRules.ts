@@ -1051,8 +1051,9 @@ function validateMemberIndividualizationProfiles(
         'serviceHours', 'attendanceCount', 'qualificationEvidence', 'contributionReceipts',
       ].includes(key))
         || typeof snapshot.highestTierAttained !== 'number' || !Number.isInteger(snapshot.highestTierAttained)
-        || snapshot.highestTierAttained < membershipTier || snapshot.highestTierAttained > 5
-        || typeof snapshot.updatedAtHours !== 'number' || !isWorldHour(snapshot.updatedAtHours) || snapshot.updatedAtHours < joinedAtHours
+        || (snapshot.highestTierAttained as number) < membershipTier || (snapshot.highestTierAttained as number) > 5
+        || typeof snapshot.updatedAtHours !== 'number' || !isWorldHour(snapshot.updatedAtHours)
+        || (snapshot.updatedAtHours as number) < joinedAtHours
         || !isNonNegativeSafeInteger(snapshot.contributionPoints)
         || !isNonNegativeSafeInteger(snapshot.lifetimeSpend)
         || typeof snapshot.serviceHours !== 'number' || !Number.isFinite(snapshot.serviceHours) || snapshot.serviceHours < 0
@@ -1102,11 +1103,11 @@ function validateMemberIndividualizationProfiles(
         || position.source !== undefined && !['manual', 'admission', 'employment', 'ownership', 'migration'].includes(String(position.source))
         || position.organizationPositionTier !== undefined && (typeof position.organizationPositionTier !== 'number'
           || !Number.isInteger(position.organizationPositionTier)
-          || position.organizationPositionTier < 1 || position.organizationPositionTier > 5)
+          || (position.organizationPositionTier as number) < 1 || (position.organizationPositionTier as number) > 5)
         || position.highestOrganizationPositionTier !== undefined && (typeof position.highestOrganizationPositionTier !== 'number'
           || !Number.isInteger(position.highestOrganizationPositionTier)
-          || position.highestOrganizationPositionTier < (typeof position.organizationPositionTier === 'number' ? position.organizationPositionTier : 1)
-          || position.highestOrganizationPositionTier > 5)
+          || (position.highestOrganizationPositionTier as number) < (typeof position.organizationPositionTier === 'number' ? position.organizationPositionTier : 1)
+          || (position.highestOrganizationPositionTier as number) > 5)
         || (position.organizationPositionTier !== undefined || position.highestOrganizationPositionTier !== undefined)
           && position.organizationPositionPolicyVersion !== 1
         || position.organizationPositionContributionPoints !== undefined && !isNonNegativeSafeInteger(position.organizationPositionContributionPoints)
