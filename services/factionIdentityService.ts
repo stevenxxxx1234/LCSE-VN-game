@@ -249,6 +249,9 @@ export async function assignExistingCharacterRole(input: {
     const beforeFaction = locateFaction(currentCountries, factionId).faction;
     const wasMember = (beforeFaction.memberCharacterIds || []).includes(character.characterId!);
     const wasLegacyMemberName = (beforeFaction.members || []).includes(character.name);
+    if (roleKind === 'member' && beforeFaction.membershipPolicy !== undefined) {
+      throw new Error('该组织启用了独立五级成员计划，请通过正式成员申请建立 B 层会员记录；职位分配不能绕过会员资格审核。');
+    }
     const nextCountries = updateFactionInCountries(currentCountries, factionId, faction =>
       assignFactionRole(faction, character, roleKind, title, useGameStore.getState().gameTimeInHours, 'manual', {
         membershipEffect: roleKind === 'member' ? 'add' : 'preserve',
@@ -286,21 +289,36 @@ export async function removeFactionRoleAssignment(input: {
         throw new Error('该角色不是当前登记的对应职务人，拒绝移除其他人的身份。');
       }
     }
+
+    const now = useGameStore.getState().gameTimeInHours;
+    const membershipProgramConfigured = currentFaction.membershipPolicy !== undefined;
+    const departure = roleKind === 'member'
+      ? prepareFactionMembershipDeparture({
+        factionId: input.factionId,
+        characterId: character.characterId!,
+        membershipRecords: currentFaction.membershipRecords,
+        membershipPolicy: currentFaction.membershipPolicy,
+        updatedAtHours: now,
+      })
+      : {};
+    const priorEnrollments = currentFaction.enrollments || [];
     const nextCountries = updateFactionInCountries([...useWorldStore.getState().countries], input.factionId, faction => {
       let next = faction;
       if (roleKind === 'owner' || roleKind === 'controller') {
         next = clearFactionRole(next, roleKind);
       } else {
-        next = { ...next, roleAssignments: (next.roleAssignments || []).filter(row => !(row.characterId === character.characterId && row.roleKind === roleKind)) } as Faction;
+        next = { ...next, roleAssignments: (next.roleAssignments || []).filter(row =>
+          !(row.characterId === character.characterId && row.roleKind === roleKind)) } as Faction;
       }
       if (roleKind === 'member') {
-        // Removing B-layer member assignment must not be retained by C-layer
-        // employment or ordinary manager/supervisor appointments. Enrollment
-        // remains a B-layer student relation until its own process ends it.
+        // Under explicit V416+ membership policy, course Enrollment is not a
+        // membership fallback. The member assignment and MembershipRecord are
+        // terminated independently; course learning budget remains untouched.
         const anotherMemberRole = (next.roleAssignments || []).some(row =>
           row.characterId === character.characterId && row.roleKind === 'member');
-        const enrolled = (next.enrollments || []).some(row => row.characterId === character.characterId);
-        if (!anotherMemberRole && !enrolled) {
+        const legacyEnrollmentKeepsMembership = !membershipProgramConfigured
+          && (next.enrollments || []).some(row => row.characterId === character.characterId);
+        if (!anotherMemberRole && !legacyEnrollmentKeepsMembership) {
           const sameNameCount = useCharacterStore.getState().getAllCharacters()
             .filter(row => row.name.trim() === character.name.trim()).length;
           next = { ...next,
@@ -308,6 +326,9 @@ export async function removeFactionRoleAssignment(input: {
             members: sameNameCount > 1 ? (next.members || [])
               : (next.members || []).filter(name => name !== character.name),
           } as Faction;
+        }
+        if (departure.membershipRecords !== undefined) {
+          next = { ...next, membershipRecords: departure.membershipRecords } as Faction;
         }
       }
       return next;
@@ -317,14 +338,25 @@ export async function removeFactionRoleAssignment(input: {
     if (roleKind === 'member') {
       const stillHasMemberRole = (committed.roleAssignments || []).some(row =>
         row.characterId === character.characterId && row.roleKind === 'member');
-      const stillEnrolled = (committed.enrollments || []).some(row => row.characterId === character.characterId);
-      if (!stillHasMemberRole && !stillEnrolled) {
+      const legacyEnrollmentKeepsMembership = !membershipProgramConfigured
+        && (committed.enrollments || []).some(row => row.characterId === character.characterId);
+      if (!stillHasMemberRole && !legacyEnrollmentKeepsMembership) {
         const sameNameCount = useCharacterStore.getState().getAllCharacters()
           .filter(row => row.name.trim() === character.name.trim()).length;
         if ((committed.memberCharacterIds || []).includes(character.characterId!)
           || sameNameCount === 1 && (committed.members || []).includes(character.name)) {
           throw new Error('成员身份移除后仍残留成员 ID/姓名投影，已回滚。');
         }
+      }
+      if (membershipProgramConfigured
+        && JSON.stringify(committed.enrollments || []) !== JSON.stringify(priorEnrollments)) {
+        throw new Error('移除职位中的成员身份不得改变独立课程 Enrollment，已回滚。');
+      }
+      if (departure.terminatedMembershipId) {
+        const matches = (committed.membershipRecords || []).filter(row =>
+          row.membershipId === departure.terminatedMembershipId && row.characterId === character.characterId
+            && row.status === 'terminated' && row.updatedAtHours === now);
+        if (matches.length !== 1) throw new Error('移除成员职位后的五级会员终止历史回读失败，已回滚。');
       }
     }
     if (roleKind === 'owner' && committed.ownerCharacterId === character.characterId) throw new Error('所有者身份未能移除，已回滚。');
@@ -336,7 +368,6 @@ export async function removeFactionRoleAssignment(input: {
   });
 }
 
-/** A normal member may leave voluntarily; contracts and property/control rights are never silently revoked. */
 export async function leaveFactionMembership(input: { factionId: string; characterId: string }): Promise<void> {
   const factionId = input.factionId?.trim();
   const characterId = input.characterId?.trim();
@@ -519,6 +550,9 @@ export async function generateFactionMember(input: {
   if (currentCharacters.some(row => row.name.trim() === name)) throw new Error('已有同名角色。请使用不同姓名，避免人物身份与旧角色混淆。');
   const initialLocated = locateFaction(useWorldStore.getState().countries, input.factionId);
   const faction = initialLocated.faction;
+  if (roleKind === 'member' && faction.membershipPolicy !== undefined) {
+    throw new Error('该组织启用了独立五级成员计划，不能通过 AI 添加人物绕过正式成员申请；请先完成成员准入。');
+  }
   const initialCountryName = useWorldStore.getState().countries[initialLocated.countryIndex].name;
   const initialCityName = useWorldStore.getState().countries[initialLocated.countryIndex].cities[initialLocated.cityIndex].name;
   const roleTitle = assertWorldTextAllowed((input.roleTitle || '').trim() || defaultRoleTitle(roleKind), '势力人物身份');
