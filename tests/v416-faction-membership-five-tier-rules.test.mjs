@@ -210,14 +210,14 @@ assert.throws(() => rules.recordFactionMembershipContribution(subscriber, {
   occurredAtHours: 2,
   description: '空收据。',
 }, luxuryClub), /RECEIPT_HAS_NO_EFFECT/);
-assert.throws(() => rules.recordFactionMembershipContribution(subscriber, {
+assert.throws(() => rules.recordFactionMembershipContribution(retainedDiamond, {
   receiptId: 'receipt:v416:time-regress',
   kind: 'manual',
   contributionPoints: 1,
   currencyAmount: 0,
   serviceHours: 0,
   attendanceCount: 0,
-  occurredAtHours: 0,
+  occurredAtHours: 10,
   description: '时间倒退。',
 }, luxuryClub), /RECEIPT_TIME_REGRESSION/);
 
