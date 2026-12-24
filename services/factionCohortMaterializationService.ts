@@ -3,6 +3,7 @@ import type {
   CombatStats,
   Country,
   Faction,
+  NpcScheduleBlock,
   PlayerAssets,
   Skill,
 } from '../types';
@@ -708,7 +709,7 @@ function assertCharacterMatchesMemberProfile(
     ...(row.schedule ? {
       schedule: {
         ...row.schedule,
-        blocks: (row.schedule.blocks || []).slice(0, 64).map(block => ({
+        blocks: ((row.schedule.blocks || []) as NpcScheduleBlock[]).slice(0, 64).map((block: NpcScheduleBlock) => ({
           ...block,
           activity: assertWorldTextAllowed(String(block.activity || ''), '职业日程'),
           ...(block.location ? {
