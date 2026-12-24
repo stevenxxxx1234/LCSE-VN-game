@@ -22,6 +22,7 @@ import { calculateDerivedEP, calculateDerivedEPAdjustment, calculateEquipmentEPB
 import { sanitizeEconomyLedger } from '../domain/economy';
 import '../domain/v213ModelExtensions';
 import '../domain/v214ModelExtensions';
+import '../domain/v444ModelExtensions';
 import '../domain/v216ModelExtensions';
 import { projectCharacterRuntimeExtensions } from '../domain/characterRuntimeExtensions';
 import { makeAdministrativeSpatialBinding, resolveAdministrativeLocationRef } from '../domain/spatialBindingRules';
@@ -446,6 +447,24 @@ export const useCharacterStore = create<CharacterState>()(
                         return [{ ...profession, name: assertWorldTextAllowed(String(profession.name || ''), '职业名称'), description: assertWorldTextAllowed(String(profession.description || ''), '职业说明'), employerName: assertWorldTextAllowed(String(profession.employerName || ''), '雇主名称'), schedule }];
                     } catch { return []; }
                 }) : [];
+                const safeProfessionQualifications = Array.isArray(merged.professionQualifications)
+                    ? merged.professionQualifications.flatMap((qualification: any) => {
+                        if (!qualification || typeof qualification !== 'object'
+                            || typeof qualification.id !== 'string' || !qualification.id.trim()
+                            || typeof qualification.annualSalary !== 'number' || !Number.isFinite(qualification.annualSalary)
+                            || qualification.annualSalary < 0
+                            || !Number.isInteger(qualification.tier) || qualification.tier < 1 || qualification.tier > 12
+                            || !Object.values(SkillType).includes(qualification.type)) return [];
+                        try {
+                            return [{
+                                ...qualification,
+                                name: assertWorldTextAllowed(String(qualification.name || ''), '职业资格名称'),
+                                description: assertWorldTextAllowed(String(qualification.description || ''), '职业资格说明'),
+                                employerName: assertWorldTextAllowed(String(qualification.employerName || ''), '职业资格来源组织'),
+                            }];
+                        } catch { return []; }
+                    })
+                    : [];
                 const rawServiceHistory = Array.isArray((merged as any).serviceHistory) ? (merged as any).serviceHistory.slice(-500) : [];
                 const seenReceiptIds = new Set<string>();
                 const safeServiceHistory = rawServiceHistory.flatMap((receipt: any) => {
@@ -523,6 +542,7 @@ export const useCharacterStore = create<CharacterState>()(
                     portraitAssetId: Number.isSafeInteger((merged as any).portraitAssetId) && (merged as any).portraitAssetId > 0
                         ? (merged as any).portraitAssetId : undefined,
                     stats: [], attributes: [], assets: safeAssets, skills: safeSkills, professions: safeProfessions,
+                    professionQualifications: safeProfessionQualifications,
                     affinities: merged.affinities || [],
                     preferences: { ...(merged.preferences || { text: '', isLocked: false }), text: assertWorldTextAllowed(String(merged.preferences?.text || ''), '人物喜好') },
                     relationships: merged.relationships || [],
