@@ -560,14 +560,14 @@ function validateSkillProfileDistribution(
       }
       if (skill.source !== undefined && ![
         '书籍', '传授', '自创', '悟道', '初始', '势力课程', '势力传承', '商店研修', '遗迹研修',
-      ].includes(skill.source)
+      ].includes(String(skill.source))
         || skill.sourceBookIds !== undefined && (!Array.isArray(skill.sourceBookIds)
           || skill.sourceBookIds.length > 200 || skill.sourceBookIds.some(id => !isStableId(id)))
         || skill.learnedAtHours !== undefined && !isWorldHour(skill.learnedAtHours)
         || skill.lastUsedAtHours !== undefined && !isWorldHour(skill.lastUsedAtHours)
         || skill.cooldownHours !== undefined && (typeof skill.cooldownHours !== 'number' || !Number.isFinite(skill.cooldownHours) || skill.cooldownHours < 0)
         || skill.resourceCost !== undefined && (typeof skill.resourceCost !== 'number' || !Number.isFinite(skill.resourceCost) || skill.resourceCost < 0)
-        || skill.slotIndex !== undefined && skill.slotIndex !== null && (!Number.isInteger(skill.slotIndex) || skill.slotIndex < 1 || skill.slotIndex > 5)
+        || skill.slotIndex !== undefined && skill.slotIndex !== null && (typeof skill.slotIndex !== 'number' || !Number.isInteger(skill.slotIndex) || skill.slotIndex < 1 || skill.slotIndex > 5)
         || skill.uses !== undefined && !isNonNegativeSafeInteger(skill.uses)
         || skill.requiresCultivation !== undefined && typeof skill.requiresCultivation !== 'boolean'
         || skill.prerequisiteAbilityIds !== undefined && (!Array.isArray(skill.prerequisiteAbilityIds)
@@ -576,7 +576,7 @@ function validateSkillProfileDistribution(
           || Object.entries(skill.effectProfile).some(([key, value]) => !/^[a-zA-Z][a-zA-Z0-9_]{0,39}$/.test(key)
             || !(typeof value === 'boolean' || typeof value === 'number' && Number.isFinite(value)
               || typeof value === 'string' && value.length <= 120)))
-        || skill.damageMode !== undefined && !['physical', 'energy', 'dual'].includes(skill.damageMode)
+        || skill.damageMode !== undefined && !['physical', 'energy', 'dual'].includes(String(skill.damageMode))
         || skill.elementalAffinity !== undefined && (!Array.isArray(skill.elementalAffinity)
           || skill.elementalAffinity.length > 7 || skill.elementalAffinity.some(value => !['金', '木', '水', '火', '土', '风', '雷'].includes(value)))
         || skill.minimumAptitudeTier !== undefined && (typeof skill.minimumAptitudeTier !== 'number' || !Number.isInteger(skill.minimumAptitudeTier) || skill.minimumAptitudeTier < 1 || skill.minimumAptitudeTier > 5)
@@ -592,9 +592,9 @@ function validateSkillProfileDistribution(
         || skill.definitionVersion !== undefined && !isNonNegativeSafeInteger(skill.definitionVersion)
         || skill.templateId !== undefined && !isStableId(skill.templateId)
         || skill.templateVersion !== undefined && !isNonNegativeSafeInteger(skill.templateVersion)
-        || skill.effectMode !== undefined && !['active', 'passive'].includes(skill.effectMode)
-        || skill.effectScope !== undefined && !['self', 'target', 'area', 'world'].includes(skill.effectScope)
-        || skill.techniqueModeOrigin !== undefined && !['explicit-template', 'legacy-default'].includes(skill.techniqueModeOrigin)
+        || skill.effectMode !== undefined && !['active', 'passive'].includes(String(skill.effectMode))
+        || skill.effectScope !== undefined && !['self', 'target', 'area', 'world'].includes(String(skill.effectScope))
+        || skill.techniqueModeOrigin !== undefined && !['explicit-template', 'legacy-default'].includes(String(skill.techniqueModeOrigin))
         || skill.femaleOnly !== undefined && typeof skill.femaleOnly !== 'boolean'
         || skill.dualCultivation !== undefined && typeof skill.dualCultivation !== 'boolean'
         || skill.femaleNpcOnly !== undefined && typeof skill.femaleNpcOnly !== 'boolean'
