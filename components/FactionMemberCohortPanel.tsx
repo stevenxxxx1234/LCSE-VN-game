@@ -450,6 +450,13 @@ const FactionMemberCohortPanel: React.FC<Props> = ({ faction, actorCharacterId, 
                 <div className="text-[10px] text-gray-500">
                   修为 {profile.cultivationTier}阶/{profile.cultivationSubTier ?? '子阶未记录'} · 精神 {profile.spiritTier}阶/{profile.spiritSubTier ?? '子阶未记录'} · 技能 {profile.skills.length} 项 · 职业资格 {profile.professions.length} 项 · 职位 {profile.positionSnapshot?.title || '未分配'}
                 </div>
+                {selectedCohort?.memberKind === 'student' && (
+                  <div className="text-[10px] text-sky-300">
+                    {profile.enrollmentSnapshot
+                      ? `学员课程额度：年度 ${profile.enrollmentSnapshot.annualStudyYear} · 已用阶数 ${profile.enrollmentSnapshot.annualStudyTierUsed}/12`
+                      : '该学员缺少原始年度课程额度快照，禁止个体化；不会将课程额度重置为零。'}
+                  </div>
+                )}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-2 rounded border border-gray-800/80 bg-gray-950/70 p-2">
                   <div className="md:col-span-2 text-[11px] font-semibold text-cyan-200">新 Character 档案（由操作者明确填写）</div>
                   <p className="md:col-span-2 text-[10px] text-gray-500">
@@ -559,7 +566,7 @@ const FactionMemberCohortPanel: React.FC<Props> = ({ faction, actorCharacterId, 
                       className="mt-1 w-full rounded border border-gray-700 bg-gray-950 px-2 py-1.5 text-xs text-white" />
                   </label>
                   <button type="button"
-                    disabled={!isAuthorized || !query.ok || profile.count !== 1 || !actorCharacterId || !!busyProfileId || !(displayNames[profile.profileId] || '').trim()}
+                    disabled={!isAuthorized || !query.ok || profile.count !== 1 || !actorCharacterId || !!busyProfileId || !(displayNames[profile.profileId] || '').trim() || selectedCohort.memberKind === 'student' && !profile.enrollmentSnapshot}
                     onClick={() => void materialize(profile)}
                     className="rounded bg-cyan-700 px-3 py-2 text-xs text-white disabled:opacity-40">
                     {busyProfileId === profile.profileId ? '正在转换…' : profile.count === 1 ? '转化为独立 Character' : '画像组需先拆分为单人'}
