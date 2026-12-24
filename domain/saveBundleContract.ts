@@ -3,6 +3,8 @@ import { preflightAndMigrateSaveOwnership } from './saveBundlePreflight';
 import { SAVE_KEY_MIGRATIONS } from './saveMigrationRegistry';
 import { normalizeLcseRuntimeSnapshot, validateLcseRuntimeSnapshot } from './lcse/persistence';
 import { validateWorldTickRuntimeState } from './worldTickRuntime';
+import { validateTechniqueDefinitionRecord } from './techniqueLibraryRules';
+import { validateTechniqueTemplateExampleRecord } from './techniqueTemplateExamples';
 import { isValidStoryArchiveSegments, MAX_STORY_ARCHIVE_SEGMENTS, isValidStoryArchiveManifest, isValidStoryArchiveEmbeddedPayload, isValidStoryArchiveLocalReference, type StoryArchiveSavePayload } from './storyArchiveRules';
 
 /** Contract for complete game-state backups. API credentials and media blobs are excluded. */
@@ -205,6 +207,32 @@ function normalizePersistedStore(key: string, raw: string, allowLegacyState = fa
     optionalShape('countries', Array.isArray);
     optionalShape('cultivationSystemMap', isRecord);
     optionalShape('worldTickRuntime', value => validateWorldTickRuntimeState(value).valid);
+    // PRE-03 added these fields additively. Old saves may omit either field;
+    // once present, every immutable version must validate before IDB mutation.
+    optionalShape('techniqueLibrary', Array.isArray);
+    if (Array.isArray(state.techniqueLibrary)) {
+      const seen = new Set<string>();
+      for (const definition of state.techniqueLibrary) {
+        const errors = validateTechniqueDefinitionRecord(definition);
+        if (errors.length) throw new Error(`存档功法库定义无效：${errors.join('；')}`);
+        const row = definition as { definitionId: string; definitionVersion: number };
+        const identity = `${row.definitionId}@${row.definitionVersion}`;
+        if (seen.has(identity)) throw new Error(`存档功法库包含重复定义版本：${identity}`);
+        seen.add(identity);
+      }
+    }
+    optionalShape('techniqueTemplateExamples', Array.isArray);
+    if (Array.isArray(state.techniqueTemplateExamples)) {
+      const seen = new Set<string>();
+      for (const example of state.techniqueTemplateExamples) {
+        const errors = validateTechniqueTemplateExampleRecord(example);
+        if (errors.length) throw new Error(`存档功法范例无效：${errors.join('；')}`);
+        const row = example as { exampleId: string; exampleVersion: number };
+        const identity = `${row.exampleId}@${row.exampleVersion}`;
+        if (seen.has(identity)) throw new Error(`存档功法范例包含重复版本：${identity}`);
+        seen.add(identity);
+      }
+    }
   } else if (key === 'visualNovelRelationEdges_v18') {
     optionalShape('edges', isRecord);
   } else if (key === 'visualNovelJournalState_v1') {
