@@ -1,5 +1,6 @@
 import { mapSharedAffinityValueToState } from '../domain/affinityRules';
 import { isMaleSex } from './genderUtils';
+import '../domain/v444ModelExtensions';
 import {
     BOOK_READING_RULES_V1,
     CHARM_RULES_V1,
@@ -151,7 +152,12 @@ export function calculateCharm(character: Character): number {
         const assetComponent = Math.min(CHARM_RULES_V1.maleAssetCap, Math.log10(Math.max(0, totalAssetValue) + 1) * CHARM_RULES_V1.maleAssetLogScale);
         const powerComponent = Math.min(CHARM_RULES_V1.maleCultivationCap, cultivationTier * CHARM_RULES_V1.maleCultivationPerTier);
         const professions = Array.isArray(character.professions) ? character.professions : [];
-        const professionTier = professions.reduce((max, p) => Math.max(max, safeNum(p?.tier, 0)), 0);
+        const professionTier = Math.max(
+            professions.reduce((max, p) => Math.max(max, safeNum(p?.tier, 0)), 0),
+            Array.isArray(character.professionQualifications)
+                ? character.professionQualifications.reduce((max, p) => Math.max(max, safeNum(p?.tier, 0)), 0)
+                : 0,
+        );
         const professionComponent = Math.min(CHARM_RULES_V1.maleProfessionCap, professionTier * CHARM_RULES_V1.maleProfessionPerTier);
 
         const bodyComponent = CHARM_RULES_V1.maleBodyBonus[character.bodyType as keyof typeof CHARM_RULES_V1.maleBodyBonus] ?? 0;
