@@ -11,7 +11,8 @@ import {
   type FactionAdmissionSelection,
 } from '../domain/factionAdmissionRules';
 import '../domain/v432ModelExtensions';
-import { createFactionMembershipRecord, resolveFactionMembershipApplicationMode } from '../domain/factionMembershipRules';
+import { createFactionMembershipRecord } from '../domain/factionMembershipRules';
+import { resolveFactionMembershipApplicationMode } from '../domain/factionMembershipApplicationRules';
 import { validateFactionJobOpening } from '../domain/professionRules';
 import { grantTerritorialAffiliation, endTerritorialAffiliation } from './territorialAffiliationService';
 import { hireCharacterToFaction } from './professionalService';
@@ -67,7 +68,12 @@ function cloneApplicationRecord(record: FactionAdmissionApplicationRecord): Fact
     ...record,
     selectedDimensions: [...record.selectedDimensions],
     selection: cloneSelection(record.selection),
-    dimensionStatuses: { A: 'pending', B: 'pending', C: 'pending', ...(record.dimensionStatuses || {}) },
+    dimensionStatuses: {
+      ...(record.dimensionStatuses || {}),
+      A: record.dimensionStatuses?.A ?? 'pending',
+      B: record.dimensionStatuses?.B ?? 'pending',
+      C: record.dimensionStatuses?.C ?? 'pending',
+    },
     decisionHistory: (record.decisionHistory || []).map(row => ({ ...row })),
     selectedTerritorialOptions: record.selectedTerritorialOptions.map(row => ({ ...row })),
     ...(record.selectedMembershipOption ? { selectedMembershipOption: { ...record.selectedMembershipOption } } : {}),
@@ -100,6 +106,7 @@ export async function submitFactionAdmissionApplication(input: {
   const worldVersion = input.expectedWorldVersion ?? useGameStore.getState().worldVersion;
 
   const result = await executeAuthoritativeMutation({
+    mode: 'story',
     commandType: 'faction.admission.apply',
     actorId: input.applicantCharacterId,
     targetId: input.applicantCharacterId,
@@ -194,6 +201,7 @@ export async function withdrawFactionAdmissionApplication(input: {
   }
   const eventId = makeAttemptEventId('withdraw', requestId);
   const result = await executeAuthoritativeMutation({
+    mode: 'story',
     commandType: 'faction.admission.withdraw',
     actorId: input.applicantCharacterId,
     targetId: input.applicantCharacterId,
@@ -275,7 +283,12 @@ async function commitAdmissionDecision(
   if (prior.status === 'withdrawn' || prior.status === 'rejected' || prior.status === 'approved') {
     throw new Error('FACTION_ADMISSION_APPLICATION_ALREADY_FINAL');
   }
-  const priorDimensionStatuses = { A: 'pending' as const, B: 'pending' as const, C: 'pending' as const, ...(prior.dimensionStatuses || {}) };
+  const priorDimensionStatuses = {
+    ...(prior.dimensionStatuses || {}),
+    A: prior.dimensionStatuses?.A ?? 'pending',
+    B: prior.dimensionStatuses?.B ?? 'pending',
+    C: prior.dimensionStatuses?.C ?? 'pending',
+  } as FactionAdmissionApplicationRecord['dimensionStatuses'];
   const priorDecisionHistory = prior.decisionHistory || [];
   if (priorDimensionStatuses[dimension] !== 'pending') {
     throw new Error('FACTION_ADMISSION_DIMENSION_ALREADY_REVIEWED');
@@ -331,6 +344,7 @@ export async function approveFactionAdmissionDimension(input: {
   }
   const eventId = makeAttemptEventId('apply', `approve:${requestId}`);
   const result = await executeAuthoritativeMutation({
+    mode: 'story',
     commandType: 'faction.admission.approve',
     actorId: input.reviewerCharacterId,
     targetId: input.applicationId,
@@ -440,10 +454,15 @@ export async function approveFactionAdmissionDimension(input: {
             throw new Error('FACTION_ADMISSION_JOB_OPENING_CHANGED');
           }
           const skillId = application.selection.jobSkillIdByOpeningId[job.jobOpeningId];
-          const skill = (applicant.skills || []).find(row => row.id === skillId
-            && row.category === opening.requiredSkillCategory
-            && row.subCategory === opening.requiredSkillSubCategory
-            && row.tier >= opening.minimumSkillTier);
+          const skill = (applicant.skills || []).find(row => {
+            // Profession category/subcategory are additive runtime metadata on
+            // Skill rows; the protected base Skill interface intentionally stays generic.
+            const categorized = row as typeof row & { category?: string; subCategory?: string };
+            return categorized.id === skillId
+              && categorized.category === opening.requiredSkillCategory
+              && categorized.subCategory === opening.requiredSkillSubCategory
+              && categorized.tier >= opening.minimumSkillTier;
+          });
           if (!skill) throw new Error('FACTION_ADMISSION_JOB_SKILL_NO_LONGER_ELIGIBLE');
           await hireCharacterToFaction({
             contractId: `${application.applicationId}:profession:${job.jobOpeningId}`,
@@ -489,6 +508,7 @@ export async function rejectFactionAdmissionDimension(input: {
   }
   const eventId = makeAttemptEventId('withdraw', `reject:${requestId}`);
   const result = await executeAuthoritativeMutation({
+    mode: 'story',
     commandType: 'faction.admission.reject',
     actorId: input.reviewerCharacterId,
     targetId: input.applicationId,
