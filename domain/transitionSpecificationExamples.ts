@@ -167,7 +167,7 @@ export function createProfessionHireTransitionSpecification(
   const spec: TransitionSpecification = {
     schemaVersion: 1,
     transitionId: `${goalContract.goalId}:profession.hire:transition`,
-    transitionVersion: 1,
+    transitionVersion: 2,
     operationType: 'profession.hire',
     precision: 'functional',
     binding: {
