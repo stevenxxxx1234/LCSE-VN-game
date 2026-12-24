@@ -86,7 +86,7 @@ const character = {
   name: '三层准入候选人',
   territorialAffiliations: [priorSouth],
   professions: [],
-  skills: [],
+  skills: [{ id: 'skill:v429:operations', name: '行政运营', category: 'life_profession', subCategory: 'operations', tier: 4 }],
 };
 
 const plan = admission.buildFactionAdmissionPlan({
@@ -118,6 +118,7 @@ const allThree = admission.validateFactionAdmissionSelection(plan, {
   territorialOptionIds: [plan.territorial.find(row => row.kind === 'citizen') .optionId],
   requestMembership: true,
   jobOpeningIds: [gradedOpening.id],
+  jobSkillIdByOpeningId: { [gradedOpening.id]: 'skill:v429:operations' },
   retainExistingTerritorialAffiliationIds: [priorSouth.affiliationId],
   endExistingTerritorialAffiliationIds: [],
 });
@@ -153,6 +154,7 @@ const bAndCOnly = admission.validateFactionAdmissionSelection(plan, {
   territorialOptionIds: [],
   requestMembership: true,
   jobOpeningIds: [gradedOpening.id],
+  jobSkillIdByOpeningId: { [gradedOpening.id]: 'skill:v429:operations' },
   retainExistingTerritorialAffiliationIds: [],
   endExistingTerritorialAffiliationIds: [],
 });
@@ -216,6 +218,7 @@ assert.deepEqual(admission.validateFactionAdmissionSelection(associationPlan, {
   territorialOptionIds: [],
   requestMembership: true,
   jobOpeningIds: [associationOpening.id],
+  jobSkillIdByOpeningId: { [associationOpening.id]: 'skill:v429:operations' },
   retainExistingTerritorialAffiliationIds: [],
   endExistingTerritorialAffiliationIds: [],
 }).selectedDimensions, ['B', 'C']);
@@ -254,6 +257,7 @@ const companySelection = admission.validateFactionAdmissionSelection(companyPlan
   territorialOptionIds: [],
   requestMembership: false,
   jobOpeningIds: [companyPlan.jobs[0].jobOpeningId],
+  jobSkillIdByOpeningId: { [companyPlan.jobs[0].jobOpeningId]: 'skill:v429:operations' },
   retainExistingTerritorialAffiliationIds: [],
   endExistingTerritorialAffiliationIds: [],
 });
@@ -283,6 +287,7 @@ assert.ok(admission.validateFactionAdmissionSelection(existingPlan, {
   territorialOptionIds: [],
   requestMembership: false,
   jobOpeningIds: [associationOpening.id],
+  jobSkillIdByOpeningId: { [associationOpening.id]: 'skill:v429:operations' },
   retainExistingTerritorialAffiliationIds: [],
   endExistingTerritorialAffiliationIds: [],
 }).errors.includes('FACTION_ADMISSION_JOB_CONTRACT_ALREADY_ACTIVE'));
