@@ -96,6 +96,10 @@ on:
       - domain/v425ModelExtensions.ts
       - domain/territorialAuthorityRules.ts
       - tests/v425-territorial-authority-policy.test.mjs
+      - services/territorialAffiliationService.ts
+      - domain/gameCommand.ts
+      - tests/v426-territorial-affiliation-authoritative-service.test.mjs
+      - docs/engineering/PRE_V20_72_PRE07_TERRITORIAL_AFFILIATION_TRANSACTION_V426.md
       - docs/engineering/PRE_V20_72_PRE07_TERRITORIAL_ISSUER_POLICY_V425.md
       - docs/engineering/PRE_V20_72_PRE07_TERRITORIAL_REFERENCE_INTEGRITY_V424.md
       - docs/engineering/PRE_V20_72_PRE07_TERRITORIAL_AFFILIATION_MODEL_V423.md
@@ -337,6 +341,9 @@ jobs:
 
       - name: Run V425 explicit territorial authority issuer policy
         run: npm run test:v425-territorial-authority-policy
+
+      - name: Run V426 authoritative territorial affiliation grant and end
+        run: npm run test:v426-territorial-affiliation-authoritative-service
 
       - name: Run V371 faction membership exit/application regression
         run: npm run test:v371-faction-membership-confirmation-ui
