@@ -1144,10 +1144,11 @@ export function validateMemberCohortCharacterSnapshot(
       } catch { errors.push('CHARACTER_SNAPSHOT_LOCATION_FORBIDDEN'); }
     }
   }
-  if (!isRecord(value.assets) || typeof value.assets.currency !== 'number' || !Number.isFinite(value.assets.currency)
-    || value.assets.currency < 0
+  const assetsSnapshot = value.assets;
+  if (!isRecord(assetsSnapshot) || typeof assetsSnapshot.currency !== 'number' || !Number.isFinite(assetsSnapshot.currency)
+    || assetsSnapshot.currency < 0
     || !['realEstate', 'businesses', 'stocks', 'vehicles', 'specialVehicles', 'ownedFactions', 'knowledgeReserve']
-      .every(key => Array.isArray(value.assets[key]))) {
+      .every(key => Array.isArray(assetsSnapshot[key]))) {
     errors.push('CHARACTER_SNAPSHOT_ASSETS_INVALID');
   }
   if (!isRecord(value.equipment)
