@@ -377,6 +377,9 @@ function assertMaterializableMemberProfile(
   if (profile.count !== 1) throw new Error('FACTION_MEMBER_COHORT_MATERIALIZATION_REQUIRES_COUNT_ONE_PROFILE');
   if (!profile.membershipSnapshot) throw new Error('FACTION_MEMBER_COHORT_MEMBERSHIP_LEDGER_SNAPSHOT_REQUIRED');
   if (!profile.characterSnapshot) throw new Error('FACTION_MEMBER_COHORT_COMPLETE_CHARACTER_VALUE_SNAPSHOT_REQUIRED');
+  if (profile.employmentContractsAssessed !== true || !Array.isArray(profile.employmentContracts)) {
+    throw new Error('FACTION_MEMBER_COHORT_EMPLOYMENT_CONTRACT_SNAPSHOT_REQUIRED');
+  }
   if (cohort.memberKind === 'student' && !profile.enrollmentSnapshot) {
     throw new Error('FACTION_MEMBER_COHORT_STUDENT_ENROLLMENT_SNAPSHOT_REQUIRED');
   }
@@ -566,7 +569,7 @@ function buildMaterializedCharacter(input: {
     attributes: [],
     assets: structuredClone(characterSnapshot.assets) as PlayerAssets,
     skills: profile.skills.map(skill => ({ ...skill })) as Skill[],
-    professions: [],
+    professions: (profile.employmentContracts || []).map(row => ({ ...row })),
     professionQualifications: profile.professions.map(row => ({ ...row })),
     combatStats,
     affinities: [],
@@ -697,6 +700,27 @@ function assertCharacterMatchesMemberProfile(
     ...snapshot.preferences,
     text: assertWorldTextAllowed(snapshot.preferences.text, '人物偏好'),
   } : undefined;
+  const normalizedEmploymentContracts = (profile.employmentContracts || []).map(row => ({
+    ...row,
+    name: assertWorldTextAllowed(row.name, '职业名称'),
+    description: assertWorldTextAllowed(row.description, '职业说明'),
+    employerName: assertWorldTextAllowed(row.employerName, '雇主名称'),
+    ...(row.schedule ? {
+      schedule: {
+        ...row.schedule,
+        blocks: (row.schedule.blocks || []).slice(0, 64).map(block => ({
+          ...block,
+          activity: assertWorldTextAllowed(String(block.activity || ''), '职业日程'),
+          ...(block.location ? {
+            location: {
+              countryName: assertWorldTextAllowed(String(block.location.countryName || ''), '日程国家/区域'),
+              cityName: assertWorldTextAllowed(String(block.location.cityName || ''), '日程城市'),
+            },
+          } : {}),
+        })),
+      },
+    } : {}),
+  }));
   if (!snapshot
     || character.description !== assertWorldTextAllowed(snapshot.description, '角色简介')
     || character.personalityTraitsText !== assertWorldTextAllowed(snapshot.personalityTraitsText, '人物性格')
@@ -723,7 +747,8 @@ function assertCharacterMatchesMemberProfile(
       && JSON.stringify(character.territorialAffiliations || []) !== JSON.stringify(snapshot.territorialAffiliations)
     || character.location.countryName !== assertWorldTextAllowed(snapshot.location?.countryName || '未知国度', '角色国家/区域')
     || character.location.cityName !== assertWorldTextAllowed(snapshot.location?.cityName || '未登记', '角色城市')
-    || JSON.stringify(character.professionQualifications || []) !== JSON.stringify(normalizedProfessionQualifications)) {
+    || JSON.stringify(character.professionQualifications || []) !== JSON.stringify(normalizedProfessionQualifications)
+    || JSON.stringify(character.professions || []) !== JSON.stringify(normalizedEmploymentContracts)) {
     throw new Error('FACTION_MEMBER_COHORT_CHARACTER_VALUE_SNAPSHOT_READBACK_MISMATCH');
   }
   assertSnapshotValuesPreserved(snapshot.assets, character.assets, 'assets');
