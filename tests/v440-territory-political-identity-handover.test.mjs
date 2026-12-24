@@ -230,8 +230,8 @@ try {
   assert.equal(state.controllerFactionId, controllerTwoId);
   assert.equal(state.sovereignFactionId, sovereignTwoId);
   assert.ok(state.transitions.slice(1).every(row => row.changedFacets.length === 1));
-  assert.ok(attempts.every(row => row.status === 'committed'
-    || row.commandType === 'territory.state.legal-owner.change'));
+  assert.ok(attempts.every(row => ['committed', 'rolled_back'].includes(row.status)),
+    'every attempted command is explicitly committed or rolled back in the transaction adapter');
 
   console.log('V440 legal owner, actual controller and sovereignty initialization/transfer/release use distinct current-holder Controller authorization with no cross-facet side effects — PASS');
 } finally {
