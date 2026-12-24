@@ -322,6 +322,17 @@ Module._load = function(request, parent, isMain) {
 
 try {
   const source = readFileSync(new URL('../services/factionCohortMaterializationService.ts', import.meta.url), 'utf8');
+  const cohortPanel = readFileSync(new URL('../components/FactionMemberCohortPanel.tsx', import.meta.url), 'utf8');
+  const factionScreen = readFileSync(new URL('../components/FactionScreen.tsx', import.meta.url), 'utf8');
+  for (const selector of [
+    'selectMemberCohortIndividuals', 'minimumAgeInDays', 'minimumCharmValueByGender',
+    'minimumCharmAptitudeByGender', 'minimumAptitudes', 'minimumCombatStats',
+    'requiredSkills', 'requiredProfessions', 'membershipStatuses', 'minimumJoinedAtHours',
+    'positionIds', 'organizationUnitFactionIds',
+  ]) assert.ok(cohortPanel.includes(selector), `V444 member screen missing selection field ${selector}`);
+  assert.ok(cohortPanel.includes('materializeMemberCohortIndividual'));
+  assert.ok(cohortPanel.includes('profile.count !== 1'));
+  assert.ok(factionScreen.includes('<FactionMemberCohortPanel'));
   const ts = require('typescript');
   const javascript = ts.transpileModule(source, {
     compilerOptions: {
