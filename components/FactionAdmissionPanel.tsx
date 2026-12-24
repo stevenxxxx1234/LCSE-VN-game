@@ -122,7 +122,7 @@ export function FactionAdmissionPanel({ factionId, applicantCharacterId: request
       : current.filter(id => id !== affiliationId));
     setEndedAffiliationIds(current => keep
       ? current.filter(id => id !== affiliationId)
-      : [...new Set([...current.filter(id => id !== affiliationId), affiliationId]));
+      : [...new Set([...current.filter(id => id !== affiliationId), affiliationId])]);
   };
 
   const submit = async () => {
