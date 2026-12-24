@@ -110,7 +110,10 @@ const OrganizationAffiliationPanel: React.FC<{ character: Character }> = ({ char
             const isMember = !!faction && (!!character.characterId && (
               (faction.memberCharacterIds || []).includes(character.characterId)
               || (faction.roleAssignments || []).some(item => item.characterId === character.characterId && item.roleKind === 'member')
-              || (faction.enrollments || []).some(item => item.characterId === character.characterId)
+              || (faction.membershipPolicy === undefined
+                && (faction.enrollments || []).some(item => item.characterId === character.characterId))
+              || (faction.membershipPolicy !== undefined
+                && row.roleTitles.some(title => title.includes('正式成员')))
             ) || (sameNameCount === 1 && (faction.members || []).includes(character.name)));
             const hasProtectedControlRole = !!faction && (
               faction.ownerCharacterId === character.characterId
