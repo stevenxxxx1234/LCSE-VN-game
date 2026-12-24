@@ -1,0 +1,347 @@
+import type { Character, Country, Faction } from '../types';
+import './v213ModelExtensions';
+import './v215ModelExtensions';
+import './v416ModelExtensions';
+import './v425ModelExtensions';
+import './v427ModelExtensions';
+import type { TerritorialAffiliationRecord, TerritorialAffiliationKind } from './territorialAffiliationRules';
+import { validateTerritorialAffiliationWorldReferences } from './territorialAffiliationRules';
+import { validateTerritorialAuthorityWorldGraph } from './territorialAuthorityRules';
+import { resolveFactionMembershipApplicationMode } from './factionMembershipApplicationRules';
+import { validateFactionJobOpening } from './professionRules';
+import { validateFactionPositionPolicy, type FactionPositionRoleKind, type FactionPositionTier } from './factionPositionRules';
+import { findWorldFactionLocations } from './worldTerritory';
+
+export type FactionAdmissionDimension = 'A' | 'B' | 'C';
+export type FactionAdmissionTerritorialKind = TerritorialAffiliationKind;
+
+export interface FactionAdmissionTerritorialOption {
+  optionId: string;
+  dimension: 'A';
+  kind: FactionAdmissionTerritorialKind;
+  territoryId: string;
+  territoryKind: 'country' | 'city';
+  territoryName: string;
+  issuerFactionId: string;
+  militaryFactionId?: string;
+  alreadyActive: boolean;
+}
+
+export interface FactionAdmissionMembershipOption {
+  dimension: 'B';
+  programKind: string;
+  programLabel: string;
+  policyVersion: 1;
+}
+
+export interface FactionAdmissionJobOption {
+  optionId: string;
+  dimension: 'C';
+  jobOpeningId: string;
+  title: string;
+  skillTier: number;
+  organizationPositionRoleKind?: FactionPositionRoleKind;
+  organizationPositionTier?: FactionPositionTier;
+  gradeMode: 'five-tier' | 'legacy-ungraded';
+  openingsRemaining: number;
+}
+
+export interface FactionAdmissionPlan {
+  factionId: string;
+  factionName: string;
+  organizationType?: string;
+  territorial: FactionAdmissionTerritorialOption[];
+  membership?: FactionAdmissionMembershipOption;
+  jobs: FactionAdmissionJobOption[];
+  existingActiveTerritorialAffiliations: TerritorialAffiliationRecord[];
+  existingActiveMembership: boolean;
+  existingActiveEmploymentContractIds: string[];
+  warnings: string[];
+  errors: string[];
+}
+
+export interface FactionAdmissionSelection {
+  /** Explicit A-layer grants requested by this applicant. */
+  territorialOptionIds: string[];
+  /** Explicit B-layer membership application choice. */
+  requestMembership: boolean;
+  /** Explicit C-layer job applications, each tied to one published opening. */
+  jobOpeningIds: string[];
+  /** Required only when requesting a new A-layer identity and prior A identities exist. */
+  retainExistingTerritorialAffiliationIds: string[];
+  /** Voluntary renunciation of selected resident/citizen records; military discharge is never self-service. */
+  endExistingTerritorialAffiliationIds: string[];
+}
+
+export interface FactionAdmissionSelectionValidation {
+  ok: boolean;
+  errors: string[];
+  selectedDimensions: FactionAdmissionDimension[];
+  selectedTerritorialOptions: FactionAdmissionTerritorialOption[];
+  selectedJobs: FactionAdmissionJobOption[];
+  retainedAffiliationIds: string[];
+  endedAffiliationIds: string[];
+}
+
+function sortById<T extends { optionId: string }>(rows: T[]): T[] {
+  return [...rows].sort((a, b) => a.optionId.localeCompare(b.optionId));
+}
+
+function sameStringSet(values: readonly string[]): boolean {
+  return new Set(values).size === values.length;
+}
+
+function roleLabel(programKind: string): string {
+  switch (programKind) {
+    case 'school-student': return '学校学员';
+    case 'commercial-subscriber': return '商业会员';
+    case 'association-member': return '协会成员';
+    default: return '组织聚集成员';
+  }
+}
+
+/**
+ * Builds explicit A/B/C admission choices from authoritative, opted-in world
+ * configuration. It never infers A from geography alone, B from the old members[]
+ * array, or C from a job title; it only reads explicit issuer/policy/opening data.
+ */
+export function buildFactionAdmissionPlan(input: {
+  worldCountries: readonly Country[];
+  factionId: string;
+  character: Character;
+}): FactionAdmissionPlan {
+  const locations = findWorldFactionLocations(input.worldCountries, input.factionId);
+  if (locations.length !== 1) {
+    return {
+      factionId: input.factionId,
+      factionName: '',
+      territorial: [],
+      jobs: [],
+      existingActiveTerritorialAffiliations: [],
+      existingActiveMembership: false,
+      existingActiveEmploymentContractIds: [],
+      warnings: [],
+      errors: [locations.length ? 'FACTION_ADMISSION_TARGET_ID_AMBIGUOUS' : 'FACTION_ADMISSION_TARGET_NOT_FOUND'],
+    };
+  }
+  const faction = locations[0].faction as Faction;
+  const territorial: FactionAdmissionTerritorialOption[] = [];
+  const warnings: string[] = [];
+  const errors: string[] = [];
+
+  const activeAffiliations = (input.character.territorialAffiliations || [])
+    .filter(row => row.status === 'active');
+  const referenceValidation = validateTerritorialAffiliationWorldReferences(
+    input.character.territorialAffiliations || [], input.worldCountries,
+  );
+  if (!referenceValidation.ok) errors.push(...referenceValidation.errors);
+
+  const authorityValidation = validateTerritorialAuthorityWorldGraph(input.worldCountries);
+  if (!authorityValidation.ok) errors.push(...authorityValidation.errors);
+
+  const addTerritorial = (
+    kind: TerritorialAffiliationKind,
+    territoryId: string,
+    territoryKind: 'country' | 'city',
+    territoryName: string,
+    issuerFactionId: string,
+    militaryFactionId?: string,
+  ) => {
+    const active = activeAffiliations.some(row => row.kind === kind
+      && row.territoryId === territoryId
+      && row.territoryKind === territoryKind
+      && row.militaryFactionId === militaryFactionId);
+    const optionId = [
+      'A', kind, territoryKind, territoryId, militaryFactionId || 'none',
+    ].join(':');
+    territorial.push({
+      optionId,
+      dimension: 'A',
+      kind,
+      territoryId,
+      territoryKind,
+      territoryName,
+      issuerFactionId,
+      ...(militaryFactionId ? { militaryFactionId } : {}),
+      alreadyActive: active,
+    });
+  };
+
+  if (authorityValidation.ok) {
+    for (const country of input.worldCountries) {
+      const policy = country.territorialAuthority;
+      if (policy?.citizenshipIssuerFactionId === input.factionId) {
+        addTerritorial('citizen', country.id, 'country', country.name, input.factionId);
+      }
+      if (policy?.residencyIssuerFactionId === input.factionId) {
+        addTerritorial('resident', country.id, 'country', country.name, input.factionId);
+      }
+      if (policy?.militaryRecruitmentAuthorityFactionId === input.factionId) {
+        for (const militaryFactionId of policy.militaryFactionIds || []) {
+          addTerritorial('military', country.id, 'country', country.name, input.factionId, militaryFactionId);
+        }
+      }
+      for (const city of country.cities || []) {
+        if (city.territorialAuthority?.residencyIssuerFactionId === input.factionId) {
+          addTerritorial('resident', city.id, 'city', city.name, input.factionId);
+        }
+      }
+    }
+  }
+
+  let membership: FactionAdmissionMembershipOption | undefined;
+  try {
+    const membershipMode = resolveFactionMembershipApplicationMode(faction.membershipPolicy);
+    if (membershipMode.kind === 'enabled') {
+      membership = {
+        dimension: 'B',
+        programKind: membershipMode.policy.programKind,
+        programLabel: roleLabel(membershipMode.policy.programKind),
+        policyVersion: 1,
+      };
+    } else if (membershipMode.kind === 'disabled') {
+      warnings.push('B 层正式成员/会员计划已明确关闭；该组织仍可独立开放 C 层岗位。');
+    } else {
+      warnings.push('该组织为旧版成员兼容模式；统一 A/B/C 新准入流程不会推断或迁移旧 members[] 姓名名单。');
+    }
+  } catch (error) {
+    errors.push(error instanceof Error ? error.message : String(error));
+  }
+
+  const activeEmployment = (input.character.professions || [])
+    .filter(row => row.employerFactionId === input.factionId && row.contractStatus === 'active');
+  const jobs: FactionAdmissionJobOption[] = [];
+  for (const opening of faction.jobOpenings || []) {
+    if (!opening.active || opening.openingsRemaining <= 0) continue;
+    const openingErrors = validateFactionJobOpening(opening);
+    if (openingErrors.length) {
+      errors.push(`FACTION_ADMISSION_JOB_OPENING_INVALID:${opening.id}:${openingErrors.join(';')}`);
+      continue;
+    }
+    const gradeMode = faction.positionPolicy?.enabled ? 'five-tier' : 'legacy-ungraded';
+    if (gradeMode === 'five-tier') {
+      const policyErrors = validateFactionPositionPolicy(faction.positionPolicy);
+      if (policyErrors.length) {
+        errors.push(...policyErrors);
+        continue;
+      }
+      if (!opening.organizationPositionRoleKind || !opening.organizationPositionTier
+        || opening.organizationPositionTier < faction.positionPolicy.initialTierByRoleKind[opening.organizationPositionRoleKind]) {
+        errors.push(`FACTION_ADMISSION_JOB_POSITION_GRADE_INVALID:${opening.id}`);
+        continue;
+      }
+    }
+    jobs.push({
+      optionId: `C:${opening.id}`,
+      dimension: 'C',
+      jobOpeningId: opening.id,
+      title: opening.title,
+      skillTier: opening.positionTier,
+      ...(opening.organizationPositionRoleKind ? { organizationPositionRoleKind: opening.organizationPositionRoleKind } : {}),
+      ...(opening.organizationPositionTier ? { organizationPositionTier: opening.organizationPositionTier } : {}),
+      gradeMode,
+      openingsRemaining: opening.openingsRemaining,
+    });
+  }
+
+  const activeMembership = (faction.memberCharacterIds || []).includes(input.character.characterId || '')
+    || (faction.membershipRecords || []).some(row =>
+      row.characterId === input.character.characterId && (row.status === 'active' || row.status === 'suspended'));
+  const uniqueActiveEmployment = [...new Set(activeEmployment.map(row => row.id))];
+
+  if (!territorial.length) warnings.push('未配置该组织的 A 层签发权限；组织登记在某地域不代表其自动拥有国籍、居民或军籍签发权。');
+  if (!membership && !jobs.length && !territorial.length) warnings.push('当前没有可用的显式 A/B/C 准入选项。');
+
+  return {
+    factionId: faction.id,
+    factionName: faction.name,
+    ...(faction.organizationType ? { organizationType: faction.organizationType } : {}),
+    territorial: sortById(territorial),
+    ...(membership ? { membership } : {}),
+    jobs: [...jobs].sort((a, b) => a.jobOpeningId.localeCompare(b.jobOpeningId)),
+    existingActiveTerritorialAffiliations: activeAffiliations,
+    existingActiveMembership: activeMembership,
+    existingActiveEmploymentContractIds: uniqueActiveEmployment,
+    warnings,
+    errors: [...new Set(errors)],
+  };
+}
+
+/**
+ * Validates the user's explicit A/B/C selection. Existing nationalities/territorial
+ * identities must be explicitly retained or voluntarily renounced only when a new
+ * A-layer identity is selected; unrelated B/C-only applications do not touch them.
+ */
+export function validateFactionAdmissionSelection(
+  plan: FactionAdmissionPlan,
+  selection: FactionAdmissionSelection,
+): FactionAdmissionSelectionValidation {
+  const errors = [...plan.errors];
+  const arrays = [
+    selection.territorialOptionIds,
+    selection.jobOpeningIds,
+    selection.retainExistingTerritorialAffiliationIds,
+    selection.endExistingTerritorialAffiliationIds,
+  ];
+  if (arrays.some(value => !Array.isArray(value) || !sameStringSet(value))) {
+    errors.push('FACTION_ADMISSION_SELECTION_ARRAY_INVALID_OR_DUPLICATE');
+  }
+  const optionMap = new Map(plan.territorial.map(option => [option.optionId, option]));
+  const selectedTerritorialOptions = (selection.territorialOptionIds || []).map(id => optionMap.get(id)).filter(Boolean) as FactionAdmissionTerritorialOption[];
+  if (selectedTerritorialOptions.length !== (selection.territorialOptionIds || []).length) {
+    errors.push('FACTION_ADMISSION_TERRITORIAL_OPTION_NOT_AVAILABLE');
+  }
+  if (selectedTerritorialOptions.some(row => row.alreadyActive)) {
+    errors.push('FACTION_ADMISSION_TERRITORIAL_IDENTITY_ALREADY_ACTIVE');
+  }
+  const selectedJobsById = new Map(plan.jobs.map(option => [option.jobOpeningId, option]));
+  const selectedJobs = (selection.jobOpeningIds || []).map(id => selectedJobsById.get(id)).filter(Boolean) as FactionAdmissionJobOption[];
+  if (selectedJobs.length !== (selection.jobOpeningIds || []).length) {
+    errors.push('FACTION_ADMISSION_JOB_OPTION_NOT_AVAILABLE');
+  }
+  if (!Array.isArray(selection.requestMembership)) errors.push('FACTION_ADMISSION_MEMBERSHIP_SELECTION_INVALID');
+  if (selection.requestMembership && !plan.membership) errors.push('FACTION_ADMISSION_MEMBERSHIP_NOT_AVAILABLE');
+  if (selection.requestMembership && plan.existingActiveMembership) errors.push('FACTION_ADMISSION_MEMBERSHIP_ALREADY_ACTIVE');
+  if (selectedJobs.some(row => plan.existingActiveEmploymentContractIds.length > 0
+    && plan.existingActiveEmploymentContractIds.some(id => {
+      const existing = id;
+      return !existing;
+    }))) {
+    errors.push('FACTION_ADMISSION_JOB_CONTRACT_ALREADY_ACTIVE');
+  }
+
+  const selectsA = selectedTerritorialOptions.length > 0;
+  const selectedDimensions: FactionAdmissionDimension[] = [
+    ...(selectsA ? ['A' as const] : []),
+    ...(selection.requestMembership ? ['B' as const] : []),
+    ...(selectedJobs.length ? ['C' as const] : []),
+  ];
+  if (selectedDimensions.length === 0) errors.push('FACTION_ADMISSION_SELECTION_EMPTY');
+
+  const retained = selection.retainExistingTerritorialAffiliationIds || [];
+  const ended = selection.endExistingTerritorialAffiliationIds || [];
+  if (selectsA && plan.existingActiveTerritorialAffiliations.length) {
+    const existingIds = new Set(plan.existingActiveTerritorialAffiliations.map(row => row.affiliationId));
+    const allChosen = [...retained, ...ended];
+    if (allChosen.some(id => !existingIds.has(id))
+      || allChosen.length !== existingIds.size
+      || new Set(allChosen).size !== allChosen.length) {
+      errors.push('FACTION_ADMISSION_EXISTING_AFFILIATION_DECISION_REQUIRED');
+    }
+    const militaryEnded = plan.existingActiveTerritorialAffiliations.some(row =>
+      ended.includes(row.affiliationId) && row.kind === 'military');
+    if (militaryEnded) errors.push('FACTION_ADMISSION_MILITARY_DISCHARGE_REQUIRES_AUTHORITY');
+  } else if (!selectsA && (retained.length || ended.length)) {
+    errors.push('FACTION_ADMISSION_AFFILIATION_DECISION_WITHOUT_A_SELECTION');
+  }
+
+  return {
+    ok: errors.length === 0,
+    errors: [...new Set(errors)],
+    selectedDimensions,
+    selectedTerritorialOptions,
+    selectedJobs,
+    retainedAffiliationIds: retained,
+    endedAffiliationIds: ended,
+  };
+}
