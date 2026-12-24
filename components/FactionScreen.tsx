@@ -10,6 +10,7 @@ import CharacterScreen from './CharacterScreen';
 import FactionOrganizationEditor from './FactionOrganizationEditor';
 import { FactionAdmissionPanel } from './FactionAdmissionPanel';
 import { FactionAdmissionReviewPanel } from './FactionAdmissionReviewPanel';
+import TerritorialGovernancePanel from './TerritorialGovernancePanel';
 import { deriveFactionRosterLayers } from '../domain/factionIdentityRules';
 import { deleteFactionOrganization, moveFactionOrganization } from '../services/factionIdentityService';
 import { executeAuthoritativeMutation } from '../services/authoritativeMutation';
@@ -675,6 +676,13 @@ const FactionScreen: React.FC<FactionScreenProps> = ({ onClose }) => {
                                     </div>
                                 </div>
                                 <p className="text-xs text-indigo-300">登记位置：{selectedFaction.regionPath}</p>
+                                {!selectedFaction.cityId && selectedFaction.organizationType === 'government' && (
+                                    <TerritorialGovernancePanel
+                                        countryId={selectedFaction.countryId}
+                                        governmentFactionId={selectedFaction.id}
+                                        actorCharacterId={protagonist?.characterId}
+                                    />
+                                )}
                                 <div className="rounded border border-gray-700 bg-gray-900/60 p-3 space-y-2">
                                     <div className="font-semibold text-sm text-cyan-200">势力登记地点迁移</div>
                                     <p className="text-xs text-gray-400">仅迁移组织在世界地图中的登记位置，不改变 FactionId、成员、合同、资金、外交关系，也不改变法理所有权、主权或实际领地控制。</p>
