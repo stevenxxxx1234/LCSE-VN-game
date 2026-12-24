@@ -67,7 +67,8 @@ function validateCountryTerritorialGovernanceCharter(country: Country): string[]
       'establishedByCharacterId', 'sourceEventId',
     ].includes(key))
     || typeof raw.governingFactionId !== 'string' || !STABLE_FACTION_ID.test(raw.governingFactionId)
-    || !Number.isFinite(raw.establishedAtWorldHours) || Number(raw.establishedAtWorldHours) < 0
+    || typeof raw.establishedAtWorldHours !== 'number'
+    || !Number.isFinite(raw.establishedAtWorldHours) || raw.establishedAtWorldHours < 0
     || typeof raw.establishedByCharacterId !== 'string' || !isValidCharacterId(raw.establishedByCharacterId)
     || typeof raw.sourceEventId !== 'string' || !STABLE_FACTION_ID.test(raw.sourceEventId)) {
     return ['TERRITORIAL_GOVERNANCE_COUNTRY_CHARTER_INVALID'];
@@ -158,8 +159,8 @@ function validateCityPolicy(
   const hasDelegationMetadata = delegationFields.some(value => value !== undefined);
   if (hasDelegationMetadata) {
     if (!STABLE_FACTION_ID.test(String(policy.delegatedByFactionId || ''))
-      || !Number.isFinite(policy.delegatedAtWorldHours)
-      || Number(policy.delegatedAtWorldHours) < 0
+      || typeof policy.delegatedAtWorldHours !== 'number'
+      || !Number.isFinite(policy.delegatedAtWorldHours) || policy.delegatedAtWorldHours < 0
       || typeof policy.sourceEventId !== 'string'
       || !STABLE_FACTION_ID.test(policy.sourceEventId)) {
       errors.push('TERRITORIAL_AUTHORITY_CITY_DELEGATION_METADATA_INVALID');
