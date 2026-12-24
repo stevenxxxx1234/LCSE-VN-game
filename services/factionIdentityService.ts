@@ -189,6 +189,20 @@ export async function saveFactionOrganization(input: { factionId: string; update
             throw new Error(`现有职位「${row.title}」的五阶等级低于新策略起始等级或历史最高等级，拒绝隐式降级/迁移。`);
           }
         }
+        // The same policy also governs current C-layer employment contracts,
+        // not only manual roleAssignments. A policy edit must never silently
+        // demote an already hired profession or erase its grade provenance.
+        for (const profession of currentPositionContracts) {
+          const roleKind = profession.organizationPositionRoleKind;
+          const grade = profession.organizationPositionTier;
+          const baseline = roleKind ? positionPolicy.initialTierByRoleKind[roleKind] : undefined;
+          if (!roleKind || !baseline || !Number.isInteger(grade) || (grade || 0) < baseline
+            || !Number.isInteger(profession.highestOrganizationPositionTier)
+            || (profession.highestOrganizationPositionTier || 0) < (grade || 0)
+            || profession.organizationPositionPolicyVersion !== 1) {
+            throw new Error(`现有雇佣岗位「${profession.name}」的五阶等级与新策略不兼容，拒绝隐式降级/迁移。`);
+          }
+        }
         for (const opening of jobOpenings) {
           const roleKind = opening.organizationPositionRoleKind;
           const grade = opening.organizationPositionTier;
