@@ -190,7 +190,7 @@ try {
   assert.ok(panelSource.includes('提交只创建待审批申请'));
   assert.ok(panelSource.includes('jobSkillIdByOpeningId'));
   assert.ok(panelSource.includes('retainExistingTerritorialAffiliationIds'));
-  assert.ok(screenSource.includes('<FactionAdmissionPanel factionId={selectedFaction.id} />'),
+  assert.ok(screenSource.includes('<FactionAdmissionPanel factionId={selectedFaction.id} applicantCharacterId={protagonist?.characterId} />'),
     'the explicit multi-dimensional application panel is reachable from the faction screen');
   assert.ok(serviceSource.includes("commandType: 'faction.admission.apply'"));
   assert.ok(serviceSource.includes("commandType: 'faction.admission.withdraw'"));
