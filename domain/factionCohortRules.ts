@@ -389,6 +389,12 @@ function validateSkillProfileDistribution(
         errors.push(`FACTION_COHORT_${label}_SKILL_PROFILE_SKILL_INVALID`);
         continue;
       }
+      try {
+        assertWorldTextAllowed(skill.category, '聚合技能类别');
+        assertWorldTextAllowed(skill.subCategory, '聚合技能子类别');
+      } catch {
+        errors.push(`FACTION_COHORT_${label}_SKILL_PROFILE_SKILL_TEXT_FORBIDDEN`);
+      }
       const key = [skill.skillType, skill.category, skill.subCategory, skill.tier, skill.subTier].join('|');
       if (skillKeys.has(key)) errors.push(`FACTION_COHORT_${label}_SKILL_PROFILE_DUPLICATE_SKILL`);
       skillKeys.add(key);
