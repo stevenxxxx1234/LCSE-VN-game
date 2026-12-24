@@ -227,16 +227,29 @@ export async function initializeTerritoryPopulation(input: {
   });
 }
 
-async function updateTerritoryPopulation(input: {
+interface TerritoryPopulationUpdateBaseInput {
   territoryId: string;
   territoryKind: PopulationTerritoryKind;
   actorCharacterId: string;
   requestId: string;
   reason: string;
-  patch: TerritoryPopulationPatchV1;
-  transitionType: 'census-adjustment' | 'profile-update';
   expectedWorldVersion?: number;
-}): Promise<TerritoryPopulationStateV1> {
+}
+export interface TerritoryPopulationCensusInput extends TerritoryPopulationUpdateBaseInput {
+  /** A census adjustment must provide a complete, internally reconciled replacement including totalPopulationCount. */
+  patch: TerritoryPopulationPatchV1;
+}
+export interface TerritoryPopulationProfileUpdateInput extends TerritoryPopulationUpdateBaseInput {
+  /** A profile update may not alter the population total; count is inherited from the committed state. */
+  patch: Partial<Omit<TerritoryPopulationPatchV1, 'totalPopulationCount'>>;
+}
+
+type TerritoryPopulationInternalUpdateInput = TerritoryPopulationUpdateBaseInput & {
+  patch: Partial<TerritoryPopulationPatchV1>;
+  transitionType: 'census-adjustment' | 'profile-update';
+};
+
+async function updateTerritoryPopulation(input: TerritoryPopulationInternalUpdateInput): Promise<TerritoryPopulationStateV1> {
   if (typeof input.reason !== 'string' || !input.reason.trim() || input.reason.length > 300) {
     throw new Error('TERRITORY_POPULATION_CHANGE_REASON_INVALID');
   }
@@ -254,7 +267,8 @@ async function updateTerritoryPopulation(input: {
     expectedWorldVersion: input.expectedWorldVersion,
     parameters: {
       reason: input.reason,
-      totalPopulationCount: input.patch.totalPopulationCount,
+      totalPopulationCount: input.transitionType === 'census-adjustment'
+        ? input.patch.totalPopulationCount ?? null : null,
     },
     mutate: async eventId => {
       const countries = readCountries();
@@ -272,9 +286,19 @@ async function updateTerritoryPopulation(input: {
       if (legacyCount !== undefined && current.totalPopulationCount !== legacyCount) {
         throw new Error('TERRITORY_POPULATION_LEGACY_COUNT_CONFLICT');
       }
+      const effectivePatch: TerritoryPopulationPatchV1 = input.transitionType === 'census-adjustment'
+        ? input.patch as TerritoryPopulationPatchV1
+        : {
+          ...input.patch,
+          totalPopulationCount: current.totalPopulationCount,
+        } as TerritoryPopulationPatchV1;
+      if (input.transitionType === 'census-adjustment'
+        && !Number.isSafeInteger(effectivePatch.totalPopulationCount)) {
+        throw new Error('TERRITORY_POPULATION_CENSUS_TOTAL_REQUIRED');
+      }
       const next = applyTerritoryPopulationPatch({
         current,
-        patch: input.patch,
+        patch: effectivePatch,
         transitionType: input.transitionType,
         actorCharacterId: input.actorCharacterId,
         occurredAtWorldHours: useGameStore.getState().gameTimeInHours,
@@ -285,11 +309,9 @@ async function updateTerritoryPopulation(input: {
   });
 }
 
-type TerritoryPopulationUpdateInput = Omit<Parameters<typeof updateTerritoryPopulation>[0], 'transitionType'>;
-
-export function recordTerritoryPopulationCensus(input: TerritoryPopulationUpdateInput) {
+export function recordTerritoryPopulationCensus(input: TerritoryPopulationCensusInput) {
   return updateTerritoryPopulation({ ...input, transitionType: 'census-adjustment' });
 }
-export function updateTerritoryPopulationProfiles(input: TerritoryPopulationUpdateInput) {
+export function updateTerritoryPopulationProfiles(input: TerritoryPopulationProfileUpdateInput) {
   return updateTerritoryPopulation({ ...input, transitionType: 'profile-update' });
 }
