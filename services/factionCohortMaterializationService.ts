@@ -465,7 +465,8 @@ function assertCharacterMatchesMemberProfile(
     ['windAffinity', 'windAffinityAptitude'], ['thunderAffinity', 'thunderAffinityAptitude'],
   ];
   for (const [profileKey, characterKey] of aptitudePairs) {
-    if (character.combatStats[characterKey].tier !== profile.aptitudes[profileKey]) {
+    const aptitude = character.combatStats[characterKey] as unknown as { tier?: number } | undefined;
+    if (!aptitude || aptitude.tier !== profile.aptitudes[profileKey]) {
       throw new Error(`FACTION_MEMBER_COHORT_CHARACTER_APTITUDE_READBACK_MISMATCH:${profileKey}`);
     }
   }
@@ -496,7 +497,7 @@ function preservePositionSnapshot<T extends Faction>(
     'organizationPositionTier', 'highestOrganizationPositionTier', 'organizationPositionPolicyVersion',
     'organizationPositionContributionPoints', 'organizationPositionServiceHours', 'organizationPositionAttendanceCount',
   ] as const) {
-    if (snapshot[key] === undefined) delete (assignments[index] as Record<string, unknown>)[key];
+    if (snapshot[key] === undefined) delete (assignments[index] as unknown as Record<string, unknown>)[key];
   }
   return { ...faction, roleAssignments: assignments } as T;
 }
