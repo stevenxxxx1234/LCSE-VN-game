@@ -39,6 +39,7 @@ const MEMBERSHIP_PROGRAM_OPTIONS: Array<{ value: FactionMembershipProgramKind; l
 function cloneMembershipPolicy(policy: FactionMembershipPolicy): FactionMembershipPolicy {
   return {
     ...policy,
+    attendanceSources: [...(policy.attendanceSources || [])],
     tiers: policy.tiers.map(row => ({
       ...row,
       allOf: { ...row.allOf },
@@ -367,6 +368,7 @@ const FactionOrganizationEditor: React.FC<{
                       programKind: value,
                       enabled: true,
                       tierRetention: defaults.tierRetention,
+                      attendanceSources: [...(defaults.attendanceSources || [])],
                       tiers: cloneMembershipPolicy(defaults).tiers,
                     } : defaults);
                   }}>
@@ -384,6 +386,22 @@ const FactionOrganizationEditor: React.FC<{
                 <input type="checkbox" checked={membershipPolicy.enabled} disabled={busy}
                   onChange={event => setMembershipPolicy(current => current ? { ...current, enabled: event.target.checked } : current)} />
                 启用正式成员等级体系
+              </label>
+            </div>
+            <div className="rounded border border-gray-800 bg-gray-950/50 p-2 space-y-2">
+              <label className="flex items-start gap-2 text-xs text-gray-300">
+                <input type="checkbox" className="mt-0.5" disabled={busy || !membershipPolicy.enabled}
+                  checked={(membershipPolicy.attendanceSources || []).includes('work-shift')}
+                  onChange={event => setMembershipPolicy(current => current ? {
+                    ...current,
+                    attendanceSources: event.target.checked
+                      ? [...new Set([...(current.attendanceSources || []), 'work-shift' as const])]
+                      : (current.attendanceSources || []).filter(source => source !== 'work-shift'),
+                  } : current)} />
+                <span>
+                  允许把本组织经劳动合同、排班、资格与地点复核的真实工作班次到岗记录计入成员出勤
+                  <span className="block mt-1 text-[10px] text-gray-500">只对已经拥有本组织有效 B 层成员记录的角色生效；每个排班时段最多计一次。仅记一次到岗，不推算整班工时、生产产出、服务交付或工资，也不会因雇佣自动创建成员身份。</span>
+                </span>
               </label>
             </div>
             <div className="space-y-2">
@@ -408,7 +426,7 @@ const FactionOrganizationEditor: React.FC<{
                 </div>
               ))}
             </div>
-            <p className="text-[11px] text-gray-500">已接入正式成员申请/退出/逐出及课程学费消费凭证回读；成员等级按当前五级政策自动评定。其余服务时长、出勤、考试/绩效等来源仅在对应权威事实入口接入后计入，不把雇佣、普通课程 Enrollment 或叙事文本直接换算为贡献。课程 Enrollment 与雇佣合同仍保持独立。</p>
+            <p className="text-[11px] text-gray-500">已接入正式成员申请/退出/逐出、课程学费消费凭证，以及组织显式启用后的真实工作班次到岗出勤来源；成员等级按当前五级政策自动评定。工作到岗不等于完整服务工时、产出或工资；考试/绩效及其他服务时长仍须由各自权威事实入口接入，不把雇佣、普通课程 Enrollment 或叙事文本直接换算为贡献。课程 Enrollment 与雇佣合同仍保持独立。</p>
           </div>
         )}
       </section>
