@@ -308,6 +308,13 @@ export class GameCommandExecutor {
       if (prior.fingerprint !== fingerprint) throw new GameCommandConflictError(`Command ID ${command.commandId} was reused with a different payload`);
       return prior.result as T;
     }
+    const pending = this.inFlight.get(command.commandId);
+    if (pending) {
+      if (pending.fingerprint !== fingerprint) {
+        throw new GameCommandConflictError(`Command ID ${command.commandId} is in flight with a different payload`);
+      }
+      throw new GameCommandConflictError(`Command ID ${command.commandId} is in flight asynchronously; replay it through executeAsync`);
+    }
 
     const actualWorldVersion = context.getWorldVersion();
     if (actualWorldVersion !== command.expectedWorldVersion) {
