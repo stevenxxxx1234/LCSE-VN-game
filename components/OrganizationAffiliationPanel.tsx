@@ -112,13 +112,14 @@ const OrganizationAffiliationPanel: React.FC<{ character: Character }> = ({ char
               || (faction.roleAssignments || []).some(item => item.characterId === character.characterId && item.roleKind === 'member')
               || (faction.enrollments || []).some(item => item.characterId === character.characterId)
             ) || (sameNameCount === 1 && (faction.members || []).includes(character.name)));
-            const hasProtectedOrAdditionalRole = !!faction && (
+            const hasProtectedControlRole = !!faction && (
               faction.ownerCharacterId === character.characterId
               || faction.controllerCharacterId === character.characterId
-              || (faction.roleAssignments || []).some(item => item.characterId === character.characterId && item.roleKind !== 'member')
+              || (faction.roleAssignments || []).some(item =>
+                item.characterId === character.characterId && ['owner', 'controller', 'leader'].includes(item.roleKind))
             );
-            const exitBlockedReason = hasProtectedOrAdditionalRole
-              ? '请先在势力管理中解除所有者、掌控人或其他组织职务。'
+            const exitBlockedReason = hasProtectedControlRole
+              ? '所有者、掌控人或领袖控制权需先变更；普通管理/运营职位可在退出成员身份后继续保留。'
               : '';
             // Keep the voluntary-exit affordance visible for every formal member.
             // The authoritative service remains the final guard and is unchanged.
@@ -131,7 +132,7 @@ const OrganizationAffiliationPanel: React.FC<{ character: Character }> = ({ char
       </div> : <p className="p-3 rounded-lg bg-gray-900/50 text-sm text-gray-500">当前没有登记的所属势力、公司职位或组织身份。</p>}
       {actionMessage && <p role="status" className="text-xs text-cyan-200">{actionMessage}</p>}
       <p className="text-[11px] text-gray-600">成员与雇佣合同分别显示，可同时具备两种身份。退出成员身份不会终止雇佣合同；职业合同以 employerFactionId 为准，不再依赖公司名称猜测。掌控人代表所有者兼最高管理者；旧领袖记录会迁移为掌控人。</p>
-      {leaveTarget && <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/75 p-4" role="dialog" aria-modal="true" aria-label="退出势力确认"><div className="w-full max-w-md space-y-3 rounded-lg border border-red-800 bg-gray-900 p-5 shadow-2xl"><h4 className="text-lg font-semibold text-red-200">确认退出势力</h4><p className="text-sm text-gray-300">确定让「{character.name}」退出「{leaveTarget.name}」的正式成员身份吗？退出会移除成员登记与学员 Enrollment，保留人物、历史记录和关系；独立雇佣合同不会自动解除，退出后仍可继续在该组织任职。所有者、掌控人或其他组织职务需先独立处理。</p><div className="flex justify-end gap-2"><button type="button" disabled={busyFactionId !== null} onClick={() => setLeaveTarget(null)} className="rounded bg-gray-700 px-3 py-2 text-sm">取消</button><button type="button" disabled={busyFactionId !== null || !character.characterId} onClick={async () => { const target = leaveTarget; if (!target || !character.characterId) return; setBusyFactionId(target.id); setActionMessage('正在提交退出势力事务…'); try { await leaveFactionMembership({ factionId: target.id, characterId: character.characterId }); setActionMessage(`已退出「${target.name}」。`); setLeaveTarget(null); } catch (error) { setActionMessage(error instanceof Error ? error.message : String(error)); } finally { setBusyFactionId(null); } }} className="rounded bg-red-700 px-3 py-2 text-sm text-white disabled:opacity-40">确认退出</button></div></div></div>}
+      {leaveTarget && <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/75 p-4" role="dialog" aria-modal="true" aria-label="退出势力确认"><div className="w-full max-w-md space-y-3 rounded-lg border border-red-800 bg-gray-900 p-5 shadow-2xl"><h4 className="text-lg font-semibold text-red-200">确认退出势力</h4><p className="text-sm text-gray-300">确定让「{character.name}」退出「{leaveTarget.name}」的正式成员身份吗？退出会移除成员登记与学员 Enrollment，保留人物、历史记录和关系；独立雇佣合同不会自动解除，退出后仍可继续在该组织任职。所有者、掌控人或领袖控制权需先变更；经理、主管等普通任命和雇佣合同不会因退出成员身份而自动解除。</p><div className="flex justify-end gap-2"><button type="button" disabled={busyFactionId !== null} onClick={() => setLeaveTarget(null)} className="rounded bg-gray-700 px-3 py-2 text-sm">取消</button><button type="button" disabled={busyFactionId !== null || !character.characterId} onClick={async () => { const target = leaveTarget; if (!target || !character.characterId) return; setBusyFactionId(target.id); setActionMessage('正在提交退出势力事务…'); try { await leaveFactionMembership({ factionId: target.id, characterId: character.characterId }); setActionMessage(`已退出「${target.name}」。`); setLeaveTarget(null); } catch (error) { setActionMessage(error instanceof Error ? error.message : String(error)); } finally { setBusyFactionId(null); } }} className="rounded bg-red-700 px-3 py-2 text-sm text-white disabled:opacity-40">确认退出</button></div></div></div>}
     </section>
   );
 };
