@@ -543,8 +543,8 @@ function validateIndividualProfileBase(
     || raw.charmValue < 0 || raw.charmValue > 1_000_000)) {
     errors.push(`FACTION_COHORT_${label}_INDIVIDUAL_CHARM_INVALID`);
   }
-  if (!Number.isInteger(raw.cultivationTier) || raw.cultivationTier < 0 || raw.cultivationTier > 12
-    || !Number.isInteger(raw.spiritTier) || raw.spiritTier < 0 || raw.spiritTier > 12) {
+  if (typeof raw.cultivationTier !== 'number' || !Number.isInteger(raw.cultivationTier) || raw.cultivationTier < 0 || raw.cultivationTier > 12
+    || typeof raw.spiritTier !== 'number' || !Number.isInteger(raw.spiritTier) || raw.spiritTier < 0 || raw.spiritTier > 12) {
     errors.push(`FACTION_COHORT_${label}_INDIVIDUAL_PROGRESSION_INVALID`);
   }
   if (!isRecord(raw.combatStats)
@@ -555,8 +555,8 @@ function validateIndividualProfileBase(
     for (const attribute of COMBAT_ATTRIBUTES) {
       const stat = raw.combatStats[attribute];
       if (!isRecord(stat) || Object.keys(stat).some(key => !['tier', 'subTier'].includes(key))
-        || !Number.isInteger(stat.tier) || stat.tier < 0 || stat.tier > 12
-        || !Number.isInteger(stat.subTier) || stat.subTier < 0 || stat.subTier > 4
+        || typeof stat.tier !== 'number' || !Number.isInteger(stat.tier) || stat.tier < 0 || stat.tier > 12
+        || typeof stat.subTier !== 'number' || !Number.isInteger(stat.subTier) || stat.subTier < 0 || stat.subTier > 4
         || stat.tier === 0 && stat.subTier !== 0) {
         errors.push(`FACTION_COHORT_${label}_INDIVIDUAL_COMBAT_STAT_INVALID`);
       }
@@ -569,7 +569,7 @@ function validateIndividualProfileBase(
   } else {
     for (const aptitude of APTITUDES) {
       const tier = raw.aptitudes[aptitude];
-      if (tier !== null && (!Number.isInteger(tier) || tier < 1 || tier > 5)) {
+      if (tier !== null && (typeof tier !== 'number' || !Number.isInteger(tier) || tier < 1 || tier > 5)) {
         errors.push(`FACTION_COHORT_${label}_INDIVIDUAL_APTITUDE_TIER_INVALID`);
       }
     }
@@ -625,7 +625,7 @@ function validateMemberIndividualizationProfiles(
       events.add(raw.sourceEventId);
     }
     if (isNonNegativeSafeInteger(raw.count)) total += raw.count;
-    if (!Number.isInteger(raw.membershipTier) || raw.membershipTier < 1 || raw.membershipTier > 5) {
+    if (typeof raw.membershipTier !== 'number' || !Number.isInteger(raw.membershipTier) || raw.membershipTier < 1 || raw.membershipTier > 5) {
       errors.push('FACTION_MEMBER_COHORT_INDIVIDUAL_MEMBERSHIP_TIER_INVALID');
     }
     if (raw.positionId !== null && !isStableId(raw.positionId)) {
@@ -676,7 +676,7 @@ function validateUnitIndividualizationProfiles(
       events.add(raw.sourceEventId);
     }
     if (isNonNegativeSafeInteger(raw.count)) total += raw.count;
-    if (!Number.isInteger(raw.militaryRank) || raw.militaryRank < 1 || raw.militaryRank > 5) {
+    if (typeof raw.militaryRank !== 'number' || !Number.isInteger(raw.militaryRank) || raw.militaryRank < 1 || raw.militaryRank > 5) {
       errors.push('FACTION_UNIT_COHORT_INDIVIDUAL_MILITARY_RANK_INVALID');
     }
     if (raw.equipmentSetId !== null
@@ -1313,11 +1313,13 @@ export function selectMemberCohortIndividuals(
   } catch (error) { errors.push(error instanceof Error ? error.message : 'FACTION_COHORT_SELECTION_IDS_INVALID'); }
   if (filter.memberKinds && !filter.memberKinds.includes(cohort.memberKind)
     || filter.programKinds && !filter.programKinds.includes(cohort.programKind)) {
-    return { ok: errors.length === 0, errors, matchedCount: 0, unprofiledCount: cohort.count, selectionIndexComplete: false, matchedProfiles: [] };
+    return { ok: errors.length === 0, errors, matchedCount: 0, unprofiledCount: cohort.individualizationProfiles === undefined
+      ? cohort.count : cohort.unprofiledIndividualizationCount ?? 0, selectionIndexComplete: false, matchedProfiles: [] };
   }
   if (errors.length) return {
     ok: false, errors: [...new Set(errors)], matchedCount: 0,
-    unprofiledCount: cohort.individualizationProfiles === undefined ? cohort.count : cohort.unprofiledIndividualizationCount,
+    unprofiledCount: cohort.individualizationProfiles === undefined || cohort.unprofiledIndividualizationCount === undefined
+      ? cohort.count : cohort.unprofiledIndividualizationCount,
     selectionIndexComplete: false, matchedProfiles: [],
   };
   if (cohort.individualizationProfiles === undefined) return {
