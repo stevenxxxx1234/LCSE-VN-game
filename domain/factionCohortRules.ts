@@ -687,9 +687,10 @@ function validateMemberProfileMarginals(
     assertProfileBucketsAreSubset(aptitudes.get(aptitude)!, cohort.aptitudeTierDistribution?.[aptitude],
       `MEMBER_APTITUDE_${aptitude.toUpperCase()}`, errors);
   }
-  const positions = new Map((cohort.positionDistribution || []).map(row => [row.positionId, row.count]));
+  const positions = new Map((cohort.positionDistribution || []).filter(row => row && isStableId(row.positionId))
+    .map(row => [row.positionId, row.count]));
   assertProfileBucketsAreSubset(position, Object.fromEntries(positions), 'MEMBER_POSITION', errors);
-  const skillBuckets = new Map((cohort.skillProfileDistribution || [])
+  const skillBuckets = new Map((cohort.skillProfileDistribution || []).filter(row => row && Array.isArray(row.skills))
     .map(row => [individualSkillSignature(row.skills), row.count]));
   assertProfileBucketsAreSubset(skills, Object.fromEntries(skillBuckets), 'MEMBER_SKILL_PROFILE', errors);
 }
@@ -757,7 +758,7 @@ function validateUnitProfileMarginals(
   assertProfileBucketsAreSubset(spirit, cohort.spiritTierDistribution, 'UNIT_SPIRIT', errors);
   assertProfileBucketsAreSubset(ranks, cohort.militaryRankDistribution, 'UNIT_RANK', errors);
   assertProfileBucketsAreSubset(equipment, Object.fromEntries((cohort.equipmentSetDistribution || [])
-    .map(row => [row.equipmentSetId, row.count])), 'UNIT_EQUIPMENT', errors);
+    .filter(row => row && isStableId(row.equipmentSetId)).map(row => [row.equipmentSetId, row.count])), 'UNIT_EQUIPMENT', errors);
   assertProfileBucketsAreSubset(supply, cohort.supplyStatusDistribution, 'UNIT_SUPPLY', errors);
   if (unassessedAge > cohort.unassessedAgeCount || unassessedCharm > cohort.unassessedCharmCount
     || unassessedSkills > cohort.unassessedSkillProfileCount || unassignedEquipment > cohort.unassignedEquipmentCount) {
