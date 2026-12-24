@@ -114,6 +114,11 @@ on:
       - domain/v430ModelExtensions.ts
       - tests/v430-faction-organization-structure.test.mjs
       - tests/v431-faction-organization-editor-persistence.test.mjs
+      - domain/factionAdmissionRules.ts
+      - domain/v432ModelExtensions.ts
+      - services/factionAdmissionService.ts
+      - tests/v432-faction-admission-submission.test.mjs
+      - docs/engineering/PRE_V20_72_PRE07_UNIFIED_A_B_C_ADMISSION_V432.md
       - services/factionIdentityService.ts
       - components/FactionOrganizationEditor.tsx
       - docs/engineering/PRE_V20_72_PRE07_ORGANIZATION_STRUCTURE_EDITOR_V431.md
@@ -382,6 +387,9 @@ jobs:
 
       - name: Run V431 organization structure editor persistence
         run: npm run test:v431-faction-organization-editor-persistence
+
+      - name: Run V432 unified A/B/C admission application submission
+        run: npm run test:v432-faction-admission-submission
 
       - name: Run V371 faction membership exit/application regression
         run: npm run test:v371-faction-membership-confirmation-ui
