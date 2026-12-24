@@ -514,7 +514,10 @@ const FactionOrganizationEditor: React.FC<{
         {(liveFaction.roleAssignments || []).length ? <div className="space-y-1">{(liveFaction.roleAssignments || []).map((assignment, index) => {
           const linked = selectableCharacters.find(row => row.characterId === assignment.characterId);
           return <div key={`${assignment.characterId}-${assignment.roleKind}-${index}`} className="flex flex-wrap items-center justify-between gap-2 rounded bg-gray-950/70 p-2">
-            <div className="min-w-0"><span className="text-sm text-white">{linked?.name || assignment.characterName}</span><span className="ml-2 text-xs text-indigo-300">{assignment.title}</span><div className="text-[10px] text-gray-600">{assignment.characterId} · {assignment.roleKind}</div></div>
+            <div className="min-w-0"><span className="text-sm text-white">{linked?.name || assignment.characterName}</span><span className="ml-2 text-xs text-indigo-300">{assignment.title}</span>
+              {assignment.organizationPositionTier !== undefined && <span className="ml-2 rounded bg-cyan-900/60 px-2 py-0.5 text-[10px] text-cyan-200">C 层第 {assignment.organizationPositionTier} 阶 · 历史最高 {assignment.highestOrganizationPositionTier || assignment.organizationPositionTier} 阶</span>}
+              <div className="text-[10px] text-gray-600">{assignment.characterId} · {assignment.roleKind}</div>
+            </div>
             <button type="button" disabled={busy} onClick={() => void run('移除组织身份', () => removeFactionRoleAssignment({ factionId: faction.id, characterId: assignment.characterId, roleKind: assignment.roleKind }))} className="rounded bg-red-900 px-2 py-1 text-xs text-red-100 disabled:opacity-40">移除身份</button>
           </div>;
         })}</div> : <p className="text-xs text-gray-500">尚无显式职务记录。旧成员姓名或在职合同仍会通过兼容投影显示。</p>}
