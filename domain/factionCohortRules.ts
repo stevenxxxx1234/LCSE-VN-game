@@ -88,8 +88,7 @@ export interface MemberCohortCharacterSnapshotV1 {
   personalityTraitsText: Character['personalityTraitsText'];
   motivation: Character['motivation'];
   preferences: Character['preferences'];
-  /** Expected total lifespan produced by the existing character lifespan rules; readback must reconcile exactly. */
-  lifespanDays: Character['lifespanDays'];
+  /** Total lifespan is derived by the existing numeric rule pack, never manually invented. */
   /** Existing V20.14+ lifespan bonus ledger input, not a second lifespan formula. */
   lifespanBonusDays: number;
   /** Existing CharacterStore-supported life-extension history records. */
@@ -1077,7 +1076,7 @@ export function validateMemberCohortCharacterSnapshot(
 ): CohortValidation {
   const errors: string[] = [];
   if (!isRecord(value) || Object.keys(value).some(key => ![
-    'description', 'personalityTraitsText', 'motivation', 'preferences', 'lifespanDays',
+    'description', 'personalityTraitsText', 'motivation', 'preferences',
     'lifespanBonusDays', 'lifeSupportHistory', 'height', 'location', 'assets', 'equipment', 'inventoryItems',
   ].includes(key))) {
     return { ok: false, errors: ['CHARACTER_SNAPSHOT_OBJECT_INVALID'] };
@@ -1105,10 +1104,8 @@ export function validateMemberCohortCharacterSnapshot(
     try { assertWorldTextAllowed(value.preferences.text, '人物偏好'); }
     catch { errors.push('CHARACTER_SNAPSHOT_PREFERENCES_FORBIDDEN'); }
   }
-  if (!isNonNegativeSafeInteger(value.lifespanDays, 365_000_000)
-    || ageInDays === null || !isNonNegativeSafeInteger(ageInDays, 36_500_000)
-    || Number(value.lifespanDays) <= ageInDays) {
-    errors.push('CHARACTER_SNAPSHOT_LIFESPAN_INVALID');
+  if (ageInDays === null || !isNonNegativeSafeInteger(ageInDays, 36_500_000)) {
+    errors.push('CHARACTER_SNAPSHOT_AGE_REQUIRED_FOR_LIFESPAN_RULE');
   }
   if (typeof value.lifespanBonusDays !== 'number' || !Number.isFinite(value.lifespanBonusDays)
     || value.lifespanBonusDays < 0 || value.lifespanBonusDays > 365_000) {
