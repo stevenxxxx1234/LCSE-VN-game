@@ -265,7 +265,7 @@ export function FactionAdmissionPanel({ factionId, applicantCharacterId: request
 
     {message && <p className="text-xs text-emerald-300">{message}</p>}
     {error && <p className="text-xs text-red-300">{error}</p>}
-    <button type="button" block disabled={busy || plan.errors.length > 0
+    <button type="button" disabled={busy || plan.errors.length > 0
       || (!territorialOptionIds.length && !requestMembership && !jobOpeningIds.length)
       || jobOpeningIds.some(id => !jobSkillIdByOpeningId[id])
       || (territorialOptionIds.length > 0 && plan.existingActiveTerritorialAffiliations.some(row =>
