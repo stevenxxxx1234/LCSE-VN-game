@@ -13,7 +13,7 @@ const factionId = 'f:v433:government';
 const armedId = 'f:v433:armed-forces';
 const applicantId = 'char:v433:applicant';
 const reviewerId = 'char_v433_controller';
-const territorialReviewerId = 'char_v433_territorial_controller';
+const managerId = 'char_v433_manager';
 const opening = {
   id: 'job:v433:operations', title: '行政运营专员', description: '负责日常行政运营',
   active: true, openingsRemaining: 1, annualSalary: 1000,
@@ -28,7 +28,8 @@ const positionPolicy = position.createDefaultFactionPositionPolicy();
 const faction = {
   id: factionId, name: '北境政务机关', tier: 3, description: '', leader: '',
   controllerCharacterId: reviewerId,
-  members: [], memberCharacterIds: [], roleAssignments: [],
+  members: [], memberCharacterIds: [],
+  roleAssignments: [{ characterId: managerId, characterName: '部门经理', roleKind: 'manager', title: '部门经理' }],
   membershipPolicy: memberPolicy, positionPolicy,
   jobOpenings: [opening], membershipRecords: [], factionAdmissionApplications: [],
   enrollments: [], assets: { currency: 10_000 }, diplomacy: [],
@@ -310,10 +311,9 @@ try {
     reviewerCharacterId: reviewerId, requestId: 'review:v433:unauthorized',
   }), /REVIEW_PERMISSION_DENIED/);
 
-  // A-layer sign-off must come from the exact jurisdiction issuer, not merely
-  // the organization whose admission panel hosts the application.
+  // A-layer sign-off belongs to the actual territorial Controller. A target
+  // organization's manager may review B/C but cannot substitute for the issuer.
   const secondApplicantId = 'char_v433_second_applicant';
-  const territorialIssuerId = 'f:v433:territorial-issuer';
   characters = [...characters, {
     characterId: secondApplicantId,
     name: '第二位申请者',
@@ -321,29 +321,8 @@ try {
     territorialAffiliations: [],
     professions: [],
     skills: [],
-  }, {
-    characterId: territorialReviewerId,
-    name: '领地签发机关负责人',
-    lifeStatus: 'alive',
-    territorialAffiliations: [],
-    professions: [],
-    skills: [],
   }];
-  const territorialIssuer = {
-    id: territorialIssuerId,
-    name: '北境独立登记机关',
-    tier: 3,
-    description: '',
-    leader: '',
-    controllerCharacterId: territorialReviewerId,
-    members: [],
-    memberCharacterIds: [],
-    roleAssignments: [],
-    enrollments: [],
-    assets: {},
-    diplomacy: [],
-  };
-  const northBeforeIssuerChange = countries[0];
+  const northBeforeSecondApplication = countries[0];
   const secondApplication = {
     ...application,
     applicationId: 'faction-admission:request:v433:issuer-review',
@@ -369,41 +348,33 @@ try {
       territoryId: 'country:v433:north',
       territoryKind: 'country',
       territoryName: '北境共和国',
-      issuerFactionId: territorialIssuerId,
+      issuerFactionId: factionId,
       alreadyActive: false,
     }],
     status: 'pending',
   };
   countries = [{
-    ...northBeforeIssuerChange,
-    territorialAuthority: {
-      ...northBeforeIssuerChange.territorialAuthority,
-      citizenshipIssuerFactionId: territorialIssuerId,
-    },
-    factions: [...northBeforeIssuerChange.factions, territorialIssuer],
-  }, ...countries.slice(1)];
-  countries = countries.map(country => ({
-    ...country,
-    factions: (country.factions || []).map(row => row.id === factionId
+    ...northBeforeSecondApplication,
+    factions: northBeforeSecondApplication.factions.map(row => row.id === factionId
       ? { ...row, factionAdmissionApplications: [...(row.factionAdmissionApplications || []), secondApplication] }
       : row),
-  }));
+  }, ...countries.slice(1)];
   await assert.rejects(service.approveFactionAdmissionDimension({
     factionId,
     applicationId: secondApplication.applicationId,
     dimension: 'A',
-    reviewerCharacterId: reviewerId,
-    requestId: 'review:v433:wrong-territorial-issuer',
+    reviewerCharacterId: managerId,
+    requestId: 'review:v433:wrong-a-reviewer',
   }), /TERRITORIAL_AUTHORITY_ACTOR_UNAUTHORIZED/);
-  const approvedByTerritorialIssuer = await service.approveFactionAdmissionDimension({
+  const approvedByTerritorialController = await service.approveFactionAdmissionDimension({
     factionId,
     applicationId: secondApplication.applicationId,
     dimension: 'A',
-    reviewerCharacterId: territorialReviewerId,
-    requestId: 'review:v433:correct-territorial-issuer',
+    reviewerCharacterId: reviewerId,
+    requestId: 'review:v433:correct-a-reviewer',
   });
-  assert.equal(approvedByTerritorialIssuer.dimensionStatuses.A, 'approved');
-  assert.equal(calls.grant.at(-1).actorCharacterId, territorialReviewerId);
+  assert.equal(approvedByTerritorialController.dimensionStatuses.A, 'approved');
+  assert.equal(calls.grant.at(-1).actorCharacterId, reviewerId);
   assert.equal(calls.grant.at(-1).characterId, secondApplicantId);
 
   const serviceSource = readFileSync(new URL('../services/factionAdmissionService.ts', import.meta.url), 'utf8');
