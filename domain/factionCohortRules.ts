@@ -112,6 +112,12 @@ export interface MemberCohortMembershipSnapshotV1 {
   cohortContributionReceiptIds: string[];
 }
 
+/** Exact school-course enrollment quota, separate from B-layer membership and C-layer employment. */
+export interface MemberCohortCourseEnrollmentSnapshotV1 {
+  annualStudyYear: number;
+  annualStudyTierUsed: number;
+}
+
 /** Exact C-layer appointment snapshot; never reconstructed from a title string alone. */
 export interface MemberCohortPositionSnapshotV1 {
   roleKind: Exclude<FactionRoleKind, 'employee'>;
@@ -156,6 +162,8 @@ export interface MemberCohortIndividualizationProfileV1 extends CohortIndividual
   joinedAtHours: number;
   /** Required for V444 materialization; older V441/V443 cohort profiles remain readable without it. */
   membershipSnapshot?: MemberCohortMembershipSnapshotV1;
+  /** Required for school-student materialization; preserves the separate Faction.enrollments quota. */
+  enrollmentSnapshot?: MemberCohortCourseEnrollmentSnapshotV1;
   /** Complete, explicit A-layer data required before an aggregate B member can become a Character. */
   characterSnapshot?: MemberCohortCharacterSnapshotV1;
   positionId: string | null;
@@ -1361,7 +1369,7 @@ function validateMemberIndividualizationProfiles(
       'profileId', 'count', 'sourceEventId', 'createdAtWorldHours', 'gender', 'ageInDays', 'charmValue',
       'cultivationTier', 'cultivationSubTier', 'spiritTier', 'spiritSubTier', 'bodyType', 'combatStats', 'aptitudes', 'skillsAssessed', 'skills',
       'professionsAssessed', 'professions', 'membershipTier', 'membershipStatus', 'joinedAtHours',
-      'membershipSnapshot', 'characterSnapshot', 'positionId', 'positionSnapshot', 'organizationUnitFactionId',
+      'membershipSnapshot', 'enrollmentSnapshot', 'characterSnapshot', 'positionId', 'positionSnapshot', 'organizationUnitFactionId',
     ].includes(key))) {
       errors.push('FACTION_MEMBER_COHORT_INDIVIDUAL_PROFILE_OBJECT_INVALID');
       continue;
@@ -1385,6 +1393,14 @@ function validateMemberIndividualizationProfiles(
     }
     if (typeof raw.membershipTier !== 'number' || !Number.isInteger(raw.membershipTier) || raw.membershipTier < 1 || raw.membershipTier > 5) {
       errors.push('FACTION_MEMBER_COHORT_INDIVIDUAL_MEMBERSHIP_TIER_INVALID');
+    }
+    if (raw.enrollmentSnapshot !== undefined) {
+      const enrollment = raw.enrollmentSnapshot;
+      if (!isRecord(enrollment) || Object.keys(enrollment).some(key => !['annualStudyYear', 'annualStudyTierUsed'].includes(key))
+        || !isNonNegativeSafeInteger(enrollment.annualStudyYear, 1_000_000)
+        || !isNonNegativeSafeInteger(enrollment.annualStudyTierUsed, 12)) {
+        errors.push('FACTION_MEMBER_COHORT_INDIVIDUAL_ENROLLMENT_SNAPSHOT_INVALID');
+      }
     }
     if (raw.membershipSnapshot !== undefined) {
       const snapshot = raw.membershipSnapshot;
