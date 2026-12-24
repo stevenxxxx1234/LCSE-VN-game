@@ -9,6 +9,8 @@ import {
   revokeCityTerritorialResidencyRegistrar,
 } from '../services/territorialGovernanceService';
 import '../domain/v437ModelExtensions';
+import '../domain/v442ModelExtensions';
+import { initializeTerritoryPopulation } from '../services/territoryPopulationService';
 
 interface TerritorialGovernancePanelProps {
   countryId: string;
@@ -48,6 +50,7 @@ const TerritorialGovernancePanel: React.FC<TerritorialGovernancePanelProps> = ({
   const [militaryEnabled, setMilitaryEnabled] = useState(false);
   const [militaryFactionIds, setMilitaryFactionIds] = useState<string[]>([]);
   const [registrarByCity, setRegistrarByCity] = useState<Record<string, string>>({});
+  const [countryPopulationCount, setCountryPopulationCount] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
@@ -171,6 +174,48 @@ const TerritorialGovernancePanel: React.FC<TerritorialGovernancePanelProps> = ({
       </div>
 
       <div className="space-y-2 rounded border border-gray-800 p-2">
+        <div className="text-xs font-semibold text-gray-200">根法域 TerritoryPopulation 人口普查</div>
+        <p className="text-[10px] text-gray-500">Country 类型没有旧版 population 标量；首次建立必须由根政府 Controller 明确录入普查总人数。初始化只建立“全部属性未评估”的人口快照，不会生成 NPC 或从成员/军队 Cohort 推算人口。</p>
+        {current.territoryPopulation
+          ? <div className="rounded bg-gray-900/60 p-2 text-xs text-gray-300">
+              <div>根法域总人口：{current.territoryPopulation.totalPopulationCount.toLocaleString('zh-CN')}</div>
+              <div className="mt-1 text-[10px] text-gray-500">
+                男性 {current.territoryPopulation.genderDistribution.男性.toLocaleString('zh-CN')} ·
+                女性 {current.territoryPopulation.genderDistribution.女性.toLocaleString('zh-CN')} ·
+                未知 {current.territoryPopulation.genderDistribution.未知.toLocaleString('zh-CN')}
+              </div>
+              <div className="mt-1 text-[10px] text-gray-500">
+                未评估年龄 {current.territoryPopulation.unassessedAgeCount.toLocaleString('zh-CN')} ·
+                未评估魅力 {current.territoryPopulation.unassessedCharmCount.toLocaleString('zh-CN')} ·
+                未评估技能画像 {current.territoryPopulation.unassessedSkillProfileCount.toLocaleString('zh-CN')}
+              </div>
+            </div>
+          : <div className="flex flex-wrap items-end gap-2">
+              <label className="min-w-0 flex-1 text-[10px] text-gray-400">
+                根法域普查总人数
+                <input type="number" min="0" max="1000000000000" step="1"
+                  value={countryPopulationCount} disabled={busy}
+                  onChange={event => setCountryPopulationCount(event.target.value)}
+                  className="mt-1 w-full rounded border border-gray-700 bg-gray-950 p-2 text-xs text-gray-200" />
+              </label>
+              <button type="button"
+                disabled={busy || !actorCharacterId || !/^\\d+$/.test(countryPopulationCount)
+                  || !Number.isSafeInteger(Number(countryPopulationCount)) || Number(countryPopulationCount) > 1_000_000_000_000}
+                onClick={() => void run(() => initializeTerritoryPopulation({
+                  territoryId: countryId,
+                  territoryKind: 'country',
+                  actorCharacterId: actorCharacterId!,
+                  requestId: newRequestId('country-population-init'),
+                  totalPopulationCount: Number(countryPopulationCount),
+                  expectedWorldVersion: useGameStore.getState().worldVersion || 0,
+                }), '已建立 Country 根法域 TerritoryPopulation，并完成全图校验与回读。')}
+                className="rounded bg-indigo-700 px-3 py-2 text-xs text-white disabled:opacity-40">
+                建立人口普查基线
+              </button>
+            </div>}
+      </div>
+
+      <div className="space-y-2 rounded border border-gray-800 p-2">
         <div className="text-xs font-semibold text-gray-200">City 本地居民登记机关委托</div>
         {(current.cities || []).length === 0
           ? <p className="text-[10px] text-gray-600">当前根法域没有城市。</p>
@@ -187,6 +232,30 @@ const TerritorialGovernancePanel: React.FC<TerritorialGovernancePanelProps> = ({
               <div className="text-[10px] text-gray-500">
                 当前登记机关：{policy?.residencyIssuerFactionId || '无'}
                 {policy?.delegatedByFactionId ? ` · 委托方 ${policy.delegatedByFactionId}` : ''}
+              </div>
+              <div className="rounded border border-gray-800/70 bg-gray-950/40 p-2">
+                <div className="text-[10px] text-gray-300">
+                  City 人口：{city.territoryPopulation
+                    ? city.territoryPopulation.totalPopulationCount.toLocaleString('zh-CN')
+                    : typeof city.population === 'number' ? city.population.toLocaleString('zh-CN') : '未提供'}
+                  {city.territoryPopulation ? ' · 已建立人口画像' : ' · 仅有旧版人口标量'}
+                </div>
+                {city.territoryPopulation
+                  ? <div className="mt-1 text-[10px] text-gray-500">
+                      未评估年龄 {city.territoryPopulation.unassessedAgeCount.toLocaleString('zh-CN')} ·
+                      未评估魅力 {city.territoryPopulation.unassessedCharmCount.toLocaleString('zh-CN')}
+                    </div>
+                  : <button type="button" disabled={busy || !actorCharacterId || !Number.isSafeInteger(city.population)}
+                      onClick={() => void run(() => initializeTerritoryPopulation({
+                        territoryId: city.id,
+                        territoryKind: 'city',
+                        actorCharacterId: actorCharacterId!,
+                        requestId: newRequestId(`city-population-init:${city.id}`),
+                        expectedWorldVersion: useGameStore.getState().worldVersion || 0,
+                      }), `已为「${city.name}」建立人口普查画像，并与原 City.population 完成回读。`)}
+                      className="mt-1 rounded bg-indigo-900/80 px-2 py-1 text-[10px] text-indigo-200 disabled:opacity-40">
+                      从现有 City.population 建立人口画像
+                    </button>}
               </div>
               <div className="flex flex-wrap gap-2">
                 <select className="min-w-0 flex-1 rounded border border-gray-700 bg-gray-950 p-2 text-xs text-gray-200"
