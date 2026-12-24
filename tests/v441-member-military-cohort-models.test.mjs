@@ -192,6 +192,18 @@ assert.ok(rules.validateMemberCohort({
 
 assert.ok(rules.validateMemberCohort({
   ...memberCohort,
+  skillProfileDistribution: [{
+    ...memberCohort.skillProfileDistribution[0],
+    skills: [{
+      ...memberCohort.skillProfileDistribution[0].skills[0],
+      subCategory: '克鲁苏禁用内容',
+    }],
+  }],
+}, context).errors.includes('FACTION_COHORT_MEMBER_SKILL_PROFILE_SKILL_TEXT_FORBIDDEN'),
+'prohibited content is also rejected in aggregated skill profile labels');
+
+assert.ok(rules.validateMemberCohort({
+  ...memberCohort,
   organizationUnitFactionId: 'faction:v441:missing',
 }, context).errors.includes('FACTION_COHORT_MEMBER_ORG_UNIT_NOT_FOUND'));
 
