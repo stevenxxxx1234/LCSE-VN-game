@@ -185,7 +185,7 @@ export function validateFactionOrganizationStructure(
 ): FactionOrganizationStructureValidation {
   let normalized: Country[];
   try {
-    normalized = normalizeWorldGraphIds(worldCountries);
+    normalized = normalizeWorldGraphIds([...worldCountries]);
   } catch {
     return {
       ok: false,
@@ -247,7 +247,7 @@ export function getFactionOrganizationStructure(
 ): FactionOrganizationStructureV1 | undefined {
   const validation = validateFactionOrganizationStructure(worldCountries);
   if (!validation.ok) throw new Error(`FACTION_ORGANIZATION_STRUCTURE_INVALID:${validation.errors.join(';')}`);
-  const factions = collectFactionMap(normalizeWorldGraphIds(worldCountries));
+  const factions = collectFactionMap(normalizeWorldGraphIds([...worldCountries]));
   const faction = factions.get(factionId);
   if (!faction) throw new Error('FACTION_ORGANIZATION_TARGET_NOT_FOUND');
   const structure = (faction as Faction & { organizationStructure?: FactionOrganizationStructureV1 }).organizationStructure;
