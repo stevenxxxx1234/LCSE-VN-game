@@ -75,16 +75,22 @@ const suspendedPlan = lifecycle.prepareFactionMembershipDeparture({
 assert.equal(suspendedPlan.membershipRecords[0].status, 'terminated',
   'a suspended membership is still B-layer identity and can be terminated by departure');
 
+const secondActiveRecord = membership.recordFactionMembershipContribution(
+  createRecord('membership:v419:002'),
+  { ...receipt, receiptId: 'receipt:v419:donation:002', sourceId: 'economy:v419:donation:002' },
+  policy,
+);
 const departureWithOtherHistory = lifecycle.prepareFactionMembershipDeparture({
   factionId,
   characterId,
-  membershipRecords: [terminated, withReceipt],
+  membershipRecords: [terminated, secondActiveRecord],
   membershipPolicy: policy,
   updatedAtHours: 280,
 });
-assert.equal(departureWithOtherHistory.terminatedMembershipId, withReceipt.membershipId);
+assert.equal(departureWithOtherHistory.terminatedMembershipId, secondActiveRecord.membershipId);
 assert.equal(departureWithOtherHistory.membershipRecords[0], terminated,
-  'already-terminated history is immutable when a separate active record is terminated');
+  'already-terminated history is immutable when a separate active membership incarnation is terminated');
+assert.equal(departureWithOtherHistory.membershipRecords[1].status, 'terminated');
 
 const noRecord = lifecycle.prepareFactionMembershipDeparture({
   factionId,
