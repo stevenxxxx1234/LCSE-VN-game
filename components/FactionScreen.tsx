@@ -9,6 +9,7 @@ import { useInteractionStore } from '../stores/useInteractionStore';
 import CharacterScreen from './CharacterScreen';
 import FactionOrganizationEditor from './FactionOrganizationEditor';
 import { FactionAdmissionPanel } from './FactionAdmissionPanel';
+import { FactionAdmissionReviewPanel } from './FactionAdmissionReviewPanel';
 import { deriveFactionRosterLayers } from '../domain/factionIdentityRules';
 import { deleteFactionOrganization, moveFactionOrganization } from '../services/factionIdentityService';
 import { executeAuthoritativeMutation } from '../services/authoritativeMutation';
@@ -705,6 +706,14 @@ const FactionScreen: React.FC<FactionScreenProps> = ({ onClose }) => {
                                             {describeFactionAdmissionPolicy(selectedFaction).map((rule, index) => <li key={`${selectedFaction.id}-admission-${index}`}>• {rule}</li>)}
                                         </ul>
                                     </div>
+                                    <div className="space-y-3 border-t border-gray-700 pt-3">
+                                        <h5 className="font-semibold text-cyan-200">A / B / C 三维准入申请与审批</h5>
+                                        <FactionAdmissionPanel factionId={selectedFaction.id} />
+                                        <FactionAdmissionReviewPanel
+                                            factionId={selectedFaction.id}
+                                            reviewerCharacterId={protagonist?.characterId}
+                                        />
+                                    </div>
                                     {(() => {
                                         const projectedMember = protagonist?.characterId
                                             ? selectedFactionRosterLayers.members.find(row => row.characterId === protagonist.characterId)
@@ -720,7 +729,9 @@ const FactionScreen: React.FC<FactionScreenProps> = ({ onClose }) => {
                                             && projectedMember.roleTitles.some(title => title.endsWith('（暂停）'));
                                         const membershipProgramDisabled = selectedFaction.membershipPolicy?.enabled === false;
                                         return <>
-                                            <button type="button" disabled={academyBusy || !protagonist?.characterId || isMember || membershipProgramDisabled} className="px-3 py-1.5 rounded bg-indigo-600 text-white text-sm disabled:opacity-50" onClick={() => setJoinConfirmVisible(true)}>{isMembershipSuspended ? '成员资格已暂停' : isMember ? '已加入该组织' : membershipProgramDisabled ? '该组织不设正式成员制度' : '申请正式成员'}</button>
+                                            {isLegacyFaction
+                                                ? <button type="button" disabled={academyBusy || !protagonist?.characterId || isMember || membershipProgramDisabled} className="px-3 py-1.5 rounded bg-indigo-600 text-white text-sm disabled:opacity-50" onClick={() => setJoinConfirmVisible(true)}>{isMembershipSuspended ? '成员资格已暂停' : isMember ? '已加入该组织' : membershipProgramDisabled ? '该组织不设正式成员制度' : '申请正式成员'}</button>
+                                                : <span className="text-xs text-gray-500">{isMember ? '已加入正式成员计划' : membershipProgramDisabled ? '该组织不设正式成员制度' : '请在上方 A / B / C 面板明确选择 B 层成员申请。'}</span>}
                                             {membershipProgramDisabled && <p className="text-xs text-gray-500">该组织仅开放运营岗位，不设立正式聚集成员/会员体系；可继续申请下方公开招聘岗位。</p>}
                                             {(selectedFaction.techniqueOffers || []).map(offer => (
                                                 <div key={offer.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-amber-900/50 pt-2">
@@ -766,7 +777,9 @@ const FactionScreen: React.FC<FactionScreenProps> = ({ onClose }) => {
                                                                 <option value="">选择符合要求的已掌握技能</option>
                                                                 {matches.map((skill: any) => <option key={skill.id} value={skill.id}>{skill.name} · {skill.tier}阶</option>)}
                                                             </select>
-                                                            <button type="button" disabled={academyBusy || !selectedSkillId || !protagonist?.characterId || !canAffordOneMonth} className="px-2 py-1 rounded bg-cyan-700 text-white text-xs disabled:opacity-50" onClick={() => handleFactionJobApply(opening, selectedSkillId)}>申请并入职</button>
+                                                            {selectedFaction.membershipPolicy === undefined && !selectedFaction.positionPolicy?.enabled
+                                                                ? <button type="button" disabled={academyBusy || !selectedSkillId || !protagonist?.characterId || !canAffordOneMonth} className="px-2 py-1 rounded bg-cyan-700 text-white text-xs disabled:opacity-50" onClick={() => handleFactionJobApply(opening, selectedSkillId)}>旧版岗位直聘</button>
+                                                                : <span className="self-center text-[11px] text-gray-500">请在上方 A / B / C 面板提交该岗位的正式应聘申请。</span>}
                                                         </div> : <p className="text-xs text-gray-500">该岗位已关闭或名额已满。</p>}
                                                         {!matches.length && <p className="text-xs text-gray-500">尚未掌握符合该岗位的技能，可先研修相应书籍或课程。</p>}
                                                         {!canAffordOneMonth && <p className="text-xs text-amber-400">组织可用资金不足以承担首月工资，暂不可聘用。</p>}
@@ -847,8 +860,6 @@ const FactionScreen: React.FC<FactionScreenProps> = ({ onClose }) => {
                                     </div>
                                     {selectedFactionRosterLayers.positions.length > 0 && <div className="border-t border-gray-700 pt-3">
                                         <h4 className="text-amber-300 font-semibold mb-2">组织任命 / 管理职务</h4>
-                                        <FactionAdmissionPanel factionId={selectedFaction.id} />
-
                                         <ul className="space-y-2">{selectedFactionRosterLayers.positions.map((row, index) => <li key={row.characterId || `legacy-position-${row.characterName}-${index}`} className="flex flex-wrap items-center gap-2 p-2 bg-gray-900/60 rounded">
                                             {row.character ? <button type="button" className="text-pink-300 hover:underline text-sm font-medium" onClick={() => setPanelChar(row.character!.characterId || row.character!.name)}>{row.characterName}</button> : <span className="text-amber-300 text-sm">{row.characterName}（未解析）</span>}
                                             <div className="flex flex-wrap gap-1">{row.roleTitles.map((title, roleIndex) => <span key={`${title}-${roleIndex}`} className="text-[11px] rounded bg-amber-900/70 px-2 py-1 text-amber-200">{title}</span>)}</div>
