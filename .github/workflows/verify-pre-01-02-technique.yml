@@ -103,6 +103,8 @@ on:
       - components/TerritorialGovernancePanel.tsx
       - components/FactionScreen.tsx
       - services/territorialGovernanceService.ts
+      - services/territoryPopulationService.ts
+      - tests/v442-territory-population-service.test.mjs
       - services/territoryGovernanceOperationsService.ts
       - tests/v439-territory-governance-operations.test.mjs
       - tests/v440-territory-political-identity-handover.test.mjs
