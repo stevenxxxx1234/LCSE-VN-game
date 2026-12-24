@@ -129,10 +129,12 @@ assert.throws(() => position.applyFactionPositionWorkShiftAttendance({
 }), /FACTION_POSITION_RECEIPT_DUPLICATE_ID/);
 assert.throws(() => position.applyFactionPositionWorkShiftAttendance({
   ...firstInput,
+  sourceReferenceId: 'evt:npc-work:shift:000',
   occurredAtHours: 99,
   policy,
   profession: { ...first.profession, organizationPositionReceipts: [firstReceipt] },
-}), /FACTION_POSITION_RECEIPT_TIME_OUT_OF_ORDER/);
+}), /FACTION_POSITION_RECEIPT_TIME_OUT_OF_ORDER/,
+'a distinct but older committed work-shift event is rejected as out of order');
 
 const ability = read('services/abilityService.ts');
 const start = ability.indexOf('export async function executeNpcWorkShiftDuringWorldTick');
