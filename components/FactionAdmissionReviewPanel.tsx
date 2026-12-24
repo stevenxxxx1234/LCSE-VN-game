@@ -56,7 +56,7 @@ export function FactionAdmissionReviewPanel({
 }: FactionAdmissionReviewPanelProps) {
   const countries = useWorldStore(state => state.countries);
   const characterVersion = useCharacterStore(state => state.version);
-  const characters = useCharacterStore.getState().getAllCharacters();
+  const characters = useMemo(() => useCharacterStore.getState().getAllCharacters(), [characterVersion]);
   const applications = useMemo(
     () => getFactionApplications(countries, factionId),
     [countries, factionId],
