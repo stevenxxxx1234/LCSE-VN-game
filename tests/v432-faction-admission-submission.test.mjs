@@ -184,6 +184,14 @@ try {
   }), /DECEASED_APPLICANT/);
 
   const serviceSource = readFileSync(new URL('../services/factionAdmissionService.ts', import.meta.url), 'utf8');
+  const panelSource = readFileSync(new URL('../components/FactionAdmissionPanel.tsx', import.meta.url), 'utf8');
+  const screenSource = readFileSync(new URL('../components/FactionScreen.tsx', import.meta.url), 'utf8');
+  assert.ok(panelSource.includes('统一 A / B / C 准入申请'));
+  assert.ok(panelSource.includes('提交只创建待审批申请'));
+  assert.ok(panelSource.includes('jobSkillIdByOpeningId'));
+  assert.ok(panelSource.includes('retainExistingTerritorialAffiliationIds'));
+  assert.ok(screenSource.includes('<FactionAdmissionPanel factionId={selectedFaction.id} />'),
+    'the explicit multi-dimensional application panel is reachable from the faction screen');
   assert.ok(serviceSource.includes("commandType: 'faction.admission.apply'"));
   assert.ok(serviceSource.includes("commandType: 'faction.admission.withdraw'"));
   assert.ok(serviceSource.includes('buildFactionAdmissionPlan'));
