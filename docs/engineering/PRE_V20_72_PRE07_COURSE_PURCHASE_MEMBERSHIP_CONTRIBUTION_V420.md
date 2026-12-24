@@ -10,7 +10,7 @@ V420 只将已完成课程学费交易投影为 B 层正式成员账本中的一
 
 新增 `domain/factionMembershipContributionRules.ts`：
 
-- `createFactionMembershipCoursePurchaseReceipt`：由 factionId、characterId、offerId 组成稳定事件来源键；不包含价格和时间，因此同一课程来源在重放时不会换取另一张收据。
+- `createFactionMembershipCoursePurchaseReceipt`：由 factionId、characterId、offerId 组成稳定事件来源键；不包含价格和时间，因此同一课程来源在重放时不会换取另一张收据。另保存 `sourceReferenceId`，直接指向学员付款方与组织收款方两条 EconomyLedger 共用的 `transferId`。
 - 收据记录类型为 `purchase`，金额取当前已通过准入验证的 `offer.tuition`，时间取事务内的当前游戏时刻。
 - 学费为零时不创建零效果收据。
 - `applyFactionMembershipCoursePurchase`：只更新当前组织中唯一的 active 正式成员记录；无记录/legacy、disabled、suspended、terminated 不创建成员身份，也不增加成员累计消费。
