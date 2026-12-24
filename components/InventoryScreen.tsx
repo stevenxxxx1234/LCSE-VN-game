@@ -195,6 +195,7 @@ const ItemDetailView: React.FC<{
                         <div><dt className="font-medium text-gray-400">物品类别</dt><dd className="text-gray-200">{item.type}</dd></div>
                         <div><dt className="font-medium text-gray-400">价值</dt><dd className="text-yellow-300 font-mono">{item.value.toFixed(0)}</dd></div>
                         {item.damageType && <div><dt className="font-medium text-gray-400">伤害类型</dt><dd className="text-gray-200">{item.damageType}</dd></div>}
+                        {item.femaleOnly === true && <div><dt className="font-medium text-gray-400">使用资格</dt><dd className="font-semibold text-pink-300">女性专属（不影响持有与转交）</dd></div>}
                     </div>
                  </div>
                  {Object.keys(item.stats).length > 0 && (
@@ -318,7 +319,7 @@ const InventoryScreen: React.FC<InventoryScreenProps> = ({ onClose, equipmentSlo
                                         onClick={() => { setEquipError(''); setSelectedItem(item); }}
                                         className={`p-3 rounded-lg font-semibold shadow-md transition-transform transform hover:scale-105 h-24 flex items-center justify-center text-center border-2 ${RARITY_STYLES[item.grade.rarityTier] || RARITY_STYLES[1]}`}
                                     >
-                                        <span className="truncate">{item.name}</span>
+                                        <span className="flex min-w-0 flex-col items-center gap-1"><span className="max-w-full truncate">{item.name}</span>{item.femaleOnly === true && <span className="rounded bg-pink-950/60 px-2 py-0.5 text-[10px] leading-tight text-pink-200">女性专属</span>}</span>
                                     </button>
                                 ))}
                             </div>
