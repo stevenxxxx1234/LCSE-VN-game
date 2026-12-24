@@ -408,7 +408,7 @@ const FactionOrganizationEditor: React.FC<{
                 </div>
               ))}
             </div>
-            <p className="text-[11px] text-gray-500">当前仅完成计划配置与可选字段持久化。申请事务、贡献来源回读和成员等级自动评定将在后续工程单元接入；现有申请审批、学员课程 Enrollment 与雇佣合同流程保持原样。</p>
+            <p className="text-[11px] text-gray-500">已接入正式成员申请/退出/逐出及课程学费消费凭证回读；成员等级按当前五级政策自动评定。其余服务时长、出勤、考试/绩效等来源仅在对应权威事实入口接入后计入，不把雇佣、普通课程 Enrollment 或叙事文本直接换算为贡献。课程 Enrollment 与雇佣合同仍保持独立。</p>
           </div>
         )}
       </section>
