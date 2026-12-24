@@ -453,6 +453,62 @@ const FactionOrganizationEditor: React.FC<{
         )}
       </section>
 
+      <section className="space-y-3 border-t border-gray-700 pt-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div><h4 className="font-semibold text-cyan-300">C 层运营职位五阶体系</h4>
+            <p className="text-xs text-gray-500">独立于 B 层成员等级与职业技能 1–12 阶。职位本身体现组织地位；管理/治理岗位默认至少从第三阶起步，普通自定义运营岗位从第一阶起步。</p></div>
+          {!positionPolicy && <button type="button" disabled={busy} onClick={() => setPositionPolicy(createDefaultFactionPositionPolicy())}
+            className="rounded bg-cyan-800 px-3 py-1.5 text-xs text-white disabled:opacity-40">显式启用五阶职位策略</button>}
+        </div>
+        {positionPolicy && <>
+          <div className="rounded border border-cyan-900/60 bg-gray-950/50 p-2 space-y-2">
+            <label className="text-xs text-gray-400">职位等级保留策略
+              <select className={fieldClass} value={positionPolicy.tierRetention} disabled={busy}
+                onChange={event => updatePositionPolicy({ tierRetention: event.target.value as FactionPositionPolicy['tierRetention'] })}>
+                <option value="current-eligibility">按当前贡献/履职资格计算，允许降阶</option>
+                <option value="highest-attained">保留历史最高达到等阶</option>
+              </select>
+            </label>
+            <p className="text-[10px] text-gray-500">五阶晋升依据由组织设置的贡献积分、真实服务工时与出勤门槛共同确定。门槛只是政策，不会凭输入或叙事自动生成履职证据；真实证据必须由后续权威工作/服务事件写入。</p>
+          </div>
+          <div className="space-y-2">
+            <div className="text-xs font-semibold text-gray-300">岗位类别初始等级</div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+              {([
+                ['leader', '领袖/最高负责人'], ['owner', '所有者'], ['controller', '掌控人'],
+                ['executive', '管理层'], ['manager', '经理/主管'], ['supervisor', '基层主管'],
+                ['custom', '普通/自定义运营岗位'],
+              ] as Array<[FactionPositionRoleKind, string]>).map(([kind, label]) =>
+                <label key={kind} className="text-xs text-gray-400">{label}
+                  <select className={fieldClass} disabled={busy} value={positionPolicy.initialTierByRoleKind[kind]}
+                    onChange={event => updatePositionStartingTier(kind, Number(event.target.value) as FactionPositionTier)}>
+                    {(kind === 'custom' ? [1, 2, 3, 4, 5] : [3, 4, 5]).map(tier => <option key={tier} value={tier}>第 {tier} 阶</option>)}
+                  </select>
+                </label>)}
+            </div>
+            <p className="text-[10px] text-gray-500">系统不根据职位名称猜等级；起始阶由这里的组织政策显式配置。管理/治理类身份不提供第一、二阶选项。</p>
+          </div>
+          <div className="space-y-2">
+            <div className="text-xs font-semibold text-gray-300">五阶称号与晋升门槛</div>
+            {positionPolicy.tiers.map(rule => <div key={rule.tier} className="grid grid-cols-1 md:grid-cols-5 gap-2 rounded border border-gray-800 bg-gray-950/60 p-2">
+              <div className="text-xs text-cyan-300 flex items-center">第 {rule.tier} 阶</div>
+              <label className="text-xs text-gray-500">组织称号<input className={fieldClass} maxLength={48} value={rule.label} disabled={busy}
+                onChange={event => updatePositionTierRule(rule.tier, { label: event.target.value })} /></label>
+              <label className="md:col-span-2 text-xs text-gray-500">职位说明<textarea className={fieldClass} rows={2} maxLength={500} value={rule.description} disabled={busy}
+                onChange={event => updatePositionTierRule(rule.tier, { description: event.target.value })} /></label>
+              <div className="grid grid-cols-1 gap-1">
+                <label className="text-[10px] text-gray-500">累计贡献积分<input className={fieldClass} type="number" min="0" step="1" value={rule.allOf.contributionPoints || 0} disabled={busy}
+                  onChange={event => updatePositionTierRule(rule.tier, { allOf: { contributionPoints: Number(event.target.value) } })} /></label>
+                <label className="text-[10px] text-gray-500">真实服务小时<input className={fieldClass} type="number" min="0" step="0.5" value={rule.allOf.serviceHours || 0} disabled={busy}
+                  onChange={event => updatePositionTierRule(rule.tier, { allOf: { serviceHours: Number(event.target.value) } })} /></label>
+                <label className="text-[10px] text-gray-500">经核验出勤次数<input className={fieldClass} type="number" min="0" step="1" value={rule.allOf.attendanceCount || 0} disabled={busy}
+                  onChange={event => updatePositionTierRule(rule.tier, { allOf: { attendanceCount: Number(event.target.value) } })} /></label>
+              </div>
+            </div>)}
+          </div>
+        </>}
+      </section>
+
       <section className="space-y-2 border-t border-gray-700 pt-3">
         <div className="flex flex-wrap items-center justify-between gap-2"><div><h4 className="font-semibold text-indigo-300">当前组织身份</h4><p className="text-xs text-gray-500">按 CharacterId 管理所有者、掌控人、主管和自定义职务；旧领袖记录会迁移为掌控人；移除职务不会自动终止职业合同。</p></div></div>
         {(liveFaction.roleAssignments || []).length ? <div className="space-y-1">{(liveFaction.roleAssignments || []).map((assignment, index) => {
