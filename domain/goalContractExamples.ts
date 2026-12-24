@@ -117,7 +117,7 @@ export function createProfessionHireGoalContract(input: ProfessionHireGoalInput)
 export const PROFESSION_HIRE_GOAL_MAPPING_EVIDENCE = Object.freeze({
   kind: 'READ_ONLY_GOAL_CONTRACT_MAPPING',
   sourceFlow: 'FactionScreen → hireCharacterViaLcse → professionHireLcseAdapter → hireCharacterToFaction → committed readback',
-  productionIntegration: 'LCSE_ENTRY_ADAPTER';
+  productionIntegration: 'LCSE_ENTRY_ADAPTER',
   storeReads: false,
   storeWrites: false,
   commandExecuted: false,
