@@ -390,7 +390,11 @@ export const useWorldStore = create<WorldState>()(
                     exampleId, exampleVersion: record.exampleVersion, kind: record.kind,
                     expectedTemplateId: record.expectedTemplateId,
                 }, () => {
-                    set(state => ({ techniqueTemplateExamples: [...(state.techniqueTemplateExamples || []), record] }));
+                    const latestRows = get().techniqueTemplateExamples || [];
+                    if (latestRows.some(row => row.exampleId === exampleId)) {
+                        throw new Error('TECHNIQUE_TEMPLATE_EXAMPLE_ID_ALREADY_EXISTS');
+                    }
+                    set({ techniqueTemplateExamples: [...latestRows, record] });
                 });
                 return record;
             },
@@ -402,18 +406,23 @@ export const useWorldStore = create<WorldState>()(
                 if (!current || current.exampleVersion !== expectedVersion) {
                     throw new Error('TECHNIQUE_TEMPLATE_EXAMPLE_VERSION_CONFLICT');
                 }
-                const next = reviseTechniqueTemplateExampleRecord(current, patch, updatedAtWorldHours);
+                let committed = reviseTechniqueTemplateExampleRecord(current, patch, updatedAtWorldHours);
                 await commitWorldCommand('world.technique-example.update', 'world:technique-example:update', {
-                    exampleId, expectedVersion, nextVersion: next.exampleVersion,
+                    exampleId, expectedVersion, nextVersion: committed.exampleVersion,
                 }, () => {
-                    set(state => ({
-                        techniqueTemplateExamples: (state.techniqueTemplateExamples || [])
+                    const latestRows = get().techniqueTemplateExamples || [];
+                    const latest = latestRows.find(row => row.exampleId === exampleId
+                        && row.exampleVersion === expectedVersion && row.status === 'active');
+                    if (!latest || latest.locked) throw new Error('TECHNIQUE_TEMPLATE_EXAMPLE_VERSION_CONFLICT');
+                    committed = reviseTechniqueTemplateExampleRecord(latest, patch, updatedAtWorldHours);
+                    set({
+                        techniqueTemplateExamples: latestRows
                             .map(row => row.exampleId === exampleId && row.exampleVersion === expectedVersion
                                 ? { ...row, status: 'superseded' as const } : row)
-                            .concat(next),
-                    }));
+                            .concat(committed),
+                    });
                 });
-                return next;
+                return committed;
             },
 
             duplicateTechniqueTemplateExample: async (example, newExampleId, createdAtWorldHours) => {
@@ -426,7 +435,9 @@ export const useWorldStore = create<WorldState>()(
                     sourceExampleId: example.exampleId, sourceVersion: example.exampleVersion,
                     exampleId: id, exampleVersion: record.exampleVersion,
                 }, () => {
-                    set(state => ({ techniqueTemplateExamples: [...(state.techniqueTemplateExamples || []), record] }));
+                    const latestRows = get().techniqueTemplateExamples || [];
+                    if (latestRows.some(row => row.exampleId === id)) throw new Error('TECHNIQUE_TEMPLATE_EXAMPLE_ID_ALREADY_EXISTS');
+                    set({ techniqueTemplateExamples: [...latestRows, record] });
                 });
                 return record;
             },
@@ -438,19 +449,26 @@ export const useWorldStore = create<WorldState>()(
                 if (!current || current.exampleVersion !== expectedVersion) {
                     throw new Error('TECHNIQUE_TEMPLATE_EXAMPLE_VERSION_CONFLICT');
                 }
-                const next = versionTechniqueTemplateExampleLock(current, locked, updatedAtWorldHours);
-                if (next === current) return current;
+                const preview = versionTechniqueTemplateExampleLock(current, locked, updatedAtWorldHours);
+                if (preview === current) return current;
+                let committed = preview;
                 await commitWorldCommand('world.technique-example.lock', 'world:technique-example:lock', {
-                    exampleId, expectedVersion, nextVersion: next.exampleVersion, locked,
+                    exampleId, expectedVersion, nextVersion: preview.exampleVersion, locked,
                 }, () => {
-                    set(state => ({
-                        techniqueTemplateExamples: (state.techniqueTemplateExamples || [])
+                    const latestRows = get().techniqueTemplateExamples || [];
+                    const latest = latestRows.find(row => row.exampleId === exampleId
+                        && row.exampleVersion === expectedVersion && row.status === 'active');
+                    if (!latest) throw new Error('TECHNIQUE_TEMPLATE_EXAMPLE_VERSION_CONFLICT');
+                    committed = versionTechniqueTemplateExampleLock(latest, locked, updatedAtWorldHours);
+                    if (committed === latest) return;
+                    set({
+                        techniqueTemplateExamples: latestRows
                             .map(row => row.exampleId === exampleId && row.exampleVersion === expectedVersion
                                 ? { ...row, status: 'superseded' as const } : row)
-                            .concat(next),
-                    }));
+                            .concat(committed),
+                    });
                 });
-                return next;
+                return committed;
             },
 
             retireTechniqueTemplateExample: async (exampleId, expectedVersion, updatedAtWorldHours) => {
@@ -460,16 +478,21 @@ export const useWorldStore = create<WorldState>()(
                 if (!current || current.exampleVersion !== expectedVersion) {
                     throw new Error('TECHNIQUE_TEMPLATE_EXAMPLE_VERSION_CONFLICT');
                 }
-                const retired = retireTechniqueTemplateExampleRecord(current, updatedAtWorldHours);
+                let retired = retireTechniqueTemplateExampleRecord(current, updatedAtWorldHours);
                 await commitWorldCommand('world.technique-example.retire', 'world:technique-example:retire', {
                     exampleId, expectedVersion, retiredVersion: retired.exampleVersion,
                 }, () => {
-                    set(state => ({
-                        techniqueTemplateExamples: (state.techniqueTemplateExamples || [])
+                    const latestRows = get().techniqueTemplateExamples || [];
+                    const latest = latestRows.find(row => row.exampleId === exampleId
+                        && row.exampleVersion === expectedVersion && row.status === 'active');
+                    if (!latest) throw new Error('TECHNIQUE_TEMPLATE_EXAMPLE_VERSION_CONFLICT');
+                    retired = retireTechniqueTemplateExampleRecord(latest, updatedAtWorldHours);
+                    set({
+                        techniqueTemplateExamples: latestRows
                             .map(row => row.exampleId === exampleId && row.exampleVersion === expectedVersion
                                 ? { ...row, status: 'superseded' as const } : row)
                             .concat(retired),
-                    }));
+                    });
                 });
                 return retired;
             },
@@ -489,9 +512,19 @@ export const useWorldStore = create<WorldState>()(
                 await commitWorldCommand('world.technique-example.delete', 'world:technique-example:delete', {
                     exampleId, deletedVersions: rows.filter(row => row.exampleId === exampleId).map(row => row.exampleVersion),
                 }, () => {
-                    set(state => ({
-                        techniqueTemplateExamples: (state.techniqueTemplateExamples || []).filter(row => row.exampleId !== exampleId),
-                    }));
+                    const latestRows = get().techniqueTemplateExamples || [];
+                    if (!latestRows.some(row => row.exampleId === exampleId)) {
+                        throw new Error('TECHNIQUE_TEMPLATE_EXAMPLE_NOT_FOUND');
+                    }
+                    // Recheck in the authoritative mutation: a definition may have
+                    // been created after the preflight reference scan.
+                    const prefix = `template-example:${exampleId}@`;
+                    const latestReferences = (get().techniqueLibrary || []).filter(definition =>
+                        definition.createdBy?.startsWith(prefix));
+                    if (latestReferences.length > 0) {
+                        throw new Error(`TECHNIQUE_TEMPLATE_EXAMPLE_REFERENCED:${latestReferences.map(row => `${row.definitionId}@${row.definitionVersion}`).join(',')}`);
+                    }
+                    set({ techniqueTemplateExamples: latestRows.filter(row => row.exampleId !== exampleId) });
                 });
             },
 
