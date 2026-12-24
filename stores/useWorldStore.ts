@@ -420,7 +420,7 @@ export const useWorldStore = create<WorldState>()(
                 const id = newExampleId || newId('tech-example');
                 const rows = get().techniqueTemplateExamples || [];
                 if (rows.some(row => row.exampleId === id)) throw new Error('TECHNIQUE_TEMPLATE_EXAMPLE_ID_ALREADY_EXISTS');
-                const now = Number.isFinite(createdAtWorldHours) ? Number(createdAtWorldHours) : 0;
+                const now = Number.isFinite(createdAtWorldHours) ? Number(createdAtWorldHours) : (await import('./useGameStore')).useGameStore.getState().gameTimeInHours;
                 const record = duplicateTechniqueTemplateExampleRecord(example, id, now);
                 await commitWorldCommand('world.technique-example.duplicate', 'world:technique-example:duplicate', {
                     sourceExampleId: example.exampleId, sourceVersion: example.exampleVersion,
