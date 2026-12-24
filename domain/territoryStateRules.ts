@@ -571,7 +571,7 @@ export function applyTerritoryStatePatch(input: {
   const changedFacets = [...new Set(patchKeys.map(facetForPatchKey))];
   const nextRevision = input.current.revision + 1;
   const transition: TerritoryTransitionRecordV1 = {
-    transitionId: `territory-transition:${input.sourceEventId}`,
+    transitionId: input.sourceEventId,
     transitionType: input.transitionType,
     changedFacets,
     fromRevision: input.current.revision,
@@ -680,17 +680,22 @@ export function getTerritoryStateSnapshot(input: {
   territoryId: string;
   territoryKind: TerritoryKind;
 }): TerritoryStateV1 | undefined {
+  let targetCount = 0;
   const matches: TerritoryStateV1[] = [];
   for (const country of input.worldCountries) {
-    if (input.territoryKind === 'country' && country.id === input.territoryId && country.territorialState) {
-      matches.push(country.territorialState);
+    if (input.territoryKind === 'country' && country.id === input.territoryId) {
+      targetCount += 1;
+      if (country.territorialState) matches.push(country.territorialState);
     }
     if (input.territoryKind === 'city') {
       for (const city of country.cities || []) {
-        if (city.id === input.territoryId && city.territorialState) matches.push(city.territorialState);
+        if (city.id === input.territoryId) {
+          targetCount += 1;
+          if (city.territorialState) matches.push(city.territorialState);
+        }
       }
     }
   }
-  if (matches.length > 1) throw new Error('TERRITORY_STATE_TARGET_AMBIGUOUS');
+  if (targetCount > 1 || matches.length > 1) throw new Error('TERRITORY_STATE_TARGET_AMBIGUOUS');
   return matches.length ? structuredClone(matches[0]) : undefined;
 }
