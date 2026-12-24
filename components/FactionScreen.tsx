@@ -701,16 +701,17 @@ const FactionScreen: React.FC<FactionScreenProps> = ({ onClose }) => {
                                         </ul>
                                     </div>
                                     {(() => {
-                                        const isMember = !!protagonist?.characterId && (
-                                            (selectedFaction.memberCharacterIds || []).includes(protagonist.characterId)
-                                            || (selectedFaction.enrollments || []).some(row => row.characterId === protagonist.characterId)
-                                            || (selectedFaction.membershipRecords || []).some(row =>
-                                                row.characterId === protagonist.characterId
-                                                && (row.status === 'active' || row.status === 'suspended'))
-                                        );
+                                        const projectedMember = protagonist?.characterId
+                                            ? selectedFactionRosterLayers.members.find(row => row.characterId === protagonist.characterId)
+                                            : undefined;
+                                        const isCourseEnrolled = !!protagonist?.characterId
+                                            && (selectedFaction.enrollments || []).some(row => row.characterId === protagonist.characterId);
+                                        const isMember = !!protagonist?.characterId && (!!projectedMember || isCourseEnrolled);
+                                        const isMembershipSuspended = !!projectedMember
+                                            && projectedMember.roleTitles.some(title => title.endsWith('（暂停）'));
                                         const membershipProgramDisabled = selectedFaction.membershipPolicy?.enabled === false;
                                         return <>
-                                            <button type="button" disabled={academyBusy || !protagonist?.characterId || isMember || membershipProgramDisabled} className="px-3 py-1.5 rounded bg-indigo-600 text-white text-sm disabled:opacity-50" onClick={() => setJoinConfirmVisible(true)}>{isMember ? '已加入该组织' : membershipProgramDisabled ? '该组织不设正式成员制度' : '申请正式成员'}</button>
+                                            <button type="button" disabled={academyBusy || !protagonist?.characterId || isMember || membershipProgramDisabled} className="px-3 py-1.5 rounded bg-indigo-600 text-white text-sm disabled:opacity-50" onClick={() => setJoinConfirmVisible(true)}>{isMembershipSuspended ? '成员资格已暂停' : isMember ? '已加入该组织' : membershipProgramDisabled ? '该组织不设正式成员制度' : '申请正式成员'}</button>
                                             {membershipProgramDisabled && <p className="text-xs text-gray-500">该组织仅开放运营岗位，不设立正式聚集成员/会员体系；可继续申请下方公开招聘岗位。</p>}
                                             {(selectedFaction.techniqueOffers || []).map(offer => (
                                                 <div key={offer.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-amber-900/50 pt-2">
