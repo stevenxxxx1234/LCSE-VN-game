@@ -1,5 +1,7 @@
 /** PRE-07 V437: explicit territorial governance charter and city delegation metadata. */
 
+import './v425ModelExtensions';
+
 export interface CountryTerritorialGovernanceCharterV1 {
   schemaVersion: 1;
   /** One exact root-registered government Faction is chartered to exercise territorial governance. */
