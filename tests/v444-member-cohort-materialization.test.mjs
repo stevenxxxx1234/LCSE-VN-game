@@ -56,12 +56,23 @@ const profile = {
   membershipSnapshot: {
     highestTierAttained: 1,
     updatedAtHours: 10,
-    contributionPoints: 0,
+    contributionPoints: 10,
     lifetimeSpend: 0,
     serviceHours: 0,
     attendanceCount: 0,
     qualificationEvidence: {},
-    contributionReceipts: [],
+    contributionReceipts: [{
+      receiptId: 'member-receipt:v444:001',
+      kind: 'manual',
+      contributionPoints: 10,
+      currencyAmount: 0,
+      serviceHours: 0,
+      attendanceCount: 0,
+      occurredAtHours: 10,
+      sourceId: 'evt:v444:contribution:001',
+      description: '已核验的成员服务贡献记录。',
+    }],
+    cohortContributionReceiptIds: ['member-receipt:v444:001'],
   },
   positionId,
   positionSnapshot: {
@@ -113,8 +124,14 @@ const cohort = {
     count: 1,
   }],
   unassignedPositionCount: 0,
-  contributionPointsTotal: 0,
-  contributionReceipts: [],
+  contributionPointsTotal: 10,
+  contributionReceipts: [{
+    receiptId: 'member-receipt:v444:001',
+    sourceEventId: 'evt:v444:contribution:001',
+    contributionPoints: 10,
+    occurredAtWorldHours: 10,
+    description: '已核验的成员服务贡献记录。',
+  }],
   startedAtWorldHours: 1,
   updatedAtWorldHours: 10,
   updatedByCharacterId: actorId,
@@ -367,9 +384,19 @@ try {
   assert.equal(hostAfter.membershipRecords.length, 1);
   assert.equal(hostAfter.membershipRecords[0].characterId, output.characterId);
   assert.equal(hostAfter.membershipRecords[0].status, 'active');
+  assert.equal(hostAfter.membershipRecords[0].contributionPoints, 10);
+  assert.equal(hostAfter.membershipRecords[0].contributionReceipts.length, 1);
+  assert.equal(hostAfter.memberCohorts.length, 0,
+    'the selected individual must no longer remain in a cohort');
+  assert.equal(hostAfter.membershipRecords[0].contributionPoints, 10);
+  assert.equal(countries[0].factions[0].memberCohorts?.length || 0, 0);
   assert.ok(hostAfter.roleAssignments.some(row => row.characterId === output.characterId && row.roleKind === 'member'));
   assert.ok(hostAfter.roleAssignments.some(row => row.characterId === output.characterId
     && row.roleKind === 'supervisor' && row.title === '北境事务主管'));
+  assert.equal(hostAfter.memberCohorts.reduce((sum, row) => sum + row.contributionPointsTotal, 0), 0,
+    'a migrated member receipt cannot remain in the Cohort aggregate after its B-layer ledger is restored');
+  assert.equal(hostAfter.memberCohorts.flatMap(row => row.contributionReceipts)
+    .some(row => row.receiptId === 'member-receipt:v444:001'), false);
   const created = characters.find(row => row.characterId === output.characterId);
   assert.deepEqual(created.professions, [],
     'profession qualification snapshots must not create active C-layer employment contracts');
