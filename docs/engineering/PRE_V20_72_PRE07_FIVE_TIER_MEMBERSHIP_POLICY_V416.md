@@ -74,7 +74,9 @@ V416 只完成通用成员等级与贡献累计的确定性领域契约，不把
 8. suspend / active / terminated 状态规则；
 9. 新成员记录不复用 Profession 与 Enrollment 字段。
 
-CI 已加入 V416 专项命令 `test:v416-faction-membership-five-tier`。该单元的最终通过状态以最新 Actions run 为准。
+CI 已加入 V416 专项命令 `test:v416-faction-membership-five-tier`。GitHub Actions run `51585555291`（commit `778f450234a292d7f8f9ca5561f0841468c9dc870cbb7e4c9c1d79cf8dccb89c`）已完整通过：TypeScript、生产构建、V387–V416 专项门禁、V371 成员退出 UI、V305 LCSE hire Shadow，以及既有 NPC / 双模式 / 存档回归。
+
+本次 CI 曾捕获畸形收据校验中的空值解引用：校验器已改为只对通过字段验证的收据执行后续时序读取，并同时检查贡献/消费/出勤安全整数聚合与服务时长上限；畸形记录现在返回验证错误而非抛出 TypeError。
 
 ## 7. 明确留给后续单元的集成
 
@@ -94,3 +96,10 @@ V416 尚未接管以下现有生产路径，不应宣称已经完成：
 - 不对旧 `members`、`memberCharacterIds` 或 `enrollments` 执行自动迁移。
 - 不自动给现有雇员、学员或历史职位持有者发放新成员等级；必须经过显式成员准入/迁移决策。
 - 不把消费、贡献、职位或课程学分混在一个不可审计的单一分值里。
+
+
+## 9. 验收记录与边界
+
+V416 是 B 层五级成员政策的纯领域契约阶段，尚未把 `membershipPolicy` / `membershipRecords` 接入组织创建、编辑、申请审批、贡献事件事务或成员页面。不得将此单元的 CI 通过误报为 PRE-07 完成。
+
+下一单元应先明确新组织默认策略与旧存档字段缺省语义，再将成员记录创建/更新接入现有申请审核事务，保留当前 `FactionApplication` 审核、资金账本、学校 `Enrollment` 年度学分预算、课程学习资格与 LCSE/TurnTransaction 边界；非学校组织不能把普通成员记录当成课程 Enrollment。
