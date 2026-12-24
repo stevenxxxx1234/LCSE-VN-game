@@ -256,8 +256,10 @@ function validateThresholdMap(value: unknown, field: string): string[] {
       continue;
     }
     if (['examScore', 'performanceScore'].includes(key) && raw > 100) errors.push(`FACTION_MEMBERSHIP_${field}_SCORE_OUT_OF_RANGE:${key}`);
-    if (key.endsWith('Tier') && raw > 12) errors.push(`FACTION_MEMBERSHIP_${field}_TIER_OUT_OF_RANGE:${key}`);
-    if (key === 'attendanceCount' && !Number.isSafeInteger(raw)) errors.push(`FACTION_MEMBERSHIP_${field}_COUNT_NOT_INTEGER:${key}`);
+    if (key.endsWith('Tier') && (!Number.isInteger(raw) || raw > 12)) errors.push(`FACTION_MEMBERSHIP_${field}_TIER_OUT_OF_RANGE:${key}`);
+    if (['contributionPoints', 'lifetimeSpend', 'attendanceCount'].includes(key) && !Number.isSafeInteger(raw)) {
+      errors.push(`FACTION_MEMBERSHIP_${field}_COUNT_NOT_INTEGER:${key}`);
+    }
   }
   return errors;
 }
@@ -500,6 +502,9 @@ function validateReceipt(value: unknown, joinedAtHours: number): string[] {
   }
   if (validFiniteNonNegative(row.contributionPoints) && Number(row.contributionPoints) > Number.MAX_SAFE_INTEGER) errors.push('FACTION_MEMBERSHIP_RECEIPT_POINTS_OVERFLOW');
   try { safeText(row.description, '贡献收据说明'); } catch (error) { errors.push(error instanceof Error ? error.message : String(error)); }
+  if (row.sourceId !== undefined && (typeof row.sourceId !== 'string' || !/^[a-zA-Z0-9:_-]{3,180}$/.test(row.sourceId))) {
+    errors.push('FACTION_MEMBERSHIP_RECEIPT_SOURCE_ID_INVALID');
+  }
   if ((Number(row.contributionPoints) || 0) === 0 && (Number(row.currencyAmount) || 0) === 0
     && (Number(row.serviceHours) || 0) === 0 && (Number(row.attendanceCount) || 0) === 0) {
     errors.push('FACTION_MEMBERSHIP_RECEIPT_HAS_NO_EFFECT');
