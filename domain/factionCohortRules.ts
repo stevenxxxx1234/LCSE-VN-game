@@ -520,6 +520,175 @@ function validateReceipts(
   return total;
 }
 
+function validateIndividualProfileBase(
+  raw: unknown,
+  label: string,
+  errors: string[],
+): void {
+  if (!isRecord(raw)) {
+    errors.push(`FACTION_COHORT_${label}_INDIVIDUAL_PROFILE_INVALID`);
+    return;
+  }
+  if (!isStableId(raw.profileId) || !isStableId(raw.sourceEventId)
+    || !isWorldHour(raw.createdAtWorldHours)
+    || !isNonNegativeSafeInteger(raw.count, FACTION_COHORT_RULESET_V1.maximumCohortCount)
+    || raw.count < 1) {
+    errors.push(`FACTION_COHORT_${label}_INDIVIDUAL_PROFILE_PROVENANCE_OR_COUNT_INVALID`);
+  }
+  if (!GENDERS.includes(raw.gender as CohortGender)) errors.push(`FACTION_COHORT_${label}_INDIVIDUAL_GENDER_INVALID`);
+  if (raw.ageInDays !== null && !isNonNegativeSafeInteger(raw.ageInDays, 36_500_000)) {
+    errors.push(`FACTION_COHORT_${label}_INDIVIDUAL_AGE_INVALID`);
+  }
+  if (raw.charmValue !== null && (typeof raw.charmValue !== 'number' || !Number.isFinite(raw.charmValue)
+    || raw.charmValue < 0 || raw.charmValue > 1_000_000)) {
+    errors.push(`FACTION_COHORT_${label}_INDIVIDUAL_CHARM_INVALID`);
+  }
+  if (!Number.isInteger(raw.cultivationTier) || raw.cultivationTier < 0 || raw.cultivationTier > 12
+    || !Number.isInteger(raw.spiritTier) || raw.spiritTier < 0 || raw.spiritTier > 12) {
+    errors.push(`FACTION_COHORT_${label}_INDIVIDUAL_PROGRESSION_INVALID`);
+  }
+  if (!isRecord(raw.combatStats)
+    || Object.keys(raw.combatStats).some(key => !COMBAT_ATTRIBUTES.includes(key as CohortCombatAttribute))
+    || COMBAT_ATTRIBUTES.some(key => !Object.prototype.hasOwnProperty.call(raw.combatStats, key))) {
+    errors.push(`FACTION_COHORT_${label}_INDIVIDUAL_COMBAT_STATS_INVALID`);
+  } else {
+    for (const attribute of COMBAT_ATTRIBUTES) {
+      const stat = raw.combatStats[attribute];
+      if (!isRecord(stat) || Object.keys(stat).some(key => !['tier', 'subTier'].includes(key))
+        || !Number.isInteger(stat.tier) || stat.tier < 0 || stat.tier > 12
+        || !Number.isInteger(stat.subTier) || stat.subTier < 0 || stat.subTier > 4
+        || stat.tier === 0 && stat.subTier !== 0) {
+        errors.push(`FACTION_COHORT_${label}_INDIVIDUAL_COMBAT_STAT_INVALID`);
+      }
+    }
+  }
+  if (!isRecord(raw.aptitudes)
+    || Object.keys(raw.aptitudes).some(key => !APTITUDES.includes(key as CohortAptitude))
+    || APTITUDES.some(key => !Object.prototype.hasOwnProperty.call(raw.aptitudes, key))) {
+    errors.push(`FACTION_COHORT_${label}_INDIVIDUAL_APTITUDES_INVALID`);
+  } else {
+    for (const aptitude of APTITUDES) {
+      const tier = raw.aptitudes[aptitude];
+      if (tier !== null && (!Number.isInteger(tier) || tier < 1 || tier > 5)) {
+        errors.push(`FACTION_COHORT_${label}_INDIVIDUAL_APTITUDE_TIER_INVALID`);
+      }
+    }
+  }
+  if (typeof raw.skillsAssessed !== 'boolean' || !Array.isArray(raw.skills)
+    || raw.skills.length > 128 || raw.skillsAssessed === false && raw.skills.length > 0) {
+    errors.push(`FACTION_COHORT_${label}_INDIVIDUAL_SKILL_PROFILE_INVALID`);
+  } else {
+    const skillValidation: string[] = [];
+    validateSkillProfileDistribution(raw.skillsAssessed
+      ? [{ profileId: raw.profileId, count: raw.count, skills: raw.skills }]
+      : [], raw.skillsAssessed ? 0 : raw.count, raw.count, `${label}_INDIVIDUAL`, skillValidation);
+    errors.push(...skillValidation);
+  }
+}
+
+function validateMemberIndividualizationProfiles(
+  profiles: unknown,
+  unprofiledCount: unknown,
+  cohortCount: number,
+  context: FactionCohortValidationContext,
+  errors: string[],
+): void {
+  if (profiles === undefined) {
+    if (unprofiledCount !== undefined) errors.push('FACTION_MEMBER_COHORT_UNPROFILED_COUNT_WITHOUT_INDEX');
+    return;
+  }
+  if (!Array.isArray(profiles) || profiles.length > FACTION_COHORT_RULESET_V1.maximumDistributionBuckets
+    || !isNonNegativeSafeInteger(unprofiledCount, FACTION_COHORT_RULESET_V1.maximumCohortCount)) {
+    errors.push('FACTION_MEMBER_COHORT_INDIVIDUALIZATION_INDEX_INVALID');
+    return;
+  }
+  const ids = new Set<string>();
+  const events = new Set<string>();
+  let total = unprofiledCount;
+  for (const raw of profiles) {
+    if (!isRecord(raw) || Object.keys(raw).some(key => ![
+      'profileId', 'count', 'sourceEventId', 'createdAtWorldHours', 'gender', 'ageInDays', 'charmValue',
+      'cultivationTier', 'spiritTier', 'combatStats', 'aptitudes', 'skillsAssessed', 'skills',
+      'membershipTier', 'positionId', 'organizationUnitFactionId',
+    ].includes(key))) {
+      errors.push('FACTION_MEMBER_COHORT_INDIVIDUAL_PROFILE_OBJECT_INVALID');
+      continue;
+    }
+    validateIndividualProfileBase(raw, 'MEMBER', errors);
+    if (isStableId(raw.profileId)) {
+      if (ids.has(raw.profileId)) errors.push('FACTION_MEMBER_COHORT_INDIVIDUAL_PROFILE_ID_DUPLICATE');
+      ids.add(raw.profileId);
+    }
+    if (isStableId(raw.sourceEventId)) {
+      if (events.has(raw.sourceEventId)) errors.push('FACTION_MEMBER_COHORT_INDIVIDUAL_PROFILE_EVENT_DUPLICATE');
+      events.add(raw.sourceEventId);
+    }
+    if (isNonNegativeSafeInteger(raw.count)) total += raw.count;
+    if (!Number.isInteger(raw.membershipTier) || raw.membershipTier < 1 || raw.membershipTier > 5) {
+      errors.push('FACTION_MEMBER_COHORT_INDIVIDUAL_MEMBERSHIP_TIER_INVALID');
+    }
+    if (raw.positionId !== null && !isStableId(raw.positionId)) {
+      errors.push('FACTION_MEMBER_COHORT_INDIVIDUAL_POSITION_ID_INVALID');
+    }
+    if (raw.organizationUnitFactionId !== undefined) {
+      checkFactionRef(errors, raw.organizationUnitFactionId, 'MEMBER_INDIVIDUAL_ORG_UNIT', context);
+    }
+  }
+  if (total !== cohortCount) errors.push('FACTION_MEMBER_COHORT_INDIVIDUALIZATION_COUNT_MISMATCH');
+}
+
+function validateUnitIndividualizationProfiles(
+  profiles: unknown,
+  unprofiledCount: unknown,
+  cohortCount: number,
+  equipmentSetIds: ReadonlySet<string>,
+  errors: string[],
+): void {
+  if (profiles === undefined) {
+    if (unprofiledCount !== undefined) errors.push('FACTION_UNIT_COHORT_UNPROFILED_COUNT_WITHOUT_INDEX');
+    return;
+  }
+  if (!Array.isArray(profiles) || profiles.length > FACTION_COHORT_RULESET_V1.maximumDistributionBuckets
+    || !isNonNegativeSafeInteger(unprofiledCount, FACTION_COHORT_RULESET_V1.maximumCohortCount)) {
+    errors.push('FACTION_UNIT_COHORT_INDIVIDUALIZATION_INDEX_INVALID');
+    return;
+  }
+  const ids = new Set<string>();
+  const events = new Set<string>();
+  let total = unprofiledCount;
+  for (const raw of profiles) {
+    if (!isRecord(raw) || Object.keys(raw).some(key => ![
+      'profileId', 'count', 'sourceEventId', 'createdAtWorldHours', 'gender', 'ageInDays', 'charmValue',
+      'cultivationTier', 'spiritTier', 'combatStats', 'aptitudes', 'skillsAssessed', 'skills',
+      'militaryRank', 'equipmentSetId', 'supplyStatus',
+    ].includes(key))) {
+      errors.push('FACTION_UNIT_COHORT_INDIVIDUAL_PROFILE_OBJECT_INVALID');
+      continue;
+    }
+    validateIndividualProfileBase(raw, 'UNIT', errors);
+    if (isStableId(raw.profileId)) {
+      if (ids.has(raw.profileId)) errors.push('FACTION_UNIT_COHORT_INDIVIDUAL_PROFILE_ID_DUPLICATE');
+      ids.add(raw.profileId);
+    }
+    if (isStableId(raw.sourceEventId)) {
+      if (events.has(raw.sourceEventId)) errors.push('FACTION_UNIT_COHORT_INDIVIDUAL_PROFILE_EVENT_DUPLICATE');
+      events.add(raw.sourceEventId);
+    }
+    if (isNonNegativeSafeInteger(raw.count)) total += raw.count;
+    if (!Number.isInteger(raw.militaryRank) || raw.militaryRank < 1 || raw.militaryRank > 5) {
+      errors.push('FACTION_UNIT_COHORT_INDIVIDUAL_MILITARY_RANK_INVALID');
+    }
+    if (raw.equipmentSetId !== null
+      && (!isStableId(raw.equipmentSetId) || !equipmentSetIds.has(raw.equipmentSetId))) {
+      errors.push('FACTION_UNIT_COHORT_INDIVIDUAL_EQUIPMENT_SET_INVALID');
+    }
+    if (!['supplied', 'undersupplied', 'critical'].includes(String(raw.supplyStatus))) {
+      errors.push('FACTION_UNIT_COHORT_INDIVIDUAL_SUPPLY_STATUS_INVALID');
+    }
+  }
+  if (total !== cohortCount) errors.push('FACTION_UNIT_COHORT_INDIVIDUALIZATION_COUNT_MISMATCH');
+}
+
 export function validateMemberCohort(value: unknown, context: FactionCohortValidationContext): CohortValidation {
   const errors: string[] = [];
   if (!isRecord(value) || Object.keys(value).some(key => ![
@@ -527,8 +696,9 @@ export function validateMemberCohort(value: unknown, context: FactionCohortValid
     'programKind', 'memberKind', 'count', 'genderDistribution', 'membershipTierDistribution',
     'cultivationTierDistribution', 'spiritTierDistribution', 'combatStatDistribution',
     'ageInDaysDistribution', 'unassessedAgeCount', 'charmValueDistribution', 'unassessedCharmCount',
-    'skillProfileDistribution', 'unassessedSkillProfileCount',
-    'aptitudeTierDistribution', 'positionDistribution', 'unassignedPositionCount', 'contributionPointsTotal',
+    'skillProfileDistribution', 'unassessedSkillProfileCount', 'individualizationProfiles',
+    'unprofiledIndividualizationCount', 'aptitudeTierDistribution', 'positionDistribution',
+    'unassignedPositionCount', 'contributionPointsTotal',
     'contributionReceipts', 'startedAtWorldHours', 'updatedAtWorldHours',
     'updatedByCharacterId', 'sourceEventId', 'revision',
   ].includes(key))) {
@@ -565,6 +735,13 @@ export function validateMemberCohort(value: unknown, context: FactionCohortValid
     count, 'MEMBER_CHARM', 1_000_000, errors);
   validateSkillProfileDistribution(cohort.skillProfileDistribution, cohort.unassessedSkillProfileCount, count, 'MEMBER', errors);
   validateAptitudes(cohort.aptitudeTierDistribution, count, 'MEMBER', errors);
+  validateMemberIndividualizationProfiles(
+    cohort.individualizationProfiles,
+    cohort.unprofiledIndividualizationCount,
+    count,
+    context,
+    errors,
+  );
 
   if (!Array.isArray(cohort.positionDistribution)
     || cohort.positionDistribution.length > FACTION_COHORT_RULESET_V1.maximumDistributionBuckets) {
@@ -723,7 +900,8 @@ export function validateUnitCohort(
     'militaryRankDistribution', 'genderDistribution', 'cultivationTierDistribution',
     'spiritTierDistribution', 'combatStatDistribution', 'ageInDaysDistribution', 'unassessedAgeCount',
     'charmValueDistribution', 'unassessedCharmCount', 'skillProfileDistribution',
-    'unassessedSkillProfileCount', 'aptitudeTierDistribution', 'equipmentSetDistribution',
+    'unassessedSkillProfileCount', 'individualizationProfiles', 'unprofiledIndividualizationCount',
+    'aptitudeTierDistribution', 'equipmentSetDistribution',
     'unassignedEquipmentCount', 'supplyStatusDistribution', 'moraleBasisPoints',
     'trainingBasisPoints', 'experienceTotalPoints', 'contributionPointsTotal',
     'contributionReceipts', 'createdAtWorldHours', 'updatedAtWorldHours',
@@ -755,6 +933,19 @@ export function validateUnitCohort(
     count, 'UNIT_CHARM', 1_000_000, errors);
   validateSkillProfileDistribution(cohort.skillProfileDistribution, cohort.unassessedSkillProfileCount, count, 'UNIT', errors);
   validateAptitudes(cohort.aptitudeTierDistribution, count, 'UNIT', errors);
+  const indexedEquipmentSetIds = new Set<string>();
+  if (Array.isArray(cohort.equipmentSetDistribution)) {
+    for (const row of cohort.equipmentSetDistribution) {
+      if (row && isStableId(row.equipmentSetId)) indexedEquipmentSetIds.add(row.equipmentSetId);
+    }
+  }
+  validateUnitIndividualizationProfiles(
+    cohort.individualizationProfiles,
+    cohort.unprofiledIndividualizationCount,
+    count,
+    indexedEquipmentSetIds,
+    errors,
+  );
 
   if (!Array.isArray(cohort.equipmentSetDistribution)
     || cohort.equipmentSetDistribution.length > FACTION_COHORT_RULESET_V1.maximumDistributionBuckets) {
