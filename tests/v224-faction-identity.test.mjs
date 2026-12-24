@@ -20,6 +20,17 @@ assert.equal(faction.controllerCharacterId, boss.characterId);
 assert.ok(faction.memberCharacterIds.includes(boss.characterId));
 assert.ok(faction.members.includes(boss.name));
 assert.equal(faction.roleAssignments.filter(row => row.characterId === boss.characterId).length, 3);
+ 
+// PRE-07 callers may register appointments without manufacturing a B-layer member.
+const appointmentOnly = assignFactionRole(baseFaction(), character('char-manager-only', '纯任命经理'),
+  'manager', '运营经理', 150, 'manual', { membershipEffect: 'preserve' });
+assert.deepEqual(appointmentOnly.memberCharacterIds, []);
+assert.deepEqual(appointmentOnly.members, []);
+assert.ok(appointmentOnly.roleAssignments.some(row => row.roleKind === 'manager'));
+const explicitMember = assignFactionRole(baseFaction(), character('char-explicit-member', '正式成员'),
+  'member', '正式成员', 160, 'manual', { membershipEffect: 'preserve' });
+assert.deepEqual(explicitMember.memberCharacterIds, ['char-explicit-member'],
+  'an explicit member role always establishes B-layer membership even when preserve is requested');
 
 // Replacing singleton leadership cannot leave the old leader in the leader role.
 const newLeader = character('char-leader-002', '周掌门');
