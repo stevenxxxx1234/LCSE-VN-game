@@ -1,8 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import type { Faction, Country, SkillType } from '../types';
+import type { Faction, SkillType } from '../types';
 import { useWorldStore } from '../stores/useWorldStore';
-import { useGameStore } from '../stores/useGameStore';
-import { useCharacterStore } from '../stores/useCharacterStore';
 import {
   selectMemberCohortIndividuals,
   type CohortAptitude,
@@ -205,7 +203,6 @@ const FactionMemberCohortPanel: React.FC<Props> = ({ faction, actorCharacterId, 
         requestId: requestId(),
       });
       setMessage(`已个体化为 Character：${displayName}（${result.characterId}）；原 Cohort 人数 ${selectedCohort.count} → ${result.remainingCohortCount}。`);
-      useGameStore.getState()._setError('');
       onUpdated();
     } catch (error) {
       setMessage(error instanceof Error ? error.message : String(error));
