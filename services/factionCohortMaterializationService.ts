@@ -29,7 +29,7 @@ import { findWorldFactionLocations, mapWorldFactions } from '../domain/worldTerr
 import { assertUniqueCharacterDisplayName } from '../domain/characterIdentityRules';
 import { createCharacterId, isValidCharacterId } from '../domain/characterIdentity';
 import { calculateAptitudeDerivedEP } from '../domain/aptitudeRules';
-import { getEPForTier, generateTieredStatName } from './systemCalculator';
+import { getEPForTier, generateTieredStatName, calculateLifespan } from './systemCalculator';
 import { executeAuthoritativeMutation } from './authoritativeMutation';
 import { useCharacterStore } from '../stores/useCharacterStore';
 import { useCharacterInventoryStore } from '../stores/useCharacterInventoryStore';
@@ -463,13 +463,13 @@ function buildMaterializedCharacter(input: {
     constitutionEP: derivedAttributeEPs.constitution,
     derivedAttributeEPs,
   } as Partial<CombatStats>;
-  return {
+  const candidate: Character = {
     characterId: input.characterId,
     name: input.displayName,
     gender: profile.gender,
     age: Math.floor(ageInDays / 365),
     ageInDays,
-    lifespanDays: characterSnapshot.lifespanDays,
+    lifespanDays: 0,
     lifespanBonusDays: characterSnapshot.lifespanBonusDays,
     lifeSupportHistory: structuredClone(characterSnapshot.lifeSupportHistory),
     description: characterSnapshot.description,
@@ -494,6 +494,13 @@ function buildMaterializedCharacter(input: {
     lifeStatus: 'alive',
     combatStatus: 'active',
   } as Character;
+  // The total lifespan is derived by the existing game numeric rule pack from
+  // cultivation, lifespanBonusDays and the existing technique/equipment inputs.
+  candidate.lifespanDays = calculateLifespan(candidate);
+  if (candidate.lifespanDays <= ageInDays) {
+    throw new Error('FACTION_MEMBER_COHORT_DERIVED_LIFESPAN_NOT_ABOVE_CURRENT_AGE');
+  }
+  return candidate;
 }
 
 function assertCharacterMatchesMemberProfile(
@@ -550,7 +557,7 @@ function assertCharacterMatchesMemberProfile(
     || character.motivation !== snapshot.motivation
     || JSON.stringify(character.preferences) !== JSON.stringify(snapshot.preferences)
     || character.height !== snapshot.height
-    || character.lifespanDays !== snapshot.lifespanDays
+    || character.lifespanDays <= character.ageInDays
     || (character as Character & { lifespanBonusDays?: number }).lifespanBonusDays !== snapshot.lifespanBonusDays
     || JSON.stringify((character as Character & { lifeSupportHistory?: unknown }).lifeSupportHistory) !== JSON.stringify(snapshot.lifeSupportHistory)
     || (character.location.countryName !== (snapshot.location?.countryName || '未知国度'))
