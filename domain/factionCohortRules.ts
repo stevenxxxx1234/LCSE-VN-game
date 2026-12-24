@@ -1435,6 +1435,14 @@ function validateMemberIndividualizationProfiles(
             || rawContract.employerFactionId !== undefined && !isStableId(rawContract.employerFactionId)
             || rawContract.jobOpeningId !== undefined && !isStableId(rawContract.jobOpeningId)
             || rawContract.linkedSkillId !== undefined && !isStableId(rawContract.linkedSkillId)
+            || rawContract.linkedSkillCategory !== undefined
+              && !ABILITY_CATEGORY_CATALOG.some(row => row.id === rawContract.linkedSkillCategory)
+            || rawContract.linkedSkillSubCategory !== undefined
+              && (typeof rawContract.linkedSkillSubCategory !== 'string'
+                || !rawContract.linkedSkillSubCategory.trim() || rawContract.linkedSkillSubCategory.length > 80)
+            || rawContract.linkedSkillCategory !== undefined && rawContract.linkedSkillSubCategory !== undefined
+              && !ABILITY_CATEGORY_CATALOG.find(row => row.id === rawContract.linkedSkillCategory)?.subCategories.includes(rawContract.linkedSkillSubCategory as string)
+            || rawContract.linkedSkillSubCategory !== undefined && rawContract.linkedSkillCategory === undefined
             || rawContract.schedule !== undefined && (!isRecord(rawContract.schedule)
               || Object.keys(rawContract.schedule).some(key => !['blocks', 'priority'].includes(key))
               || !Array.isArray(rawContract.schedule.blocks) || rawContract.schedule.blocks.length > 64
@@ -1453,6 +1461,7 @@ function validateMemberIndividualizationProfiles(
               if (!isRecord(block) || Object.keys(block).some(key => !['daysOfWeek', 'startHour', 'endHour', 'activity', 'location'].includes(key))
                 || !Array.isArray(block.daysOfWeek) || block.daysOfWeek.length < 1 || block.daysOfWeek.length > 7
                 || block.daysOfWeek.some(day => !Number.isInteger(day) || day < 0 || day > 6)
+                || new Set(block.daysOfWeek).size !== block.daysOfWeek.length
                 || typeof block.startHour !== 'number' || !Number.isFinite(block.startHour) || block.startHour < 0 || block.startHour >= 24
                 || typeof block.endHour !== 'number' || !Number.isFinite(block.endHour) || block.endHour < 0 || block.endHour > 24
                 || block.endHour === block.startHour
