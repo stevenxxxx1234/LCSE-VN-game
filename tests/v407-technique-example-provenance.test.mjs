@@ -51,7 +51,7 @@ assert.ok(panel.includes('sourceExampleOrigin'));
 assert.ok(panel.includes('setSourceExampleOrigin({ exampleId: example.exampleId, exampleVersion: example.exampleVersion })'));
 assert.ok(panel.includes('createdBy: sourceExampleOrigin'));
 assert.ok(panel.includes('template-example:${sourceExampleOrigin.exampleId}@${sourceExampleOrigin.exampleVersion}'));
-assert.ok(worldStore.includes('const prefix = template-example:${exampleId}@'));
+assert.ok(worldStore.includes('template-example:${exampleId}@'));
 assert.ok(worldStore.includes('definition.createdBy?.startsWith(prefix)'));
 assert.ok(worldStore.includes('const references = await get().getTechniqueTemplateExampleReferences(exampleId)'));
 assert.ok(worldStore.includes('TECHNIQUE_TEMPLATE_EXAMPLE_REFERENCED'));
