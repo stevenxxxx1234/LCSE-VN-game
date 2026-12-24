@@ -126,8 +126,17 @@ export interface FactionAdmissionPolicy {
   minimumEarthAffinityAptitudeTier?: number;
   minimumWindAffinityAptitudeTier?: number;
   minimumThunderAffinityAptitudeTier?: number;
-  /** Existing organization-specific progression/profession gate. */
+  /** Legacy admission skill gate retained for existing organization presets. */
   minimumCultivationTier?: number;
+  /**
+   * PRE-06 career qualification is an independent gate from legacy ability/skill
+   * requirements. Only real life/cultivation profession categories are accepted.
+   */
+  requiredAdmissionProfessionCategory?: 'life_profession' | 'cultivation_profession';
+  requiredAdmissionProfessionSubCategory?: string;
+  minimumAdmissionProfessionTier?: number;
+  /** @deprecated Legacy skill category gate; existing values may include combat/technique. */
+  
   requiredProfessionCategory?: string;
   requiredProfessionSubCategory?: string;
   minimumProfessionTier?: number;
