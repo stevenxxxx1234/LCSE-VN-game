@@ -1,6 +1,8 @@
 import type { City, Country, Faction } from '../types';
 import './v213ModelExtensions';
 import './v425ModelExtensions';
+import './v213ModelExtensions';
+import './v437ModelExtensions';
 import { normalizeWorldGraphIds } from './worldGraphRules';
 import { isValidCharacterId } from './characterIdentity';
 import { normalizeLegacyFactionLeadership } from './factionIdentityRules';
@@ -29,7 +31,7 @@ const COUNTRY_POLICY_KEYS = new Set([
   'militaryRecruitmentAuthorityFactionId',
   'militaryFactionIds',
 ]);
-const CITY_POLICY_KEYS = new Set(['schemaVersion', 'residencyIssuerFactionId']);
+const CITY_POLICY_KEYS = new Set(['schemaVersion', 'residencyIssuerFactionId', 'delegatedByFactionId', 'delegatedAtWorldHours', 'sourceEventId']);
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === 'object' && !Array.isArray(value);
@@ -54,6 +56,44 @@ function factionsWithinCountry(country: Country): Set<string> {
     ...(country.factions || []).map(row => row.id),
     ...(country.cities || []).flatMap(city => (city.factions || []).map(row => row.id)),
   ].filter((value): value is string => typeof value === 'string' && !!value.trim()));
+}
+
+function validateCountryTerritorialGovernanceCharter(country: Country): string[] {
+  const raw = (country as Country & { territorialGovernance?: unknown }).territorialGovernance;
+  if (raw === undefined) return [];
+  if (!isRecord(raw) || raw.schemaVersion !== 1
+    || Object.keys(raw).some(key => ![
+      'schemaVersion', 'governingFactionId', 'establishedAtWorldHours',
+      'establishedByCharacterId', 'sourceEventId',
+    ].includes(key))
+    || typeof raw.governingFactionId !== 'string' || !STABLE_FACTION_ID.test(raw.governingFactionId)
+    || !Number.isFinite(raw.establishedAtWorldHours) || Number(raw.establishedAtWorldHours) < 0
+    || typeof raw.establishedByCharacterId !== 'string' || !isValidCharacterId(raw.establishedByCharacterId)
+    || typeof raw.sourceEventId !== 'string' || !STABLE_FACTION_ID.test(raw.sourceEventId)) {
+    return ['TERRITORIAL_GOVERNANCE_COUNTRY_CHARTER_INVALID'];
+  }
+  const rootMatches = (country.factions || []).filter(row => row.id === raw.governingFactionId);
+  if (rootMatches.length !== 1) {
+    return [rootMatches.length
+      ? 'TERRITORIAL_GOVERNANCE_CHARTER_GOVERNMENT_NOT_UNIQUE'
+      : 'TERRITORIAL_GOVERNANCE_CHARTER_GOVERNMENT_MUST_BE_ROOT_REGISTERED'];
+  }
+  if (rootMatches[0].organizationType !== 'government') {
+    return ['TERRITORIAL_GOVERNANCE_CHARTER_FACTION_NOT_GOVERNMENT'];
+  }
+  const authority = country.territorialAuthority;
+  if (authority) {
+    for (const [key, value] of [
+      ['citizenshipIssuerFactionId', authority.citizenshipIssuerFactionId],
+      ['residencyIssuerFactionId', authority.residencyIssuerFactionId],
+      ['militaryRecruitmentAuthorityFactionId', authority.militaryRecruitmentAuthorityFactionId],
+    ] as const) {
+      if (value !== undefined && value !== raw.governingFactionId) {
+        return [`TERRITORIAL_GOVERNANCE_CHARTER_COUNTRY_ISSUER_MUST_BE_GOVERNING_FACTION:${key}`];
+      }
+    }
+  }
+  return [];
 }
 
 function validateCountryPolicy(policy: unknown, factionIds: Set<string>): string[] {
@@ -93,7 +133,12 @@ function validateCountryPolicy(policy: unknown, factionIds: Set<string>): string
   return [...new Set(errors)];
 }
 
-function validateCityPolicy(policy: unknown, factionIds: Set<string>): string[] {
+function validateCityPolicy(
+  policy: unknown,
+  factionIds: Set<string>,
+  city: City,
+  country: Country,
+): string[] {
   if (policy === undefined) return [];
   if (!isRecord(policy) || policy.schemaVersion !== 1
     || Object.keys(policy).some(key => !CITY_POLICY_KEYS.has(key))) {
@@ -104,9 +149,39 @@ function validateCityPolicy(policy: unknown, factionIds: Set<string>): string[] 
   if (policy.residencyIssuerFactionId === undefined) {
     errors.push('TERRITORIAL_AUTHORITY_CITY_POLICY_HAS_NO_RESIDENCY_ISSUER');
   }
+
+  const delegationFields = [
+    policy.delegatedByFactionId,
+    policy.delegatedAtWorldHours,
+    policy.sourceEventId,
+  ];
+  const hasDelegationMetadata = delegationFields.some(value => value !== undefined);
+  if (hasDelegationMetadata) {
+    if (!STABLE_FACTION_ID.test(String(policy.delegatedByFactionId || ''))
+      || !Number.isFinite(policy.delegatedAtWorldHours)
+      || Number(policy.delegatedAtWorldHours) < 0
+      || typeof policy.sourceEventId !== 'string'
+      || !STABLE_FACTION_ID.test(policy.sourceEventId)) {
+      errors.push('TERRITORIAL_AUTHORITY_CITY_DELEGATION_METADATA_INVALID');
+    }
+    const charter = (country as Country & { territorialGovernance?: {
+      schemaVersion: 1; governingFactionId: string;
+    } }).territorialGovernance;
+    if (!charter) {
+      errors.push('TERRITORIAL_AUTHORITY_CITY_DELEGATION_REQUIRES_COUNTRY_CHARTER');
+    } else if (policy.delegatedByFactionId !== charter.governingFactionId) {
+      errors.push('TERRITORIAL_AUTHORITY_CITY_DELEGATION_ISSUER_MISMATCH');
+    }
+
+    const cityIssuerMatches = (city.factions || []).filter(row => row.id === policy.residencyIssuerFactionId);
+    if (cityIssuerMatches.length !== 1) {
+      errors.push(cityIssuerMatches.length
+        ? 'TERRITORIAL_AUTHORITY_CITY_DELEGATE_NOT_UNIQUE'
+        : 'TERRITORIAL_AUTHORITY_CITY_DELEGATE_NOT_REGISTERED_IN_CITY');
+    }
+  }
   return errors;
 }
-
 /**
  * Authority configuration is opt-in and jurisdiction-scoped. It never infers
  * sovereignty from the first Faction in a Country, the Faction's location,
@@ -125,9 +200,10 @@ export function validateTerritorialAuthorityWorldGraph(
   const errors: string[] = [];
   for (const country of countries) {
     const factionIds = factionsWithinCountry(country);
+    errors.push(...validateCountryTerritorialGovernanceCharter(country));
     errors.push(...validateCountryPolicy(country.territorialAuthority, factionIds));
     for (const city of country.cities || []) {
-      errors.push(...validateCityPolicy(city.territorialAuthority, factionIds));
+      errors.push(...validateCityPolicy(city.territorialAuthority, factionIds, city, country));
     }
   }
   const uniqueErrors = [...new Set(errors)];
