@@ -4,6 +4,8 @@ import type { Character, Country, Faction } from '../types';
 import type { Profession } from '../types';
 import './v213ModelExtensions';
 import './v215ModelExtensions';
+import { validateFactionMembershipPolicy, validateFactionMembershipRecord } from './factionMembershipRules';
+import './v416ModelExtensions';
 
 export type FactionRoleKind = 'member' | 'leader' | 'owner' | 'controller' | 'manager' | 'supervisor' | 'executive' | 'custom' | 'employee';
 export interface FactionRoleAssignment {
@@ -255,6 +257,29 @@ export function deriveFactionRosterLayers(
   })).filter(row => row.characterId
     ? memberIds.has(row.characterId)
     : legacyMemberKeys.has(`legacy:${row.characterName}`));
+  const memberRowsByKey = new Map<string, FactionRosterEntry>();
+  for (const row of memberRows) memberRowsByKey.set(row.characterId || `legacy:${row.characterName}`, row);
+
+  const membershipPolicy = normalized.membershipPolicy;
+  if (membershipPolicy && validateFactionMembershipPolicy(membershipPolicy).length === 0) {
+    const currentRecords = (normalized.membershipRecords || []).filter(record =>
+      record.status === 'active' || record.status === 'suspended');
+    const recordCounts = new Map<string, number>();
+    for (const record of currentRecords) {
+      recordCounts.set(record.characterId, (recordCounts.get(record.characterId) || 0) + 1);
+    }
+    for (const record of currentRecords) {
+      // Ambiguous or malformed records do not become authoritative roster rows.
+      if (recordCounts.get(record.characterId) !== 1
+        || validateFactionMembershipRecord(record, membershipPolicy).length) continue;
+      const character = byId.get(record.characterId) || null;
+      const tierRule = membershipPolicy.tiers.find(row => row.tier === record.currentTier);
+      const statusLabel = record.status === 'suspended' ? '（暂停）' : '';
+      const title = `${tierRule?.label || `第${record.currentTier}级`}正式成员${statusLabel}`;
+      pushRole(memberRowsByKey, character, record.characterId,
+        character?.name || record.characterId, title, 'membership-record', !character);
+    }
+  }
 
   const positions = new Map<string, FactionRosterEntry>();
   const byId = new Map(characters.filter(row => row.characterId).map(row => [row.characterId!, row]));
@@ -295,7 +320,7 @@ export function deriveFactionRosterLayers(
     employees.set(character.characterId, existing);
   }
   return {
-    members: memberRows,
+    members: [...memberRowsByKey.values()].sort((a, b) => a.characterName.localeCompare(b.characterName, 'zh-Hans')),
     positions: [...positions.values()].sort((a, b) => a.characterName.localeCompare(b.characterName, 'zh-Hans')),
     employees: [...employees.values()].sort((a, b) => a.characterName.localeCompare(b.characterName, 'zh-Hans')),
   };
@@ -324,6 +349,18 @@ export function deriveCharacterFactionAffiliations(
     const assigned = cleanRoleAssignments(faction).filter(row => row.characterId === characterId);
     assigned.forEach(row => add(faction, countryName, cityName, row.title));
     if (characterId && (faction.memberCharacterIds || []).includes(characterId)) add(faction, countryName, cityName, defaultFactionRoleTitle('member'));
+    if (characterId && faction.membershipPolicy
+      && validateFactionMembershipPolicy(faction.membershipPolicy).length === 0) {
+      const matchingRecords = (faction.membershipRecords || []).filter(record =>
+        record.characterId === characterId && (record.status === 'active' || record.status === 'suspended'));
+      if (matchingRecords.length === 1
+        && validateFactionMembershipRecord(matchingRecords[0], faction.membershipPolicy).length === 0) {
+        const record = matchingRecords[0];
+        const tierRule = faction.membershipPolicy.tiers.find(row => row.tier === record.currentTier);
+        add(faction, countryName, cityName,
+          `${tierRule?.label || `第${record.currentTier}级`}正式成员${record.status === 'suspended' ? '（暂停）' : ''}`);
+      }
+    }
     if (characterId && (faction.controllerCharacterId === characterId || faction.leaderCharacterId === characterId)) add(faction, countryName, cityName, defaultFactionRoleTitle('controller'));
     if (characterId && faction.ownerCharacterId === characterId) add(faction, countryName, cityName, defaultFactionRoleTitle('owner'));
     if (characterId && faction.controllerCharacterId === characterId) add(faction, countryName, cityName, defaultFactionRoleTitle('controller'));
