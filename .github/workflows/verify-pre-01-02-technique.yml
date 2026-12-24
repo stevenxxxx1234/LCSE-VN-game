@@ -70,6 +70,7 @@ on:
       - tests/v404-technique-ai-example-diversity.test.mjs
       - tests/v405-technique-potential-character-gap.test.mjs
       - tests/v406-technique-numeric-template-matrix.test.mjs
+      - tests/v407-technique-example-provenance.test.mjs
       - domain/techniqueRules.ts
       - domain/techniqueTemplateRules.ts
       - domain/combatAbilityRules.ts
@@ -202,6 +203,9 @@ jobs:
 
       - name: Run V406 numeric template matrix
         run: npm run test:v406-technique-numeric-template-matrix
+
+      - name: Run V407 template example provenance
+        run: npm run test:v407-technique-example-provenance
 
       - name: Run existing technique, NPC, mode and persistence regression gates
         shell: bash
