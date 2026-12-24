@@ -127,16 +127,9 @@ try {
     /END_BEFORE_START/);
 
   const appended = rules.appendTerritorialAffiliationRecord([citizenA], createInput({
-    affiliationId: 'territorial-affiliation:v423:reacquired',
-    sourceEventId: 'event:territorial-affiliation:v423:reacquired',
+    affiliationId: 'territorial-affiliation:v423:reacquired-residency',
+    sourceEventId: 'event:territorial-affiliation:v423:reacquired-residency',
     startedAtWorldHours: 40,
-  }).kind === 'unused' ? citizenB : {
-    ...createInput({
-      affiliationId: 'territorial-affiliation:v423:reacquired',
-      sourceEventId: 'event:territorial-affiliation:v423:reacquired',
-      startedAtWorldHours: 40,
-    }),
-    territoryId: 'country:v423:aurora',
     kind: 'resident',
   }));
   assert.equal(appended.length, 2);
