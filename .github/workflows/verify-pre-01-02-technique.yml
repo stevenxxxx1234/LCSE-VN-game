@@ -106,6 +106,10 @@ on:
       - services/territoryGovernanceOperationsService.ts
       - tests/v439-territory-governance-operations.test.mjs
       - tests/v440-territory-political-identity-handover.test.mjs
+      - domain/factionCohortRules.ts
+      - domain/v441ModelExtensions.ts
+      - tests/v441-member-military-cohort-models.test.mjs
+      - docs/engineering/PRE_V20_72_PRE07_MEMBER_MILITARY_COHORT_MODELS_V441.md
       - docs/engineering/PRE_V20_72_PRE07_TERRITORY_POLITICAL_IDENTITY_HANDOVER_V440.md
       - docs/engineering/PRE_V20_72_PRE07_TERRITORY_STATE_CLAIM_LIFECYCLE_V439.md
       - tests/v437-territorial-governance-charter-delegation.test.mjs
@@ -440,6 +444,9 @@ jobs:
 
       - name: Run V440 independent political identity handover
         run: npm run test:v440-territory-political-identity-handover
+
+      - name: Run V441 aggregate member and military cohort models
+        run: npm run test:v441-member-military-cohort-models
 
       - name: Run V371 faction membership exit/application regression
         run: npm run test:v371-faction-membership-confirmation-ui
