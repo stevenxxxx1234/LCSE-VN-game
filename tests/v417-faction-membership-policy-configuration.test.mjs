@@ -1,0 +1,109 @@
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
+
+const require = createRequire(import.meta.url);
+const membership = require('../.test-build/domain/factionMembershipRules.js');
+const academy = require('../.test-build/domain/factionAcademyRules.js');
+const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
+
+const expected = [
+  ['high_school', 'school-student', true],
+  ['university', 'school-student', true],
+  ['sect', 'sect-member', true],
+  ['association', 'association-member', true],
+  ['government', 'party-member', true],
+  ['research_institute', 'generic-member', true],
+  ['company', 'generic-member', false],
+  ['general', 'generic-member', false],
+];
+for (const [organizationType, programKind, enabled] of expected) {
+  const policy = membership.createDefaultFactionMembershipPolicy({ organizationType });
+  assert.equal(policy.programKind, programKind, `${organizationType} chooses its correct default membership template`);
+  assert.equal(policy.enabled, enabled, `${organizationType} has the expected default membership state`);
+  assert.equal(membership.validateFactionMembershipPolicy(policy).length, 0);
+  assert.equal(policy.tiers.length, 5);
+}
+
+const explicitCompanyMembership = membership.createDefaultFactionMembershipPolicy({
+  organizationType: 'company',
+  programKind: 'commercial-subscriber',
+});
+assert.equal(explicitCompanyMembership.enabled, true,
+  'a commercial operator can explicitly opt into a separate subscriber/member program');
+assert.equal(explicitCompanyMembership.tierRetention, 'highest-attained');
+
+const validSectPolicy = membership.createDefaultFactionMembershipPolicy({ organizationType: 'sect' });
+const faction = {
+  id: 'f:v417:sect-001',
+  name: 'V417测试宗门',
+  tier: 4,
+  description: '用于验证五级成员计划保存。',
+  leader: '',
+  members: ['旧版成员'],
+  memberCharacterIds: ['c:v417:legacy'],
+  assets: { currency: 1000 },
+  diplomacy: [],
+  organizationType: 'sect',
+  membershipPolicy: validSectPolicy,
+};
+const sanitized = academy.sanitizeFactionWorldContent(faction);
+assert.ok(sanitized, 'a faction with a valid optional V416 membership policy survives world content sanitation');
+assert.deepEqual(sanitized.membershipPolicy, validSectPolicy,
+  'the valid optional policy and its five tier rules survive authoritative Faction sanitation');
+assert.deepEqual(sanitized.memberCharacterIds, ['c:v417:legacy']);
+assert.deepEqual(sanitized.members, ['旧版成员']);
+
+const legacyWithoutPolicy = {
+  ...faction,
+  id: 'f:v417:legacy-001',
+  membershipPolicy: undefined,
+};
+delete legacyWithoutPolicy.membershipPolicy;
+const legacySanitized = academy.sanitizeFactionWorldContent(legacyWithoutPolicy);
+assert.ok(legacySanitized);
+assert.equal(Object.prototype.hasOwnProperty.call(legacySanitized, 'membershipPolicy'), false,
+  'a pre-V416 faction remains genuinely unconfigured after sanitation');
+assert.deepEqual(legacySanitized.memberCharacterIds, ['c:v417:legacy'],
+  'legacy member identity is untouched');
+
+const invalidPolicyFaction = {
+  ...faction,
+  id: 'f:v417:invalid-001',
+  membershipPolicy: {
+    ...validSectPolicy,
+    tiers: validSectPolicy.tiers.map((row, index) => index === 2 ? { ...row, label: '' } : row),
+  },
+};
+const invalidSanitized = academy.sanitizeFactionWorldContent(invalidPolicyFaction);
+assert.ok(invalidSanitized,
+  'invalid optional membership configuration does not cause the whole Faction entity to disappear');
+assert.equal(invalidSanitized.membershipPolicy, undefined,
+  'invalid optional policy is quarantined instead of reaching the authoritative world store');
+assert.deepEqual(invalidSanitized.memberCharacterIds, ['c:v417:legacy']);
+assert.deepEqual(invalidSanitized.members, ['旧版成员']);
+
+const editor = read('components/FactionOrganizationEditor.tsx');
+const factionScreen = read('components/FactionScreen.tsx');
+const service = read('services/factionIdentityService.ts');
+const extension = read('domain/v416ModelExtensions.ts');
+assert.ok(editor.includes('membershipPolicy: FactionMembershipPolicy | null') === false,
+  'membership policy state is nullable but its local useState declaration remains type-safe');
+assert.ok(editor.includes('useState<FactionMembershipPolicy | null>'));
+assert.ok(editor.includes('faction.membershipPolicy ? cloneMembershipPolicy(faction.membershipPolicy) : null'));
+assert.ok(editor.includes('...(membershipPolicy ? { membershipPolicy: cloneMembershipPolicy(membershipPolicy) } : {})'));
+assert.ok(editor.includes('五级正式成员计划（B 层）'));
+assert.ok(editor.includes('旧存档没有此字段时仍按原规则运行'));
+assert.ok(editor.includes('当前仅完成计划配置与可选字段持久化'));
+assert.ok(editor.includes('validateFactionMembershipPolicy') === false,
+  'policy validation remains centralized at the authoritative service boundary');
+assert.ok(factionScreen.includes('membershipPolicy: createDefaultFactionMembershipPolicy({ organizationType: newFaction.organizationType })'),
+  'new factions receive organization-type-specific optional membership defaults');
+assert.ok(service.includes('membershipPolicy?: FactionMembershipPolicy | null'));
+assert.ok(service.includes("hasOwnProperty.call(input.update, 'membershipPolicy')"));
+assert.ok(service.includes('validateFactionMembershipPolicy(membershipPolicy)'));
+assert.ok(service.includes('JSON.stringify((committed as any).membershipPolicy ?? null)'));
+assert.ok(extension.includes('membershipPolicy?: FactionMembershipPolicy'));
+assert.ok(extension.includes('membershipRecords?: FactionMembershipRecord[]'));
+
+console.log('V417 optional membership program configuration, defaults, legacy preservation and sanitizer — PASS');
