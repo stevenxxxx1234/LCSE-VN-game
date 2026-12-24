@@ -71,6 +71,8 @@ on:
       - tests/v405-technique-potential-character-gap.test.mjs
       - tests/v406-technique-numeric-template-matrix.test.mjs
       - tests/v407-technique-example-provenance.test.mjs
+      - tests/v408-technique-example-concurrency.test.mjs
+      - stores/useWorldStore.ts
       - domain/techniqueRules.ts
       - domain/techniqueTemplateRules.ts
       - domain/combatAbilityRules.ts
@@ -206,6 +208,9 @@ jobs:
 
       - name: Run V407 template example provenance
         run: npm run test:v407-technique-example-provenance
+
+      - name: Run V408 technique example concurrency guards
+        run: npm run test:v408-technique-example-concurrency
 
       - name: Run existing technique, NPC, mode and persistence regression gates
         shell: bash
