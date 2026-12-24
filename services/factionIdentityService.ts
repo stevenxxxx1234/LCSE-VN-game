@@ -205,17 +205,20 @@ export async function assignExistingCharacterRole(input: {
   return withOrganizationTransaction('组织身份分配', `faction-role:${factionId}:${input.characterId}:${roleKind}:${stableCommandHash(title)}:${useGameStore.getState().worldVersion || 0}`, { factionId, characterId: input.characterId, roleKind, title }, async () => {
     const character = findCharacter(input.characterId);
     if (character.lifeStatus === 'deceased') throw new Error('已故角色不能加入势力或担任组织职务。');
-    const nextCountries = updateFactionInCountries([...useWorldStore.getState().countries], factionId, faction =>
+    const currentCountries = [...useWorldStore.getState().countries];
+    const beforeFaction = locateFaction(currentCountries, factionId).faction;
+    const wasMember = (beforeFaction.memberCharacterIds || []).includes(character.characterId!);
+    const nextCountries = updateFactionInCountries(currentCountries, factionId, faction =>
       assignFactionRole(faction, character, roleKind, title, useGameStore.getState().gameTimeInHours, 'manual', {
         membershipEffect: roleKind === 'member' ? 'add' : 'preserve',
       }));
     await useWorldStore.getState()._internal_setCountries(nextCountries);
     const committed = locateFaction(useWorldStore.getState().countries, factionId).faction;
     const assignment = (committed.roleAssignments || []).find(row => row.characterId === character.characterId && row.roleKind === roleKind);
-    if (!assignment || (roleKind === 'member' && !(committed.memberCharacterIds || []).includes(character.characterId!))
-      || (roleKind !== 'member' && (committed.memberCharacterIds || []).includes(character.characterId!)
-        !== (locateFaction(useWorldStore.getState().countries, factionId).faction.memberCharacterIds || []).includes(character.characterId!))) {
-      throw new Error('组织身份或独立成员状态写入核验失败，已回滚。');
+    const isMemberAfter = (committed.memberCharacterIds || []).includes(character.characterId!);
+    if (!assignment || (roleKind === 'member' && !isMemberAfter)
+      || (roleKind !== 'member' && isMemberAfter !== wasMember)) {
+      throw new Error('组织职位写入改变了独立成员状态或成员身份未能提交，已回滚。');
     }
     return assignment;
   });
@@ -291,10 +294,8 @@ export async function leaveFactionMembership(input: { factionId: string; charact
       || assignments.some(row => row.roleKind === 'owner' || row.roleKind === 'controller' || row.roleKind === 'leader')) {
       throw new Error('该角色仍担任势力所有者或掌控人。请先在势力管理中变更对应职务，再执行退出。');
     }
-    // PRE-07: leaving B-layer membership does not terminate or require ending
-    // an independent C-layer employment contract. The contract remains active.
-    const otherRoles = assignments.filter(row => row.roleKind !== 'member');
-    if (otherRoles.length) throw new Error(`该角色仍担任组织职务（${otherRoles.map(row => row.title).join('、')}）。请先移除职务，再退出势力。`);
+    // PRE-07: ordinary appointments and employment are independent of B-layer
+    // membership. Only ownership/control roles above are protected from direct exit.
     const isMember = (faction.memberCharacterIds || []).includes(characterId)
       || assignments.some(row => row.roleKind === 'member')
       || (faction.enrollments || []).some(row => row.characterId === characterId)
@@ -333,12 +334,8 @@ export async function expelFactionMember(input: { factionId: string; characterId
       || assignments.some(row => row.roleKind === 'owner' || row.roleKind === 'controller' || row.roleKind === 'leader')) {
       throw new Error('受保护的所有者/掌控人不能直接逐出。请先变更势力控制权。');
     }
-    // PRE-07: expulsion removes B-layer membership only. An active C-layer
-    // Profession contract is preserved and remains visible in the employee view.
-    const nonMemberRoles = assignments.filter(row => row.roleKind !== 'member');
-    if (nonMemberRoles.length) {
-      throw new Error(`该角色仍担任组织职务（${nonMemberRoles.map(row => row.title).join('、')}）。请先独立解除该职务，再执行成员逐出。`);
-    }
+    // PRE-07: expulsion removes B-layer membership only. Ordinary appointed
+    // positions and C-layer Profession contracts remain independently active.
     const duplicateName = useCharacterStore.getState().getAllCharacters().filter(row => row.name.trim() === character.name.trim()).length > 1;
     const isMember = (faction.memberCharacterIds || []).includes(characterId)
       || assignments.some(row => row.roleKind === 'member')
@@ -496,7 +493,7 @@ export async function registerOwnedFactionInWorld(input: { characterId: string; 
         diplomacy: Array.isArray(owned.diplomacy) ? [...owned.diplomacy] : [],
       } as Faction;
       if (!newFaction.id || !newFaction.name) throw new Error('旧版组织缺少有效稳定 ID 或名称，已拒绝迁移。');
-      const withOwner = assignFactionRole(newFaction, character, 'owner', '所有者', useGameStore.getState().gameTimeInHours, 'ownership');
+      const withOwner = assignFactionRole(newFaction, character, 'owner', '所有者', useGameStore.getState().gameTimeInHours, 'ownership', { membershipEffect: 'preserve' });
       const withLeadership = newFaction.leader === character.name
         ? assignFactionRole(withOwner, character, 'controller', '掌控人', useGameStore.getState().gameTimeInHours, 'manual', { membershipEffect: 'preserve' })
         : withOwner;
