@@ -187,7 +187,7 @@ try {
     applicantCharacterId: 'char:v432:outsider',
     requestId: 'request:v432:outsider-withdraw',
     applicationId: application.applicationId,
-  }), /APPLICATION_NOT_FOUND/);
+  }), /FACTION_ADMISSION_CHARACTER_NOT_FOUND/);
 
   characters = [{ ...characters[0], lifeStatus: 'deceased' }];
   await assert.rejects(service.submitFactionAdmissionApplication({
