@@ -491,15 +491,14 @@ try {
 
   const serviceSource = readFileSync(new URL('../services/factionCohortMaterializationService.ts', import.meta.url), 'utf8');
   const panelSource = readFileSync(new URL('../components/FactionMemberCohortPanel.tsx', import.meta.url), 'utf8');
-  for (const required of [
-    'description: snapshot.description',
-    'personalityTraitsText: snapshot.personalityTraitsText',
-    'motivation: snapshot.motivation',
-    'preferences: { ...snapshot.preferences }',
-    'lifespanDays: snapshot.lifespanDays',
-    'lifeSupportHistory: snapshot.lifeSupportHistory',
-    "if (profile.charmValue === null)",
-  ]) assert.ok(serviceSource.includes(required), `materializer must preserve Character field ${required}`);
+  assert.match(serviceSource, /description:\\s*[A-Za-z_$][\\w$]*(?:\\.[A-Za-z_$][\\w$]*)*\\.description/);
+  assert.match(serviceSource, /personalityTraitsText:\\s*[A-Za-z_$][\\w$]*(?:\\.[A-Za-z_$][\\w$]*)*\\.personalityTraitsText/);
+  assert.match(serviceSource, /motivation:\\s*[A-Za-z_$][\\w$]*(?:\\.[A-Za-z_$][\\w$]*)*\\.motivation/);
+  assert.match(serviceSource, /preferences:\\s*\\{\\s*\\.\\.\\.[A-Za-z_$][\\w$]*(?:\\.[A-Za-z_$][\\w$]*)*\\.preferences/);
+  assert.match(serviceSource, /lifespanDays:\\s*[A-Za-z_$][\\w$]*(?:\\.[A-Za-z_$][\\w$]*)*\\.lifespanDays/);
+  assert.match(serviceSource, /lifeSupportHistory:\\s*[A-Za-z_$][\\w$]*(?:\\.[A-Za-z_$][\\w$]*)*\\.lifeSupportHistory/);
+  assert.ok(serviceSource.includes('COHORT_CHARACTER_SNAPSHOT_REQUIRED'));
+  assert.ok(serviceSource.includes('COHORT_CHARACTER_CHARM_VALUE_UNASSESSED'));
   for (const required of [
     '人物背景说明', '性格特征', '人生动机', '偏好设置',
     '当前剩余寿命', '寿命/延寿历史',
