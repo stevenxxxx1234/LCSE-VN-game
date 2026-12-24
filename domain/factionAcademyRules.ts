@@ -16,6 +16,8 @@ import { resolveTechniqueDefinitionMetadata, validateTechniqueDefinitionMetadata
 import { isFemaleGenderLabel } from './genderRules';
 import { validateTechniqueDefinitionRecord, type TechniqueDefinitionRecord } from './techniqueLibraryRules';
 import './v217ModelExtensions';
+import './v416ModelExtensions';
+import { validateFactionMembershipPolicy, type FactionMembershipPolicy } from './factionMembershipRules';
 
 /** Create a faction offer as a reference to one exact canonical library version. */
 export function createFactionOfferFromTechniqueDefinition(input: {
@@ -201,6 +203,25 @@ export function sanitizeFactionWorldContent(faction: Faction): Faction | null {
     const members = (Array.isArray(faction.members) ? faction.members : []).flatMap(member => {
       try { return [assertWorldTextAllowed(String(member), '组织成员姓名')]; } catch { return []; }
     });
+    // Optional V416 membership policy is additive. Invalid imported policy
+    // metadata is quarantined without deleting the faction or its legacy member,
+    // course-enrollment, employment, or identity projections.
+    let membershipPolicy: FactionMembershipPolicy | undefined;
+    if ((faction as any).membershipPolicy !== undefined) {
+      const rawMembershipPolicy = (faction as any).membershipPolicy;
+      if (validateFactionMembershipPolicy(rawMembershipPolicy).length === 0) {
+        membershipPolicy = {
+          ...rawMembershipPolicy,
+          tiers: rawMembershipPolicy.tiers.map((row: FactionMembershipPolicy['tiers'][number], index: number) => ({
+            ...row,
+            label: assertWorldTextAllowed(row.label, `第 ${index + 1} 级成员称号`),
+            description: assertWorldTextAllowed(row.description, `第 ${index + 1} 级成员等级说明`),
+            allOf: { ...row.allOf },
+            anyOf: row.anyOf.map(group => ({ ...group })),
+          })),
+        };
+      }
+    }
     const splitCatalogs = splitLegacyFactionCatalogs(faction);
     const learningOffers = Array.isArray(faction.learningOffers) ? splitCatalogs.learningOffers.flatMap(offer => {
       if (!offer || isFactionTechniqueOffer(offer) || validateFactionLearningOffer(offer).length > 0) return [];
@@ -295,6 +316,7 @@ export function sanitizeFactionWorldContent(faction: Faction): Faction | null {
       ...(techniqueOffers === undefined ? {} : { techniqueOffers }),
       ...(libraryOffers === undefined ? {} : { libraryOffers }),
       ...(jobOpenings === undefined ? {} : { jobOpenings }), applications, jobApplications,
+      ...(membershipPolicy ? { membershipPolicy } : {}),
       ...(initialSnapshot ? { initialSnapshot } : {}) } as Faction);
   } catch {
     return null;
