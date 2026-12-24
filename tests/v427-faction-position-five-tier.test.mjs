@@ -33,8 +33,9 @@ assert.ok(position.validateFactionPositionPolicy({
 assert.ok(position.validateFactionPositionPolicy({
   ...policy,
   tiers: policy.tiers.map(row => row.tier === 5
-    ? { ...row, label: '克鲁苏领袖' } : row),
-}).includes('FACTION_POSITION_TIER_TEXT_FORBIDDEN'));
+    ? { ...row, label: '甲'.repeat(49) } : row),
+}).includes('FACTION_POSITION_TIER_RULE_INVALID'),
+'a tier label exceeding the defined field limit is rejected before persistence');
 
 const withEvidence = {
   ...policy,
