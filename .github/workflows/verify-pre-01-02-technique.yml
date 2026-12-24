@@ -99,6 +99,15 @@ on:
       - services/territorialAffiliationService.ts
       - domain/gameCommand.ts
       - tests/v426-territorial-affiliation-authoritative-service.test.mjs
+      - domain/factionPositionRules.ts
+      - domain/v427ModelExtensions.ts
+      - services/professionalService.ts
+      - domain/lcse/professionHireAdapter.ts
+      - services/lcse/professionHireEntry.ts
+      - components/FactionOrganizationEditor.tsx
+      - components/FactionScreen.tsx
+      - tests/v427-faction-position-five-tier.test.mjs
+      - docs/engineering/PRE_V20_72_PRE07_C_LAYER_FIVE_TIER_POSITION_POLICY_V427.md
       - docs/engineering/PRE_V20_72_PRE07_TERRITORIAL_AFFILIATION_TRANSACTION_V426.md
       - docs/engineering/PRE_V20_72_PRE07_TERRITORIAL_ISSUER_POLICY_V425.md
       - docs/engineering/PRE_V20_72_PRE07_TERRITORIAL_REFERENCE_INTEGRITY_V424.md
@@ -344,6 +353,9 @@ jobs:
 
       - name: Run V426 authoritative territorial affiliation grant and end
         run: npm run test:v426-territorial-affiliation-authoritative-service
+
+      - name: Run V427 independent five-tier organizational position policy
+        run: npm run test:v427-faction-position-five-tier
 
       - name: Run V371 faction membership exit/application regression
         run: npm run test:v371-faction-membership-confirmation-ui
