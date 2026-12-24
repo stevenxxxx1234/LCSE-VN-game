@@ -20,6 +20,9 @@ export type FactionMembershipProgramKind =
 
 export type FactionMembershipStatus = 'active' | 'suspended' | 'terminated';
 
+/** Explicitly opted-in provenance sources for the B-layer attendance metric. */
+export type FactionMembershipAttendanceSource = 'work-shift';
+
 export type FactionMembershipMetric =
   | 'contributionPoints'
   | 'lifetimeSpend'
@@ -55,6 +58,8 @@ export interface FactionMembershipPolicy {
   programKind: FactionMembershipProgramKind;
   /** current-eligibility permits demotion; highest-attained retains prior tier. */
   tierRetention: 'current-eligibility' | 'highest-attained';
+  /** Optional explicit sources that may count toward attendanceCount; absent/empty is fail-closed. */
+  attendanceSources?: FactionMembershipAttendanceSource[];
   tiers: FactionMembershipTierRule[];
 }
 
@@ -310,6 +315,7 @@ export function createDefaultFactionMembershipPolicy(input: {
       enabled: false,
       programKind: 'generic-member',
       tierRetention: input.tierRetention || 'current-eligibility',
+      attendanceSources: [],
       tiers: defaultTierRules('generic-member'),
     };
   }
@@ -319,6 +325,7 @@ export function createDefaultFactionMembershipPolicy(input: {
     enabled: true,
     programKind,
     tierRetention: input.tierRetention || (programKind === 'commercial-subscriber' ? 'highest-attained' : 'current-eligibility'),
+    attendanceSources: [],
     tiers: defaultTierRules(programKind),
   };
 }
@@ -349,6 +356,12 @@ export function validateFactionMembershipPolicy(value: unknown): string[] {
     || typeof policy.enabled !== 'boolean' || !validPrograms.includes(String(policy.programKind))
     || !['current-eligibility', 'highest-attained'].includes(String(policy.tierRetention))) {
     return ['FACTION_MEMBERSHIP_POLICY_HEADER_INVALID'];
+  }
+  if (policy.attendanceSources !== undefined
+    && (!Array.isArray(policy.attendanceSources)
+      || policy.attendanceSources.some(source => source !== 'work-shift')
+      || new Set(policy.attendanceSources).size !== policy.attendanceSources.length)) {
+    return ['FACTION_MEMBERSHIP_ATTENDANCE_SOURCES_INVALID'];
   }
   if (!Array.isArray(policy.tiers) || policy.tiers.length !== FACTION_MEMBERSHIP_RULESET_V1.tierCount) {
     return ['FACTION_MEMBERSHIP_POLICY_REQUIRES_FIVE_TIERS'];
@@ -515,7 +528,7 @@ function validateReceipt(value: unknown, joinedAtHours: number): string[] {
     errors.push('FACTION_MEMBERSHIP_RECEIPT_SOURCE_ID_INVALID');
   }
   if (row.sourceReferenceId !== undefined
-    && (typeof row.sourceReferenceId !== 'string' || !/^[a-zA-Z0-9:_-]{3,180}$/.test(row.sourceReferenceId))) {
+    && (typeof row.sourceReferenceId !== 'string' || !/^[a-zA-Z0-9:._-]{3,180}$/.test(row.sourceReferenceId))) {
     errors.push('FACTION_MEMBERSHIP_RECEIPT_SOURCE_REFERENCE_INVALID');
   }
   if ((Number(row.contributionPoints) || 0) === 0 && (Number(row.currencyAmount) || 0) === 0
