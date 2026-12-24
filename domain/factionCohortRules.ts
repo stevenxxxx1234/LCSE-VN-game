@@ -58,12 +58,7 @@ export interface CohortGenderDistribution {
 
 export type TierCountDistribution = Record<string, number>;
 
-export interface CohortAptitudeDistribution {
-  cultivation: TierCountDistribution;
-  spirit: TierCountDistribution;
-  enlightenment: TierCountDistribution;
-  charm: TierCountDistribution;
-}
+export type CohortAptitudeDistribution = Record<CohortAptitude, TierCountDistribution>;
 
 export interface MemberCohortPositionDistributionRowV1 {
   positionId: string;
@@ -98,9 +93,11 @@ export interface MemberCohortV1 {
   spiritTierDistribution: TierCountDistribution;
   /** Combat attributes preserve main tier + sub-tier as an exact bucket key, e.g. "3:2"; "0:0" is unassessed. */
   combatStatDistribution: Record<CohortCombatAttribute, Record<string, number>>;
-  /** Age in game-days and charm value remain exact value distributions, not guessed age bands. */
+  /** Exact age/charm values; unassessed counts remain distinct from real zero values. */
   ageInDaysDistribution: Record<string, number>;
+  unassessedAgeCount: number;
   charmValueDistribution: Record<string, number>;
+  unassessedCharmCount: number;
   skillProfileDistribution: CohortSkillProfileV1[];
   unassessedSkillProfileCount: number;
   /** Each aptitude distribution covers all 14 game aptitudes; 0=unknown and 1–5=aptitude tier. */
@@ -201,7 +198,9 @@ export interface UnitCohortV1 {
   spiritTierDistribution: TierCountDistribution;
   combatStatDistribution: Record<CohortCombatAttribute, Record<string, number>>;
   ageInDaysDistribution: Record<string, number>;
+  unassessedAgeCount: number;
   charmValueDistribution: Record<string, number>;
+  unassessedCharmCount: number;
   skillProfileDistribution: CohortSkillProfileV1[];
   unassessedSkillProfileCount: number;
   aptitudeTierDistribution: CohortAptitudeDistribution;
@@ -307,16 +306,17 @@ function tierKeys(min: number, max: number): string[] {
 }
 function validateExactValueDistribution(
   value: unknown,
+  unassessedCount: unknown,
   expectedCount: number,
   label: string,
   maximumValue: number,
   errors: string[],
 ): void {
-  if (!isRecord(value)) {
+  if (!isRecord(value) || !isNonNegativeSafeInteger(unassessedCount, FACTION_COHORT_RULESET_V1.maximumCohortCount)) {
     errors.push(`FACTION_COHORT_${label}_DISTRIBUTION_INVALID`);
     return;
   }
-  let sum = 0;
+  let sum = unassessedCount;
   for (const [key, rawCount] of Object.entries(value)) {
     if (!/^\d{1,10}$/.test(key) || Number(key) > maximumValue
       || !isNonNegativeSafeInteger(rawCount, FACTION_COHORT_RULESET_V1.maximumCohortCount)) {
@@ -489,7 +489,8 @@ export function validateMemberCohort(value: unknown, context: FactionCohortValid
     'schemaVersion', 'rulesetId', 'cohortId', 'factionId', 'organizationUnitFactionId',
     'programKind', 'memberKind', 'count', 'genderDistribution', 'membershipTierDistribution',
     'cultivationTierDistribution', 'spiritTierDistribution', 'combatStatDistribution',
-    'ageInDaysDistribution', 'charmValueDistribution', 'skillProfileDistribution', 'unassessedSkillProfileCount',
+    'ageInDaysDistribution', 'unassessedAgeCount', 'charmValueDistribution', 'unassessedCharmCount',
+    'skillProfileDistribution', 'unassessedSkillProfileCount',
     'aptitudeTierDistribution', 'positionDistribution', 'unassignedPositionCount', 'contributionPointsTotal',
     'contributionReceipts', 'startedAtWorldHours', 'updatedAtWorldHours',
     'updatedByCharacterId', 'sourceEventId', 'revision',
@@ -521,8 +522,10 @@ export function validateMemberCohort(value: unknown, context: FactionCohortValid
   validateCountMap(cohort.cultivationTierDistribution, tierKeys(0, 12), count, 'MEMBER_CULTIVATION', errors);
   validateCountMap(cohort.spiritTierDistribution, tierKeys(0, 12), count, 'MEMBER_SPIRIT', errors);
   validateCombatStatDistribution(cohort.combatStatDistribution, count, 'MEMBER', errors);
-  validateExactValueDistribution(cohort.ageInDaysDistribution, count, 'MEMBER_AGE_IN_DAYS', 36_500_000, errors);
-  validateExactValueDistribution(cohort.charmValueDistribution, count, 'MEMBER_CHARM', 1_000_000, errors);
+  validateExactValueDistribution(cohort.ageInDaysDistribution, cohort.unassessedAgeCount,
+    count, 'MEMBER_AGE_IN_DAYS', 36_500_000, errors);
+  validateExactValueDistribution(cohort.charmValueDistribution, cohort.unassessedCharmCount,
+    count, 'MEMBER_CHARM', 1_000_000, errors);
   validateSkillProfileDistribution(cohort.skillProfileDistribution, cohort.unassessedSkillProfileCount, count, 'MEMBER', errors);
   validateAptitudes(cohort.aptitudeTierDistribution, count, 'MEMBER', errors);
 
@@ -681,8 +684,9 @@ export function validateUnitCohort(
   if (!isRecord(value) || Object.keys(value).some(key => ![
     'schemaVersion', 'rulesetId', 'cohortId', 'factionId', 'unitTemplateId', 'count',
     'militaryRankDistribution', 'genderDistribution', 'cultivationTierDistribution',
-    'spiritTierDistribution', 'combatStatDistribution', 'ageInDaysDistribution', 'charmValueDistribution',
-    'skillProfileDistribution', 'unassessedSkillProfileCount', 'aptitudeTierDistribution', 'equipmentSetDistribution',
+    'spiritTierDistribution', 'combatStatDistribution', 'ageInDaysDistribution', 'unassessedAgeCount',
+    'charmValueDistribution', 'unassessedCharmCount', 'skillProfileDistribution',
+    'unassessedSkillProfileCount', 'aptitudeTierDistribution', 'equipmentSetDistribution',
     'unassignedEquipmentCount', 'supplyStatusDistribution', 'moraleBasisPoints',
     'trainingBasisPoints', 'experienceTotalPoints', 'contributionPointsTotal',
     'contributionReceipts', 'createdAtWorldHours', 'updatedAtWorldHours',
@@ -708,8 +712,10 @@ export function validateUnitCohort(
   validateCountMap(cohort.cultivationTierDistribution, tierKeys(0, 12), count, 'UNIT_CULTIVATION', errors);
   validateCountMap(cohort.spiritTierDistribution, tierKeys(0, 12), count, 'UNIT_SPIRIT', errors);
   validateCombatStatDistribution(cohort.combatStatDistribution, count, 'UNIT', errors);
-  validateExactValueDistribution(cohort.ageInDaysDistribution, count, 'UNIT_AGE_IN_DAYS', 36_500_000, errors);
-  validateExactValueDistribution(cohort.charmValueDistribution, count, 'UNIT_CHARM', 1_000_000, errors);
+  validateExactValueDistribution(cohort.ageInDaysDistribution, cohort.unassessedAgeCount,
+    count, 'UNIT_AGE_IN_DAYS', 36_500_000, errors);
+  validateExactValueDistribution(cohort.charmValueDistribution, cohort.unassessedCharmCount,
+    count, 'UNIT_CHARM', 1_000_000, errors);
   validateSkillProfileDistribution(cohort.skillProfileDistribution, cohort.unassessedSkillProfileCount, count, 'UNIT', errors);
   validateAptitudes(cohort.aptitudeTierDistribution, count, 'UNIT', errors);
 
