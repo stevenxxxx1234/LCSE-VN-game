@@ -79,6 +79,12 @@ on:
       - tests/v412-faction-profession-admission.test.mjs
       - tests/v413-pre07-employment-membership-separation.test.mjs
       - tests/v414-pre07-membership-employment-read-model.test.mjs
+      - tests/v415-pre07-appointments-independent-from-membership.test.mjs
+      - tests/v224-faction-identity.test.mjs
+      - tests/v414-pre07-membership-employment-read-model.test.mjs
+      - domain/factionIdentityRules.ts
+      - services/factionIdentityService.ts
+      - tests/v371-faction-membership-confirmation-ui.test.mjs
       - tests/v371-faction-membership-confirmation-ui.test.mjs
       - tests/v224-faction-identity.test.mjs
       - tests/v224-faction-identity-source-guards.test.mjs
@@ -259,6 +265,9 @@ jobs:
 
       - name: Run V414 PRE-07 membership/employment independent read models
         run: npm run test:v414-pre07-membership-employment-read-model
+
+      - name: Run V415 PRE-07 appointment/membership independent lifecycle
+        run: npm run test:v415-pre07-appointments-independent-from-membership
 
       - name: Run V371 faction membership exit/application regression
         run: npm run test:v371-faction-membership-confirmation-ui
