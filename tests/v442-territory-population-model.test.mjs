@@ -180,6 +180,25 @@ assert.ok(population.validateTerritoryPopulationState({
   territoryId: 'country:v442:north', territoryKind: 'country',
 }).errors.includes('TERRITORY_POPULATION_COMBAT_THUNDERCONTROL_BUCKET_INVALID'));
 
+assert.ok(population.validateTerritoryPopulationState({
+  ...surveyed,
+  skillProfileDistribution: [{
+    ...surveyed.skillProfileDistribution[0],
+    skills: [{ ...surveyed.skillProfileDistribution[0].skills[0], subCategory: '克鲁苏禁用内容' }],
+  }],
+}, {
+  territoryId: 'country:v442:north', territoryKind: 'country',
+}).errors.includes('TERRITORY_POPULATION_SKILL_PROFILE_SKILL_TEXT_FORBIDDEN'));
+assert.ok(population.validateTerritoryPopulationState({
+  ...surveyed,
+  skillProfileDistribution: [{
+    ...surveyed.skillProfileDistribution[0],
+    skills: [{ ...surveyed.skillProfileDistribution[0].skills[0], skillType: 'not-a-game-skill-type' }],
+  }],
+}, {
+  territoryId: 'country:v442:north', territoryKind: 'country',
+}).errors.includes('TERRITORY_POPULATION_SKILL_PROFILE_SKILL_INVALID'));
+
 assert.throws(() => population.applyTerritoryPopulationPatch({
   current: surveyed,
   transitionType: 'census-adjustment',
