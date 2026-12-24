@@ -19,7 +19,11 @@ assert.deepEqual(membership.validateFactionMembershipPolicy({
 assert.deepEqual(membership.validateFactionMembershipPolicy({
   ...disabledSourcePolicy, attendanceSources: ['unverified-scene'],
 }), ['FACTION_MEMBERSHIP_ATTENDANCE_SOURCES_INVALID']);
-
+const schoolPolicy = membership.createDefaultFactionMembershipPolicy({ programKind: 'school-student' });
+assert.deepEqual(membership.validateFactionMembershipPolicy({
+  ...schoolPolicy, attendanceSources: ['work-shift'],
+}), ['FACTION_MEMBERSHIP_WORK_SHIFT_CANNOT_COUNT_AS_SCHOOL_ATTENDANCE'],
+'school-member attendance represents education participation and cannot be manufactured from employee arrival');
 
 const optedInPolicy = {
   ...disabledSourcePolicy,
@@ -45,6 +49,9 @@ const shift = {
   sourceReferenceId: 'npc.work.domain:npc.work.shift:c:v422:employee-member:profession:v422:001:24',
   occurredAtHours: 25,
 };
+assert.throws(() => contribution.createFactionMembershipWorkShiftAttendanceReceipt(shift, {
+  ...schoolPolicy, attendanceSources: ['work-shift'],
+}), /WORK_SHIFT_CANNOT_COUNT_AS_SCHOOL_ATTENDANCE/);
 assert.throws(() => contribution.createFactionMembershipWorkShiftAttendanceReceipt(shift, {
   ...schoolPolicy, attendanceSources: ['work-shift'],
 }), /WORK_SHIFT_CANNOT_COUNT_AS_SCHOOL_ATTENDANCE/);
