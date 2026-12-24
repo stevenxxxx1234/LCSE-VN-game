@@ -26,6 +26,7 @@ const source = {
   factionId,
   characterId,
   offerId: 'course:v420:professional-track',
+  sourceReferenceId: 'transaction:v420:tuition:001',
   tuition: 1_200,
   occurredAtHours: 12,
 };
@@ -43,6 +44,8 @@ assert.equal(first.receipt.serviceHours, 0);
 assert.equal(first.receipt.attendanceCount, 0);
 assert.match(first.receipt.receiptId, /^receipt:faction-course-purchase:[a-f0-9]{16}$/u);
 assert.match(first.receipt.sourceId, /^faction-course-purchase:[a-f0-9]{16}$/u);
+assert.equal(first.receipt.sourceReferenceId, source.sourceReferenceId,
+  'the membership receipt retains the exact payer/payee ledger transfer reference');
 assert.equal(first.updatedRecord.lifetimeSpend, 1_200);
 assert.equal(first.updatedRecord.currentTier, 2,
   'the configured commercial-subscriber tier advances from a verified course tuition spend');
@@ -64,6 +67,14 @@ assert.equal(replay.updatedRecord.contributionReceipts.length, 1);
 
 assert.throws(() => contribution.applyFactionMembershipCoursePurchase({
   ...source,
+  sourceReferenceId: 'transaction:v420:tuition:replayed',
+  policy,
+  membershipRecords: first.membershipRecords,
+}), /RECEIPT_ID_CONFLICT/,
+'a replay that points at a different transaction cannot silently rebind the original source event');
+
+assert.throws(() => contribution.applyFactionMembershipCoursePurchase({
+  ...source,
   tuition: 1_500,
   policy,
   membershipRecords: first.membershipRecords,
@@ -78,6 +89,7 @@ const stableReceiptB = contribution.createFactionMembershipCoursePurchaseReceipt
 assert.equal(stableReceiptA.receiptId, stableReceiptB.receiptId,
   'the idempotency key is based on the source tuple, not retry time');
 assert.equal(stableReceiptA.sourceId, stableReceiptB.sourceId);
+assert.equal(stableReceiptA.sourceReferenceId, stableReceiptB.sourceReferenceId);
 assert.notEqual(contribution.createFactionMembershipCoursePurchaseReceipt({
   ...source, offerId: 'course:v420:other',
 }).receiptId, stableReceiptA.receiptId);
@@ -141,6 +153,8 @@ assert.ok(body.includes('resolveFactionMembershipApplicationMode(faction.members
   'only an explicitly enabled B-layer membership program can receive the contribution');
 assert.ok(body.includes('membershipMode.kind === \'enabled\''));
 assert.ok(body.includes('applyFactionMembershipCoursePurchase({'));
+assert.ok(body.includes('sourceReferenceId: transferId'),
+  'the membership receipt is tied to the same transfer ID used by the authoritative double-entry tuition ledgers');
 assert.ok(body.includes('tuition: offer.tuition') && body.includes('occurredAtHours: now'),
   'the receipt is derived from the verified current course offer and committed game time');
 assert.ok(body.includes('membershipRecords: faction.membershipRecords'));
