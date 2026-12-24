@@ -684,6 +684,8 @@ function validateMemberProfileMarginals(
   const cultivation = new Map<string, number>();
   const spirit = new Map<string, number>();
   const membership = new Map<string, number>();
+  const membershipStatus = new Map<string, number>();
+  const joinedAt = new Map<string, number>();
   const position = new Map<string, number>();
   const combat = new Map<CohortCombatAttribute, Map<string, number>>(
     COMBAT_ATTRIBUTES.map(attribute => [attribute, new Map<string, number>()]),
@@ -695,6 +697,7 @@ function validateMemberProfileMarginals(
   let unassessedAge = 0;
   let unassessedCharm = 0;
   let unassessedSkills = 0;
+  let unassessedJoinedAt = 0;
   let unassignedPosition = 0;
 
   for (const profile of profiles) {
@@ -709,6 +712,11 @@ function validateMemberProfileMarginals(
     if (Number.isInteger(profile.cultivationTier)) addProfileBucket(cultivation, String(profile.cultivationTier), count);
     if (Number.isInteger(profile.spiritTier)) addProfileBucket(spirit, String(profile.spiritTier), count);
     if (Number.isInteger(profile.membershipTier)) addProfileBucket(membership, String(profile.membershipTier), count);
+    if (profile.membershipStatus === 'active' || profile.membershipStatus === 'suspended') {
+      addProfileBucket(membershipStatus, profile.membershipStatus, count);
+    }
+    if (isWorldHour(profile.joinedAtHours)) addProfileBucket(joinedAt, String(profile.joinedAtHours), count);
+    else unassessedJoinedAt += count;
     if (profile.positionId === null) unassignedPosition += count;
     else if (typeof profile.positionId === 'string') addProfileBucket(position, profile.positionId, count);
 
@@ -733,6 +741,15 @@ function validateMemberProfileMarginals(
   assertProfileBucketsAreSubset(cultivation, cohort.cultivationTierDistribution, 'MEMBER_CULTIVATION', errors);
   assertProfileBucketsAreSubset(spirit, cohort.spiritTierDistribution, 'MEMBER_SPIRIT', errors);
   assertProfileBucketsAreSubset(membership, cohort.membershipTierDistribution, 'MEMBER_RANK', errors);
+  if (cohort.membershipStatusDistribution !== undefined) {
+    assertProfileBucketsAreSubset(membershipStatus, cohort.membershipStatusDistribution, 'MEMBER_STATUS', errors);
+  }
+  if (cohort.joinedAtHoursDistribution !== undefined) {
+    assertProfileBucketsAreSubset(joinedAt, cohort.joinedAtHoursDistribution, 'MEMBER_JOINED_AT', errors);
+    if (unassessedJoinedAt > (cohort.unassessedJoinedAtCount ?? 0)) {
+      errors.push('FACTION_COHORT_MEMBER_INDIVIDUAL_PROFILE_MARGINAL_MISMATCH');
+    }
+  }
   if (unassessedAge > cohort.unassessedAgeCount || unassessedCharm > cohort.unassessedCharmCount
     || unassessedSkills > cohort.unassessedSkillProfileCount || unassignedPosition > cohort.unassignedPositionCount) {
     errors.push('FACTION_COHORT_MEMBER_INDIVIDUAL_PROFILE_MARGINAL_MISMATCH');
@@ -1785,7 +1802,9 @@ export function selectUnitCohortIndividuals(
     errors.push('FACTION_COHORT_SELECTION_UNIT_TEMPLATE_MISMATCH');
   }
   if (filter.unitTemplateIds && !filter.unitTemplateIds.includes(cohort.unitTemplateId)) {
-    return { ok: errors.length === 0, errors, matchedCount: 0, unprofiledCount: cohort.count, selectionIndexComplete: false, matchedProfiles: [] };
+    return { ok: errors.length === 0, errors, matchedCount: 0, unprofiledCount: cohort.individualizationProfiles === undefined
+        ? cohort.count : cohort.unprofiledIndividualizationCount ?? 0,
+      selectionIndexComplete: false, matchedProfiles: [] };
   }
   if (filter.unitCategories && options.unitTemplate && !filter.unitCategories.includes(options.unitTemplate.category)
     || filter.combatRoles && options.unitTemplate && !filter.combatRoles.includes(options.unitTemplate.combatRole)) {
