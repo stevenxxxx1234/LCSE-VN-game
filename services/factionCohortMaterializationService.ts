@@ -352,6 +352,10 @@ function assertMaterializableMemberProfile(
 }
 
 function buildMaterializedCharacter(input: {
+  const snapshot = profile.characterSnapshot;
+  if (!snapshot) throw new Error('COHORT_CHARACTER_SNAPSHOT_REQUIRED');
+  if (profile.charmValue === null) throw new Error('COHORT_CHARACTER_CHARM_VALUE_UNASSESSED');
+
   characterId: string;
   displayName: string;
   profile: MemberCohortIndividualizationProfileV1;
@@ -423,14 +427,14 @@ function buildMaterializedCharacter(input: {
     gender: profile.gender,
     age: Math.floor(ageInDays / 365),
     ageInDays,
-    lifespanDays: characterSnapshot.lifespanDays,
-    lifeSupportHistory: structuredClone(characterSnapshot.lifeSupportHistory),
-    description: characterSnapshot.description,
+    lifespanDays: snapshot.lifespanDays,
+    lifeSupportHistory: structuredClone(snapshot.lifeSupportHistory),
+    description: snapshot.description,
     height: characterSnapshot.height,
     bodyType: profile.bodyType as Character['bodyType'],
     location: characterSnapshot.location || { countryName: '未知国度', cityName: '未登记' },
-    personalityTraitsText: characterSnapshot.personalityTraitsText,
-    motivation: characterSnapshot.motivation,
+    personalityTraitsText: snapshot.personalityTraitsText,
+    motivation: snapshot.motivation,
     charm: profile.charmValue ?? 0,
     stats: [],
     attributes: [],
