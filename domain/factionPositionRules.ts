@@ -403,7 +403,7 @@ export function applyFactionPositionWorkShiftAttendance(
   if (!receipt) return undefined;
   const profession = input.profession;
   const receipts = profession.organizationPositionReceipts || [];
-  if (!Array.isArray(receipts) || receipts.length >= FACTION_POSITION_RULESET_V1.maximumReceiptsPerAssignment) {
+  if (!Array.isArray(receipts) || receipts.length > FACTION_POSITION_RULESET_V1.maximumReceiptsPerAssignment) {
     throw new Error('FACTION_POSITION_RECEIPT_LIMIT_EXCEEDED');
   }
   const receiptIds = new Set<string>();
@@ -431,6 +431,9 @@ export function applyFactionPositionWorkShiftAttendance(
       throw new Error('FACTION_POSITION_RECEIPT_ID_CONFLICT');
     }
     return { profession, receipt: prior, changed: false };
+  }
+  if (receipts.length >= FACTION_POSITION_RULESET_V1.maximumReceiptsPerAssignment) {
+    throw new Error('FACTION_POSITION_RECEIPT_LIMIT_EXCEEDED');
   }
 
   const priorPoints = profession.organizationPositionContributionPoints ?? 0;
