@@ -76,6 +76,10 @@ on:
       - tests/v409-technique-library-save-bundle.test.mjs
       - tests/v410-legacy-technique-supernal-migration.test.mjs
       - tests/v411-female-only-item-eligibility.test.mjs
+      - tests/v412-faction-profession-admission.test.mjs
+      - domain/factionAcademyRules.ts
+      - domain/v213ModelExtensions.ts
+      - components/FactionOrganizationEditor.tsx
       - domain/femaleOnlyRules.ts
       - domain/equipmentRules.ts
       - domain/itemTransaction.ts
@@ -230,6 +234,9 @@ jobs:
 
       - name: Run V411 female-only item eligibility
         run: npm run test:v411-female-only-item-eligibility
+
+      - name: Run V412 independent faction profession admission
+        run: npm run test:v412-faction-profession-admission
 
       - name: Run existing technique, NPC, mode and persistence regression gates
         shell: bash
