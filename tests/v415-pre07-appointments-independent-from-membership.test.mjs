@@ -106,7 +106,7 @@ for (const functionName of ['leaveFactionMembership', 'expelFactionMember']) {
   const end = service.indexOf('\n}\n', start);
   const body = service.slice(start, end);
   assert.ok(start >= 0 && end > start);
-  assert.doesNotMatch(body, /if\\s*\\([^)]*(?:otherRoles|nonMemberRoles|activeContracts|roleKind\\s*!==\\s*'member')/s,
+  assert.doesNotMatch(body, /if\s*\([^)]*(?:otherRoles|nonMemberRoles|activeContracts|roleKind\s*!==\s*'member')/s,
     `${functionName} does not gate B-layer membership removal on ordinary C-layer positions or employment contracts`);
   if (functionName === 'leaveFactionMembership') {
     assert.ok(body.includes("const nonMemberRolesBefore = assignments.filter(row => row.roleKind !== 'member');")
