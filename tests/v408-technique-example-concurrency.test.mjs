@@ -25,8 +25,12 @@ const created = examples.createTechniqueTemplateExampleRecord({
 });
 const v2 = examples.reviseTechniqueTemplateExampleRecord(created, { title: '并发版本测试范例·二版' }, 49);
 assert.equal(v2.exampleVersion, 2);
-assert.throws(() => examples.reviseTechniqueTemplateExampleRecord(created, { title: '过期写入' }, 50),
-  /LOCKED_OR_INACTIVE|TIME_INVALID/);
+assert.equal(created.exampleVersion, 1, 'the prior example version stays immutable after revision');
+assert.equal(created.title, '并发版本测试范例');
+const locked = examples.versionTechniqueTemplateExampleLock(v2, true, 50);
+assert.equal(locked.exampleVersion, 3);
+assert.throws(() => examples.reviseTechniqueTemplateExampleRecord(locked, { title: '锁定后的写入' }, 51),
+  /LOCKED_OR_INACTIVE/);
 assert.throws(() => examples.versionTechniqueTemplateExampleLock(
   { ...created, status: 'retired' }, true, 49,
 ), /INACTIVE/);
