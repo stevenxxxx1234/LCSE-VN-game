@@ -660,6 +660,10 @@ try {
     '人物背景说明', '性格特征', '人生动机', '偏好设置',
     '寿命/延寿历史', '寿命按现有数值规则计算',
   ]) assert.ok(panelSource.includes(required), `materialization UI missing ${required}`);
+  assert.ok(panelSource.includes('preferencesIsLocked'));
+  assert.ok(panelSource.includes('保留人物偏好锁定状态'));
+  assert.ok(panelSource.includes('isLocked: draft.preferencesIsLocked'),
+    'the existing Character preference lock flag must not be reset during materialization');
   assert.ok(panelSource.includes('characterProfileDraft'));
   for (const required of [
     'activeTechniqueLoadoutJson', 'territorialAffiliationsJson',
