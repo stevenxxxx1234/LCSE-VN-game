@@ -131,15 +131,14 @@ assert.equal(generatedInput.createdBy, 'template-example:tech-example:main-heart
 
 const invalidTamper = { ...created, input: { ...created.input, dualCultivation: true } };
 assert.ok(examples.validateTechniqueTemplateExampleRecord(invalidTamper).length > 0);
-const invalidDuplicateId = examples.createTechniqueTemplateExampleRecord({
-  exampleId: 'tech-example:custom-standard-v403',
+assert.throws(() => examples.createTechniqueTemplateExampleRecord({
+  exampleId: 'tech-example:main-heart-standard',
   kind: 'standard',
-  title: '另一个示例',
+  title: '覆盖系统范例',
   input: baseInput,
   createdAtWorldHours: 49,
-});
-assert.equal(invalidDuplicateId.exampleId, created.exampleId,
-  'the domain factory creates one version record; identity conflict is enforced by the authoritative store');
+}), /SYSTEM_ID_RESERVED/,
+'immutable built-in example identities cannot be shadowed by persisted custom examples');
 
 const makeSnapshot = (world = {}) => ({
   id: 'snapshot-template-examples-v403',
