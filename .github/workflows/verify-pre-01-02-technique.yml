@@ -79,6 +79,7 @@ on:
       - tests/v412-faction-profession-admission.test.mjs
       - tests/v413-pre07-employment-membership-separation.test.mjs
       - tests/v414-pre07-membership-employment-read-model.test.mjs
+      - tests/v371-faction-membership-confirmation-ui.test.mjs
       - tests/v224-faction-identity.test.mjs
       - tests/v224-faction-identity-source-guards.test.mjs
       - domain/factionIdentityRules.ts
