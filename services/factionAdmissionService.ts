@@ -11,6 +11,11 @@ import {
   type FactionAdmissionSelection,
 } from '../domain/factionAdmissionRules';
 import '../domain/v432ModelExtensions';
+import { createFactionMembershipRecord, resolveFactionMembershipApplicationMode } from '../domain/factionMembershipRules';
+import { validateFactionJobOpening } from '../domain/professionRules';
+import { grantTerritorialAffiliation, endTerritorialAffiliation } from './territorialAffiliationService';
+import { hireCharacterToFaction } from './professionalService';
+import type { FactionAdmissionDimension } from '../domain/factionAdmissionRules';
 
 const REQUEST_PATTERN = /^[a-zA-Z0-9:._-]{3,160}$/;
 
@@ -223,6 +228,280 @@ export async function withdrawFactionAdmissionApplication(input: {
         throw new Error('FACTION_ADMISSION_WITHDRAW_READBACK_MISMATCH');
       }
       return withdrawn;
+    },
+  });
+  return cloneApplicationRecord(result as FactionAdmissionApplicationRecord);
+}
+
+
+function assertAdmissionReviewer(faction: Faction, reviewerCharacterId: string): void {
+  if (faction.controllerCharacterId === reviewerCharacterId) return;
+  const privileged = (faction.roleAssignments || []).some(row =>
+    row.characterId === reviewerCharacterId
+    && ['leader', 'owner', 'controller', 'manager', 'executive'].includes(row.roleKind));
+  if (!privileged) throw new Error('FACTION_ADMISSION_REVIEW_PERMISSION_DENIED');
+}
+
+function summarizeApplicationStatus(
+  record: FactionAdmissionApplicationRecord,
+  statuses: FactionAdmissionApplicationRecord['dimensionStatuses'],
+): FactionAdmissionApplicationRecord['status'] {
+  const selected = record.selectedDimensions.map(dimension => statuses[dimension]);
+  if (selected.every(status => status === 'approved')) return 'approved';
+  if (selected.every(status => status === 'rejected')) return 'rejected';
+  if (selected.some(status => status === 'approved' || status === 'rejected')) return 'partially-approved';
+  return 'pending';
+}
+
+function commitAdmissionDecision(
+  factionId: string,
+  applicationId: string,
+  dimension: FactionAdmissionDimension,
+  decision: 'approved' | 'rejected',
+  reviewerCharacterId: string,
+  reviewedAtWorldHours: number,
+  sourceEventId: string,
+  note?: string,
+): FactionAdmissionApplicationRecord {
+  const countries = useWorldStore.getState().countries || [];
+  const faction = findFaction(countries, factionId);
+  const rows = faction.factionAdmissionApplications || [];
+  const matches = rows.filter(row => row.applicationId === applicationId);
+  if (matches.length !== 1) throw new Error('FACTION_ADMISSION_APPLICATION_NOT_FOUND');
+  const prior = matches[0];
+  if (!prior.selectedDimensions.includes(dimension)) {
+    throw new Error('FACTION_ADMISSION_DIMENSION_NOT_SELECTED');
+  }
+  if (prior.status === 'withdrawn' || prior.status === 'rejected' || prior.status === 'approved') {
+    throw new Error('FACTION_ADMISSION_APPLICATION_ALREADY_FINAL');
+  }
+  if (prior.dimensionStatuses[dimension] !== 'pending') {
+    throw new Error('FACTION_ADMISSION_DIMENSION_ALREADY_REVIEWED');
+  }
+  const dimensionStatuses = { ...prior.dimensionStatuses, [dimension]: decision };
+  const next: FactionAdmissionApplicationRecord = {
+    ...prior,
+    dimensionStatuses,
+    decisionHistory: [...prior.decisionHistory, {
+      dimension,
+      decision,
+      reviewedByCharacterId: reviewerCharacterId,
+      reviewedAtWorldHours,
+      sourceEventId,
+      ...(note ? { note } : {}),
+    }],
+    status: summarizeApplicationStatus(prior, dimensionStatuses),
+    reviewedByCharacterId: reviewerCharacterId,
+    reviewedAtWorldHours,
+    reviewEventId: sourceEventId,
+    ...(note ? { reviewNote: note } : {}),
+  };
+  const nextCountries = mapWorldFactions(countries, row => row.id === faction.id
+    ? { ...row, factionAdmissionApplications: rows.map(item => item.applicationId === applicationId ? next : item) }
+    : row);
+  void useWorldStore.getState()._internal_setCountries(nextCountries);
+  const committedFaction = findFaction(useWorldStore.getState().countries || [], faction.id);
+  const committed = (committedFaction.factionAdmissionApplications || [])
+    .filter(row => row.applicationId === applicationId);
+  if (committed.length !== 1 || JSON.stringify(committed[0]) !== JSON.stringify(next)) {
+    throw new Error('FACTION_ADMISSION_REVIEW_READBACK_MISMATCH');
+  }
+  return committed[0];
+}
+
+/**
+ * Approves exactly one selected dimension. A/B/C permissions are checked independently;
+ * this service never signs for another territorial issuer or organization controller.
+ */
+export async function approveFactionAdmissionDimension(input: {
+  factionId: string;
+  applicationId: string;
+  dimension: FactionAdmissionDimension;
+  reviewerCharacterId: string;
+  requestId: string;
+  note?: string;
+  expectedWorldVersion?: number;
+}): Promise<FactionAdmissionApplicationRecord> {
+  const requestId = requireStableRequestId(input?.requestId);
+  if (!input?.factionId || !input.applicationId || !input.reviewerCharacterId
+    || !['A', 'B', 'C'].includes(input.dimension)) {
+    throw new Error('FACTION_ADMISSION_REVIEW_INPUT_INVALID');
+  }
+  const eventId = makeAttemptEventId('apply', `approve:${requestId}`);
+  const result = await executeAuthoritativeMutation({
+    commandType: 'faction.admission.approve',
+    actorId: input.reviewerCharacterId,
+    targetId: input.applicationId,
+    expectedWorldVersion: input.expectedWorldVersion ?? useGameStore.getState().worldVersion,
+    origin: 'faction-admission:dimension-approval',
+    parameters: {
+      factionId: input.factionId,
+      applicationId: input.applicationId,
+      dimension: input.dimension,
+      note: input.note || '',
+    },
+    commandId: `cmd:faction-admission:approve:${requestId}`,
+    eventId,
+    mutate: async () => {
+      const countries = useWorldStore.getState().countries || [];
+      const faction = findFaction(countries, input.factionId);
+      assertAdmissionReviewer(faction, input.reviewerCharacterId);
+      const rows = faction.factionAdmissionApplications || [];
+      const matches = rows.filter(row => row.applicationId === input.applicationId);
+      if (matches.length !== 1) throw new Error('FACTION_ADMISSION_APPLICATION_NOT_FOUND');
+      const application = matches[0];
+      if (application.status === 'withdrawn' || application.status === 'rejected' || application.status === 'approved') {
+        throw new Error('FACTION_ADMISSION_APPLICATION_ALREADY_FINAL');
+      }
+      if (!application.selectedDimensions.includes(input.dimension)
+        || application.dimensionStatuses[input.dimension] !== 'pending') {
+        throw new Error('FACTION_ADMISSION_DIMENSION_ALREADY_REVIEWED_OR_NOT_SELECTED');
+      }
+      const applicant = findCharacter(application.applicantCharacterId);
+      const now = useGameStore.getState().gameTimeInHours;
+
+      if (input.dimension === 'A') {
+        const livePlan = buildFactionAdmissionPlan({
+          worldCountries: countries,
+          factionId: faction.id,
+          character: applicant,
+        });
+        const liveOptions = new Map(livePlan.territorial.map(row => [row.optionId, row]));
+        const selectedOptions = application.selectedTerritorialOptions;
+        for (const option of selectedOptions) {
+          const live = liveOptions.get(option.optionId);
+          if (!live || live.alreadyActive || live.issuerFactionId !== option.issuerFactionId) {
+            throw new Error('FACTION_ADMISSION_TERRITORIAL_ISSUER_OR_OPTION_CHANGED');
+          }
+        }
+        for (const affiliationId of application.selection.endExistingTerritorialAffiliationIds) {
+          await endTerritorialAffiliation({
+            actorCharacterId: applicant.characterId,
+            targetCharacterId: applicant.characterId,
+            characterId: applicant.characterId,
+            affiliationId,
+            requestId: `${requestId}:renounce:${affiliationId}`,
+            reason: 'voluntary-renunciation',
+            endedByEventId: eventId,
+          } as unknown as Parameters<typeof endTerritorialAffiliation>[0]);
+        }
+        for (const option of selectedOptions) {
+          await grantTerritorialAffiliation({
+            issuerFactionId: option.issuerFactionId,
+            actorCharacterId: input.reviewerCharacterId,
+            targetCharacterId: applicant.characterId,
+            characterId: applicant.characterId,
+            territoryId: option.territoryId,
+            territoryKind: option.territoryKind,
+            kind: option.kind,
+            affiliationKind: option.kind,
+            militaryFactionId: option.militaryFactionId,
+            requestId: `${requestId}:grant:${option.optionId}`,
+            sourceEventId: eventId,
+            occurredAtHours: now,
+          } as unknown as Parameters<typeof grantTerritorialAffiliation>[0]);
+        }
+      } else if (input.dimension === 'B') {
+        const membershipMode = resolveFactionMembershipApplicationMode(faction.membershipPolicy);
+        if (membershipMode.kind !== 'enabled' || !application.selectedMembershipOption) {
+          throw new Error('FACTION_ADMISSION_MEMBERSHIP_POLICY_NOT_AVAILABLE');
+        }
+        if ((faction.membershipRecords || []).some(row => row.characterId === applicant.characterId
+          && (row.status === 'active' || row.status === 'suspended'))) {
+          throw new Error('FACTION_ADMISSION_MEMBERSHIP_ALREADY_ACTIVE');
+        }
+        const record = createFactionMembershipRecord({
+          membershipId: `${application.applicationId}:membership`,
+          factionId: faction.id,
+          characterId: applicant.characterId!,
+          programKind: membershipMode.policy.programKind,
+          joinedAtHours: now,
+          policy: membershipMode.policy,
+        });
+        const nextCountries = mapWorldFactions(countries, row => row.id === faction.id
+          ? {
+            ...row,
+            membershipRecords: [...(row.membershipRecords || []), record],
+            memberCharacterIds: [...new Set([...(row.memberCharacterIds || []), applicant.characterId!])],
+          }
+          : row);
+        await useWorldStore.getState()._internal_setCountries(nextCountries);
+      } else {
+        const currentFaction = findFaction(useWorldStore.getState().countries || [], faction.id);
+        for (const job of application.selectedJobOptions) {
+          const opening = (currentFaction.jobOpenings || []).find(row => row.id === job.jobOpeningId);
+          if (!opening || !opening.active || opening.openingsRemaining <= 0
+            || validateFactionJobOpening(opening).length
+            || opening.positionTier !== job.skillTier
+            || opening.organizationPositionRoleKind !== job.organizationPositionRoleKind
+            || opening.organizationPositionTier !== job.organizationPositionTier) {
+            throw new Error('FACTION_ADMISSION_JOB_OPENING_CHANGED');
+          }
+          const skillId = application.selection.jobSkillIdByOpeningId[job.jobOpeningId];
+          const skill = (applicant.skills || []).find(row => row.id === skillId
+            && row.category === opening.requiredSkillCategory
+            && row.subCategory === opening.requiredSkillSubCategory
+            && row.tier >= opening.minimumSkillTier);
+          if (!skill) throw new Error('FACTION_ADMISSION_JOB_SKILL_NO_LONGER_ELIGIBLE');
+          await hireCharacterToFaction({
+            contractId: `${application.applicationId}:profession:${job.jobOpeningId}`,
+            characterId: applicant.characterId!,
+            factionId: currentFaction.id,
+            skillId,
+            name: opening.title,
+            description: opening.description,
+            annualSalary: opening.annualSalary,
+            tier: opening.positionTier,
+            jobOpeningId: opening.id,
+            requiredSkillCategory: opening.requiredSkillCategory,
+            requiredSkillSubCategory: opening.requiredSkillSubCategory,
+            organizationPositionRoleKind: opening.organizationPositionRoleKind,
+            organizationPositionTier: opening.organizationPositionTier,
+            expectedWorldVersion: useGameStore.getState().worldVersion,
+          } as unknown as Parameters<typeof hireCharacterToFaction>[0]);
+        }
+      }
+
+      return commitAdmissionDecision(
+        faction.id, application.applicationId, input.dimension, 'approved',
+        input.reviewerCharacterId, now, eventId, input.note,
+      );
+    },
+  });
+  return cloneApplicationRecord(result as FactionAdmissionApplicationRecord);
+}
+
+export async function rejectFactionAdmissionDimension(input: {
+  factionId: string;
+  applicationId: string;
+  dimension: FactionAdmissionDimension;
+  reviewerCharacterId: string;
+  requestId: string;
+  note?: string;
+  expectedWorldVersion?: number;
+}): Promise<FactionAdmissionApplicationRecord> {
+  const requestId = requireStableRequestId(input?.requestId);
+  if (!input?.factionId || !input.applicationId || !input.reviewerCharacterId
+    || !['A', 'B', 'C'].includes(input.dimension)) {
+    throw new Error('FACTION_ADMISSION_REVIEW_INPUT_INVALID');
+  }
+  const eventId = makeAttemptEventId('withdraw', `reject:${requestId}`);
+  const result = await executeAuthoritativeMutation({
+    commandType: 'faction.admission.reject',
+    actorId: input.reviewerCharacterId,
+    targetId: input.applicationId,
+    expectedWorldVersion: input.expectedWorldVersion ?? useGameStore.getState().worldVersion,
+    origin: 'faction-admission:dimension-rejection',
+    parameters: { factionId: input.factionId, applicationId: input.applicationId, dimension: input.dimension, note: input.note || '' },
+    commandId: `cmd:faction-admission:reject:${requestId}`,
+    eventId,
+    mutate: () => {
+      const faction = findFaction(useWorldStore.getState().countries || [], input.factionId);
+      assertAdmissionReviewer(faction, input.reviewerCharacterId);
+      return commitAdmissionDecision(
+        faction.id, input.applicationId, input.dimension, 'rejected',
+        input.reviewerCharacterId, useGameStore.getState().gameTimeInHours, eventId, input.note,
+      );
     },
   });
   return cloneApplicationRecord(result as FactionAdmissionApplicationRecord);
