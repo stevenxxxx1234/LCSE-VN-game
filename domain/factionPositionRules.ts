@@ -44,6 +44,8 @@ export interface FactionPositionPolicy {
   tierRetention: FactionPositionTierRetention;
   /** Explicit role-based appointment floor; management/governance roles default to tier three. */
   initialTierByRoleKind: FactionPositionRoleStartingTiers;
+  /** Explicit points per completed, ledger-backed professional service from this position. Zero disables this source. */
+  serviceDeliveryContributionPoints?: number;
   tiers: FactionPositionTierRule[];
 }
 
@@ -119,6 +121,7 @@ export function createDefaultFactionPositionPolicy(): FactionPositionPolicy {
     enabled: true,
     tierRetention: 'current-eligibility',
     initialTierByRoleKind: { ...DEFAULT_STARTING_TIERS },
+    serviceDeliveryContributionPoints: 0,
     tiers: DEFAULT_TIER_LABELS.map(([label, description], index) => ({
       tier: (index + 1) as FactionPositionTier,
       label,
@@ -141,12 +144,17 @@ export function validateFactionPositionPolicy(value: unknown): string[] {
     || !policy.initialTierByRoleKind || typeof policy.initialTierByRoleKind !== 'object'
     || Array.isArray(policy.initialTierByRoleKind)
     || Object.keys(policy).some(key => ![
-      'schemaVersion', 'rulesetId', 'enabled', 'tierRetention', 'initialTierByRoleKind', 'tiers',
+      'schemaVersion', 'rulesetId', 'enabled', 'tierRetention', 'initialTierByRoleKind', 'serviceDeliveryContributionPoints', 'tiers',
     ].includes(key))) {
     return ['FACTION_POSITION_POLICY_INVALID'];
   }
 
   const errors: string[] = [];
+  if (policy.serviceDeliveryContributionPoints !== undefined
+    && (!isNonNegativeSafeInteger(policy.serviceDeliveryContributionPoints,
+      FACTION_POSITION_RULESET_V1.maximumPositionContributionPoints))) {
+    errors.push('FACTION_POSITION_SERVICE_DELIVERY_POINTS_INVALID');
+  }
   const starting = policy.initialTierByRoleKind as Record<string, unknown>;
   if (Object.keys(starting).length !== ROLE_KINDS.length
     || ROLE_KINDS.some(kind => !isTier(starting[kind]))
