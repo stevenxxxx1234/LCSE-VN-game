@@ -597,52 +597,74 @@ export function validateUnitCohort(
 export function validateFactionCohortWorldGraph(
   worldCountries: readonly import('../types').Country[],
 ): CohortValidation {
-  const allFactions = allWorldFactions(worldCountries as import('../types').Country[]);
+  const allFactions = allWorldFactions(worldCountries as import('../types').Country[]) as unknown[];
   const factions = new Map<string, Faction>();
   const errors: string[] = [];
-  for (const faction of allFactions) {
-    if (!faction.id || factions.has(faction.id)) {
+  for (const raw of allFactions) {
+    if (!isRecord(raw) || !isStableId(raw.id) || factions.has(raw.id)) {
       errors.push('FACTION_COHORT_WORLD_FACTION_ID_AMBIGUOUS');
       continue;
     }
-    factions.set(faction.id, faction);
+    factions.set(raw.id, raw as unknown as Faction);
   }
   const factionIds = new Set(factions.keys());
   for (const faction of factions.values()) {
-    const memberCohorts = (faction as Faction & { memberCohorts?: MemberCohortV1[] }).memberCohorts;
-    const templates = (faction as Faction & { unitTemplates?: UnitTemplateV1[] }).unitTemplates || [];
-    const unitCohorts = (faction as Faction & { unitCohorts?: UnitCohortV1[] }).unitCohorts || [];
-    if (memberCohorts !== undefined) {
-      if (!Array.isArray(memberCohorts) || memberCohorts.length > FACTION_COHORT_RULESET_V1.maximumCohortRecordsPerFaction) {
+    const rawMemberCohorts = (faction as Faction & { memberCohorts?: unknown }).memberCohorts;
+    const rawTemplates = (faction as Faction & { unitTemplates?: unknown }).unitTemplates;
+    const rawUnitCohorts = (faction as Faction & { unitCohorts?: unknown }).unitCohorts;
+
+    if (rawMemberCohorts !== undefined) {
+      if (!Array.isArray(rawMemberCohorts)
+        || rawMemberCohorts.length > FACTION_COHORT_RULESET_V1.maximumCohortRecordsPerFaction) {
         errors.push('FACTION_MEMBER_COHORT_COLLECTION_INVALID');
       } else {
         const seen = new Set<string>();
-        for (const cohort of memberCohorts) {
-          if (seen.has(cohort.cohortId)) errors.push('FACTION_MEMBER_COHORT_ID_DUPLICATE');
-          seen.add(cohort.cohortId);
-          errors.push(...validateMemberCohort(cohort, { hostFactionId: faction.id, factionIds }).errors);
+        for (const cohort of rawMemberCohorts) {
+          errors.push(...validateMemberCohort(cohort, {
+            hostFactionId: faction.id,
+            factionIds,
+          }).errors);
+          if (isRecord(cohort) && isStableId(cohort.cohortId)) {
+            if (seen.has(cohort.cohortId)) errors.push('FACTION_MEMBER_COHORT_ID_DUPLICATE');
+            seen.add(cohort.cohortId);
+          }
         }
       }
     }
-    if (!Array.isArray(templates) || templates.length > FACTION_COHORT_RULESET_V1.maximumCohortRecordsPerFaction) {
+
+    const templates = rawTemplates === undefined ? [] : rawTemplates;
+    const templateMap = new Map<string, UnitTemplateV1>();
+    if (!Array.isArray(templates)
+      || templates.length > FACTION_COHORT_RULESET_V1.maximumCohortRecordsPerFaction) {
       errors.push('FACTION_UNIT_TEMPLATE_COLLECTION_INVALID');
     } else {
-      const templateMap = new Map<string, UnitTemplateV1>();
       for (const template of templates) {
-        if (templateMap.has(template.templateId)) errors.push('FACTION_UNIT_TEMPLATE_ID_DUPLICATE');
-        templateMap.set(template.templateId, template);
-        errors.push(...validateUnitTemplate(template, { hostFactionId: faction.id, factionIds }).errors);
+        errors.push(...validateUnitTemplate(template, {
+          hostFactionId: faction.id,
+          factionIds,
+        }).errors);
+        if (isRecord(template) && isStableId(template.templateId)) {
+          if (templateMap.has(template.templateId)) errors.push('FACTION_UNIT_TEMPLATE_ID_DUPLICATE');
+          else templateMap.set(template.templateId, template as unknown as UnitTemplateV1);
+        }
       }
-      if (!Array.isArray(unitCohorts) || unitCohorts.length > FACTION_COHORT_RULESET_V1.maximumCohortRecordsPerFaction) {
-        errors.push('FACTION_UNIT_COHORT_COLLECTION_INVALID');
-      } else {
-        const seen = new Set<string>();
-        for (const cohort of unitCohorts) {
+    }
+
+    const unitCohorts = rawUnitCohorts === undefined ? [] : rawUnitCohorts;
+    if (!Array.isArray(unitCohorts)
+      || unitCohorts.length > FACTION_COHORT_RULESET_V1.maximumCohortRecordsPerFaction) {
+      errors.push('FACTION_UNIT_COHORT_COLLECTION_INVALID');
+    } else {
+      const seen = new Set<string>();
+      for (const cohort of unitCohorts) {
+        errors.push(...validateUnitCohort(cohort, {
+          hostFactionId: faction.id,
+          factionIds,
+          unitTemplates: templateMap,
+        }).errors);
+        if (isRecord(cohort) && isStableId(cohort.cohortId)) {
           if (seen.has(cohort.cohortId)) errors.push('FACTION_UNIT_COHORT_ID_DUPLICATE');
           seen.add(cohort.cohortId);
-          errors.push(...validateUnitCohort(cohort, {
-            hostFactionId: faction.id, factionIds, unitTemplates: templateMap,
-          }).errors);
         }
       }
     }
@@ -651,11 +673,19 @@ export function validateFactionCohortWorldGraph(
 }
 
 export function getFactionMemberCohortCount(faction: Faction): number {
-  return (faction as Faction & { memberCohorts?: MemberCohortV1[] }).memberCohorts
-    ?.reduce((sum, cohort) => sum + cohort.count, 0) || 0;
+  const rows = (faction as Faction & { memberCohorts?: unknown }).memberCohorts;
+  if (!Array.isArray(rows)) return 0;
+  return rows.reduce((sum, row) => sum + (
+    isRecord(row) && isNonNegativeSafeInteger(row.count, FACTION_COHORT_RULESET_V1.maximumCohortCount)
+      ? row.count : 0
+  ), 0);
 }
 
 export function getFactionMilitaryCohortCount(faction: Faction): number {
-  return (faction as Faction & { unitCohorts?: UnitCohortV1[] }).unitCohorts
-    ?.reduce((sum, cohort) => sum + cohort.count, 0) || 0;
+  const rows = (faction as Faction & { unitCohorts?: unknown }).unitCohorts;
+  if (!Array.isArray(rows)) return 0;
+  return rows.reduce((sum, row) => sum + (
+    isRecord(row) && isNonNegativeSafeInteger(row.count, FACTION_COHORT_RULESET_V1.maximumCohortCount)
+      ? row.count : 0
+  ), 0);
 }
