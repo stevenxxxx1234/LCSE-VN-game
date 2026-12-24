@@ -51,6 +51,8 @@ const profile = {
   skills,
   professionsAssessed: true,
   professions,
+  employmentContractsAssessed: true,
+  employmentContracts: [],
   membershipTier: 1,
   membershipStatus: 'active',
   joinedAtHours: 10,
@@ -494,7 +496,7 @@ try {
     .some(row => row.receiptId === 'member-receipt:v444:001'), false);
   const created = characters.find(row => row.characterId === output.characterId);
   assert.deepEqual(created.professions, [],
-    'profession qualification snapshots must not create active C-layer employment contracts');
+    'the explicitly assessed empty employment snapshot must remain distinct from unassessed data');
   assert.equal(created.professionQualifications.length, 0);
   assert.deepEqual(created.relationships, [],
     'materialization must not invent interpersonal relationships from aggregate demographics');
