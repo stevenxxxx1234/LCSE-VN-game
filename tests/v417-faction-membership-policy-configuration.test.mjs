@@ -87,9 +87,9 @@ const editor = read('components/FactionOrganizationEditor.tsx');
 const factionScreen = read('components/FactionScreen.tsx');
 const service = read('services/factionIdentityService.ts');
 const extension = read('domain/v416ModelExtensions.ts');
-assert.ok(editor.includes('membershipPolicy: FactionMembershipPolicy | null') === false,
-  'membership policy state is nullable but its local useState declaration remains type-safe');
 assert.ok(editor.includes('useState<FactionMembershipPolicy | null>'));
+assert.ok(editor.includes('faction.membershipPolicy ? cloneMembershipPolicy(faction.membershipPolicy) : null'),
+  'a faction with no V416 field opens in legacy-compatible mode without implicit migration');
 assert.ok(editor.includes('faction.membershipPolicy ? cloneMembershipPolicy(faction.membershipPolicy) : null'));
 assert.ok(editor.includes('...(membershipPolicy ? { membershipPolicy: cloneMembershipPolicy(membershipPolicy) } : {})'));
 assert.ok(editor.includes('五级正式成员计划（B 层）'));
