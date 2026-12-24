@@ -168,6 +168,12 @@ assert.ok(execute.includes('membershipRecords: employerFaction.membershipRecords
 assert.ok(execute.includes('mapWorldFactions(liveCountries'));
 assert.ok(execute.includes('await useWorldStore.getState()._internal_setCountries(nextCountries)'));
 assert.ok(execute.includes('NPC_WORK_SHIFT_MEMBERSHIP_ATTENDANCE_READBACK_MISMATCH'));
+assert.ok(execute.includes('const employerFaction = employerRows.length === 1 ? employerRows[0] : undefined'),
+  'ambiguous/missing employer identity skips only the optional B-layer projection');
+assert.ok(execute.includes("if (!reason.startsWith('FACTION_MEMBERSHIP_')) throw error"),
+  'corrupt or incompatible optional membership data cannot roll back the independently valid C-layer attendance command');
+assert.ok(execute.includes('membershipAttendance = undefined'),
+  'membership projection failure fails closed without preventing the verified work attendance fact');
 assert.ok(execute.indexOf('validateNpcWorkShiftContract(current') < execute.indexOf('applyFactionMembershipWorkShiftAttendance({'));
 assert.ok(execute.includes('This does not award service hours or wages.'));
 
