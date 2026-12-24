@@ -7,6 +7,7 @@ import type {
 import { buildFactionAdmissionPlan } from '../domain/factionAdmissionRules';
 import { useWorldStore } from '../stores/useWorldStore';
 import { useCharacterStore } from '../stores/useCharacterStore';
+import { useGameStore } from '../stores/useGameStore';
 import { submitFactionAdmissionApplication, withdrawFactionAdmissionApplication } from '../services/factionAdmissionService';
 
 export interface FactionAdmissionPanelProps {
