@@ -1,5 +1,8 @@
-import { EquipmentSlot, FemaleBodyType, MaleBodyType, SkillType, type Character, type Faction, type Item, type Location, type PlayerAssets } from '../types';
+import { EquipmentSlot, FemaleBodyType, MaleBodyType, SkillType, type Character, type Faction, type Item, type Location, type PlayerAssets, type Skill } from '../types';
 import { assertWorldTextAllowed } from './worldContentPolicy';
+import { ABILITY_CATEGORY_CATALOG, type AbilityRecord } from './abilityCatalog';
+import { normalizeTechniqueLoadout, techniqueRuntimeSlotForAbility, type TechniqueLoadoutV1 } from './techniqueRules';
+import { validateTerritorialAffiliationRecords, type TerritorialAffiliationRecord } from './territorialAffiliationRules';
 import { normalizeInventoryItems } from './itemOwnership';
 import type {
   FactionMembershipProgramKind,
@@ -36,21 +39,9 @@ export type CohortCombatAttribute =
   | 'enlightenment' | 'strength' | 'agility' | 'constitution'
   | 'goldControl' | 'woodControl' | 'waterControl' | 'fireControl'
   | 'earthControl' | 'windControl' | 'thunderControl';
-export interface CohortSkillProfileSkillV1 {
-  /** Mirrors the existing Character Skill contract. */
-  id: string;
-  name: string;
-  description: string;
-  type: SkillType;
-  tier: number;
-  subTier: number;
-  currentEP: number;
-  /** Optional only for AbilityRecord extensions of Skill. */
-  category?: string;
-  subCategory?: string;
-  qualityTier?: number;
-  proficiency?: number;
-}
+/** Exact base Character Skill plus every optional AbilityRecord runtime/provenance field. */
+export type CohortSkillProfileSkillV1 = Skill & Partial<Omit<AbilityRecord, keyof Skill>>;
+
 export interface CohortSkillProfileV1 {
   profileId: string;
   count: number;
@@ -83,21 +74,27 @@ export interface CharacterLifeSupportHistoryEntryV1 {
 }
 
 export interface MemberCohortCharacterSnapshotV1 {
-  /** Character value fields not represented by the aggregate cohort dimensions. Empty prose is allowed when explicitly authored. */
+  /** Character value fields not represented by cohort demographics or combat attributes. */
   description: Character['description'];
   personalityTraitsText: Character['personalityTraitsText'];
   motivation: Character['motivation'];
   preferences: Character['preferences'];
-  /** Total lifespan is derived by the existing numeric rule pack, never manually invented. */
-  /** Existing V20.14+ lifespan bonus ledger input, not a second lifespan formula. */
+  /** Total lifespan is derived from this bonus using the existing numeric rules. */
   lifespanBonusDays: number;
-  /** Existing CharacterStore-supported life-extension history records. */
   lifeSupportHistory: CharacterLifeSupportHistoryEntryV1[];
+  /** Exact active technique selection; knowing an ability does not imply equipping it. */
+  activeCultivationMethodId?: string;
+  activeSpiritMethodId?: string;
+  activeDefenseTechniqueId?: string;
+  activeMovementTechniqueId?: string;
+  activeTechniqueLoadout?: TechniqueLoadoutV1;
+  /** Independent A-layer resident/citizen/military facts. */
+  territorialAffiliations?: TerritorialAffiliationRecord[];
   height: Character['height'];
   location?: Location;
   assets: PlayerAssets;
   equipment: Character['equipment'];
-  /** Exact inventory is written to CharacterInventoryStore, not embedded in Character. */
+  /** Exact inventory is committed to CharacterInventoryStore, not embedded in Character. */
   inventoryItems: Item[];
 }
 
@@ -536,6 +533,15 @@ function validateSkillProfileDistribution(
       if (!isRecord(skill) || Object.keys(skill).some(key => ![
         'id', 'name', 'description', 'type', 'tier', 'subTier', 'currentEP',
         'category', 'subCategory', 'qualityTier', 'proficiency',
+        'source', 'sourceBookIds', 'learnedAtHours', 'lastUsedAtHours',
+        'cooldownHours', 'resourceCost', 'slotIndex', 'uses', 'requiresCultivation',
+        'prerequisiteAbilityIds', 'effectProfile', 'taughtByCharacterId', 'sourceFactionId',
+        'damageMode', 'elementalAffinity', 'minimumAptitudeTier', 'minimumCultivationTier',
+        'requiredProfessionCategory', 'minimumProfessionTier', 'learningSources',
+        'progressionModelVersion', 'potentialTier', 'masteryRealm', 'creditedUseCount',
+        'minimumEnlightenmentTier', 'definitionId', 'definitionVersion', 'templateId',
+        'templateVersion', 'effectMode', 'effectScope', 'techniqueModeOrigin',
+        'femaleOnly', 'dualCultivation', 'femaleNpcOnly', 'techniqueMetadataInvalid',
       ].includes(key))
         || !isStableId(skill.id)
         || typeof skill.name !== 'string' || !skill.name.trim() || skill.name.length > 80
@@ -544,12 +550,73 @@ function validateSkillProfileDistribution(
         || typeof skill.tier !== 'number' || !Number.isInteger(skill.tier) || skill.tier < 0 || skill.tier > 12
         || typeof skill.subTier !== 'number' || !Number.isInteger(skill.subTier) || skill.subTier < 0 || skill.subTier > 4
         || typeof skill.currentEP !== 'number' || !Number.isFinite(skill.currentEP) || skill.currentEP < 0
-        || skill.category !== undefined && (typeof skill.category !== 'string' || !skill.category.trim() || skill.category.length > 80)
+        || skill.category !== undefined && (typeof skill.category !== 'string' || !ABILITY_CATEGORY_CATALOG.some(row => row.id === skill.category))
         || skill.subCategory !== undefined && (typeof skill.subCategory !== 'string' || skill.subCategory.length > 80)
         || (skill.category === undefined) !== (skill.subCategory === undefined)
         || skill.qualityTier !== undefined && (typeof skill.qualityTier !== 'number' || !Number.isInteger(skill.qualityTier) || skill.qualityTier < 1 || skill.qualityTier > 5)
         || skill.proficiency !== undefined && (typeof skill.proficiency !== 'number' || !Number.isFinite(skill.proficiency) || skill.proficiency < 0 || skill.proficiency > 100)) {
         errors.push(`FACTION_COHORT_${label}_SKILL_PROFILE_SKILL_INVALID`);
+        continue;
+      }
+      if (skill.source !== undefined && ![
+        '书籍', '传授', '自创', '悟道', '初始', '势力课程', '势力传承', '商店研修', '遗迹研修',
+      ].includes(skill.source)
+        || skill.sourceBookIds !== undefined && (!Array.isArray(skill.sourceBookIds)
+          || skill.sourceBookIds.length > 200 || skill.sourceBookIds.some(id => !isStableId(id)))
+        || skill.learnedAtHours !== undefined && !isWorldHour(skill.learnedAtHours)
+        || skill.lastUsedAtHours !== undefined && !isWorldHour(skill.lastUsedAtHours)
+        || skill.cooldownHours !== undefined && (typeof skill.cooldownHours !== 'number' || !Number.isFinite(skill.cooldownHours) || skill.cooldownHours < 0)
+        || skill.resourceCost !== undefined && (typeof skill.resourceCost !== 'number' || !Number.isFinite(skill.resourceCost) || skill.resourceCost < 0)
+        || skill.slotIndex !== undefined && skill.slotIndex !== null && (!Number.isInteger(skill.slotIndex) || skill.slotIndex < 1 || skill.slotIndex > 5)
+        || skill.uses !== undefined && !isNonNegativeSafeInteger(skill.uses)
+        || skill.requiresCultivation !== undefined && typeof skill.requiresCultivation !== 'boolean'
+        || skill.prerequisiteAbilityIds !== undefined && (!Array.isArray(skill.prerequisiteAbilityIds)
+          || skill.prerequisiteAbilityIds.length > 32 || skill.prerequisiteAbilityIds.some(id => !isStableId(id)))
+        || skill.effectProfile !== undefined && (!isRecord(skill.effectProfile)
+          || Object.entries(skill.effectProfile).some(([key, value]) => !/^[a-zA-Z][a-zA-Z0-9_]{0,39}$/.test(key)
+            || !(typeof value === 'boolean' || typeof value === 'number' && Number.isFinite(value)
+              || typeof value === 'string' && value.length <= 120)))
+        || skill.damageMode !== undefined && !['physical', 'energy', 'dual'].includes(skill.damageMode)
+        || skill.elementalAffinity !== undefined && (!Array.isArray(skill.elementalAffinity)
+          || skill.elementalAffinity.length > 7 || skill.elementalAffinity.some(value => !['金', '木', '水', '火', '土', '风', '雷'].includes(value)))
+        || skill.minimumAptitudeTier !== undefined && (typeof skill.minimumAptitudeTier !== 'number' || !Number.isInteger(skill.minimumAptitudeTier) || skill.minimumAptitudeTier < 1 || skill.minimumAptitudeTier > 5)
+        || skill.minimumCultivationTier !== undefined && (typeof skill.minimumCultivationTier !== 'number' || !Number.isInteger(skill.minimumCultivationTier) || skill.minimumCultivationTier < 1 || skill.minimumCultivationTier > 12)
+        || skill.requiredProfessionCategory !== undefined && !ABILITY_CATEGORY_CATALOG.some(row => row.id === skill.requiredProfessionCategory)
+        || skill.minimumProfessionTier !== undefined && (typeof skill.minimumProfessionTier !== 'number' || !Number.isInteger(skill.minimumProfessionTier) || skill.minimumProfessionTier < 1 || skill.minimumProfessionTier > 12)
+        || skill.minimumEnlightenmentTier !== undefined && (typeof skill.minimumEnlightenmentTier !== 'number' || !Number.isInteger(skill.minimumEnlightenmentTier) || skill.minimumEnlightenmentTier < 1 || skill.minimumEnlightenmentTier > 12)
+        || skill.progressionModelVersion !== undefined && skill.progressionModelVersion !== 2
+        || skill.potentialTier !== undefined && (typeof skill.potentialTier !== 'number' || !Number.isInteger(skill.potentialTier) || skill.potentialTier < 1 || skill.potentialTier > 12)
+        || skill.masteryRealm !== undefined && (typeof skill.masteryRealm !== 'number' || !Number.isInteger(skill.masteryRealm) || skill.masteryRealm < 1 || skill.masteryRealm > 5)
+        || skill.creditedUseCount !== undefined && !isNonNegativeSafeInteger(skill.creditedUseCount)
+        || skill.definitionId !== undefined && !isStableId(skill.definitionId)
+        || skill.definitionVersion !== undefined && !isNonNegativeSafeInteger(skill.definitionVersion)
+        || skill.templateId !== undefined && !isStableId(skill.templateId)
+        || skill.templateVersion !== undefined && !isNonNegativeSafeInteger(skill.templateVersion)
+        || skill.effectMode !== undefined && !['active', 'passive'].includes(skill.effectMode)
+        || skill.effectScope !== undefined && !['self', 'target', 'area', 'world'].includes(skill.effectScope)
+        || skill.techniqueModeOrigin !== undefined && !['explicit-template', 'legacy-default'].includes(skill.techniqueModeOrigin)
+        || skill.femaleOnly !== undefined && typeof skill.femaleOnly !== 'boolean'
+        || skill.dualCultivation !== undefined && typeof skill.dualCultivation !== 'boolean'
+        || skill.femaleNpcOnly !== undefined && typeof skill.femaleNpcOnly !== 'boolean'
+        || skill.techniqueMetadataInvalid !== undefined && typeof skill.techniqueMetadataInvalid !== 'boolean') {
+        errors.push(`FACTION_COHORT_${label}_SKILL_PROFILE_ABILITY_METADATA_INVALID`);
+        continue;
+      }
+      if (skill.learningSources !== undefined && (!Array.isArray(skill.learningSources)
+        || skill.learningSources.length > 50
+        || skill.learningSources.some(source => !isRecord(source)
+          || !isStableId(source.id)
+          || !['book', 'faction_course', 'faction_technique', 'mentor', 'enlightenment', 'ruin', 'trade'].includes(String(source.kind))
+          || typeof source.sourceId !== 'string' || !source.sourceId.trim() || source.sourceId.length > 160
+          || !isWorldHour(source.acquiredAtHours)
+          || source.actorCharacterId !== undefined && !isStableId(source.actorCharacterId)
+          || source.organizationId !== undefined && !isStableId(source.organizationId)))) {
+        errors.push(`FACTION_COHORT_${label}_SKILL_PROFILE_LEARNING_SOURCE_INVALID`);
+        continue;
+      }
+      if (skill.taughtByCharacterId !== undefined && !isStableId(skill.taughtByCharacterId)
+        || skill.sourceFactionId !== undefined && !isStableId(skill.sourceFactionId)) {
+        errors.push(`FACTION_COHORT_${label}_SKILL_PROFILE_SOURCE_REFERENCE_INVALID`);
         continue;
       }
       try {
@@ -560,10 +627,7 @@ function validateSkillProfileDistribution(
       } catch {
         errors.push(`FACTION_COHORT_${label}_SKILL_PROFILE_SKILL_TEXT_FORBIDDEN`);
       }
-      const key = [
-        skill.id, skill.name, skill.description, skill.type, skill.category || '', skill.subCategory || '',
-        skill.tier, skill.subTier, skill.currentEP, skill.qualityTier ?? '', skill.proficiency ?? '',
-      ].join('|');
+      const key = JSON.stringify(skill);
       if (skillKeys.has(key)) errors.push(`FACTION_COHORT_${label}_SKILL_PROFILE_DUPLICATE_SKILL`);
       skillKeys.add(key);
     }
@@ -823,13 +887,7 @@ function assertProfileBucketsAreSubset(
 }
 
 function individualSkillSignature(skills: readonly CohortSkillProfileSkillV1[]): string {
-  const normalized = skills.map(skill => [
-    skill.id, skill.name, skill.description, skill.type,
-    skill.category || '', skill.subCategory || '',
-    skill.tier, skill.subTier, skill.currentEP, skill.qualityTier ?? '', skill.proficiency ?? '',
-  ]);
-  normalized.sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)));
-  return JSON.stringify(normalized);
+  return JSON.stringify(skills.map(skill => JSON.stringify(skill)).sort());
 }
 
 function individualProfessionSignature(professions: readonly CohortProfessionSnapshotV1[]): string {
@@ -1073,11 +1131,15 @@ function validateUnitProfileMarginals(
 export function validateMemberCohortCharacterSnapshot(
   value: unknown,
   ageInDays: number | null,
+  skills: readonly CohortSkillProfileSkillV1[] = [],
 ): CohortValidation {
   const errors: string[] = [];
   if (!isRecord(value) || Object.keys(value).some(key => ![
     'description', 'personalityTraitsText', 'motivation', 'preferences',
-    'lifespanBonusDays', 'lifeSupportHistory', 'height', 'location', 'assets', 'equipment', 'inventoryItems',
+    'lifespanBonusDays', 'lifeSupportHistory',
+    'activeCultivationMethodId', 'activeSpiritMethodId', 'activeDefenseTechniqueId', 'activeMovementTechniqueId',
+    'activeTechniqueLoadout', 'territorialAffiliations',
+    'height', 'location', 'assets', 'equipment', 'inventoryItems',
   ].includes(key))) {
     return { ok: false, errors: ['CHARACTER_SNAPSHOT_OBJECT_INVALID'] };
   }
@@ -1140,6 +1202,30 @@ export function validateMemberCohortCharacterSnapshot(
         assertWorldTextAllowed(value.location.cityName, '个体所在城市');
       } catch { errors.push('CHARACTER_SNAPSHOT_LOCATION_FORBIDDEN'); }
     }
+  }
+  const techniqueMethodFields = [
+    ['activeCultivationMethodId', 'cultivation'],
+    ['activeSpiritMethodId', 'spirit'],
+    ['activeDefenseTechniqueId', 'defense'],
+    ['activeMovementTechniqueId', 'movement'],
+  ] as const;
+  for (const [field, expectedSlot] of techniqueMethodFields) {
+    const id = value[field];
+    if (id !== undefined && (typeof id !== 'string' || !isStableId(id)
+      || !skills.some(skill => skill.id === id
+        && techniqueRuntimeSlotForAbility(skill as unknown as Record<string, unknown>) === expectedSlot))) {
+      errors.push(`CHARACTER_SNAPSHOT_${field.toUpperCase()}_INVALID`);
+    }
+  }
+  if (value.activeTechniqueLoadout !== undefined) {
+    const normalized = normalizeTechniqueLoadout(value.activeTechniqueLoadout, skills);
+    if (JSON.stringify(normalized) !== JSON.stringify(value.activeTechniqueLoadout)) {
+      errors.push('CHARACTER_SNAPSHOT_TECHNIQUE_LOADOUT_INVALID');
+    }
+  }
+  if (value.territorialAffiliations !== undefined) {
+    const affiliationErrors = validateTerritorialAffiliationRecords(value.territorialAffiliations);
+    errors.push(...affiliationErrors.map(error => `CHARACTER_SNAPSHOT_${error}`));
   }
   const assetsSnapshot = value.assets;
   if (!isRecord(assetsSnapshot) || typeof assetsSnapshot.currency !== 'number' || !Number.isFinite(assetsSnapshot.currency)
@@ -1320,7 +1406,8 @@ function validateMemberIndividualizationProfiles(
     }
     if (raw.characterSnapshot !== undefined) {
       const snapshotValidation = validateMemberCohortCharacterSnapshot(raw.characterSnapshot,
-        typeof raw.ageInDays === 'number' ? raw.ageInDays : null);
+        typeof raw.ageInDays === 'number' ? raw.ageInDays : null,
+        Array.isArray(raw.skills) ? raw.skills as CohortSkillProfileSkillV1[] : []);
       errors.push(...snapshotValidation.errors.map(error => `FACTION_MEMBER_COHORT_INDIVIDUAL_${error}`));
     }
     if (raw.positionId !== null && !isStableId(raw.positionId)) {
