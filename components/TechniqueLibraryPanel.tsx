@@ -71,6 +71,7 @@ const TechniqueLibraryPanel: React.FC<TechniqueLibraryPanelProps> = ({
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [selectedExampleId, setSelectedExampleId] = useState('');
+  const [sourceExampleOrigin, setSourceExampleOrigin] = useState<{ exampleId: string; exampleVersion: number } | null>(null);
   const [exampleReferences, setExampleReferences] = useState<TechniqueDefinitionRecord[]>([]);
   const [bulkSource, setBulkSource] = useState<'manual' | 'ai-assisted'>('manual');
   const [bulkJson, setBulkJson] = useState(JSON.stringify([{
@@ -141,9 +142,11 @@ const TechniqueLibraryPanel: React.FC<TechniqueLibraryPanelProps> = ({
     setEffectMode('state'); setMinimumCultivationTier(''); setMinimumEnlightenmentTier('');
     setMinimumAptitudeTier(''); setRequiredProfessionCategory(''); setMinimumProfessionTier(''); setFemaleOnly(false); setDualCultivation(false);
     setElementalAffinity([]); setDamageMode(''); setPhysicalRatio(0.5); setEnergyRatio(0.5);
+    setSourceExampleOrigin(null);
   };
 
   const loadDefinition = (row: TechniqueDefinitionRecord) => {
+    setSourceExampleOrigin(null);
     setEditing(row.status === 'active');
     setName(row.name); setDescription(row.description);
     setCategory(row.category as AbilityCategory); setSubCategory(row.subCategory);
@@ -189,6 +192,9 @@ const TechniqueLibraryPanel: React.FC<TechniqueLibraryPanelProps> = ({
         physicalRatio: requiresCombatChannel && damageMode === 'hybrid' ? physicalRatio : undefined,
         energyRatio: requiresCombatChannel && damageMode === 'hybrid' ? energyRatio : undefined,
         source: 'manual' as TechniqueDefinitionSource,
+        createdBy: sourceExampleOrigin
+          ? `template-example:${sourceExampleOrigin.exampleId}@${sourceExampleOrigin.exampleVersion}`
+          : 'manual',
         createdAtWorldHours: now,
         updatedAtWorldHours: now,
       };
@@ -213,6 +219,7 @@ const TechniqueLibraryPanel: React.FC<TechniqueLibraryPanelProps> = ({
     if (!example) return;
     try {
       const input = buildTechniqueExampleCreateInput(example, makeDefinitionId(), now);
+      setSourceExampleOrigin({ exampleId: example.exampleId, exampleVersion: example.exampleVersion });
       setSelectedKey('');
       setEditing(false);
       setCategory(input.category as AbilityCategory);
