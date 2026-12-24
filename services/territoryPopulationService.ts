@@ -286,9 +286,11 @@ async function updateTerritoryPopulation(input: {
   });
 }
 
-export function recordTerritoryPopulationCensus(input: Parameters<typeof updateTerritoryPopulation>[0]) {
+type TerritoryPopulationUpdateInput = Omit<Parameters<typeof updateTerritoryPopulation>[0], 'transitionType'>;
+
+export function recordTerritoryPopulationCensus(input: TerritoryPopulationUpdateInput) {
   return updateTerritoryPopulation({ ...input, transitionType: 'census-adjustment' });
 }
-export function updateTerritoryPopulationProfiles(input: Parameters<typeof updateTerritoryPopulation>[0]) {
+export function updateTerritoryPopulationProfiles(input: TerritoryPopulationUpdateInput) {
   return updateTerritoryPopulation({ ...input, transitionType: 'profile-update' });
 }
