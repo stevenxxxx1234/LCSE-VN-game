@@ -206,8 +206,10 @@ assert.ok(service.includes('applyFactionMembershipServiceDelivery({'));
 assert.ok(service.includes('applyFactionPositionServiceDelivery({'));
 assert.ok(service.includes('sourceReferenceId: eventId'));
 assert.ok(service.includes('await useWorldStore.getState()._internal_setCountries(nextCountries)'));
-assert.ok(service.includes('membershipContribution.receipt.sourceReferenceId === eventId') === false
-  || service.includes('membershipUpdate.receipt.sourceReferenceId === eventId'));
+assert.ok(service.includes('row.sourceReferenceId === eventId && row.kind === \'service\''),
+  'B-layer contribution readback is bound to the service event and receipt kind');
+assert.ok(service.includes('row.sourceReferenceId === eventId && row.kind === \'service-delivery\''),
+  'C-layer contribution readback is bound to the service event and receipt kind');
 assert.ok(service.includes('serviceHours: 0') === false,
   'the production service integration must not synthesize service duration');
 assert.ok(service.includes('PROFESSIONAL_SERVICE_C_POSITION_CONTRIBUTION_READBACK_MISMATCH'));
