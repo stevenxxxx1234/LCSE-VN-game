@@ -5,6 +5,7 @@ import {
   selectMemberCohortIndividuals,
   type CohortAptitude,
   type CohortCombatAttribute,
+  type MemberCohortCharacterSnapshotV1,
   type MemberCohortIndividualSelectionFilterV1,
   type MemberCohortIndividualizationProfileV1,
 } from '../domain/factionCohortRules';
@@ -41,6 +42,50 @@ const parseOptionalNumber = (value: string): number | undefined => {
 };
 const requestId = () => globalThis.crypto?.randomUUID?.()
   || `member-materialize-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+
+interface CharacterProfileDraft {
+  description: string;
+  personalityTraitsText: string;
+  motivation: string;
+  preferencesText: string;
+  height: string;
+  countryName: string;
+  cityName: string;
+  lifespanBonusDays: string;
+  lifeSupportHistoryJson: string;
+  assetsJson: string;
+  equipmentJson: string;
+  inventoryItemsJson: string;
+}
+
+const emptyAssetsSnapshot = {
+  currency: 0,
+  realEstate: [],
+  businesses: [],
+  stocks: [],
+  vehicles: [],
+  specialVehicles: [],
+  ownedFactions: [],
+  knowledgeReserve: [],
+};
+
+const createCharacterProfileDraft = (profile: MemberCohortIndividualizationProfileV1): CharacterProfileDraft => {
+  const snapshot = profile.characterSnapshot;
+  return {
+    description: snapshot?.description ?? '',
+    personalityTraitsText: snapshot?.personalityTraitsText ?? '',
+    motivation: snapshot?.motivation ?? '',
+    preferencesText: snapshot?.preferences.text ?? '',
+    height: snapshot?.height ?? '',
+    countryName: snapshot?.location?.countryName ?? '',
+    cityName: snapshot?.location?.cityName ?? '',
+    lifespanBonusDays: String(snapshot?.lifespanBonusDays ?? 0),
+    lifeSupportHistoryJson: JSON.stringify(snapshot?.lifeSupportHistory ?? [], null, 2),
+    assetsJson: JSON.stringify(snapshot?.assets ?? emptyAssetsSnapshot, null, 2),
+    equipmentJson: JSON.stringify(snapshot?.equipment ?? {}, null, 2),
+    inventoryItemsJson: JSON.stringify(snapshot?.inventoryItems ?? [], null, 2),
+  };
+};
 
 const NumberField: React.FC<{
   label: string;
@@ -94,6 +139,7 @@ const FactionMemberCohortPanel: React.FC<Props> = ({ faction, actorCharacterId, 
   const [positionId, setPositionId] = useState('');
   const [organizationUnitId, setOrganizationUnitId] = useState('');
   const [displayNames, setDisplayNames] = useState<Record<string, string>>({});
+  const [characterProfileDrafts, setCharacterProfileDrafts] = useState<Record<string, CharacterProfileDraft>>({});
   const [busyProfileId, setBusyProfileId] = useState<string | null>(null);
   const [message, setMessage] = useState('');
 
@@ -191,6 +237,50 @@ const FactionMemberCohortPanel: React.FC<Props> = ({ faction, actorCharacterId, 
       setMessage('请为选中的一名成员填写新人物姓名。');
       return;
     }
+    const draft = characterProfileDrafts[profile.profileId] || createCharacterProfileDraft(profile);
+    const lifespanBonusDays = Number(draft.lifespanBonusDays);
+    if (!Number.isSafeInteger(lifespanBonusDays) || lifespanBonusDays < 0 || lifespanBonusDays > 365_000) {
+      setMessage('延寿累计加成必须是 0 至 365000 天之间的整数。');
+      return;
+    }
+    if (!draft.height.trim()) {
+      setMessage('请提供人物身高；该字段不会由系统猜测。');
+      return;
+    }
+    const hasCountry = !!draft.countryName.trim();
+    const hasCity = !!draft.cityName.trim();
+    if (hasCountry !== hasCity) {
+      setMessage('所在地需要同时填写区域/国家与城市，或两项都留空。');
+      return;
+    }
+    let characterSnapshot: MemberCohortCharacterSnapshotV1;
+    try {
+      const assets = JSON.parse(draft.assetsJson);
+      const equipment = JSON.parse(draft.equipmentJson);
+      const inventoryItems = JSON.parse(draft.inventoryItemsJson);
+      const lifeSupportHistory = JSON.parse(draft.lifeSupportHistoryJson);
+      if (!assets || typeof assets !== 'object' || Array.isArray(assets)
+        || !equipment || typeof equipment !== 'object' || Array.isArray(equipment)
+        || !Array.isArray(inventoryItems) || !Array.isArray(lifeSupportHistory)) {
+        throw new Error('资产与装备必须为 JSON 对象，物品与寿命历史必须为 JSON 数组。');
+      }
+      characterSnapshot = {
+        description: draft.description,
+        personalityTraitsText: draft.personalityTraitsText,
+        motivation: draft.motivation,
+        preferences: { text: draft.preferencesText, isLocked: false },
+        lifespanBonusDays,
+        lifeSupportHistory,
+        height: draft.height.trim(),
+        ...(hasCountry && hasCity ? { location: { countryName: draft.countryName.trim(), cityName: draft.cityName.trim() } } : {}),
+        assets,
+        equipment,
+        inventoryItems,
+      } as MemberCohortCharacterSnapshotV1;
+    } catch (error) {
+      setMessage(error instanceof Error ? `人物档案 JSON/字段无效：${error.message}` : String(error));
+      return;
+    }
     setBusyProfileId(profile.profileId);
     setMessage('正在校验画像、恢复会员账本并执行跨 Store 原子回读…');
     try {
@@ -201,6 +291,7 @@ const FactionMemberCohortPanel: React.FC<Props> = ({ faction, actorCharacterId, 
         actorCharacterId,
         displayName,
         requestId: requestId(),
+        characterSnapshot,
       });
       setMessage(`已个体化为 Character：${displayName}（${result.characterId}）；原 Cohort 人数 ${selectedCohort.count} → ${result.remainingCohortCount}。`);
       onUpdated();
@@ -333,6 +424,76 @@ const FactionMemberCohortPanel: React.FC<Props> = ({ faction, actorCharacterId, 
                 <div className="text-[10px] text-gray-500">
                   修为 {profile.cultivationTier}阶/{profile.cultivationSubTier ?? '子阶未记录'} · 精神 {profile.spiritTier}阶/{profile.spiritSubTier ?? '子阶未记录'} · 技能 {profile.skills.length} 项 · 职业资格 {profile.professions.length} 项 · 职位 {profile.positionSnapshot?.title || '未分配'}
                 </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-2 rounded border border-gray-800/80 bg-gray-950/70 p-2">
+                  <div className="md:col-span-2 text-[11px] font-semibold text-cyan-200">新 Character 档案（由操作者明确填写）</div>
+                  <p className="md:col-span-2 text-[10px] text-gray-500">
+                    不会自动编造背景、性格或动机。总寿命由现有修为、延寿加成与装备/技能规则计算；延寿历史按现有记录结构原样保留。空的资产/装备/物品 JSON 表示明确的空集合，可按真实情况编辑。
+                  </p>
+                  {([
+                    ['description', '人物背景说明'],
+                    ['personalityTraitsText', '性格特征'],
+                    ['motivation', '人生动机'],
+                    ['preferencesText', '偏好设置'],
+                  ] as Array<[keyof Pick<CharacterProfileDraft, 'description' | 'personalityTraitsText' | 'motivation' | 'preferencesText'>, string]>).map(([key, label]) => (
+                    <label key={key} className="text-[10px] text-gray-400">
+                      {label}
+                      <textarea rows={2} value={(characterProfileDrafts[profile.profileId] || createCharacterProfileDraft(profile))[key]}
+                        onChange={event => setCharacterProfileDrafts(previous => ({
+                          ...previous,
+                          [profile.profileId]: { ...createCharacterProfileDraft(profile), ...(previous[profile.profileId] || {}), [key]: event.target.value },
+                        }))}
+                        className="mt-1 w-full rounded border border-gray-700 bg-gray-900 p-2 text-xs text-white" />
+                    </label>
+                  ))}
+                  <label className="text-[10px] text-gray-400">身高（必填）
+                    <input value={(characterProfileDrafts[profile.profileId] || createCharacterProfileDraft(profile)).height}
+                      onChange={event => setCharacterProfileDrafts(previous => ({
+                        ...previous,
+                        [profile.profileId]: { ...createCharacterProfileDraft(profile), ...(previous[profile.profileId] || {}), height: event.target.value },
+                      }))}
+                      placeholder="例如 175cm"
+                      className="mt-1 w-full rounded border border-gray-700 bg-gray-900 p-2 text-xs text-white" />
+                  </label>
+                  <NumberField label="累计延寿加成（天）" min={0} max={365000}
+                    value={(characterProfileDrafts[profile.profileId] || createCharacterProfileDraft(profile)).lifespanBonusDays}
+                    onChange={value => setCharacterProfileDrafts(previous => ({
+                      ...previous,
+                      [profile.profileId]: { ...createCharacterProfileDraft(profile), ...(previous[profile.profileId] || {}), lifespanBonusDays: value },
+                    }))} />
+                  <label className="text-[10px] text-gray-400">区域/国家（可空）
+                    <input value={(characterProfileDrafts[profile.profileId] || createCharacterProfileDraft(profile)).countryName}
+                      onChange={event => setCharacterProfileDrafts(previous => ({
+                        ...previous,
+                        [profile.profileId]: { ...createCharacterProfileDraft(profile), ...(previous[profile.profileId] || {}), countryName: event.target.value },
+                      }))}
+                      className="mt-1 w-full rounded border border-gray-700 bg-gray-900 p-2 text-xs text-white" />
+                  </label>
+                  <label className="text-[10px] text-gray-400">城市（可空）
+                    <input value={(characterProfileDrafts[profile.profileId] || createCharacterProfileDraft(profile)).cityName}
+                      onChange={event => setCharacterProfileDrafts(previous => ({
+                        ...previous,
+                        [profile.profileId]: { ...createCharacterProfileDraft(profile), ...(previous[profile.profileId] || {}), cityName: event.target.value },
+                      }))}
+                      className="mt-1 w-full rounded border border-gray-700 bg-gray-900 p-2 text-xs text-white" />
+                  </label>
+                  {([
+                    ['lifeSupportHistoryJson', '寿命/延寿历史（现有记录 JSON 数组）'],
+                    ['assetsJson', '资产（PlayerAssets JSON 对象）'],
+                    ['equipmentJson', '装备（EquipmentSlot JSON 对象）'],
+                    ['inventoryItemsJson', '物品栏（Item JSON 数组）'],
+                  ] as Array<[keyof Pick<CharacterProfileDraft, 'lifeSupportHistoryJson' | 'assetsJson' | 'equipmentJson' | 'inventoryItemsJson'>, string]>).map(([key, label]) => (
+                    <label key={key} className="md:col-span-2 text-[10px] text-gray-400">
+                      {label}
+                      <textarea rows={key === 'assetsJson' ? 5 : 3}
+                        value={(characterProfileDrafts[profile.profileId] || createCharacterProfileDraft(profile))[key]}
+                        onChange={event => setCharacterProfileDrafts(previous => ({
+                          ...previous,
+                          [profile.profileId]: { ...createCharacterProfileDraft(profile), ...(previous[profile.profileId] || {}), [key]: event.target.value },
+                        }))}
+                        className="mt-1 w-full rounded border border-gray-700 bg-gray-900 p-2 font-mono text-[10px] text-white" />
+                    </label>
+                  ))}
+                </div>
                 <div className="flex flex-wrap items-end gap-2">
                   <label className="min-w-[180px] flex-1 text-[11px] text-gray-400">个体化人物姓名
                     <input value={displayNames[profile.profileId] || ''}
@@ -349,9 +510,11 @@ const FactionMemberCohortPanel: React.FC<Props> = ({ faction, actorCharacterId, 
                 </div>
                 {profile.count !== 1 && <p className="text-[10px] text-amber-300">此画像代表多人且共用一份身份/账本快照。当前原子个体化只接受 count=1，不会将同一份贡献凭证复制给多个人。</p>}
                 {(profile.gender === '未知' || profile.ageInDays === null || !profile.bodyType || !profile.membershipSnapshot
+                  || profile.charmValue === null || profile.cultivationTier < 1 || profile.spiritTier < 1
+                  || Object.values(profile.combatStats).some(value => value.tier < 1)
                   || !profile.skillsAssessed || !profile.professionsAssessed || Object.values(profile.aptitudes).some(value => value === null)
                   || profile.positionId !== null && !profile.positionSnapshot) &&
-                  <p className="text-[10px] text-amber-300">该画像有关键身份/资格字段未完整保存，当前服务会安全拒绝转化；不会补猜年龄、体型、资质或会员账本。</p>}
+                  <p className="text-[10px] text-amber-300">该画像有关键身份、魅力、修为/精神、战斗属性、资质或会员账本字段未完整保存，当前服务会安全拒绝转化；不会猜造。</p>}
               </div>
             ))}
           </div>
