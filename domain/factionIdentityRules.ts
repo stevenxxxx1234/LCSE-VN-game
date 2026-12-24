@@ -4,7 +4,7 @@ import type { Character, Country, Faction } from '../types';
 import type { Profession } from '../types';
 import './v213ModelExtensions';
 import './v215ModelExtensions';
-import { validateFactionMembershipPolicy, validateFactionMembershipRecord } from './factionMembershipRules';
+import { validateFactionMembershipPolicy, validateFactionMembershipRecord, type FactionMembershipRecord } from './factionMembershipRules';
 import './v416ModelExtensions';
 
 export type FactionRoleKind = 'member' | 'leader' | 'owner' | 'controller' | 'manager' | 'supervisor' | 'executive' | 'custom' | 'employee';
@@ -23,6 +23,8 @@ export interface FactionRosterEntry {
   roleTitles: string[];
   sourceKinds: string[];
   unresolvedLegacy: boolean;
+  /** Valid current B-layer record; absent on legacy name/ID-only projections. */
+  membershipRecord?: FactionMembershipRecord;
 }
 export interface FactionEmployeeRosterEntry {
   characterId: string;
@@ -281,6 +283,9 @@ export function deriveFactionRosterLayers(
       const title = `${tierRule?.label || `第${record.currentTier}级`}正式成员${statusLabel}`;
       pushRole(memberRowsByKey, character, record.characterId,
         character?.name || record.characterId, title, 'membership-record', !character);
+      const projectedRecord = memberRowsByKey.get(record.characterId);
+      if (!projectedRecord) throw new Error('FACTION_MEMBERSHIP_ROSTER_PROJECTION_FAILED');
+      projectedRecord.membershipRecord = record;
     }
   }
 
