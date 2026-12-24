@@ -140,7 +140,6 @@ const crossKindCollisionWorld = [{
     description: '',
     population: 1,
     factions: [],
-    parentRegionId: 'region:v424:shared-id',
   }],
 }];
 const rootRecord = record({
