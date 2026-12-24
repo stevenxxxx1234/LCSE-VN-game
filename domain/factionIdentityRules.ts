@@ -22,6 +22,24 @@ export interface FactionRosterEntry {
   sourceKinds: string[];
   unresolvedLegacy: boolean;
 }
+export interface FactionEmployeeRosterEntry {
+  characterId: string;
+  characterName: string;
+  character: Character;
+  professionContracts: Profession[];
+  activeContracts: Profession[];
+  formerContracts: Profession[];
+}
+
+export interface FactionRosterLayers {
+  /** B-layer formal membership. Does not infer membership from employment contracts. */
+  members: FactionRosterEntry[];
+  /** Non-member organizational appointments/leadership; can overlap with members. */
+  positions: FactionRosterEntry[];
+  /** C-layer employment contracts. Can overlap with membership, but never implies it. */
+  employees: FactionEmployeeRosterEntry[];
+}
+
 export interface CharacterFactionAffiliation {
   factionId: string;
   factionName: string;
@@ -194,6 +212,72 @@ export function deriveFactionRoster(faction: Faction, characters: readonly Chara
       defaultFactionRoleTitle('controller'), 'legacy-leader-migrated', !resolved);
   }
   return [...result.values()].sort((a, b) => a.characterName.localeCompare(b.characterName, 'zh-Hans'));
+}
+
+/**
+ * Additive A/B/C-oriented read model. The legacy deriveFactionRoster remains
+ * unchanged for old callers. This projection keeps employment (C) separate
+ * from formal membership (B), while allowing one CharacterId to appear in
+ * both when both facts independently exist.
+ */
+export function deriveFactionRosterLayers(
+  faction: Faction,
+  characters: readonly Character[],
+): FactionRosterLayers {
+  const normalized = normalizeLegacyFactionLeadership(faction);
+  const legacyRows = deriveFactionRoster(normalized, characters);
+  const memberRows = legacyRows.map(row => ({
+    ...row,
+    roleTitles: row.roleTitles.filter(title => !title.endsWith('（在职）')),
+    sourceKinds: row.sourceKinds.filter(source => source !== 'profession-contract'),
+  })).filter(row => row.sourceKinds.some(source =>
+    source === 'member-id' || source === 'legacy-name' || source === 'role-assignment'
+      || source === 'controller' || source === 'owner' || source === 'legacy-leader-migrated',
+  ));
+
+  const positions = new Map<string, FactionRosterEntry>();
+  const byId = new Map(characters.filter(row => row.characterId).map(row => [row.characterId!, row]));
+  for (const assignment of cleanRoleAssignments(normalized)) {
+    if (assignment.roleKind === 'member') continue;
+    const character = byId.get(assignment.characterId) || null;
+    pushRole(positions, character, assignment.characterId, character?.name || assignment.characterName,
+      assignment.title, 'role-assignment', !character);
+  }
+  for (const [roleKind, id] of [
+    ['controller', normalized.controllerCharacterId], ['owner', normalized.ownerCharacterId],
+  ] as const) {
+    if (!id) continue;
+    const character = byId.get(id) || null;
+    pushRole(positions, character, id, character?.name || id, defaultFactionRoleTitle(roleKind), roleKind, !character);
+  }
+  if (normalized.leader && !normalized.leaderCharacterId && !normalized.controllerCharacterId) {
+    const resolved = uniqueCharacterByName(normalized.leader, characters);
+    pushRole(positions, resolved, resolved?.characterId || null, resolved?.name || normalized.leader,
+      defaultFactionRoleTitle('controller'), 'legacy-leader-migrated', !resolved);
+  }
+
+  const employees = new Map<string, FactionEmployeeRosterEntry>();
+  for (const character of characters) {
+    const contracts = (character.professions || []).filter(profession => profession.employerFactionId === normalized.id);
+    if (!contracts.length || !character.characterId) continue;
+    const existing = employees.get(character.characterId) || {
+      characterId: character.characterId,
+      characterName: character.name,
+      character,
+      professionContracts: [],
+      activeContracts: [],
+      formerContracts: [],
+    };
+    existing.professionContracts.push(...contracts);
+    existing.activeContracts.push(...contracts.filter(row => row.contractStatus !== 'terminated'));
+    existing.formerContracts.push(...contracts.filter(row => row.contractStatus === 'terminated'));
+    employees.set(character.characterId, existing);
+  }
+  return {
+    members: memberRows,
+    positions: [...positions.values()].sort((a, b) => a.characterName.localeCompare(b.characterName, 'zh-Hans')),
+    employees: [...employees.values()].sort((a, b) => a.characterName.localeCompare(b.characterName, 'zh-Hans')),
+  };
 }
 
 export function deriveCharacterFactionAffiliations(
