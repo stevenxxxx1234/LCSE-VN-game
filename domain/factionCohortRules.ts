@@ -1,4 +1,4 @@
-import { FemaleBodyType, MaleBodyType, SkillType, type Faction } from '../types';
+import { EquipmentSlot, FemaleBodyType, MaleBodyType, SkillType, type Character, type Faction, type Item, type Location, type PlayerAssets } from '../types';
 import { assertWorldTextAllowed } from './worldContentPolicy';
 import type {
   FactionMembershipProgramKind,
@@ -73,6 +73,15 @@ export interface CohortProfessionProfileV1 {
   professions: CohortProfessionSnapshotV1[];
 }
 
+/** Exact Character-owned value containers; empty is a deliberate snapshot, not a missing default. */
+export interface MemberCohortCharacterSnapshotV1 {
+  height: string;
+  location?: Location;
+  assets: PlayerAssets;
+  equipment: Character['equipment'];
+  inventoryItems: Item[];
+}
+
 /** Full, per-individual B-layer ledger required to materialize without dropping history. */
 export interface MemberCohortMembershipSnapshotV1 {
   highestTierAttained: 1 | 2 | 3 | 4 | 5;
@@ -131,6 +140,8 @@ export interface MemberCohortIndividualizationProfileV1 extends CohortIndividual
   joinedAtHours: number;
   /** Required for V444 materialization; older V441/V443 cohort profiles remain readable without it. */
   membershipSnapshot?: MemberCohortMembershipSnapshotV1;
+  /** Complete, explicit A-layer data required before an aggregate B member can become a Character. */
+  characterSnapshot?: MemberCohortCharacterSnapshotV1;
   positionId: string | null;
   positionSnapshot?: MemberCohortPositionSnapshotV1;
   /** Missing means the host Faction; explicit branch IDs remain independently addressable. */
@@ -1061,7 +1072,7 @@ function validateMemberIndividualizationProfiles(
       'profileId', 'count', 'sourceEventId', 'createdAtWorldHours', 'gender', 'ageInDays', 'charmValue',
       'cultivationTier', 'cultivationSubTier', 'spiritTier', 'spiritSubTier', 'bodyType', 'combatStats', 'aptitudes', 'skillsAssessed', 'skills',
       'professionsAssessed', 'professions', 'membershipTier', 'membershipStatus', 'joinedAtHours',
-      'membershipSnapshot', 'positionId', 'positionSnapshot', 'organizationUnitFactionId',
+      'membershipSnapshot', 'characterSnapshot', 'positionId', 'positionSnapshot', 'organizationUnitFactionId',
     ].includes(key))) {
       errors.push('FACTION_MEMBER_COHORT_INDIVIDUAL_PROFILE_OBJECT_INVALID');
       continue;
@@ -1169,6 +1180,71 @@ function validateMemberIndividualizationProfiles(
     } else if (raw.positionId !== null && raw.count === 1) {
       // V441/V443 profiles can still be selected without the exact C-layer
       // assignment snapshot; V444 will fail closed rather than fabricate it.
+    }
+    if (raw.characterSnapshot !== undefined) {
+      const snapshot = raw.characterSnapshot;
+      if (!isRecord(snapshot) || Object.keys(snapshot).some(key => ![
+        'height', 'location', 'assets', 'equipment', 'inventoryItems',
+      ].includes(key))
+        || typeof snapshot.height !== 'string' || !snapshot.height.trim() || snapshot.height.length > 32
+        || !isRecord(snapshot.assets) || !isRecord(snapshot.equipment)
+        || !Array.isArray(snapshot.inventoryItems)) {
+        errors.push('FACTION_MEMBER_COHORT_INDIVIDUAL_CHARACTER_SNAPSHOT_INVALID');
+      } else {
+        try {
+          assertWorldTextAllowed(snapshot.height, '个体身高');
+          if (snapshot.location !== undefined) {
+            if (!isRecord(snapshot.location) || Object.keys(snapshot.location).some(key => !['countryName', 'cityName'].includes(key))
+              || typeof snapshot.location.countryName !== 'string' || !snapshot.location.countryName.trim()
+              || typeof snapshot.location.cityName !== 'string' || !snapshot.location.cityName.trim()) {
+              throw new Error('LOCATION_SNAPSHOT_INVALID');
+            }
+            assertWorldTextAllowed(snapshot.location.countryName, '个体所在国家/区域');
+            assertWorldTextAllowed(snapshot.location.cityName, '个体所在城市');
+          }
+        } catch {
+          errors.push('FACTION_MEMBER_COHORT_INDIVIDUAL_CHARACTER_SNAPSHOT_TEXT_INVALID');
+        }
+        const assets = snapshot.assets;
+        if (typeof assets.currency !== 'number' || !Number.isFinite(assets.currency) || assets.currency < 0
+          || !['realEstate', 'businesses', 'stocks', 'vehicles', 'specialVehicles', 'ownedFactions', 'knowledgeReserve']
+            .every(key => Array.isArray(assets[key]))) {
+          errors.push('FACTION_MEMBER_COHORT_INDIVIDUAL_ASSETS_SNAPSHOT_INVALID');
+        }
+        if (Object.keys(snapshot.equipment).some(key => !Object.values(EquipmentSlot).includes(key as EquipmentSlot))) {
+          errors.push('FACTION_MEMBER_COHORT_INDIVIDUAL_EQUIPMENT_SNAPSHOT_INVALID');
+        }
+        try {
+          const inventory = normalizeInventoryItems(snapshot.inventoryItems as Item[]);
+          if (!inventory.ok || inventory.removedDuplicateIds.length > 0) {
+            errors.push('FACTION_MEMBER_COHORT_INDIVIDUAL_INVENTORY_SNAPSHOT_INVALID');
+          }
+        } catch {
+          errors.push('FACTION_MEMBER_COHORT_INDIVIDUAL_INVENTORY_SNAPSHOT_INVALID');
+        }
+        const ownedItemIds = new Set<string>();
+        for (const [slot, rawItem] of Object.entries(snapshot.equipment)) {
+          if (rawItem === null) continue;
+          if (!isRecord(rawItem) || !isStableId(rawItem.id) || ownedItemIds.has(rawItem.id)) {
+            errors.push('FACTION_MEMBER_COHORT_INDIVIDUAL_EQUIPMENT_ITEM_ID_INVALID');
+            continue;
+          }
+          ownedItemIds.add(rawItem.id);
+          try {
+            assertWorldTextAllowed(String(rawItem.name || ''), `装备 ${slot} 名称`);
+            assertWorldTextAllowed(String(rawItem.description || ''), `装备 ${slot} 说明`);
+          } catch {
+            errors.push('FACTION_MEMBER_COHORT_INDIVIDUAL_EQUIPMENT_TEXT_FORBIDDEN');
+          }
+        }
+        for (const rawItem of Array.isArray(snapshot.inventoryItems) ? snapshot.inventoryItems : []) {
+          if (!isRecord(rawItem) || !isStableId(rawItem.id) || ownedItemIds.has(rawItem.id)) {
+            errors.push('FACTION_MEMBER_COHORT_INDIVIDUAL_INVENTORY_ITEM_ID_INVALID');
+            continue;
+          }
+          ownedItemIds.add(rawItem.id);
+        }
+      }
     }
     if (raw.positionId !== null && !isStableId(raw.positionId)) {
       errors.push('FACTION_MEMBER_COHORT_INDIVIDUAL_POSITION_ID_INVALID');
