@@ -162,6 +162,10 @@ export interface MemberCohortIndividualizationProfileV1 extends CohortIndividual
   joinedAtHours: number;
   /** Required for V444 materialization; older V441/V443 cohort profiles remain readable without it. */
   membershipSnapshot?: MemberCohortMembershipSnapshotV1;
+  /** Distinguishes a verified empty employment list from an unassessed one. */
+  employmentContractsAssessed?: boolean;
+  /** Exact independent C-layer employment contracts; separate from profession qualifications and B membership. */
+  employmentContracts?: Character['professions'];
   /** Required for school-student materialization; preserves the separate Faction.enrollments quota. */
   enrollmentSnapshot?: MemberCohortCourseEnrollmentSnapshotV1;
   /** Complete, explicit A-layer data required before an aggregate B member can become a Character. */
@@ -1369,7 +1373,7 @@ function validateMemberIndividualizationProfiles(
       'profileId', 'count', 'sourceEventId', 'createdAtWorldHours', 'gender', 'ageInDays', 'charmValue',
       'cultivationTier', 'cultivationSubTier', 'spiritTier', 'spiritSubTier', 'bodyType', 'combatStats', 'aptitudes', 'skillsAssessed', 'skills',
       'professionsAssessed', 'professions', 'membershipTier', 'membershipStatus', 'joinedAtHours',
-      'membershipSnapshot', 'enrollmentSnapshot', 'characterSnapshot', 'positionId', 'positionSnapshot', 'organizationUnitFactionId',
+      'membershipSnapshot', 'employmentContractsAssessed', 'employmentContracts', 'enrollmentSnapshot', 'characterSnapshot', 'positionId', 'positionSnapshot', 'organizationUnitFactionId',
     ].includes(key))) {
       errors.push('FACTION_MEMBER_COHORT_INDIVIDUAL_PROFILE_OBJECT_INVALID');
       continue;
@@ -1400,6 +1404,75 @@ function validateMemberIndividualizationProfiles(
         || !isNonNegativeSafeInteger(enrollment.annualStudyYear, 1_000_000)
         || !isNonNegativeSafeInteger(enrollment.annualStudyTierUsed, 12)) {
         errors.push('FACTION_MEMBER_COHORT_INDIVIDUAL_ENROLLMENT_SNAPSHOT_INVALID');
+      }
+    }
+    if (raw.employmentContractsAssessed !== undefined || raw.employmentContracts !== undefined) {
+      if (typeof raw.employmentContractsAssessed !== 'boolean' || !Array.isArray(raw.employmentContracts)
+        || raw.employmentContracts.length > 32) {
+        errors.push('FACTION_MEMBER_COHORT_INDIVIDUAL_EMPLOYMENT_SNAPSHOT_INVALID');
+      } else {
+        const contractIds = new Set<string>();
+        for (const rawContract of raw.employmentContracts) {
+          if (!isRecord(rawContract) || Object.keys(rawContract).some(key => ![
+            'id', 'name', 'description', 'type', 'tier', 'annualSalary', 'employerName', 'schedule',
+            'salaryLastSettledAtHours', 'salaryFractionalRemainder', 'contractStatus', 'employerFactionId',
+            'jobOpeningId', 'linkedSkillId', 'linkedSkillCategory', 'linkedSkillSubCategory',
+          ].includes(key))
+            || !isStableId(rawContract.id) || contractIds.has(rawContract.id)
+            || typeof rawContract.name !== 'string' || !rawContract.name.trim() || rawContract.name.length > 120
+            || typeof rawContract.description !== 'string' || rawContract.description.length > 2000
+            || !Object.values(SkillType).includes(rawContract.type as SkillType)
+            || !Number.isInteger(rawContract.tier) || Number(rawContract.tier) < 1 || Number(rawContract.tier) > 12
+            || typeof rawContract.annualSalary !== 'number' || !Number.isFinite(rawContract.annualSalary)
+            || rawContract.annualSalary < 0
+            || typeof rawContract.employerName !== 'string' || !rawContract.employerName.trim()
+            || rawContract.salaryLastSettledAtHours !== undefined && !isWorldHour(rawContract.salaryLastSettledAtHours)
+            || rawContract.salaryFractionalRemainder !== undefined
+              && (typeof rawContract.salaryFractionalRemainder !== 'number'
+                || !Number.isFinite(rawContract.salaryFractionalRemainder)
+                || rawContract.salaryFractionalRemainder < 0 || rawContract.salaryFractionalRemainder >= 1)
+            || rawContract.contractStatus !== undefined && !['active', 'terminated'].includes(String(rawContract.contractStatus))
+            || rawContract.employerFactionId !== undefined && !isStableId(rawContract.employerFactionId)
+            || rawContract.jobOpeningId !== undefined && !isStableId(rawContract.jobOpeningId)
+            || rawContract.linkedSkillId !== undefined && !isStableId(rawContract.linkedSkillId)
+            || rawContract.schedule !== undefined && (!isRecord(rawContract.schedule)
+              || Object.keys(rawContract.schedule).some(key => !['blocks', 'priority'].includes(key))
+              || !Array.isArray(rawContract.schedule.blocks) || rawContract.schedule.blocks.length > 64
+              || rawContract.schedule.priority !== undefined && (typeof rawContract.schedule.priority !== 'number'
+                || !Number.isFinite(rawContract.schedule.priority)))) {
+            errors.push('FACTION_MEMBER_COHORT_INDIVIDUAL_EMPLOYMENT_CONTRACT_INVALID');
+            continue;
+          }
+          contractIds.add(rawContract.id as string);
+          if (rawContract.linkedSkillId !== undefined
+            && !(Array.isArray(raw.skills) && raw.skills.some(skill => isRecord(skill) && skill.id === rawContract.linkedSkillId))) {
+            errors.push('FACTION_MEMBER_COHORT_INDIVIDUAL_EMPLOYMENT_SKILL_REFERENCE_INVALID');
+          }
+          if (rawContract.schedule !== undefined) {
+            for (const block of rawContract.schedule.blocks as unknown[]) {
+              if (!isRecord(block) || Object.keys(block).some(key => !['daysOfWeek', 'startHour', 'endHour', 'activity', 'location'].includes(key))
+                || !Array.isArray(block.daysOfWeek) || block.daysOfWeek.length < 1 || block.daysOfWeek.length > 7
+                || block.daysOfWeek.some(day => !Number.isInteger(day) || day < 0 || day > 6)
+                || typeof block.startHour !== 'number' || !Number.isFinite(block.startHour) || block.startHour < 0 || block.startHour >= 24
+                || typeof block.endHour !== 'number' || !Number.isFinite(block.endHour) || block.endHour < 0 || block.endHour > 24
+                || block.endHour === block.startHour
+                || typeof block.activity !== 'string' || !block.activity.trim()
+                || block.location !== undefined && (!isRecord(block.location)
+                  || typeof block.location.countryName !== 'string' || typeof block.location.cityName !== 'string')) {
+                errors.push('FACTION_MEMBER_COHORT_INDIVIDUAL_EMPLOYMENT_SCHEDULE_INVALID');
+                continue;
+              }
+            }
+          }
+          try {
+            assertGeneratedWorldPayload(rawContract, 'Cohort Employment Contract');
+          } catch {
+            errors.push('FACTION_MEMBER_COHORT_INDIVIDUAL_EMPLOYMENT_CONTENT_FORBIDDEN');
+          }
+        }
+        if (!raw.employmentContractsAssessed && (raw.employmentContracts as unknown[]).length > 0) {
+          errors.push('FACTION_MEMBER_COHORT_INDIVIDUAL_EMPLOYMENT_UNASSESSED_WITH_CONTRACTS');
+        }
       }
     }
     if (raw.membershipSnapshot !== undefined) {
