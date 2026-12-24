@@ -286,14 +286,15 @@ export function createDefaultFactionMembershipPolicy(input: {
   programKind?: FactionMembershipProgramKind | 'none';
   tierRetention?: 'current-eligibility' | 'highest-attained';
 } = {}): FactionMembershipPolicy {
-  const programKind = input.programKind || ({
+  const defaultProgramKind = ({
     high_school: 'school-student',
     university: 'school-student',
     sect: 'sect-member',
     association: 'association-member',
     government: 'party-member',
     research_institute: 'generic-member',
-  } as Record<string, FactionMembershipProgramKind>)[input.organizationType || ''] || 'generic-member';
+  } as Record<string, FactionMembershipProgramKind>)[input.organizationType || ''] || 'none';
+  const programKind = input.programKind ?? defaultProgramKind;
   const enabled = programKind !== 'none';
   if (!enabled) {
     // A purely operational company/general organization has no member system
@@ -452,8 +453,13 @@ export function createFactionMembershipRecord(input: CreateFactionMembershipReco
     || !validFiniteNonNegative(input.joinedAtHours)) {
     throw new Error('FACTION_MEMBERSHIP_ID_OR_TIME_INVALID');
   }
+  const policyErrors = validateFactionMembershipPolicy(input.policy);
+  if (policyErrors.length) throw new Error(`FACTION_MEMBERSHIP_POLICY_INVALID:${policyErrors.join(';')}`);
+  if (!input.policy.enabled) throw new Error('FACTION_MEMBERSHIP_PROGRAM_DISABLED');
   if (input.policy.programKind !== input.programKind) throw new Error('FACTION_MEMBERSHIP_PROGRAM_KIND_MISMATCH');
   const evidence = { ...(input.qualificationEvidence || {}) };
+  const evidenceErrors = validateQualificationEvidence(evidence);
+  if (evidenceErrors.length) throw new Error(`FACTION_MEMBERSHIP_EVIDENCE_INVALID:${evidenceErrors.join(';')}`);
   const resolution = resolveFactionMembershipTier({
     policy: input.policy, evidence, priorHighestTier: 1,
   });
@@ -576,6 +582,31 @@ export function updateFactionMembershipEvidence(
   };
 }
 
+/**
+ * Membership lifecycle is B-layer only. It never edits employment contracts,
+ * course Enrollment or territory citizenship projections.
+ */
+export function transitionFactionMembershipStatus(
+  current: FactionMembershipRecord,
+  nextStatus: FactionMembershipStatus,
+  policy: FactionMembershipPolicy,
+  updatedAtHours: number,
+): FactionMembershipRecord {
+  const validation = validateFactionMembershipRecord(current, policy);
+  if (validation.length) throw new Error(`FACTION_MEMBERSHIP_RECORD_INVALID:${validation.join(';')}`);
+  if (!['active', 'suspended', 'terminated'].includes(nextStatus)) {
+    throw new Error('FACTION_MEMBERSHIP_STATUS_INVALID');
+  }
+  if (current.status === 'terminated' && nextStatus !== 'terminated') {
+    throw new Error('FACTION_MEMBERSHIP_TERMINATED_IS_FINAL');
+  }
+  if (!validFiniteNonNegative(updatedAtHours) || updatedAtHours < current.updatedAtHours) {
+    throw new Error('FACTION_MEMBERSHIP_TIME_REGRESSION');
+  }
+  if (current.status === nextStatus) return current;
+  return { ...current, status: nextStatus, updatedAtHours };
+}
+
 export function validateFactionMembershipRecord(
   value: unknown,
   policy: FactionMembershipPolicy,
@@ -617,6 +648,23 @@ export function validateFactionMembershipRecord(
   }
   for (const key of Object.keys(aggregate) as (keyof typeof aggregate)[]) {
     if (aggregate[key] !== row[key]) errors.push(`FACTION_MEMBERSHIP_RECEIPT_AGGREGATE_MISMATCH:${key}`);
+  }
+  if (receipts.some(receipt => receipt.occurredAtHours > Number(row.updatedAtHours))) {
+    errors.push('FACTION_MEMBERSHIP_RECEIPT_AFTER_RECORD_UPDATE');
+  }
+  if (errors.length === 0) {
+    const resolution = resolveFactionMembershipTier({
+      policy,
+      evidence: row.qualificationEvidence as FactionMembershipQualificationEvidence,
+      contributionPoints: Number(row.contributionPoints),
+      lifetimeSpend: Number(row.lifetimeSpend),
+      serviceHours: Number(row.serviceHours),
+      attendanceCount: Number(row.attendanceCount),
+      priorHighestTier: Number(row.highestTierAttained),
+    });
+    if (resolution.currentTier !== row.currentTier || resolution.highestTierAttained !== row.highestTierAttained) {
+      errors.push('FACTION_MEMBERSHIP_TIER_RESOLUTION_MISMATCH');
+    }
   }
   return errors;
 }
