@@ -410,6 +410,25 @@ try {
   serviceModule.paths = Module._nodeModulePaths(path.dirname(filename));
   serviceModule._compile(javascript, filename);
   const service = serviceModule.exports;
+  assert.equal(cohortRules.validateMemberCohortCharacterSnapshot(profile.characterSnapshot, profile.ageInDays).ok, true);
+  assert.ok(cohortRules.validateMemberCohortCharacterSnapshot({
+    ...profile.characterSnapshot,
+    inventoryItems: [{
+      id: 'item:v444:forbidden',
+      name: '克鲁苏禁用内容',
+      description: '不允许进入世界数据。',
+    }],
+  }, profile.ageInDays).errors.includes('CHARACTER_SNAPSHOT_INVENTORY_ITEM_TEXT_FORBIDDEN'));
+  assert.ok(cohortRules.validateMemberCohortCharacterSnapshot({
+    ...profile.characterSnapshot,
+    assets: {
+      ...profile.characterSnapshot.assets,
+      businesses: [{
+        id: 'asset:v444:forbidden', name: '克鲁苏禁用内容',
+        description: '禁用资产描述', tier: 1, rarityTier: 1, value: 0, annualIncome: 0,
+      }],
+    },
+  }, profile.ageInDays).errors.includes('CHARACTER_SNAPSHOT_ASSET_TEXT_FORBIDDEN'));
 
   const output = await service.materializeMemberCohortIndividual({
     factionId,
