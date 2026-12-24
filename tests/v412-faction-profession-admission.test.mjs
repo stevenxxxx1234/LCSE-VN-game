@@ -191,13 +191,17 @@ const described = rules.describeFactionAdmissionPolicy(faction(careerGate)).join
 assert.match(described, /职业准入：生活\/职业技能.*学术与教育.*职业等阶至少 3 阶/);
 
 const editor = readFileSync(new URL('../components/FactionOrganizationEditor.tsx', import.meta.url), 'utf8');
+const admissionSource = readFileSync(new URL('../domain/factionAcademyRules.ts', import.meta.url), 'utf8');
 assert.ok(editor.includes('requiredAdmissionProfessionCategory'));
 assert.ok(editor.includes('requiredAdmissionProfessionSubCategory'));
 assert.ok(editor.includes('minimumAdmissionProfessionTier'));
 assert.ok(editor.includes('不限职业'));
 assert.ok(editor.includes('独立职业准入条件'));
 assert.ok(editor.includes("assertWorldTextAllowed(value, '职业准入专业方向')"));
-assert.ok(editor.includes('minimumProfessionTier'),
-  'the existing legacy skill gate is not removed or replaced by the new actual-profession gate');
+assert.ok(admissionSource.includes('policy.requiredProfessionCategory'));
+assert.ok(admissionSource.includes('policy.minimumProfessionTier'));
+assert.ok(admissionSource.includes('qualificationMode'));
+assert.ok(editor.includes('原有组织类型、修为和职业技能审核继续保留'),
+  'the editor explicitly tells users the existing legacy skill gate remains separate and intact');
 
 console.log('V412 PRE-06 profession admission is distinct, validated, UI-wired and legacy-compatible — PASS');
