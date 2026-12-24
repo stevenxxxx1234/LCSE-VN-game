@@ -587,11 +587,201 @@ function validateIndividualProfileBase(
   }
 }
 
+function addProfileBucket(map: Map<string, number>, key: string, count: number): void {
+  map.set(key, (map.get(key) || 0) + count);
+}
+
+function assertProfileBucketsAreSubset(
+  observed: ReadonlyMap<string, number>,
+  fullDistribution: unknown,
+  label: string,
+  errors: string[],
+): void {
+  if (!isRecord(fullDistribution)) return;
+  for (const [key, count] of observed) {
+    const available = fullDistribution[key];
+    if (!isNonNegativeSafeInteger(available) || count > available) {
+      errors.push(`FACTION_COHORT_${label}_INDIVIDUAL_PROFILE_MARGINAL_MISMATCH`);
+    }
+  }
+}
+
+function individualSkillSignature(skills: readonly CohortSkillProfileSkillV1[]): string {
+  const normalized = skills.map(skill => [
+    skill.name, skill.type, skill.category || '', skill.subCategory || '',
+    skill.tier, skill.subTier, skill.currentEP, skill.qualityTier ?? '', skill.proficiency ?? '',
+  ]);
+  normalized.sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)));
+  return JSON.stringify(normalized);
+}
+
+function validateMemberProfileMarginals(
+  profiles: readonly MemberCohortIndividualizationProfileV1[],
+  cohort: MemberCohortV1,
+  errors: string[],
+): void {
+  const gender = new Map<string, number>();
+  const age = new Map<string, number>();
+  const charm = new Map<string, number>();
+  const cultivation = new Map<string, number>();
+  const spirit = new Map<string, number>();
+  const membership = new Map<string, number>();
+  const position = new Map<string, number>();
+  const combat = new Map<CohortCombatAttribute, Map<string, number>>(
+    COMBAT_ATTRIBUTES.map(attribute => [attribute, new Map<string, number>()]),
+  );
+  const aptitudes = new Map<CohortAptitude, Map<string, number>>(
+    APTITUDES.map(aptitude => [aptitude, new Map<string, number>()]),
+  );
+  const skills = new Map<string, number>();
+  let unassessedAge = 0;
+  let unassessedCharm = 0;
+  let unassessedSkills = 0;
+  let unassignedPosition = 0;
+
+  for (const profile of profiles) {
+    const count = isNonNegativeSafeInteger(profile.count) ? profile.count : 0;
+    if (GENDERS.includes(profile.gender)) addProfileBucket(gender, profile.gender, count);
+    if (profile.ageInDays === null) unassessedAge += count;
+    else if (isNonNegativeSafeInteger(profile.ageInDays)) addProfileBucket(age, String(profile.ageInDays), count);
+    if (profile.charmValue === null) unassessedCharm += count;
+    else if (typeof profile.charmValue === 'number' && Number.isFinite(profile.charmValue)) {
+      addProfileBucket(charm, String(profile.charmValue), count);
+    }
+    if (Number.isInteger(profile.cultivationTier)) addProfileBucket(cultivation, String(profile.cultivationTier), count);
+    if (Number.isInteger(profile.spiritTier)) addProfileBucket(spirit, String(profile.spiritTier), count);
+    if (Number.isInteger(profile.membershipTier)) addProfileBucket(membership, String(profile.membershipTier), count);
+    if (profile.positionId === null) unassignedPosition += count;
+    else if (typeof profile.positionId === 'string') addProfileBucket(position, profile.positionId, count);
+
+    for (const attribute of COMBAT_ATTRIBUTES) {
+      const stat = profile.combatStats?.[attribute];
+      if (stat && Number.isInteger(stat.tier) && Number.isInteger(stat.subTier)) {
+        addProfileBucket(combat.get(attribute)!, `${stat.tier}:${stat.subTier}`, count);
+      }
+    }
+    for (const aptitude of APTITUDES) {
+      const tier = profile.aptitudes?.[aptitude];
+      if (tier === null) addProfileBucket(aptitudes.get(aptitude)!, '0', count);
+      else if (Number.isInteger(tier)) addProfileBucket(aptitudes.get(aptitude)!, String(tier), count);
+    }
+    if (!profile.skillsAssessed) unassessedSkills += count;
+    else addProfileBucket(skills, individualSkillSignature(profile.skills || []), count);
+  }
+
+  assertProfileBucketsAreSubset(gender, cohort.genderDistribution, 'MEMBER_GENDER', errors);
+  assertProfileBucketsAreSubset(age, cohort.ageInDaysDistribution, 'MEMBER_AGE', errors);
+  assertProfileBucketsAreSubset(charm, cohort.charmValueDistribution, 'MEMBER_CHARM', errors);
+  assertProfileBucketsAreSubset(cultivation, cohort.cultivationTierDistribution, 'MEMBER_CULTIVATION', errors);
+  assertProfileBucketsAreSubset(spirit, cohort.spiritTierDistribution, 'MEMBER_SPIRIT', errors);
+  assertProfileBucketsAreSubset(membership, cohort.membershipTierDistribution, 'MEMBER_RANK', errors);
+  if (unassessedAge > cohort.unassessedAgeCount || unassessedCharm > cohort.unassessedCharmCount
+    || unassessedSkills > cohort.unassessedSkillProfileCount || unassignedPosition > cohort.unassignedPositionCount) {
+    errors.push('FACTION_COHORT_MEMBER_INDIVIDUAL_PROFILE_MARGINAL_MISMATCH');
+  }
+  for (const attribute of COMBAT_ATTRIBUTES) {
+    assertProfileBucketsAreSubset(combat.get(attribute)!, cohort.combatStatDistribution?.[attribute],
+      `MEMBER_COMBAT_${attribute.toUpperCase()}`, errors);
+  }
+  for (const aptitude of APTITUDES) {
+    assertProfileBucketsAreSubset(aptitudes.get(aptitude)!, cohort.aptitudeTierDistribution?.[aptitude],
+      `MEMBER_APTITUDE_${aptitude.toUpperCase()}`, errors);
+  }
+  const positions = new Map((cohort.positionDistribution || []).map(row => [row.positionId, row.count]));
+  assertProfileBucketsAreSubset(position, Object.fromEntries(positions), 'MEMBER_POSITION', errors);
+  const skillBuckets = new Map((cohort.skillProfileDistribution || [])
+    .map(row => [individualSkillSignature(row.skills), row.count]));
+  assertProfileBucketsAreSubset(skills, Object.fromEntries(skillBuckets), 'MEMBER_SKILL_PROFILE', errors);
+}
+
+function validateUnitProfileMarginals(
+  profiles: readonly UnitCohortIndividualizationProfileV1[],
+  cohort: UnitCohortV1,
+  errors: string[],
+): void {
+  const gender = new Map<string, number>();
+  const age = new Map<string, number>();
+  const charm = new Map<string, number>();
+  const cultivation = new Map<string, number>();
+  const spirit = new Map<string, number>();
+  const ranks = new Map<string, number>();
+  const equipment = new Map<string, number>();
+  const supply = new Map<string, number>();
+  const combat = new Map<CohortCombatAttribute, Map<string, number>>(
+    COMBAT_ATTRIBUTES.map(attribute => [attribute, new Map<string, number>()]),
+  );
+  const aptitudes = new Map<CohortAptitude, Map<string, number>>(
+    APTITUDES.map(aptitude => [aptitude, new Map<string, number>()]),
+  );
+  const skills = new Map<string, number>();
+  let unassessedAge = 0;
+  let unassessedCharm = 0;
+  let unassessedSkills = 0;
+  let unassignedEquipment = 0;
+
+  for (const profile of profiles) {
+    const count = isNonNegativeSafeInteger(profile.count) ? profile.count : 0;
+    if (GENDERS.includes(profile.gender)) addProfileBucket(gender, profile.gender, count);
+    if (profile.ageInDays === null) unassessedAge += count;
+    else if (isNonNegativeSafeInteger(profile.ageInDays)) addProfileBucket(age, String(profile.ageInDays), count);
+    if (profile.charmValue === null) unassessedCharm += count;
+    else if (typeof profile.charmValue === 'number' && Number.isFinite(profile.charmValue)) {
+      addProfileBucket(charm, String(profile.charmValue), count);
+    }
+    if (Number.isInteger(profile.cultivationTier)) addProfileBucket(cultivation, String(profile.cultivationTier), count);
+    if (Number.isInteger(profile.spiritTier)) addProfileBucket(spirit, String(profile.spiritTier), count);
+    if (Number.isInteger(profile.militaryRank)) addProfileBucket(ranks, String(profile.militaryRank), count);
+    if (profile.equipmentSetId === null) unassignedEquipment += count;
+    else if (typeof profile.equipmentSetId === 'string') addProfileBucket(equipment, profile.equipmentSetId, count);
+    if (typeof profile.supplyStatus === 'string') addProfileBucket(supply, profile.supplyStatus, count);
+
+    for (const attribute of COMBAT_ATTRIBUTES) {
+      const stat = profile.combatStats?.[attribute];
+      if (stat && Number.isInteger(stat.tier) && Number.isInteger(stat.subTier)) {
+        addProfileBucket(combat.get(attribute)!, `${stat.tier}:${stat.subTier}`, count);
+      }
+    }
+    for (const aptitude of APTITUDES) {
+      const tier = profile.aptitudes?.[aptitude];
+      if (tier === null) addProfileBucket(aptitudes.get(aptitude)!, '0', count);
+      else if (Number.isInteger(tier)) addProfileBucket(aptitudes.get(aptitude)!, String(tier), count);
+    }
+    if (!profile.skillsAssessed) unassessedSkills += count;
+    else addProfileBucket(skills, individualSkillSignature(profile.skills || []), count);
+  }
+
+  assertProfileBucketsAreSubset(gender, cohort.genderDistribution, 'UNIT_GENDER', errors);
+  assertProfileBucketsAreSubset(age, cohort.ageInDaysDistribution, 'UNIT_AGE', errors);
+  assertProfileBucketsAreSubset(charm, cohort.charmValueDistribution, 'UNIT_CHARM', errors);
+  assertProfileBucketsAreSubset(cultivation, cohort.cultivationTierDistribution, 'UNIT_CULTIVATION', errors);
+  assertProfileBucketsAreSubset(spirit, cohort.spiritTierDistribution, 'UNIT_SPIRIT', errors);
+  assertProfileBucketsAreSubset(ranks, cohort.militaryRankDistribution, 'UNIT_RANK', errors);
+  assertProfileBucketsAreSubset(equipment, Object.fromEntries((cohort.equipmentSetDistribution || [])
+    .map(row => [row.equipmentSetId, row.count])), 'UNIT_EQUIPMENT', errors);
+  assertProfileBucketsAreSubset(supply, cohort.supplyStatusDistribution, 'UNIT_SUPPLY', errors);
+  if (unassessedAge > cohort.unassessedAgeCount || unassessedCharm > cohort.unassessedCharmCount
+    || unassessedSkills > cohort.unassessedSkillProfileCount || unassignedEquipment > cohort.unassignedEquipmentCount) {
+    errors.push('FACTION_COHORT_UNIT_INDIVIDUAL_PROFILE_MARGINAL_MISMATCH');
+  }
+  for (const attribute of COMBAT_ATTRIBUTES) {
+    assertProfileBucketsAreSubset(combat.get(attribute)!, cohort.combatStatDistribution?.[attribute],
+      `UNIT_COMBAT_${attribute.toUpperCase()}`, errors);
+  }
+  for (const aptitude of APTITUDES) {
+    assertProfileBucketsAreSubset(aptitudes.get(aptitude)!, cohort.aptitudeTierDistribution?.[aptitude],
+      `UNIT_APTITUDE_${aptitude.toUpperCase()}`, errors);
+  }
+  const skillBuckets = new Map((cohort.skillProfileDistribution || [])
+    .map(row => [individualSkillSignature(row.skills), row.count]));
+  assertProfileBucketsAreSubset(skills, Object.fromEntries(skillBuckets), 'UNIT_SKILL_PROFILE', errors);
+}
+
 function validateMemberIndividualizationProfiles(
   profiles: unknown,
   unprofiledCount: unknown,
   cohortCount: number,
   context: FactionCohortValidationContext,
+  cohort: MemberCohortV1,
   errors: string[],
 ): void {
   if (profiles === undefined) {
@@ -636,6 +826,9 @@ function validateMemberIndividualizationProfiles(
     }
   }
   if (total !== cohortCount) errors.push('FACTION_MEMBER_COHORT_INDIVIDUALIZATION_COUNT_MISMATCH');
+  if (profiles.length && profiles.every(row => isRecord(row))) {
+    validateMemberProfileMarginals(profiles as MemberCohortIndividualizationProfileV1[], cohort, errors);
+  }
 }
 
 function validateUnitIndividualizationProfiles(
@@ -643,6 +836,7 @@ function validateUnitIndividualizationProfiles(
   unprofiledCount: unknown,
   cohortCount: number,
   equipmentSetIds: ReadonlySet<string>,
+  cohort: UnitCohortV1,
   errors: string[],
 ): void {
   if (profiles === undefined) {
@@ -688,6 +882,9 @@ function validateUnitIndividualizationProfiles(
     }
   }
   if (total !== cohortCount) errors.push('FACTION_UNIT_COHORT_INDIVIDUALIZATION_COUNT_MISMATCH');
+  if (profiles.length && profiles.every(row => isRecord(row))) {
+    validateUnitProfileMarginals(profiles as UnitCohortIndividualizationProfileV1[], cohort, errors);
+  }
 }
 
 export function validateMemberCohort(value: unknown, context: FactionCohortValidationContext): CohortValidation {
@@ -741,6 +938,7 @@ export function validateMemberCohort(value: unknown, context: FactionCohortValid
     cohort.unprofiledIndividualizationCount,
     count,
     context,
+    cohort,
     errors,
   );
 
@@ -945,6 +1143,7 @@ export function validateUnitCohort(
     cohort.unprofiledIndividualizationCount,
     count,
     indexedEquipmentSetIds,
+    cohort,
     errors,
   );
 
