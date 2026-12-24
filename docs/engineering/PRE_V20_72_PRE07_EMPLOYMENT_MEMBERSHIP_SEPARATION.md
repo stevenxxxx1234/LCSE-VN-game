@@ -84,7 +84,7 @@ V413 已在 GitHub Actions run `51481448971`（commit `cf8009522798c098ad2fed856
 - A 层：国家/领地治理实体、居民或人口名册、国籍、迁入迁出、双重或多重国籍、军事身份。现有 Country / 地域登记不能自动证明主权关系。
 - B 层：正式成员独立申请、退出与开除、五级成员等级、贡献积分、组织类型专属成员晋升与准入公式。
 - C 层：五级职位职级、工时/贡献成长、管理岗位资历门槛，以及岗位离职后职位身份与成员身份各自保留/终止的完整 UI / 规则。
-- 旧 `assignFactionRole` 仍会把部分显式岗位分配同步到旧 `memberCharacterIds` 兼容投影；这一历史行为被保留，尚未完成迁移。当前 `removeFactionRoleAssignment(roleKind='member')` 还会因在职雇佣合同而保留成员 ID/姓名投影，这与 V414 的退出服务路径不一致，需下一单元修正。旧 `deriveFactionRoster` 仍是合并视图 API，但主界面和组织编辑器已改用新分层读模型。新读模型只按稳定 `employerFactionId` 汇总雇佣合同；只有旧 `employerName` 而无稳定势力 ID 的合同仍需单独审计/迁移策略。
+- 旧 `assignFactionRole` 的默认直接调用仍保留历史自动成员投影以兼容旧测试/迁移；所有新的显式组织职位服务入口已传 `membershipEffect='preserve'`，只在 `roleKind='member'` 时建立 B 层身份。旧 `deriveFactionRoster` 仍是合并视图 API，但主界面和组织编辑器已改用新分层读模型。新读模型只按稳定 `employerFactionId` 汇总雇佣合同；只有旧 `employerName` 而无稳定势力 ID 的合同仍需单独审计/迁移策略。
 
 ## 7. 回滚原则
 
@@ -94,7 +94,8 @@ V413 已在 GitHub Actions run `51481448971`（commit `cf8009522798c098ad2fed856
 ## 8. 后续验证状态
 
 - V414（正式成员/组织任命/雇佣合同分层读模型与成员退出独立性）已在 GitHub Actions run `51483312613`（commit `73e3a70b03e2f9ca1bc1e883c6df84847d81ee3e5a2b8506764dfa106ab98522`）通过；包含类型检查、生产构建、V387–V414、V371、V305，以及既有 NPC/双模式/存档回归。
-- 本次文档只确认 PRE-07 的雇佣副作用解耦单元；不代表 A/B/C 三层身份体系全面完成，也不代表 V20.72.0 预备工程完成。
+- V415（新职位分配与成员资格分离、成员退出不受普通职位/雇佣阻断）已在 GitHub Actions run `51485350020`（commit `55220907fe100bcc1b1d17b2858ab4b0794ca3e74914c74fdf8eb9d8569cb983`）通过；完整类型检查、生产构建、V387–V415、V371、V305 与既有 NPC/双模式/存档回归均成功。
+- 本文档只确认 PRE-07 的雇佣/职位与成员关系解耦子项；不代表 A/B/C 三层身份体系全面完成，也不代表 V20.72.0 预备工程完成。
 
 ## 9. V414：分层名册与成员退出独立性
 
@@ -103,7 +104,7 @@ V413 已在 GitHub Actions run `51481448971`（commit `cf8009522798c098ad2fed856
 - B 层成员资格只根据稳定 `memberCharacterIds`、显式 `roleKind='member'` 和唯一解析的旧姓名成员记录建立。仅有 manager/owner/controller 任命不会在新投影中自动推断为成员。
 - C 层雇佣人员按 `Character.professions[].employerFactionId` 汇总，并保留在职与已终止合同列表；同一个 CharacterId 可同时存在于 B/C 两个投影。
 - 主界面和组织编辑器分别显示正式成员、任命/管理职位、雇佣合同；旧 `deriveFactionRoster` 保留供旧调用方使用，不做一次性删除或破坏式迁移。
-- `leaveFactionMembership` 与 `expelFactionMember` 不再因独立活动雇佣合同而拒绝操作。退出/逐出只处理成员关系与 Enrollment；所有者、掌控人及其他仍登记的任命职务仍必须先独立处理，不会被无声删除。
+- `leaveFactionMembership` 与 `expelFactionMember` 不再因独立活动雇佣合同或普通管理任命而拒绝操作。退出/逐出只处理 B 层成员关系与 Enrollment；所有者、掌控人及领袖控制权仍必须先独立变更。
 - 主角所属组织面板已说明：退出成员身份不会自动解雇，合同在退出后继续有效。
 
 ### 验证
@@ -137,3 +138,14 @@ GitHub Actions run `51483312613`（commit `73e3a70b03e2f9ca1bc1e883c6df84847d81e
 6. UI 不再以普通任命/雇佣为成员退出/逐出的阻断条件。
 
 当前 V415 已提交并接入 CI；对应 GitHub Actions run 完成前不标记通过。  
+
+## 11. V415 验收记录
+GitHub Actions run `51485350020`（commit `55220907fe100bcc1b1d17b2858ab4b0794ca3e74914c74fdf8eb9d8569cb983`）已完整通过，包含 TypeScript、生产构建、V387–V415 所有专项门禁、V371、V305，以及最后的 NPC/双模式/存档回归。
+
+V415 验收重点：
+- 保留 `assignFactionRole` 不传选项时的旧兼容行为；新组织职位服务入口显式选择 preserve；显式 member role 始终建立 B 层身份。
+- 对已有成员添加普通职位不会重写 `memberCharacterIds` 或旧姓名投影。
+- 删除 member role 时，普通任命和 C 层雇佣不会继续支撑 B 层身份；若仍有另一成员角色或学员 Enrollment，则仍保留 B 层关系。
+- 主动退出/逐出成员只移除成员角色，普通职位及雇佣合同保留；所有者/掌控人/领袖控制权仍受保护。
+- V224 helper 兼容、V414 三层名册读模型和 V371 成员退出 UI 回归继续通过。
+
