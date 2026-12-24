@@ -449,6 +449,11 @@ const FactionMemberCohortPanel: React.FC<Props> = ({ faction, actorCharacterId, 
                 </div>
                 <div className="text-[10px] text-gray-500">
                   修为 {profile.cultivationTier}阶/{profile.cultivationSubTier ?? '子阶未记录'} · 精神 {profile.spiritTier}阶/{profile.spiritSubTier ?? '子阶未记录'} · 技能 {profile.skills.length} 项 · 职业资格 {profile.professions.length} 项 · 职位 {profile.positionSnapshot?.title || '未分配'}
+                  <div className="text-[10px] text-gray-500">
+                    独立雇佣合同：{profile.employmentContractsAssessed === true
+                      ? `已核验 ${profile.employmentContracts?.length ?? 0} 份`
+                      : '未核验（禁止转换，以免丢失薪资/合同/排班）'}
+                  </div>
                 </div>
                 {selectedCohort?.memberKind === 'student' && (
                   <div className="text-[10px] text-sky-300">
@@ -566,7 +571,7 @@ const FactionMemberCohortPanel: React.FC<Props> = ({ faction, actorCharacterId, 
                       className="mt-1 w-full rounded border border-gray-700 bg-gray-950 px-2 py-1.5 text-xs text-white" />
                   </label>
                   <button type="button"
-                    disabled={!isAuthorized || !query.ok || profile.count !== 1 || !actorCharacterId || !!busyProfileId || !(displayNames[profile.profileId] || '').trim() || selectedCohort.memberKind === 'student' && !profile.enrollmentSnapshot}
+                    disabled={!isAuthorized || !query.ok || profile.count !== 1 || !actorCharacterId || !!busyProfileId || !(displayNames[profile.profileId] || '').trim() || selectedCohort.memberKind === 'student' && !profile.enrollmentSnapshot || profile.employmentContractsAssessed !== true || !Array.isArray(profile.employmentContracts)}
                     onClick={() => void materialize(profile)}
                     className="rounded bg-cyan-700 px-3 py-2 text-xs text-white disabled:opacity-40">
                     {busyProfileId === profile.profileId ? '正在转换…' : profile.count === 1 ? '转化为独立 Character' : '画像组需先拆分为单人'}
@@ -576,7 +581,9 @@ const FactionMemberCohortPanel: React.FC<Props> = ({ faction, actorCharacterId, 
                 {(profile.gender === '未知' || profile.ageInDays === null || !profile.bodyType || !profile.membershipSnapshot
                   || profile.charmValue === null || profile.cultivationTier < 1 || profile.spiritTier < 1
                   || Object.values(profile.combatStats).some(value => value.tier < 1)
-                  || !profile.skillsAssessed || !profile.professionsAssessed || Object.values(profile.aptitudes).some(value => value === null)
+                  || !profile.skillsAssessed || !profile.professionsAssessed || profile.employmentContractsAssessed !== true
+                  || !Array.isArray(profile.employmentContracts)
+                  || Object.values(profile.aptitudes).some(value => value === null)
                   || profile.positionId !== null && !profile.positionSnapshot) &&
                   <p className="text-[10px] text-amber-300">该画像有关键身份、魅力、修为/精神、战斗属性、资质或会员账本字段未完整保存，当前服务会安全拒绝转化；不会猜造。</p>}
               </div>
