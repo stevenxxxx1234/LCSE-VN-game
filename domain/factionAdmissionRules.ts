@@ -56,6 +56,7 @@ export interface FactionAdmissionPlan {
   existingActiveTerritorialAffiliations: TerritorialAffiliationRecord[];
   existingActiveMembership: boolean;
   existingActiveEmploymentContractIds: string[];
+  existingActiveEmploymentJobOpeningIds: string[];
   warnings: string[];
   errors: string[];
 }
@@ -120,6 +121,7 @@ export function buildFactionAdmissionPlan(input: {
       existingActiveTerritorialAffiliations: [],
       existingActiveMembership: false,
       existingActiveEmploymentContractIds: [],
+      existingActiveEmploymentJobOpeningIds: [],
       warnings: [],
       errors: [locations.length ? 'FACTION_ADMISSION_TARGET_ID_AMBIGUOUS' : 'FACTION_ADMISSION_TARGET_NOT_FOUND'],
     };
@@ -248,6 +250,7 @@ export function buildFactionAdmissionPlan(input: {
     || (faction.membershipRecords || []).some(row =>
       row.characterId === input.character.characterId && (row.status === 'active' || row.status === 'suspended'));
   const uniqueActiveEmployment = [...new Set(activeEmployment.map(row => row.id))];
+  const uniqueActiveEmploymentOpenings = [...new Set(activeEmployment.map(row => row.jobOpeningId).filter((id): id is string => typeof id === 'string' && !!id.trim()))];
 
   if (!territorial.length) warnings.push('未配置该组织的 A 层签发权限；组织登记在某地域不代表其自动拥有国籍、居民或军籍签发权。');
   if (!membership && !jobs.length && !territorial.length) warnings.push('当前没有可用的显式 A/B/C 准入选项。');
@@ -262,6 +265,7 @@ export function buildFactionAdmissionPlan(input: {
     existingActiveTerritorialAffiliations: activeAffiliations,
     existingActiveMembership: activeMembership,
     existingActiveEmploymentContractIds: uniqueActiveEmployment,
+    existingActiveEmploymentJobOpeningIds: uniqueActiveEmploymentOpenings,
     warnings,
     errors: [...new Set(errors)],
   };
@@ -302,11 +306,7 @@ export function validateFactionAdmissionSelection(
   if (!Array.isArray(selection.requestMembership)) errors.push('FACTION_ADMISSION_MEMBERSHIP_SELECTION_INVALID');
   if (selection.requestMembership && !plan.membership) errors.push('FACTION_ADMISSION_MEMBERSHIP_NOT_AVAILABLE');
   if (selection.requestMembership && plan.existingActiveMembership) errors.push('FACTION_ADMISSION_MEMBERSHIP_ALREADY_ACTIVE');
-  if (selectedJobs.some(row => plan.existingActiveEmploymentContractIds.length > 0
-    && plan.existingActiveEmploymentContractIds.some(id => {
-      const existing = id;
-      return !existing;
-    }))) {
+  if (selectedJobs.some(row => plan.existingActiveEmploymentJobOpeningIds.includes(row.jobOpeningId))) {
     errors.push('FACTION_ADMISSION_JOB_CONTRACT_ALREADY_ACTIVE');
   }
 
