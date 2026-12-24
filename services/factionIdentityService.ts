@@ -9,6 +9,7 @@ import { resolveFactionLibrarySourceOffer } from '../domain/factionLibraryRules'
 import type { FactionJobOpening } from '../domain/v215ModelExtensions';
 import type { FactionMembershipPolicy } from '../domain/factionMembershipRules';
 import { validateFactionMembershipPolicy } from '../domain/factionMembershipRules';
+import { prepareFactionMembershipDeparture } from '../domain/factionMembershipLifecycleRules';
 import '../domain/v416ModelExtensions';
 import { assertWorldTextAllowed } from '../domain/worldContentPolicy';
 import { useCharacterStore } from '../stores/useCharacterStore';
@@ -346,36 +347,83 @@ export async function leaveFactionMembership(input: { factionId: string; charact
     const assignments = (faction.roleAssignments || []).filter(row => row.characterId === characterId);
     if (faction.ownerCharacterId === characterId || faction.controllerCharacterId === characterId
       || assignments.some(row => row.roleKind === 'owner' || row.roleKind === 'controller' || row.roleKind === 'leader')) {
-      throw new Error('该角色仍担任势力所有者或掌控人。请先在势力管理中变更对应职务，再执行退出。');
+      throw new Error('该角色仍担任势力所有者或掌控人。请先变更对应控制权，再退出正式成员身份。');
     }
-    // PRE-07: ordinary appointments and employment are independent of B-layer
-    // membership. Only ownership/control roles above are protected from direct exit.
+
+    const now = useGameStore.getState().gameTimeInHours;
+    const departure = prepareFactionMembershipDeparture({
+      factionId,
+      characterId,
+      membershipRecords: faction.membershipRecords,
+      membershipPolicy: faction.membershipPolicy,
+      updatedAtHours: now,
+    });
+    const hasLegacyEnrollmentMembership = faction.membershipPolicy === undefined
+      && (faction.enrollments || []).some(row => row.characterId === characterId);
+    const duplicateName = useCharacterStore.getState().getAllCharacters()
+      .filter(row => row.name.trim() === character.name.trim()).length > 1;
     const isMember = (faction.memberCharacterIds || []).includes(characterId)
       || assignments.some(row => row.roleKind === 'member')
-      || (faction.enrollments || []).some(row => row.characterId === characterId)
-      || ((faction.members || []).includes(character.name) && useCharacterStore.getState().getAllCharacters().filter(row => row.name.trim() === character.name.trim()).length === 1);
-    if (!isMember) throw new Error('该角色当前没有可退出的势力成员关系。');
-    const duplicateName = useCharacterStore.getState().getAllCharacters().filter(row => row.name.trim() === character.name.trim()).length > 1;
+      || !!departure.terminatedMembershipId
+      || hasLegacyEnrollmentMembership
+      || (!duplicateName && (faction.members || []).includes(character.name));
+    if (!isMember) throw new Error('该角色当前没有可退出的正式成员关系。');
+
+    const membershipProgramConfigured = faction.membershipPolicy !== undefined;
+    const priorEnrollments = faction.enrollments || [];
     const nextCountries = updateFactionInCountries([...useWorldStore.getState().countries], factionId, current => ({
       ...current,
       memberCharacterIds: (current.memberCharacterIds || []).filter(id => id !== characterId),
-      roleAssignments: (current.roleAssignments || []).filter(row => !(row.characterId === characterId && row.roleKind === 'member')),
-      members: duplicateName ? (current.members || []) : (current.members || []).filter(name => name !== character.name),
-      enrollments: (current.enrollments || []).filter(row => row.characterId !== characterId),
-      applications: (current.applications || []).map(row => row.characterId === characterId && row.status === 'approved'
-        ? { ...row, status: 'withdrawn' as const, decidedAtHours: useGameStore.getState().gameTimeInHours, reason: '成员主动退出势力' } : row),
+      roleAssignments: (current.roleAssignments || []).filter(row =>
+        !(row.characterId === characterId && row.roleKind === 'member')),
+      members: duplicateName ? (current.members || [])
+        : (current.members || []).filter(name => name !== character.name),
+      // Course Enrollment is a separate learning-budget account for V417/V418
+      // membership programs. Only pre-policy saves retain the historical coupled exit.
+      enrollments: membershipProgramConfigured ? (current.enrollments || [])
+        : (current.enrollments || []).filter(row => row.characterId !== characterId),
+      ...(departure.membershipRecords !== undefined
+        ? { membershipRecords: departure.membershipRecords } : {}),
+      applications: (current.applications || []).map(row =>
+        row.characterId === characterId && row.status === 'approved'
+          ? { ...row, status: 'withdrawn' as const, decidedAtHours: now, reason: '成员主动退出势力' }
+          : row),
     } as Faction));
     await useWorldStore.getState()._internal_setCountries(nextCountries);
+
     const committed = locateFaction(useWorldStore.getState().countries, factionId).faction;
     if ((committed.memberCharacterIds || []).includes(characterId)
-      || (committed.enrollments || []).some(row => row.characterId === characterId)
-      || (committed.roleAssignments || []).some(row => row.characterId === characterId && row.roleKind === 'member')) {
-      throw new Error('退出后的成员关系核验失败，已回滚。');
+      || (committed.roleAssignments || []).some(row => row.characterId === characterId && row.roleKind === 'member')
+      || (!duplicateName && (committed.members || []).includes(character.name))) {
+      throw new Error('退出后的成员兼容投影核验失败，已回滚。');
+    }
+    if (membershipProgramConfigured) {
+      if (JSON.stringify(committed.enrollments || []) !== JSON.stringify(priorEnrollments)) {
+        throw new Error('退出成员身份不得改变独立课程 Enrollment 或年度学习预算，已回滚。');
+      }
+    } else if ((committed.enrollments || []).some(row => row.characterId === characterId)) {
+      throw new Error('旧版成员退出后的课程 Enrollment 兼容清理失败，已回滚。');
+    }
+    const matchingRecords = (committed.membershipRecords || []).filter(row => row.characterId === characterId);
+    if (matchingRecords.some(row => row.status === 'active' || row.status === 'suspended')) {
+      throw new Error('退出后仍存在有效或暂停的五级成员记录，已回滚。');
+    }
+    if (departure.terminatedMembershipId) {
+      const terminated = matchingRecords.filter(row =>
+        row.membershipId === departure.terminatedMembershipId && row.status === 'terminated');
+      if (terminated.length !== 1 || terminated[0].updatedAtHours !== now) {
+        throw new Error('正式成员终止历史的权威回读失败，已回滚。');
+      }
+    }
+    const nonMemberRolesBefore = assignments.filter(row => row.roleKind !== 'member');
+    const nonMemberRolesAfter = (committed.roleAssignments || []).filter(row =>
+      row.characterId === characterId && row.roleKind !== 'member');
+    if (JSON.stringify(nonMemberRolesAfter) !== JSON.stringify(nonMemberRolesBefore)) {
+      throw new Error('成员退出不得改变独立组织职位/任命，已回滚。');
     }
   });
 }
 
-/** Management expulsion removes B-layer membership only; independent C-layer employment contracts are preserved. */
 export async function expelFactionMember(input: { factionId: string; characterId: string }): Promise<void> {
   const factionId = input.factionId?.trim();
   const characterId = input.characterId?.trim();
@@ -388,33 +436,78 @@ export async function expelFactionMember(input: { factionId: string; characterId
       || assignments.some(row => row.roleKind === 'owner' || row.roleKind === 'controller' || row.roleKind === 'leader')) {
       throw new Error('受保护的所有者/掌控人不能直接逐出。请先变更势力控制权。');
     }
-    // PRE-07: expulsion removes B-layer membership only. Ordinary appointed
-    // positions and C-layer Profession contracts remain independently active.
-    const duplicateName = useCharacterStore.getState().getAllCharacters().filter(row => row.name.trim() === character.name.trim()).length > 1;
+
+    const now = useGameStore.getState().gameTimeInHours;
+    const departure = prepareFactionMembershipDeparture({
+      factionId,
+      characterId,
+      membershipRecords: faction.membershipRecords,
+      membershipPolicy: faction.membershipPolicy,
+      updatedAtHours: now,
+    });
+    const nonMemberRoles = assignments.filter(row => row.roleKind !== 'member');
+    const duplicateName = useCharacterStore.getState().getAllCharacters()
+      .filter(row => row.name.trim() === character.name.trim()).length > 1;
+    const isLegacyEnrollmentMember = faction.membershipPolicy === undefined
+      && (faction.enrollments || []).some(row => row.characterId === characterId);
     const isMember = (faction.memberCharacterIds || []).includes(characterId)
       || assignments.some(row => row.roleKind === 'member')
-      || (faction.enrollments || []).some(row => row.characterId === characterId)
+      || !!departure.terminatedMembershipId
+      || isLegacyEnrollmentMember
       || (!duplicateName && (faction.members || []).includes(character.name));
-    if (!isMember) throw new Error('该角色只有雇佣合同/历史记录，没有当前成员关系，不能按成员逐出。');
+    if (!isMember) throw new Error('该角色只有雇佣合同/历史记录，没有当前正式成员关系，不能按成员逐出。');
+
+    const membershipProgramConfigured = faction.membershipPolicy !== undefined;
+    const priorEnrollments = faction.enrollments || [];
     const nextCountries = updateFactionInCountries([...useWorldStore.getState().countries], factionId, current => ({
       ...current,
       memberCharacterIds: (current.memberCharacterIds || []).filter(id => id !== characterId),
-      roleAssignments: (current.roleAssignments || []).filter(row => !(row.characterId === characterId && row.roleKind === 'member')),
-      members: duplicateName ? (current.members || []) : (current.members || []).filter(name => name !== character.name),
-      enrollments: (current.enrollments || []).filter(row => row.characterId !== characterId),
-      applications: (current.applications || []).map(row => row.characterId === characterId && row.status === 'approved'
-        ? { ...row, status: 'withdrawn' as const, decidedAtHours: useGameStore.getState().gameTimeInHours, reason: '成员已被势力管理者逐出' } : row),
+      roleAssignments: (current.roleAssignments || []).filter(row =>
+        !(row.characterId === characterId && row.roleKind === 'member')),
+      members: duplicateName ? (current.members || [])
+        : (current.members || []).filter(name => name !== character.name),
+      enrollments: membershipProgramConfigured ? (current.enrollments || [])
+        : (current.enrollments || []).filter(row => row.characterId !== characterId),
+      ...(departure.membershipRecords !== undefined
+        ? { membershipRecords: departure.membershipRecords } : {}),
+      applications: (current.applications || []).map(row =>
+        row.characterId === characterId && row.status === 'approved'
+          ? { ...row, status: 'withdrawn' as const, decidedAtHours: now, reason: '成员已被势力管理者逐出' }
+          : row),
     } as Faction));
     await useWorldStore.getState()._internal_setCountries(nextCountries);
+
     const committed = locateFaction(useWorldStore.getState().countries, factionId).faction;
     if ((committed.memberCharacterIds || []).includes(characterId)
-      || (committed.enrollments || []).some(row => row.characterId === characterId)
-      || (committed.roleAssignments || []).some(row => row.characterId === characterId && row.roleKind === 'member')) {
-      throw new Error('逐出后的成员关系核验失败，已回滚。');
+      || (committed.roleAssignments || []).some(row => row.characterId === characterId && row.roleKind === 'member')
+      || (!duplicateName && (committed.members || []).includes(character.name))) {
+      throw new Error('逐出后的成员兼容投影核验失败，已回滚。');
+    }
+    if (membershipProgramConfigured) {
+      if (JSON.stringify(committed.enrollments || []) !== JSON.stringify(priorEnrollments)) {
+        throw new Error('管理逐出正式成员不得改变独立课程 Enrollment 或年度学习预算，已回滚。');
+      }
+    } else if ((committed.enrollments || []).some(row => row.characterId === characterId)) {
+      throw new Error('旧版成员逐出后的课程 Enrollment 兼容清理失败，已回滚。');
+    }
+    const matchingRecords = (committed.membershipRecords || []).filter(row => row.characterId === characterId);
+    if (matchingRecords.some(row => row.status === 'active' || row.status === 'suspended')) {
+      throw new Error('逐出后仍存在有效或暂停的五级成员记录，已回滚。');
+    }
+    if (departure.terminatedMembershipId) {
+      const terminated = matchingRecords.filter(row =>
+        row.membershipId === departure.terminatedMembershipId && row.status === 'terminated');
+      if (terminated.length !== 1 || terminated[0].updatedAtHours !== now) {
+        throw new Error('正式成员逐出终止历史的权威回读失败，已回滚。');
+      }
+    }
+    const nonMemberRolesAfter = (committed.roleAssignments || []).filter(row =>
+      row.characterId === characterId && row.roleKind !== 'member');
+    if (JSON.stringify(nonMemberRolesAfter) !== JSON.stringify(nonMemberRoles)) {
+      throw new Error('管理逐出不得改变独立组织职位/任命，已回滚。');
     }
   });
 }
-
 
 export async function generateFactionMember(input: {
   factionId: string; name: string; gender: string; roleKind: Exclude<FactionRoleKind, 'employee'>; roleTitle?: string; contextNote?: string;
