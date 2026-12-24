@@ -650,12 +650,14 @@ export function validateFactionMembershipRecord(
   errors.push(...validateQualificationEvidence(row.qualificationEvidence));
   const receipts = row.contributionReceipts as FactionMembershipContributionReceipt[];
   const receiptIds = new Set<string>();
+  const validReceipts: FactionMembershipContributionReceipt[] = [];
   const aggregate = { contributionPoints: 0, lifetimeSpend: 0, serviceHours: 0, attendanceCount: 0 };
   let lastReceiptTime = Number(row.joinedAtHours);
   for (const receipt of receipts) {
     const receiptErrors = validateReceipt(receipt, Number(row.joinedAtHours));
     errors.push(...receiptErrors);
-    if (receiptErrors.length || !receipt || typeof receipt !== 'object') continue;
+    if (receiptErrors.length || !receipt || typeof receipt !== 'object' || Array.isArray(receipt)) continue;
+    validReceipts.push(receipt);
     if (receiptIds.has(receipt.receiptId)) errors.push(`FACTION_MEMBERSHIP_DUPLICATE_RECEIPT:${receipt.receiptId}`);
     receiptIds.add(receipt.receiptId);
     if (receipt.occurredAtHours < lastReceiptTime) errors.push(`FACTION_MEMBERSHIP_RECEIPT_ORDER_INVALID:${receipt.receiptId}`);
@@ -665,10 +667,18 @@ export function validateFactionMembershipRecord(
     aggregate.serviceHours += receipt.serviceHours;
     aggregate.attendanceCount += receipt.attendanceCount;
   }
+  for (const [key, value] of Object.entries(aggregate)) {
+    if (key !== 'serviceHours' && !Number.isSafeInteger(value)) {
+      errors.push(`FACTION_MEMBERSHIP_RECEIPT_AGGREGATE_OVERFLOW:${key}`);
+    } else if (!Number.isFinite(value) || value < 0
+      || key === 'serviceHours' && value > FACTION_MEMBERSHIP_RULESET_V1.maxServiceHours) {
+      errors.push(`FACTION_MEMBERSHIP_RECEIPT_AGGREGATE_INVALID:${key}`);
+    }
+  }
   for (const key of Object.keys(aggregate) as (keyof typeof aggregate)[]) {
     if (aggregate[key] !== row[key]) errors.push(`FACTION_MEMBERSHIP_RECEIPT_AGGREGATE_MISMATCH:${key}`);
   }
-  if (receipts.some(receipt => receipt.occurredAtHours > Number(row.updatedAtHours))) {
+  if (validReceipts.some(receipt => receipt.occurredAtHours > Number(row.updatedAtHours))) {
     errors.push('FACTION_MEMBERSHIP_RECEIPT_AFTER_RECORD_UPDATE');
   }
   if (errors.length === 0) {
