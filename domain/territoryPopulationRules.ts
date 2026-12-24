@@ -10,6 +10,7 @@ import {
 import { allWorldFactions } from './worldTerritory';
 import { normalizeWorldGraphIds } from './worldGraphRules';
 import './v442ModelExtensions';
+import './v442ModelExtensions';
 
 export const TERRITORY_POPULATION_RULESET_V1 = Object.freeze({
   id: 'territory-population-v1',
