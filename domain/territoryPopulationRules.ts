@@ -274,8 +274,7 @@ function unknownCountMap(keys: readonly string[], unknownCount: number): Record<
 function emptyCombatDistribution(total: number): Record<CohortCombatAttribute, Record<string, number>> {
   const buckets = Array.from({ length: 65 }, (_, index) =>
     [`${Math.floor(index / 5)}:${index % 5}`, index === 0 ? total : 0] as const);
-  return Object.fromEntries(COMBAT_ATTRIBUTES.map(attribute => [attribute, Object.fromEntries(buckets)]))
-    as Record<CohortCombatAttribute, Record<string, number>>;
+  return Object.fromEntries(COMBAT_ATTRIBUTES.map(attribute => [attribute, Object.fromEntries(buckets)])) as Record<CohortCombatAttribute, Record<string, number>>;
 }
 function emptyAptitudes(total: number): CohortAptitudeDistribution {
   return Object.fromEntries(APTITUDES.map(aptitude => [
