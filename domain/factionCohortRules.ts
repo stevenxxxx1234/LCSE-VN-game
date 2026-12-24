@@ -136,6 +136,11 @@ export interface MemberCohortV1 {
   genderDistribution: CohortGenderDistribution;
   /** B-layer membership rank only (1–5); never the C-layer position grade. */
   membershipTierDistribution: TierCountDistribution;
+  /** Current B-layer membership states; terminated records are archived outside the live cohort. */
+  membershipStatusDistribution?: { active: number; suspended: number };
+  /** Game-hour join-time buckets; unassessed members are counted separately. */
+  joinedAtHoursDistribution?: Record<string, number>;
+  unassessedJoinedAtCount?: number;
   /** 0 is unassessed/unknown, 1–12 are cultivation/spirit skill tiers. */
   cultivationTierDistribution: TierCountDistribution;
   spiritTierDistribution: TierCountDistribution;
@@ -638,6 +643,35 @@ function validateIndividualProfileBase(
       }
     }
   }
+  if (typeof raw.professionsAssessed !== 'boolean' || !Array.isArray(raw.professions)
+    || raw.professions.length > 40 || raw.professionsAssessed === false && raw.professions.length > 0) {
+    errors.push(`FACTION_COHORT_${label}_INDIVIDUAL_PROFESSIONS_INVALID`);
+  } else {
+    const professionIds = new Set<string>();
+    for (const profession of raw.professions) {
+      if (!isRecord(profession) || Object.keys(profession).some(key => ![
+        'id', 'name', 'description', 'type', 'tier', 'annualSalary', 'employerName',
+      ].includes(key))
+        || !isStableId(profession.id) || professionIds.has(profession.id)
+        || typeof profession.name !== 'string' || !profession.name.trim() || profession.name.length > 80
+        || typeof profession.description !== 'string' || profession.description.length > 500
+        || !Object.values(SkillType).includes(profession.type)
+        || !isNonNegativeSafeInteger(profession.tier, 12)
+        || typeof profession.annualSalary !== 'number' || !Number.isFinite(profession.annualSalary) || profession.annualSalary < 0
+        || typeof profession.employerName !== 'string' || profession.employerName.length > 120) {
+        errors.push(`FACTION_COHORT_${label}_INDIVIDUAL_PROFESSION_INVALID`);
+        continue;
+      }
+      professionIds.add(profession.id);
+      try {
+        assertWorldTextAllowed(profession.name, '聚合职业名称');
+        assertWorldTextAllowed(profession.description, '聚合职业说明');
+        assertWorldTextAllowed(profession.employerName, '聚合职业雇主');
+      } catch {
+        errors.push(`FACTION_COHORT_${label}_INDIVIDUAL_PROFESSION_TEXT_FORBIDDEN`);
+      }
+    }
+  }
 }
 
 function addProfileBucket(map: Map<string, number>, key: string, count: number): void {
@@ -950,7 +984,8 @@ export function validateMemberCohort(value: unknown, context: FactionCohortValid
   const errors: string[] = [];
   if (!isRecord(value) || Object.keys(value).some(key => ![
     'schemaVersion', 'rulesetId', 'cohortId', 'factionId', 'organizationUnitFactionId',
-    'programKind', 'memberKind', 'count', 'genderDistribution', 'membershipTierDistribution',
+    'programKind', 'memberKind', 'count', 'genderDistribution', 'membershipTierDistribution', 'membershipStatusDistribution',
+    'joinedAtHoursDistribution', 'unassessedJoinedAtCount',
     'cultivationTierDistribution', 'spiritTierDistribution', 'combatStatDistribution',
     'ageInDaysDistribution', 'unassessedAgeCount', 'charmValueDistribution', 'unassessedCharmCount',
     'skillProfileDistribution', 'unassessedSkillProfileCount', 'individualizationProfiles',
@@ -983,6 +1018,26 @@ export function validateMemberCohort(value: unknown, context: FactionCohortValid
   const count = isNonNegativeSafeInteger(cohort.count) ? cohort.count : 0;
   validateCountMap(cohort.genderDistribution, genderKeys(), count, 'MEMBER_GENDER', errors);
   validateCountMap(cohort.membershipTierDistribution, tierKeys(1, 5), count, 'MEMBER_RANK', errors);
+  if (cohort.membershipStatusDistribution !== undefined) {
+    validateCountMap(cohort.membershipStatusDistribution, ['active', 'suspended'], count, 'MEMBER_STATUS', errors);
+  }
+  if (cohort.joinedAtHoursDistribution !== undefined) {
+    if (!isNonNegativeSafeInteger(cohort.unassessedJoinedAtCount, FACTION_COHORT_RULESET_V1.maximumCohortCount)
+      || !isRecord(cohort.joinedAtHoursDistribution)) {
+      errors.push('FACTION_MEMBER_COHORT_JOINED_AT_DISTRIBUTION_INVALID');
+    } else {
+      let joinedCount = Number(cohort.unassessedJoinedAtCount);
+      for (const [key, value] of Object.entries(cohort.joinedAtHoursDistribution)) {
+        const hours = Number(key);
+        if (!Number.isFinite(hours) || hours < 0 || !isNonNegativeSafeInteger(value, FACTION_COHORT_RULESET_V1.maximumCohortCount)) {
+          errors.push('FACTION_MEMBER_COHORT_JOINED_AT_BUCKET_INVALID');
+        } else joinedCount += value;
+      }
+      if (joinedCount !== count) errors.push('FACTION_MEMBER_COHORT_JOINED_AT_TOTAL_MISMATCH');
+    }
+  } else if (cohort.unassessedJoinedAtCount !== undefined) {
+    errors.push('FACTION_MEMBER_COHORT_JOINED_AT_UNASSESSED_WITHOUT_DISTRIBUTION');
+  }
   validateCountMap(cohort.cultivationTierDistribution, tierKeys(0, 12), count, 'MEMBER_CULTIVATION', errors);
   validateCountMap(cohort.spiritTierDistribution, tierKeys(0, 12), count, 'MEMBER_SPIRIT', errors);
   validateCombatStatDistribution(cohort.combatStatDistribution, count, 'MEMBER', errors);
