@@ -546,6 +546,33 @@ try {
   assert.equal(commandTypes.length, 2,
     'the command boundary may be reached again, but its durable idempotency projection prevents writes');
 
+  const unassessedEmploymentProfile = { ...profile, employmentContractsAssessed: undefined, employmentContracts: undefined };
+  const unassessedEmploymentCohort = {
+    ...cohort,
+    individualizationProfiles: [unassessedEmploymentProfile],
+  };
+  countries = [{
+    ...countriesFixture[0],
+    factions: [{ ...faction, memberCohorts: [unassessedEmploymentCohort] }],
+  }];
+  characters = [actor];
+  inventories = {};
+  cards = {};
+  worldVersion = 15;
+  characterWrites = 0;
+  await assert.rejects(service.materializeMemberCohortIndividual({
+    factionId,
+    cohortId: unassessedEmploymentCohort.cohortId,
+    profileId: unassessedEmploymentProfile.profileId,
+    actorCharacterId: actorId,
+    displayName: '未核实雇佣关系成员',
+    requestId: 'request:v444:employment-unassessed',
+  }), /EMPLOYMENT_CONTRACT_SNAPSHOT_REQUIRED/);
+  assert.equal(characters.length, 1);
+  assert.equal(characterWrites, 0);
+  assert.deepEqual(inventories, {});
+  assert.equal(findWorldFactionLocations(countries, factionId)[0].faction.memberCohorts[0].count, 1);
+
   // Student members have a separate Faction.enrollments record and annual
   // study quota. The conversion must migrate that exact record, not reset it
   // or infer it from B-layer membership.
@@ -759,6 +786,13 @@ try {
     'COHORT_CHARACTER_COMBAT_STATS_UNASSESSED',
   ]) assert.ok(serviceSource.includes(guard), `materializer missing fail-closed guard ${guard}`);
   assert.ok(serviceSource.includes('COHORT_CHARACTER_PROFILE_READBACK_MISMATCH'));
+  assert.ok(serviceSource.includes('profile.employmentContractsAssessed !== true'));
+  assert.ok(serviceSource.includes('normalizedEmploymentContracts'));
+  assert.ok(serviceSource.includes('FACTION_MEMBER_COHORT_STUDENT_ENROLLMENT_SNAPSHOT_REQUIRED'));
+  assert.ok(serviceSource.includes('annualStudyTierUsed'));
+  assert.ok(panelSource.includes('employmentContractsAssessed'));
+  assert.ok(panelSource.includes('学员课程额度'));
+  assert.ok(panelSource.includes('独立雇佣合同'));
   assert.ok(serviceSource.includes('normalizeAbilityList(profile.skills'),
     'the Character conversion must preserve complete canonical AbilityRecord data or fail closed');
   assert.ok(serviceSource.includes('CANONICAL_ABILITY_RECORD_SNAPSHOTS'));
