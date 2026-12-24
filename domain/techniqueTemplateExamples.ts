@@ -323,6 +323,9 @@ export function createTechniqueTemplateExampleRecord(
     || !Number.isFinite(input.createdAtWorldHours) || input.createdAtWorldHours < 0) {
     throw new Error('TECHNIQUE_TEMPLATE_EXAMPLE_ID_OR_TIME_INVALID');
   }
+  if (TECHNIQUE_TEMPLATE_EXAMPLES_V1.some(seed => seed.exampleId === input.exampleId)) {
+    throw new Error('TECHNIQUE_TEMPLATE_EXAMPLE_SYSTEM_ID_RESERVED');
+  }
   const normalized = normalizeExampleInput(
     input.kind, input.input, undefined, input.title, input.createdAtWorldHours,
   );
