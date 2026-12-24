@@ -1,5 +1,4 @@
 import type {
-  FactionMembershipAttendanceSource,
   FactionMembershipContributionReceipt,
   FactionMembershipPolicy,
   FactionMembershipRecord,
