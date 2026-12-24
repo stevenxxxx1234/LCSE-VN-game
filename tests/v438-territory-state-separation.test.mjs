@@ -78,6 +78,9 @@ const governedCountry = territory.applyTerritoryStatePatch({
       claimedAtWorldHours: 62,
       sourceEventId: 'evt:v438:claim-recognized',
       reason: '基于既有历史协议提出的领地宣称。',
+      reviewedByCharacterId: actorCharacterId,
+      reviewedAtWorldHours: 70,
+      reviewSourceEventId: 'evt:v438:claim-review-recognized',
     }],
     taxPolicy: {
       schemaVersion: 1,
