@@ -1369,6 +1369,13 @@ export interface CohortIndividualSkillRequirementV1 {
   minimumSubTier?: number;
 }
 
+export interface CohortProfessionRequirementV1 {
+  id?: string;
+  name?: string;
+  type?: SkillType;
+  minimumTier?: number;
+}
+
 export interface CohortIndividualProfileFilterV1 {
   gender?: CohortGender[];
   minimumAgeInDays?: number;
@@ -1385,6 +1392,7 @@ export interface CohortIndividualProfileFilterV1 {
   minimumAptitudes?: Partial<Record<CohortAptitude, number>>;
   minimumCombatStats?: Partial<Record<CohortCombatAttribute, { tier: number; subTier: number }>>;
   requiredSkills?: CohortIndividualSkillRequirementV1[];
+  requiredProfessions?: CohortProfessionRequirementV1[];
 }
 
 export interface MemberCohortIndividualSelectionFilterV1 extends CohortIndividualProfileFilterV1 {
@@ -1392,6 +1400,9 @@ export interface MemberCohortIndividualSelectionFilterV1 extends CohortIndividua
   programKinds?: FactionMembershipProgramKind[];
   minimumMembershipTier?: number;
   maximumMembershipTier?: number;
+  membershipStatuses?: Array<'active' | 'suspended'>;
+  minimumJoinedAtHours?: number;
+  maximumJoinedAtHours?: number;
   positionIds?: string[];
   organizationUnitFactionIds?: string[];
 }
@@ -1524,6 +1535,28 @@ function validateIndividualProfileFilter(
       }
     }
   }
+  if (filter.requiredProfessions !== undefined) {
+    if (!Array.isArray(filter.requiredProfessions) || filter.requiredProfessions.length > 40) {
+      errors.push('FACTION_COHORT_SELECTION_PROFESSION_FILTER_INVALID');
+    } else {
+      for (const profession of filter.requiredProfessions) {
+        if (!profession || profession.id === undefined && profession.name === undefined && profession.type === undefined
+          || profession.id !== undefined && !isStableId(profession.id)
+          || profession.name !== undefined && (typeof profession.name !== 'string' || !profession.name.trim() || profession.name.length > 80)
+          || profession.type !== undefined && !Object.values(SkillType).includes(profession.type)
+          || profession.minimumTier !== undefined && (!Number.isInteger(profession.minimumTier)
+            || profession.minimumTier < 0 || profession.minimumTier > 12)) {
+          errors.push('FACTION_COHORT_SELECTION_PROFESSION_REQUIREMENT_INVALID');
+          continue;
+        }
+        try {
+          if (profession.name) assertWorldTextAllowed(profession.name, 'Cohort 筛选职业名称');
+        } catch {
+          errors.push('FACTION_COHORT_SELECTION_PROFESSION_FILTER_TEXT_FORBIDDEN');
+        }
+      }
+    }
+  }
 }
 
 function profileMatchesFilter(
@@ -1581,6 +1614,18 @@ function profileMatchesFilter(
       if (!matched) return false;
     }
   }
+  if (filter.requiredProfessions?.length) {
+    if (!profile.professionsAssessed) return false;
+    for (const required of filter.requiredProfessions) {
+      const matched = profile.professions.some(profession =>
+        (required.id === undefined || profession.id === required.id)
+        && (required.name === undefined || profession.name === required.name)
+        && (required.type === undefined || profession.type === required.type)
+        && (required.minimumTier === undefined || profession.tier >= required.minimumTier)
+      );
+      if (!matched) return false;
+    }
+  }
   return true;
 }
 
@@ -1629,6 +1674,22 @@ export function selectMemberCohortIndividuals(
   }
   if (filter.minimumMembershipTier !== undefined && filter.maximumMembershipTier !== undefined
     && filter.minimumMembershipTier > filter.maximumMembershipTier) errors.push('FACTION_COHORT_SELECTION_MEMBERSHIP_RANGE_INVALID');
+  if (filter.membershipStatuses !== undefined
+    && (!Array.isArray(filter.membershipStatuses) || !filter.membershipStatuses.length
+      || filter.membershipStatuses.some(status => !['active', 'suspended'].includes(status))
+      || new Set(filter.membershipStatuses).size !== filter.membershipStatuses.length)) {
+    errors.push('FACTION_COHORT_SELECTION_MEMBERSHIP_STATUS_INVALID');
+  }
+  for (const [value, label] of [
+    [filter.minimumJoinedAtHours, 'JOINED_AT_MIN'],
+    [filter.maximumJoinedAtHours, 'JOINED_AT_MAX'],
+  ] as const) {
+    if (value !== undefined && !isWorldHour(value)) errors.push(`FACTION_COHORT_SELECTION_${label}_INVALID`);
+  }
+  if (filter.minimumJoinedAtHours !== undefined && filter.maximumJoinedAtHours !== undefined
+    && filter.minimumJoinedAtHours > filter.maximumJoinedAtHours) {
+    errors.push('FACTION_COHORT_SELECTION_JOINED_AT_RANGE_INVALID');
+  }
   let positionIds: string[] | undefined;
   let organizationUnitFactionIds: string[] | undefined;
   try {
@@ -1654,6 +1715,9 @@ export function selectMemberCohortIndividuals(
     profileMatchesFilter(profile, filter)
     && (filter.minimumMembershipTier === undefined || profile.membershipTier >= filter.minimumMembershipTier)
     && (filter.maximumMembershipTier === undefined || profile.membershipTier <= filter.maximumMembershipTier)
+    && (!filter.membershipStatuses || filter.membershipStatuses.includes(profile.membershipStatus))
+    && (filter.minimumJoinedAtHours === undefined || profile.joinedAtHours >= filter.minimumJoinedAtHours)
+    && (filter.maximumJoinedAtHours === undefined || profile.joinedAtHours <= filter.maximumJoinedAtHours)
     && (!positionIds || profile.positionId !== null && positionIds.includes(profile.positionId))
     && (!organizationUnitFactionIds || organizationUnitFactionIds.includes(profile.organizationUnitFactionId || cohort.organizationUnitFactionId || cohort.factionId))
   );
