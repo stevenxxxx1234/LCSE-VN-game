@@ -75,6 +75,10 @@ on:
       - domain/saveBundleContract.ts
       - tests/v409-technique-library-save-bundle.test.mjs
       - tests/v410-legacy-technique-supernal-migration.test.mjs
+      - tests/v411-female-only-item-eligibility.test.mjs
+      - domain/femaleOnlyRules.ts
+      - domain/equipmentRules.ts
+      - domain/itemTransaction.ts
       - domain/techniqueProgressionRules.ts
       - stores/useWorldStore.ts
       - domain/techniqueRules.ts
@@ -221,6 +225,9 @@ jobs:
 
       - name: Run V410 legacy technique supernal migration boundary
         run: npm run test:v410-legacy-technique-supernal-migration
+
+      - name: Run V411 female-only item eligibility
+        run: npm run test:v411-female-only-item-eligibility
 
       - name: Run existing technique, NPC, mode and persistence regression gates
         shell: bash
