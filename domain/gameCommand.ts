@@ -14,6 +14,10 @@ export type GameCommandType =
   | 'territory.governance.authority.configure'
   | 'territory.governance.city.delegate'
   | 'territory.governance.city.revoke'
+  | 'territory.state.initialize'
+  | 'territory.claim.submit'
+  | 'territory.claim.review'
+  | 'territory.claim.withdraw'
   | 'faction.admission.apply'
   | 'faction.admission.withdraw'
   | 'faction.admission.approve'
@@ -164,6 +168,8 @@ export const GAME_COMMAND_TYPES: readonly GameCommandType[] = [
   'territory.affiliation.grant', 'territory.affiliation.end',
   'territory.governance.charter.establish', 'territory.governance.authority.configure',
   'territory.governance.city.delegate', 'territory.governance.city.revoke',
+  'territory.state.initialize', 'territory.claim.submit',
+  'territory.claim.review', 'territory.claim.withdraw',
   'faction.admission.apply', 'faction.admission.withdraw',
   'equipment.equip', 'equipment.unequip', 'combat.resolve-basic-attack', 'combat.resolve-round', 'combat.disposition', 'crafting.execute',
   'economy.service.deliver', 'economy.currency.transfer', 'economy.asset.purchase', 'economy.asset.sell', 'inheritance.distribute', 'npc-agent.decide', 'npc.work.execute', 'npc.social.execute', 'npc.job.apply', 'npc.job.review', 'world.advance', 'world.initialize', 'relationship.set', 'relationship.remove', 'world.npc-schedule',
