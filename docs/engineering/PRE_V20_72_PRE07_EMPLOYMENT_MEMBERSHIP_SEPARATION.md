@@ -1,0 +1,91 @@
+# PRE-07 工程单元：雇佣合同与组织成员 / 学员身份解耦
+
+## 1. 本单元边界
+
+本单元对应《VN Simulator V20.72.0—V20.80.0 阶段详细内容扩展》PRE-07 中的 A / B / C 身份分层原则，当前仅完成其中最直接的根因修复：
+
+- A：领地居民、民众、国籍或军事身份（只有具备明确治理关系的领地实体才有此层）。
+- B：正式组织成员身份（成员名册、成员等级、贡献和组织专属准入规则）。
+- C：具体运营岗位与雇佣合同（管理、主管、专业职位、普通岗位等）。
+
+三层可以独立存在、独立取得和独立终止；不能因 C 层雇佣而推导 B 层成员、学生或 A 层国籍/领地居民身份。本次不将“注册在某个 Country 下”当作主权或国籍证据。
+
+## 2. 原始根因与旧行为
+
+正式岗位入职入口是 `FactionScreen → hireCharacterViaLcse → professionHireLcseAdapter → hireCharacterToFaction`。服务原先在创建 `Character.professions[]` 雇佣合同的同一 TurnTransaction 中，还自动：
+
+1. 将员工姓名加入 `Faction.members`；
+2. 将员工 ID 加入 `Faction.memberCharacterIds`；
+3. 若没有 Enrollment，则新建 `Faction.enrollments[]` 学员记录；
+4. LCSE GoalContract 将“成为组织成员”和“成为学员”定义为雇佣成功的必需后置事实。
+
+这使得岗位聘用不只是 C 层事实，还会意外制造 B 层成员与教育 Enrollment。它与 PRE-07 要求的独立关系模型冲突。
+
+## 3. 本次提交的实现
+
+### 3.1 权威招聘写入
+
+`services/professionalService.ts#hireCharacterToFaction` 现在只对招聘势力写入岗位名额变化；角色的正式雇佣合同仍写入 `Character.professions[]`。在该写入路径中不再追加或删除：
+
+- `Faction.members`
+- `Faction.memberCharacterIds`
+- `Faction.enrollments`
+
+招聘资格、技能资格、组织等阶、资金可负担性、招聘名额、排班、稳定 CharacterId、合同幂等和 TurnTransaction / GameCommand 边界保持原样。岗位名额仍在事务内回读；角色 Profession 仍通过原有 Character Store 写入。
+
+### 3.2 PRE / POST 状态证据
+
+`domain/lcse/professionHireAdapter.ts` 的 Faction 快照保存雇佣前的：
+
+- 兼容姓名名册 `members`
+- 稳定成员 ID `memberCharacterIds`
+- 完整 `enrollments`
+
+提交后 Adapter 独立回读活动 Profession、岗位名额，并逐项比较以上成员 / Enrollment 状态与雇佣前快照。成员或学生身份被意外更改时，LCSE readback 不会将结果标记为成功。
+
+Adapter 版本从 `1.0.0` 升为 `2.0.0`；GoalContract 和 TransitionSpecification 升为版本 2。新结果事实为：
+
+1. `hire.result.profession-active`
+2. `hire.result.membership-unchanged`
+3. `hire.result.enrollment-unchanged`
+4. `hire.result.opening-capacity-decremented`
+
+TransitionSpecification 的输出结构只包含 `Character.Profession` 和 `FactionJobOpening.openingsRemaining`；成员与 Enrollment 是被保护的输入关系，不是入职输出。
+
+### 3.3 UI 说明
+
+招聘区域现在明确告知玩家：入职只创建独立雇佣合同，不会自动加入组织成员或学员名册；成功提示也同步说明这点。已有的组织成员申请与学院 enrollment 流程没有被删除或替换。
+
+## 4. 存档与兼容性
+
+- 不删除、不重命名、不迁移现有 `members`、`memberCharacterIds` 或 `enrollments` 字段。
+- 不扫描并自动“纠正”旧档中曾因历史入职产生的成员 / Enrollment；无法从旧状态可靠判断角色是否原本主动申请加入，故不能擅自删除。
+- 已有雇佣合同 `Character.professions[]` 原样保留；本次只改变未来入职的附带副作用。
+- 旧版姓名兼容投影、旧组织登记和既有退出流程仍保留。
+
+## 5. 测试与验收
+
+新增 `tests/v413-pre07-employment-membership-separation.test.mjs`，检查招聘写入块不生成成员姓名、成员 ID 或 Enrollment，快照覆盖三种关系，提交后 readback 比较三者不变，并核对 LCSE 版本、GoalContract、TransitionSpecification 和 UI 提示。
+
+扩展 `tests/v305-profession-hire-shadow.test.mjs`，验证新 GoalContract / TransitionSpecification 版本和输出结构；更新 `tests/v308-profession-hire-runtime-isolation.test.mjs` 以验证 Adapter 2.0.0。
+
+CI 门禁包含：
+- V413 PRE-07 分离回归；
+- V305 LCSE profession.hire Shadow 合同回归；
+- V412 独立职业准入；
+- V387–V411 功法、NPC、双模式和存档回归。
+
+此文档创建时 V413 与该次整体 CI 仍待执行结果；以之后的实际 Actions 结果为验收依据。
+
+## 6. 明确未完成的 PRE-07 内容
+
+以下项目不得因本次招聘解耦而误标为完成：
+
+- A 层：国家/领地治理实体、居民或人口名册、国籍、迁入迁出、双重或多重国籍、军事身份。现有 Country / 地域登记不能自动证明主权关系。
+- B 层：正式成员独立申请、退出与开除、五级成员等级、贡献积分、组织类型专属成员晋升与准入公式。
+- C 层：岗位与组织成员身份完全分视图、五级职位职级、工时/贡献成长、管理岗位资历门槛，以及岗位离职后成员身份保留或另行退出的 UI / 规则。
+- 旧 `assignFactionRole` 仍将部分显式岗位/角色分配同步到旧 `memberCharacterIds` 兼容投影；`deriveFactionRoster` 仍把雇佣合同合并到传统名册显示。下一单元需以新增独立读模型分阶段处理，保留旧 API 和旧存档，不可一次性重写。
+
+## 7. 回滚原则
+
+若回归发现招聘名额、雇佣合同、薪资结算、岗位资格或 LCSE 幂等行为退化，应回滚本单元的入职副作用分离，而不是回滚或清理既有成员/Enrollment 数据。不得以自动补写成员或学生记录作为兼容手段。
