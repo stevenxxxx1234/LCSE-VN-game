@@ -534,6 +534,40 @@ function buildMaterializedCharacter(input: {
   return candidate;
 }
 
+/**
+ * CharacterStore performs declared normalization (for example, derives
+ * equipment EP bonuses and fills legacy asset display fields). Verify that
+ * every value supplied by the cohort snapshot survives that projection,
+ * without requiring the input to pre-populate derived/default-only fields.
+ */
+function assertSnapshotValuesPreserved(
+  expected: unknown,
+  actual: unknown,
+  path: string,
+): void {
+  if (expected === undefined) return;
+  if (expected === null || typeof expected !== 'object') {
+    if (!Object.is(expected, actual)) {
+      throw new Error(`FACTION_MEMBER_COHORT_SNAPSHOT_VALUE_LOST:${path}`);
+    }
+    return;
+  }
+  if (Array.isArray(expected)) {
+    if (!Array.isArray(actual) || actual.length !== expected.length) {
+      throw new Error(`FACTION_MEMBER_COHORT_SNAPSHOT_COLLECTION_CHANGED:${path}`);
+    }
+    expected.forEach((value, index) => assertSnapshotValuesPreserved(value, actual[index], `${path}[${index}]`));
+    return;
+  }
+  if (!actual || typeof actual !== 'object' || Array.isArray(actual)) {
+    throw new Error(`FACTION_MEMBER_COHORT_SNAPSHOT_OBJECT_LOST:${path}`);
+  }
+  for (const [key, value] of Object.entries(expected as Record<string, unknown>)) {
+    if (value === undefined || key === 'derivedEPBonuses') continue;
+    assertSnapshotValuesPreserved(value, (actual as Record<string, unknown>)[key], `${path}.${key}`);
+  }
+}
+
 function assertCharacterMatchesMemberProfile(
   character: Character,
   profile: MemberCohortIndividualizationProfileV1,
@@ -608,15 +642,11 @@ function assertCharacterMatchesMemberProfile(
       && JSON.stringify(character.territorialAffiliations || []) !== JSON.stringify(snapshot.territorialAffiliations)
     || (character.location.countryName !== (snapshot.location?.countryName || '未知国度'))
     || (character.location.cityName !== (snapshot.location?.cityName || '未登记'))
-    || JSON.stringify(character.assets) !== JSON.stringify(snapshot.assets)
     || JSON.stringify(character.professionQualifications || []) !== JSON.stringify(profile.professions)) {
     throw new Error('FACTION_MEMBER_COHORT_CHARACTER_VALUE_SNAPSHOT_READBACK_MISMATCH');
   }
-  const actualEquipmentIds = Object.fromEntries(Object.entries(character.equipment || {}).map(([slot, item]) => [slot, item?.id || null]));
-  const expectedEquipmentIds = Object.fromEntries(Object.entries(snapshot.equipment || {}).map(([slot, item]) => [slot, item?.id || null]));
-  if (JSON.stringify(actualEquipmentIds) !== JSON.stringify(expectedEquipmentIds)) {
-    throw new Error('FACTION_MEMBER_COHORT_CHARACTER_EQUIPMENT_READBACK_MISMATCH');
-  }
+  assertSnapshotValuesPreserved(snapshot.assets, character.assets, 'assets');
+  assertSnapshotValuesPreserved(snapshot.equipment, character.equipment, 'equipment');
   if (JSON.stringify(character.skills) !== JSON.stringify(profile.skills)) {
     throw new Error('FACTION_MEMBER_COHORT_CHARACTER_SKILL_READBACK_MISMATCH');
   }
