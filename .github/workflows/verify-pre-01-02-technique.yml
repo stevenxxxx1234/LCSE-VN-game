@@ -107,6 +107,9 @@ on:
       - components/FactionOrganizationEditor.tsx
       - components/FactionScreen.tsx
       - tests/v427-faction-position-five-tier.test.mjs
+      - tests/v428-profession-position-work-shift-attendance.test.mjs
+      - services/abilityService.ts
+      - docs/engineering/PRE_V20_72_PRE07_C_LAYER_WORK_ATTENDANCE_V428.md
       - docs/engineering/PRE_V20_72_PRE07_C_LAYER_FIVE_TIER_POSITION_POLICY_V427.md
       - docs/engineering/PRE_V20_72_PRE07_TERRITORIAL_AFFILIATION_TRANSACTION_V426.md
       - docs/engineering/PRE_V20_72_PRE07_TERRITORIAL_ISSUER_POLICY_V425.md
@@ -356,6 +359,9 @@ jobs:
 
       - name: Run V427 independent five-tier organizational position policy
         run: npm run test:v427-faction-position-five-tier
+
+      - name: Run V428 C-layer Profession work-shift attendance evidence
+        run: npm run test:v428-profession-position-work-shift-attendance
 
       - name: Run V371 faction membership exit/application regression
         run: npm run test:v371-faction-membership-confirmation-ui
