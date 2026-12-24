@@ -37,9 +37,13 @@ import { useWorldStore } from '../stores/useWorldStore';
 import { useGameStore } from '../stores/useGameStore';
 import { createEmptyEroticCard, useEroticStatusStore } from '../stores/useEroticStatusStore';
 import '../domain/v416ModelExtensions';
+import '../domain/v217ModelExtensions';
+import '../domain/v423ModelExtensions';
 import '../domain/v441ModelExtensions';
 import '../domain/v444ModelExtensions';
 import { normalizeInventoryItems, validateUniqueItemOwnership } from '../domain/itemOwnership';
+import { normalizeAbilityList } from '../domain/abilityCatalog';
+import { validateTerritorialAffiliationWorldReferences } from '../domain/territorialAffiliationRules';
 
 export interface MaterializeMemberCohortIndividualInput {
   factionId: string;
@@ -335,9 +339,20 @@ function assertMaterializableMemberProfile(
   if (profile.count !== 1) throw new Error('FACTION_MEMBER_COHORT_MATERIALIZATION_REQUIRES_COUNT_ONE_PROFILE');
   if (!profile.membershipSnapshot) throw new Error('FACTION_MEMBER_COHORT_MEMBERSHIP_LEDGER_SNAPSHOT_REQUIRED');
   if (!profile.characterSnapshot) throw new Error('FACTION_MEMBER_COHORT_COMPLETE_CHARACTER_VALUE_SNAPSHOT_REQUIRED');
-  const snapshotValidation = validateMemberCohortCharacterSnapshot(profile.characterSnapshot, profile.ageInDays);
+  const snapshotValidation = validateMemberCohortCharacterSnapshot(
+    profile.characterSnapshot,
+    profile.ageInDays,
+    profile.skills,
+  );
   if (!snapshotValidation.ok) {
     throw new Error(`FACTION_MEMBER_COHORT_CHARACTER_SNAPSHOT_INVALID:${snapshotValidation.errors.join(';')}`);
+  }
+  const affiliationValidation = validateTerritorialAffiliationWorldReferences(
+    profile.characterSnapshot.territorialAffiliations ?? [],
+    useWorldStore.getState().countries || [],
+  );
+  if (!affiliationValidation.ok) {
+    throw new Error(`FACTION_MEMBER_COHORT_TERRITORIAL_AFFILIATIONS_INVALID:${affiliationValidation.errors.join(';')}`);
   }
   if (profile.charmValue === null) throw new Error('FACTION_MEMBER_COHORT_CHARM_VALUE_UNASSESSED');
   if (profile.gender !== '男性' && profile.gender !== '女性') {
@@ -360,6 +375,11 @@ function assertMaterializableMemberProfile(
   }
   if (!profile.skillsAssessed || !profile.professionsAssessed) {
     throw new Error('FACTION_MEMBER_COHORT_MATERIALIZATION_REQUIRES_ASSESSED_SKILL_AND_PROFESSION_PROFILES');
+  }
+  const canonicalAbilities = normalizeAbilityList(profile.skills, 0);
+  if (canonicalAbilities.length !== profile.skills.length
+    || JSON.stringify(canonicalAbilities) !== JSON.stringify(profile.skills)) {
+    throw new Error('FACTION_MEMBER_COHORT_MATERIALIZATION_REQUIRES_CANONICAL_ABILITY_RECORD_SNAPSHOTS');
   }
   if (Object.values(profile.aptitudes).some(tier => tier === null)) {
     throw new Error('FACTION_MEMBER_COHORT_MATERIALIZATION_REQUIRES_COMPLETE_APTITUDES');
@@ -472,6 +492,13 @@ function buildMaterializedCharacter(input: {
     lifespanDays: 0,
     lifespanBonusDays: characterSnapshot.lifespanBonusDays,
     lifeSupportHistory: structuredClone(characterSnapshot.lifeSupportHistory),
+    ...(characterSnapshot.activeCultivationMethodId ? { activeCultivationMethodId: characterSnapshot.activeCultivationMethodId } : {}),
+    ...(characterSnapshot.activeSpiritMethodId ? { activeSpiritMethodId: characterSnapshot.activeSpiritMethodId } : {}),
+    ...(characterSnapshot.activeDefenseTechniqueId ? { activeDefenseTechniqueId: characterSnapshot.activeDefenseTechniqueId } : {}),
+    ...(characterSnapshot.activeMovementTechniqueId ? { activeMovementTechniqueId: characterSnapshot.activeMovementTechniqueId } : {}),
+    ...(characterSnapshot.activeTechniqueLoadout ? { activeTechniqueLoadout: structuredClone(characterSnapshot.activeTechniqueLoadout) } : {}),
+    ...(characterSnapshot.territorialAffiliations
+      ? { territorialAffiliations: structuredClone(characterSnapshot.territorialAffiliations) } : {}),
     description: characterSnapshot.description,
     height: characterSnapshot.height,
     bodyType: profile.bodyType as Character['bodyType'],
@@ -560,6 +587,14 @@ function assertCharacterMatchesMemberProfile(
     || character.lifespanDays <= character.ageInDays
     || (character as Character & { lifespanBonusDays?: number }).lifespanBonusDays !== snapshot.lifespanBonusDays
     || JSON.stringify((character as Character & { lifeSupportHistory?: unknown }).lifeSupportHistory) !== JSON.stringify(snapshot.lifeSupportHistory)
+    || character.activeCultivationMethodId !== snapshot.activeCultivationMethodId
+    || character.activeSpiritMethodId !== snapshot.activeSpiritMethodId
+    || character.activeDefenseTechniqueId !== snapshot.activeDefenseTechniqueId
+    || character.activeMovementTechniqueId !== snapshot.activeMovementTechniqueId
+    || snapshot.activeTechniqueLoadout !== undefined
+      && JSON.stringify(character.activeTechniqueLoadout) !== JSON.stringify(snapshot.activeTechniqueLoadout)
+    || snapshot.territorialAffiliations !== undefined
+      && JSON.stringify(character.territorialAffiliations || []) !== JSON.stringify(snapshot.territorialAffiliations)
     || (character.location.countryName !== (snapshot.location?.countryName || '未知国度'))
     || (character.location.cityName !== (snapshot.location?.cityName || '未登记'))
     || JSON.stringify(character.assets) !== JSON.stringify(snapshot.assets)
