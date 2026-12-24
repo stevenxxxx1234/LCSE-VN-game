@@ -70,6 +70,13 @@ const applicant = {
   skills: [{ id: 'skill:v433:operations', name: '行政运营', category: opening.requiredSkillCategory, subCategory: opening.requiredSkillSubCategory, tier: 4 }],
 };
 let characters = [applicant, {
+  characterId: reviewerId,
+  name: '北境政府授权审批人',
+  lifeStatus: 'alive',
+  territorialAffiliations: [],
+  professions: [],
+  skills: [],
+}, {
   characterId: managerId,
   name: '组织部门经理',
   lifeStatus: 'alive',
