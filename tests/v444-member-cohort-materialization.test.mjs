@@ -499,6 +499,7 @@ try {
   assert.match(serviceSource, /lifeSupportHistory:\\s*[A-Za-z_$][\\w$]*(?:\\.[A-Za-z_$][\\w$]*)*\\.lifeSupportHistory/);
   assert.ok(serviceSource.includes('COHORT_CHARACTER_SNAPSHOT_REQUIRED'));
   assert.ok(serviceSource.includes('COHORT_CHARACTER_CHARM_VALUE_UNASSESSED'));
+  assert.ok(serviceSource.includes('COHORT_CHARACTER_PROFILE_READBACK_MISMATCH'));
   assert.ok(!serviceSource.includes('lifespanDays: 36500'),
     'materialization must not invent a fixed Character lifespan');
   assert.ok(!serviceSource.includes('charm: profile.charmValue ?? 0'),
