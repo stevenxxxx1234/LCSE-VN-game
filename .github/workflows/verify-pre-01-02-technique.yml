@@ -72,6 +72,8 @@ on:
       - tests/v406-technique-numeric-template-matrix.test.mjs
       - tests/v407-technique-example-provenance.test.mjs
       - tests/v408-technique-example-concurrency.test.mjs
+      - domain/saveBundleContract.ts
+      - tests/v409-technique-library-save-bundle.test.mjs
       - stores/useWorldStore.ts
       - domain/techniqueRules.ts
       - domain/techniqueTemplateRules.ts
@@ -211,6 +213,9 @@ jobs:
 
       - name: Run V408 technique example concurrency guards
         run: npm run test:v408-technique-example-concurrency
+
+      - name: Run V409 technique library save bundle compatibility
+        run: npm run test:v409-technique-library-save-bundle
 
       - name: Run existing technique, NPC, mode and persistence regression gates
         shell: bash
