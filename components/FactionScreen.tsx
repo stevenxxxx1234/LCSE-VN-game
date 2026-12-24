@@ -8,6 +8,7 @@ import { allWorldFactions, findWorldRegion, moveWorldRegionSubtree, renameWorldR
 import { useInteractionStore } from '../stores/useInteractionStore';
 import CharacterScreen from './CharacterScreen';
 import FactionOrganizationEditor from './FactionOrganizationEditor';
+import { FactionAdmissionPanel } from './FactionAdmissionPanel';
 import { deriveFactionRosterLayers } from '../domain/factionIdentityRules';
 import { deleteFactionOrganization, moveFactionOrganization } from '../services/factionIdentityService';
 import { executeAuthoritativeMutation } from '../services/authoritativeMutation';
@@ -846,6 +847,8 @@ const FactionScreen: React.FC<FactionScreenProps> = ({ onClose }) => {
                                     </div>
                                     {selectedFactionRosterLayers.positions.length > 0 && <div className="border-t border-gray-700 pt-3">
                                         <h4 className="text-amber-300 font-semibold mb-2">组织任命 / 管理职务</h4>
+                                        <FactionAdmissionPanel factionId={selectedFaction.id} />
+
                                         <ul className="space-y-2">{selectedFactionRosterLayers.positions.map((row, index) => <li key={row.characterId || `legacy-position-${row.characterName}-${index}`} className="flex flex-wrap items-center gap-2 p-2 bg-gray-900/60 rounded">
                                             {row.character ? <button type="button" className="text-pink-300 hover:underline text-sm font-medium" onClick={() => setPanelChar(row.character!.characterId || row.character!.name)}>{row.characterName}</button> : <span className="text-amber-300 text-sm">{row.characterName}（未解析）</span>}
                                             <div className="flex flex-wrap gap-1">{row.roleTitles.map((title, roleIndex) => <span key={`${title}-${roleIndex}`} className="text-[11px] rounded bg-amber-900/70 px-2 py-1 text-amber-200">{title}</span>)}</div>
