@@ -7,36 +7,19 @@ const require = createRequire(import.meta.url);
 const ts = require('typescript');
 const originalLoad = Module._load;
 
+const membership = require('../.test-build/domain/factionMembershipRules.js');
+const position = require('../.test-build/domain/factionPositionRules.js');
 const faction = (id, name, extra = {}) => ({
   id, name, tier: 3, description: '', leader: '', members: [], memberCharacterIds: [],
   roleAssignments: [], enrollments: [], assets: { currency: 1000 }, diplomacy: [], ...extra,
 });
 const makeWorld = () => {
   const government = faction('f:v432:government', '北境政务机关', {
-    membershipPolicy: {
-      schemaVersion: 1, rulesetId: 'faction-membership-v1', enabled: true,
-      organizationType: 'company', programKind: 'commercial-subscriber',
-      tierRetention: 'highest-attained', attendanceSources: [],
-      tiers: [
-        { tier: 1, label: '会员一阶', description: '基础会员', allOf: {} },
-        { tier: 2, label: '会员二阶', description: '消费会员', allOf: { lifetimeSpend: 100 } },
-        { tier: 3, label: '会员三阶', description: '进阶会员', allOf: { lifetimeSpend: 500 } },
-        { tier: 4, label: '会员四阶', description: '高级会员', allOf: { lifetimeSpend: 1000 } },
-        { tier: 5, label: '会员五阶', description: '尊享会员', allOf: { lifetimeSpend: 2000 } },
-      ],
-    },
-    positionPolicy: {
-      schemaVersion: 1, rulesetId: 'faction-position-tier-v1', enabled: true,
-      tierRetention: 'current-eligibility',
-      initialTierByRoleKind: { leader: 3, owner: 3, controller: 3, manager: 3, supervisor: 3, executive: 3, custom: 1 },
-      tiers: [
-        { tier: 1, label: '初任', description: '基础', allOf: {} },
-        { tier: 2, label: '熟练', description: '熟练', allOf: { contributionPoints: 100 } },
-        { tier: 3, label: '资深', description: '资深', allOf: { contributionPoints: 300 } },
-        { tier: 4, label: '核心', description: '核心', allOf: { contributionPoints: 600 } },
-        { tier: 5, label: '领袖', description: '领袖', allOf: { contributionPoints: 1000 } },
-      ],
-    },
+    membershipPolicy: membership.createDefaultFactionMembershipPolicy({
+      organizationType: 'company',
+      programKind: 'commercial-subscriber',
+    }),
+    positionPolicy: position.createDefaultFactionPositionPolicy(),
     jobOpenings: [{
       id: 'job:v432:operations', title: '行政运营专员', description: '行政运营岗位',
       active: true, openingsRemaining: 1, annualSalary: 1000,
