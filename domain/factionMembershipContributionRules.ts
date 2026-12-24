@@ -9,6 +9,8 @@ export interface FactionMembershipCoursePurchaseInput {
   factionId: string;
   characterId: string;
   offerId: string;
+  /** The exact transaction ID used by the payer/payee EconomyLedger pair. */
+  sourceReferenceId: string;
   tuition: number;
   occurredAtHours: number;
 }
@@ -50,6 +52,7 @@ export function createFactionMembershipCoursePurchaseReceipt(
   const factionId = requireStableId(input?.factionId, 'faction_id');
   const characterId = requireStableId(input?.characterId, 'character_id');
   const offerId = requireStableId(input?.offerId, 'offer_id');
+  const sourceReferenceId = requireStableId(input?.sourceReferenceId, 'source_reference_id');
   if (!Number.isSafeInteger(input.tuition) || input.tuition < 0) {
     throw new Error('FACTION_MEMBERSHIP_COURSE_PURCHASE_TUITION_INVALID');
   }
@@ -69,6 +72,7 @@ export function createFactionMembershipCoursePurchaseReceipt(
     attendanceCount: 0,
     occurredAtHours: input.occurredAtHours,
     sourceId,
+    sourceReferenceId,
     description: '完成组织课程学费支付',
   };
 }
