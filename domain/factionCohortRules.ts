@@ -26,7 +26,9 @@ export type CohortCombatAttribute =
   | 'earthControl' | 'windControl' | 'thunderControl';
 export interface CohortSkillProfileSkillV1 {
   /** Mirrors the existing Character Skill contract. */
+  id: string;
   name: string;
+  description: string;
   type: SkillType;
   tier: number;
   subTier: number;
@@ -41,6 +43,17 @@ export interface CohortSkillProfileV1 {
   profileId: string;
   count: number;
   skills: CohortSkillProfileSkillV1[];
+}
+
+/** Exact non-scheduled Character.Profession fields used for qualification filtering. */
+export interface CohortProfessionSnapshotV1 {
+  id: string;
+  name: string;
+  description: string;
+  type: SkillType;
+  tier: number;
+  annualSalary: number;
+  employerName: string;
 }
 
 export interface CohortIndividualProfileBaseV1 {
@@ -59,10 +72,14 @@ export interface CohortIndividualProfileBaseV1 {
   aptitudes: Record<CohortAptitude, number | null>;
   skillsAssessed: boolean;
   skills: CohortSkillProfileSkillV1[];
+  professionsAssessed: boolean;
+  professions: CohortProfessionSnapshotV1[];
 }
 
 export interface MemberCohortIndividualizationProfileV1 extends CohortIndividualProfileBaseV1 {
   membershipTier: number;
+  membershipStatus: 'active' | 'suspended';
+  joinedAtHours: number;
   positionId: string | null;
   /** Missing means the host Faction; explicit branch IDs remain independently addressable. */
   organizationUnitFactionId?: string;
@@ -424,7 +441,13 @@ function validateSkillProfileDistribution(
     }
     const skillKeys = new Set<string>();
     for (const skill of raw.skills) {
-      if (!skill || typeof skill.name !== 'string' || !skill.name.trim() || skill.name.length > 80
+      if (!isRecord(skill) || Object.keys(skill).some(key => ![
+        'id', 'name', 'description', 'type', 'tier', 'subTier', 'currentEP',
+        'category', 'subCategory', 'qualityTier', 'proficiency',
+      ].includes(key))
+        || !isStableId(skill.id)
+        || typeof skill.name !== 'string' || !skill.name.trim() || skill.name.length > 80
+        || typeof skill.description !== 'string' || skill.description.length > 500
         || !Object.values(SkillType).includes(skill.type)
         || !Number.isInteger(skill.tier) || skill.tier < 0 || skill.tier > 12
         || !Number.isInteger(skill.subTier) || skill.subTier < 0 || skill.subTier > 4
@@ -439,6 +462,7 @@ function validateSkillProfileDistribution(
       }
       try {
         assertWorldTextAllowed(skill.name, '聚合技能名称');
+        assertWorldTextAllowed(skill.description, '聚合技能说明');
         if (skill.category) assertWorldTextAllowed(skill.category, '聚合技能类别');
         if (skill.subCategory) assertWorldTextAllowed(skill.subCategory, '聚合技能子类别');
       } catch {
@@ -584,6 +608,35 @@ function validateIndividualProfileBase(
       ? [{ profileId: raw.profileId, count: profileCount, skills: raw.skills }]
       : [], raw.skillsAssessed ? 0 : profileCount, profileCount, `${label}_INDIVIDUAL`, skillValidation);
     errors.push(...skillValidation);
+  }
+  if (typeof raw.professionsAssessed !== 'boolean' || !Array.isArray(raw.professions)
+    || raw.professions.length > 40 || raw.professionsAssessed === false && raw.professions.length > 0) {
+    errors.push(`FACTION_COHORT_${label}_INDIVIDUAL_PROFESSIONS_INVALID`);
+  } else {
+    const professionIds = new Set<string>();
+    for (const profession of raw.professions) {
+      if (!isRecord(profession) || Object.keys(profession).some(key => ![
+        'id', 'name', 'description', 'type', 'tier', 'annualSalary', 'employerName',
+      ].includes(key))
+        || !isStableId(profession.id) || professionIds.has(profession.id)
+        || typeof profession.name !== 'string' || !profession.name.trim() || profession.name.length > 80
+        || typeof profession.description !== 'string' || profession.description.length > 500
+        || !Object.values(SkillType).includes(profession.type)
+        || !isNonNegativeSafeInteger(profession.tier, 12)
+        || typeof profession.annualSalary !== 'number' || !Number.isFinite(profession.annualSalary) || profession.annualSalary < 0
+        || typeof profession.employerName !== 'string' || profession.employerName.length > 120) {
+        errors.push(`FACTION_COHORT_${label}_INDIVIDUAL_PROFESSION_INVALID`);
+        continue;
+      }
+      professionIds.add(profession.id);
+      try {
+        assertWorldTextAllowed(profession.name, '聚合职业名称');
+        assertWorldTextAllowed(profession.description, '聚合职业说明');
+        assertWorldTextAllowed(profession.employerName, '聚合职业雇主');
+      } catch {
+        errors.push(`FACTION_COHORT_${label}_INDIVIDUAL_PROFESSION_TEXT_FORBIDDEN`);
+      }
+    }
   }
 }
 
@@ -801,7 +854,8 @@ function validateMemberIndividualizationProfiles(
     if (!isRecord(raw) || Object.keys(raw).some(key => ![
       'profileId', 'count', 'sourceEventId', 'createdAtWorldHours', 'gender', 'ageInDays', 'charmValue',
       'cultivationTier', 'spiritTier', 'combatStats', 'aptitudes', 'skillsAssessed', 'skills',
-      'membershipTier', 'positionId', 'organizationUnitFactionId',
+      'professionsAssessed', 'professions', 'membershipTier', 'membershipStatus', 'joinedAtHours',
+      'positionId', 'organizationUnitFactionId',
     ].includes(key))) {
       errors.push('FACTION_MEMBER_COHORT_INDIVIDUAL_PROFILE_OBJECT_INVALID');
       continue;
@@ -816,6 +870,10 @@ function validateMemberIndividualizationProfiles(
       events.add(raw.sourceEventId);
     }
     if (isNonNegativeSafeInteger(raw.count)) total += raw.count;
+    if (!['active', 'suspended'].includes(String(raw.membershipStatus))
+      || !isWorldHour(raw.joinedAtHours)) {
+      errors.push('FACTION_MEMBER_COHORT_INDIVIDUAL_MEMBERSHIP_STATUS_OR_JOIN_TIME_INVALID');
+    }
     if (typeof raw.membershipTier !== 'number' || !Number.isInteger(raw.membershipTier) || raw.membershipTier < 1 || raw.membershipTier > 5) {
       errors.push('FACTION_MEMBER_COHORT_INDIVIDUAL_MEMBERSHIP_TIER_INVALID');
     }
@@ -856,7 +914,7 @@ function validateUnitIndividualizationProfiles(
     if (!isRecord(raw) || Object.keys(raw).some(key => ![
       'profileId', 'count', 'sourceEventId', 'createdAtWorldHours', 'gender', 'ageInDays', 'charmValue',
       'cultivationTier', 'spiritTier', 'combatStats', 'aptitudes', 'skillsAssessed', 'skills',
-      'militaryRank', 'equipmentSetId', 'supplyStatus',
+      'professionsAssessed', 'professions', 'militaryRank', 'equipmentSetId', 'supplyStatus',
     ].includes(key))) {
       errors.push('FACTION_UNIT_COHORT_INDIVIDUAL_PROFILE_OBJECT_INVALID');
       continue;
