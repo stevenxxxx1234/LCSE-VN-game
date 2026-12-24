@@ -364,17 +364,34 @@ const TechniqueLibraryPanel: React.FC<TechniqueLibraryPanelProps> = ({
         nowWorldHours: now,
         source: 'ai-assisted',
       });
-      const suggestions = await generateTechniqueDefinitionSuggestions(seeds.map((item, index) => ({
-        index,
-        category: item.category,
-        subCategory: item.subCategory,
-        effectKind: item.effectKind,
-        effectMode: item.effectMode,
-        femaleOnly: item.femaleOnly === true,
-        dualCultivation: item.dualCultivation === true,
-        name: item.name || undefined,
-        description: item.description || undefined,
-      })), aiConfig);
+      const activeExamples = listTechniqueTemplateExamples(undefined, templateExamples);
+      const suggestionSeeds = seeds.map((item, index) => {
+        const dual = item.dualCultivation === true || item.effectKind === 'dualCultivation' || item.subCategory === '双修';
+        const kind = dual ? 'dual-cultivation' as const
+          : item.femaleOnly === true ? 'female-exclusive' as const : 'standard' as const;
+        const references = activeExamples.filter(example =>
+          example.kind === kind
+          && example.input.category === item.category
+          && example.input.subCategory === item.subCategory
+          && (item.effectKind === undefined || example.input.effectKind === item.effectKind),
+        ).slice(0, 2).map(example => ({
+          name: example.input.name,
+          description: example.input.description.slice(0, 600),
+        }));
+        return {
+          index,
+          category: item.category,
+          subCategory: item.subCategory,
+          effectKind: item.effectKind,
+          effectMode: item.effectMode,
+          femaleOnly: item.femaleOnly === true,
+          dualCultivation: dual,
+          name: item.name || undefined,
+          description: item.description || undefined,
+          ...(references.length ? { referenceExamples: references } : {}),
+        };
+      });
+      const suggestions = await generateTechniqueDefinitionSuggestions(suggestionSeeds, aiConfig);
       const completed = seeds.map((item, index) => {
         const { source: _source, createdAtWorldHours: _createdAt, updatedAtWorldHours: _updatedAt, ...portable } = item;
         return { ...portable, name: suggestions[index].name, description: suggestions[index].description };
