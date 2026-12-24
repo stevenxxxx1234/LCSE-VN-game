@@ -258,3 +258,126 @@ export function applyFactionMembershipWorkShiftAttendance(
     changed: true,
   };
 }
+
+
+export interface FactionMembershipServiceDeliveryInput {
+  factionId: string;
+  characterId: string;
+  professionId: string;
+  /** Stable event ID of the completed professional service delivery transaction. */
+  sourceReferenceId: string;
+  occurredAtHours: number;
+}
+
+export interface FactionMembershipServiceDeliveryUpdate {
+  membershipRecords: FactionMembershipRecord[];
+  updatedRecord: FactionMembershipRecord;
+  receipt: FactionMembershipContributionReceipt;
+  changed: boolean;
+}
+
+/**
+ * Credits a completed, ledger-backed service only when the organization
+ * explicitly configured contribution points for this source. The client fee
+ * is paid to the provider, not to the organization: it never increases B-layer
+ * lifetimeSpend and it does not invent service hours.
+ */
+export function createFactionMembershipServiceDeliveryReceipt(
+  input: FactionMembershipServiceDeliveryInput,
+  policy: FactionMembershipPolicy,
+): FactionMembershipContributionReceipt | undefined {
+  const policyErrors = validateFactionMembershipPolicy(policy);
+  if (policyErrors.length) throw new Error(`FACTION_MEMBERSHIP_POLICY_INVALID:${policyErrors.join(';')}`);
+  if (!policy.enabled) return undefined;
+  const contributionPoints = policy.serviceDeliveryContributionPoints ?? 0;
+  if (contributionPoints === 0) return undefined;
+  const factionId = requireStableId(input?.factionId, 'faction_id');
+  const characterId = requireStableId(input?.characterId, 'character_id');
+  const professionId = requireStableId(input?.professionId, 'profession_id');
+  const sourceReferenceId = requireStableId(input?.sourceReferenceId, 'source_reference_id');
+  if (!Number.isSafeInteger(contributionPoints) || contributionPoints < 0
+    || contributionPoints > 1_000_000_000) {
+    throw new Error('FACTION_MEMBERSHIP_SERVICE_DELIVERY_POINTS_INVALID');
+  }
+  if (!Number.isFinite(input.occurredAtHours) || input.occurredAtHours < 0) {
+    throw new Error('FACTION_MEMBERSHIP_SERVICE_DELIVERY_TIME_INVALID');
+  }
+  const sourceHash = stableEventHash(JSON.stringify([
+    factionId, characterId, professionId, sourceReferenceId,
+  ]));
+  const sourceId = `faction-service-delivery:${sourceHash}`;
+  return {
+    receiptId: `receipt:${sourceId}`,
+    kind: 'service',
+    contributionPoints,
+    currencyAmount: 0,
+    serviceHours: 0,
+    attendanceCount: 0,
+    occurredAtHours: input.occurredAtHours,
+    sourceId,
+    sourceReferenceId,
+    description: '完成经 Profession 合同与双方服务交易账本核验的组织岗位服务交付（按组织配置记贡献点）',
+  };
+}
+
+/** Applies one completed service to the exact active B-layer membership record. */
+export function applyFactionMembershipServiceDelivery(
+  input: FactionMembershipServiceDeliveryInput & {
+    membershipRecords?: readonly FactionMembershipRecord[];
+    policy: FactionMembershipPolicy;
+  },
+): FactionMembershipServiceDeliveryUpdate | undefined {
+  const receipt = createFactionMembershipServiceDeliveryReceipt(input, input.policy);
+  if (!receipt || input.membershipRecords === undefined) return undefined;
+  if (!Array.isArray(input.membershipRecords)) {
+    throw new Error('FACTION_MEMBERSHIP_RECORD_COLLECTION_INVALID');
+  }
+  const ids = new Set<string>();
+  const currentRows: FactionMembershipRecord[] = [];
+  for (const raw of input.membershipRecords as readonly unknown[]) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+      throw new Error('FACTION_MEMBERSHIP_RECORD_COLLECTION_INVALID');
+    }
+    const row = raw as FactionMembershipRecord;
+    if (row.factionId !== input.factionId || typeof row.membershipId !== 'string' || !row.membershipId.trim()) {
+      throw new Error('FACTION_MEMBERSHIP_RECORD_COLLECTION_INVALID');
+    }
+    if (ids.has(row.membershipId)) throw new Error('FACTION_MEMBERSHIP_RECORD_COLLECTION_DUPLICATE_ID');
+    ids.add(row.membershipId);
+    if (row.characterId === input.characterId && (row.status === 'active' || row.status === 'suspended')) {
+      currentRows.push(row);
+    }
+    if (row.status !== 'active' && row.status !== 'suspended' && row.status !== 'terminated') {
+      throw new Error('FACTION_MEMBERSHIP_RECORD_COLLECTION_INVALID');
+    }
+  }
+  if (currentRows.length > 1) throw new Error('FACTION_MEMBERSHIP_ACTIVE_RECORD_AMBIGUOUS');
+  const current = currentRows[0];
+  if (!current || current.status !== 'active') return undefined;
+  if (current.programKind !== input.policy.programKind) {
+    throw new Error('FACTION_MEMBERSHIP_RECORD_PROGRAM_KIND_MISMATCH');
+  }
+  const priorReceipt = current.contributionReceipts.find(row => row.receiptId === receipt.receiptId);
+  if (!priorReceipt && (receipt.occurredAtHours < current.joinedAtHours
+    || receipt.occurredAtHours < current.updatedAtHours)) {
+    // Do not retroactively backfill a service into a later membership incarnation
+    // or reorder an append-only B-layer contribution ledger.
+    return undefined;
+  }
+  const updatedRecord = recordFactionMembershipContribution(current, receipt, input.policy);
+  if (updatedRecord === current) {
+    return {
+      membershipRecords: input.membershipRecords as FactionMembershipRecord[],
+      updatedRecord: current,
+      receipt,
+      changed: false,
+    };
+  }
+  return {
+    membershipRecords: input.membershipRecords.map(row =>
+      row.membershipId === current.membershipId ? updatedRecord : row),
+    updatedRecord,
+    receipt,
+    changed: true,
+  };
+}
