@@ -1,5 +1,6 @@
 import './v214ModelExtensions';
 import './v215ModelExtensions';
+import './v427ModelExtensions';
 import { SkillType, type Character, type Profession, type Skill } from '../types';
 import type { FactionJobOpening } from './v215ModelExtensions';
 import type { FactionOrganizationType } from './v213ModelExtensions';
@@ -65,6 +66,19 @@ export function validateFactionJobOpening(opening: FactionJobOpening): string[] 
   if (!category || !category.subCategories.includes(opening.requiredSkillSubCategory)) errors.push('岗位要求的技能类别或专业方向无效。');
   if (!Number.isInteger(opening.minimumSkillTier) || opening.minimumSkillTier < 1 || opening.minimumSkillTier > (category?.maxTier ?? 12)) errors.push('岗位最低技能等阶超出类别上限。');
   if (!Number.isInteger(opening.positionTier) || opening.positionTier < opening.minimumSkillTier || opening.positionTier > (category?.maxTier ?? 12)) errors.push('岗位等阶必须不低于技能门槛且不高于该技能类别上限。');
+  const positionRoleKinds = ['leader', 'owner', 'controller', 'manager', 'supervisor', 'executive', 'custom'];
+  if ((opening.organizationPositionRoleKind === undefined) !== (opening.organizationPositionTier === undefined)) {
+    errors.push('C 层运营职位类别与五阶等级必须同时配置。');
+  }
+  if (opening.organizationPositionRoleKind !== undefined
+    && !positionRoleKinds.includes(opening.organizationPositionRoleKind)) {
+    errors.push('C 层运营职位类别无效。');
+  }
+  if (opening.organizationPositionTier !== undefined
+    && (!Number.isInteger(opening.organizationPositionTier)
+      || opening.organizationPositionTier < 1 || opening.organizationPositionTier > 5)) {
+    errors.push('C 层运营职位等级必须为 1 至 5 阶。');
+  }
   if (!Number.isSafeInteger(opening.annualSalary) || opening.annualSalary < 0) errors.push('岗位年薪必须为非负安全整数。');
   if (!Number.isSafeInteger(opening.openingsRemaining) || opening.openingsRemaining < 0) errors.push('岗位剩余名额必须为非负安全整数。');
   if (typeof opening.active !== 'boolean') errors.push('岗位启用状态无效。');
