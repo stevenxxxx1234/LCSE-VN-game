@@ -90,8 +90,14 @@ assert.ok(removeStart >= 0);
 assert.doesNotMatch(removeBody, /activeJob|otherRoles/,
   'member-role removal cannot be kept alive by a C-layer contract or ordinary appointment');
 assert.ok(removeBody.includes('anotherMemberRole'));
-assert.ok(removeBody.includes('stillEnrolled'),
-  'student enrollment remains an independent B-layer affiliation until its own exit flow');
+assert.ok(removeBody.includes('const membershipProgramConfigured = currentFaction.membershipPolicy !== undefined;'),
+  'the member-removal path distinguishes legacy factions from explicitly configured B-layer membership programs');
+assert.ok(removeBody.includes('const legacyEnrollmentKeepsMembership = !membershipProgramConfigured'),
+  'legacy course enrollment preserves the historical membership projection only when no explicit membership policy exists');
+assert.ok(removeBody.includes('&& (next.enrollments || []).some(row => row.characterId === character.characterId);'),
+  'legacy enrollment remains a membership compatibility signal without being reinterpreted as a new membership record');
+assert.ok(removeBody.includes('JSON.stringify(committed.enrollments || []) !== JSON.stringify(priorEnrollments)'),
+  'with an explicit membership policy, removing B-layer membership leaves the independent course Enrollment budget unchanged');
 assert.ok(removeBody.includes("row.roleKind === 'member'"));
 assert.ok(removeBody.includes('成员身份移除后仍残留成员 ID/姓名投影'));
 
