@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 const require = createRequire(import.meta.url);
 const membership = require('../.test-build/domain/factionMembershipRules.js');
 const academy = require('../.test-build/domain/factionAcademyRules.js');
+const contentPolicy = require('../.test-build/domain/worldContentPolicy.js');
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 
 const expected = [
@@ -49,8 +50,16 @@ const faction = {
 };
 const sanitized = academy.sanitizeFactionWorldContent(faction);
 assert.ok(sanitized, 'a faction with a valid optional V416 membership policy survives world content sanitation');
-assert.deepEqual(sanitized.membershipPolicy, validSectPolicy,
-  'the valid optional policy and its five tier rules survive authoritative Faction sanitation');
+const expectedSanitizedPolicy = {
+  ...validSectPolicy,
+  tiers: validSectPolicy.tiers.map((row, index) => ({
+    ...row,
+    label: contentPolicy.assertWorldTextAllowed(row.label, `第 ${index + 1} 级成员称号`),
+    description: contentPolicy.assertWorldTextAllowed(row.description, `第 ${index + 1} 级成员等级说明`),
+  })),
+};
+assert.deepEqual(sanitized.membershipPolicy, expectedSanitizedPolicy,
+  'the valid optional policy and five-tier rules survive existing global text normalization');
 assert.deepEqual(sanitized.memberCharacterIds, ['c:v417:legacy']);
 assert.deepEqual(sanitized.members, ['旧版成员']);
 
