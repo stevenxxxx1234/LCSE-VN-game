@@ -78,7 +78,7 @@ const unitTemplate = {
   requiredCultivationTier: 3,
   requiredSpiritTier: 2,
   requiredAptitudes: [
-    { aptitude: 'agility' === 'agility' ? 'cultivation' : 'cultivation', minimumTier: 2 },
+    { aptitude: 'cultivation', minimumTier: 2 },
     { aptitude: 'charm', minimumTier: 1 },
   ],
   requiredSkills: [
