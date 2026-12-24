@@ -11,7 +11,7 @@ const position = require('../.test-build/domain/factionPositionRules.js');
 
 const factionId = 'f:v433:government';
 const armedId = 'f:v433:armed-forces';
-const applicantId = 'char:v433:applicant';
+const applicantId = 'char_v433_applicant';
 const reviewerId = 'char_v433_controller';
 const managerId = 'char_v433_manager';
 const opening = {
@@ -59,10 +59,17 @@ const applicant = {
     kind: 'citizen', status: 'active', startedAtWorldHours: 20,
     sourceEventId: 'event:v433:prior-citizenship',
   }],
-  territorialAffiliations: [], professions: [],
+  professions: [],
   skills: [{ id: 'skill:v433:operations', name: '行政运营', category: 'life_profession', subCategory: 'operations', tier: 4 }],
 };
-let characters = [applicant];
+let characters = [applicant, {
+  characterId: managerId,
+  name: '组织部门经理',
+  lifeStatus: 'alive',
+  territorialAffiliations: [],
+  professions: [],
+  skills: [],
+}];
 let worldVersion = 0;
 let gameTimeInHours = 144;
 const useWorldStore = { getState: () => ({
