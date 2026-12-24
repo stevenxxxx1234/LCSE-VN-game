@@ -575,7 +575,27 @@ const FactionOrganizationEditor: React.FC<{
           <label className="text-xs text-gray-500">技能类别<select className={fieldClass} value={opening.requiredSkillCategory} onChange={event => { const category = event.target.value as FactionJobOpening['requiredSkillCategory']; const definition = ABILITY_CATEGORY_CATALOG.find(row => row.id === category)!; setJobOpenings(rows => rows.map(row => row.id === opening.id ? { ...row, requiredSkillCategory: category, requiredSkillSubCategory: definition.subCategories[0], minimumSkillTier: Math.min(row.minimumSkillTier, definition.maxTier), positionTier: Math.min(row.positionTier, definition.maxTier) } : row)); }}><option value="life_profession">生活职业</option><option value="cultivation_profession">修行职业</option><option value="combat">战斗技能</option><option value="technique">功法</option><option value="spirit_technique">精神功法</option><option value="secret_art">绝学 / 密术</option></select></label>
           <label className="text-xs text-gray-500">具体技能方向<select className={fieldClass} value={opening.requiredSkillSubCategory} onChange={event => setJobOpenings(rows => rows.map(row => row.id === opening.id ? { ...row, requiredSkillSubCategory: event.target.value } : row))}>{(ABILITY_CATEGORY_CATALOG.find(row => row.id === opening.requiredSkillCategory)?.subCategories || []).map(value => <option key={value}>{value}</option>)}</select></label>
           <label className="text-xs text-gray-500">最低技能等阶<input className={fieldClass} type="number" min="1" max="12" value={opening.minimumSkillTier} onChange={event => setJobOpenings(rows => rows.map(row => row.id === opening.id ? { ...row, minimumSkillTier: Number(event.target.value), positionTier: Math.max(Number(event.target.value), row.positionTier) } : row))} /></label>
-          <label className="text-xs text-gray-500">职位等阶<input className={fieldClass} type="number" min={opening.minimumSkillTier} max="12" value={opening.positionTier} onChange={event => setJobOpenings(rows => rows.map(row => row.id === opening.id ? { ...row, positionTier: Number(event.target.value) } : row))} /></label>
+          <label className="text-xs text-gray-500">岗位技能等阶（1–12）<input className={fieldClass} type="number" min={opening.minimumSkillTier} max="12" value={opening.positionTier} onChange={event => setJobOpenings(rows => rows.map(row => row.id === opening.id ? { ...row, positionTier: Number(event.target.value) } : row))} /></label>
+          {positionPolicy?.enabled && <>
+            <label className="text-xs text-gray-500">C 层运营职位类别
+              <select className={fieldClass} value={opening.organizationPositionRoleKind || ''} onChange={event => {
+                const roleKind = event.target.value as FactionPositionRoleKind;
+                setJobOpenings(rows => rows.map(row => row.id === opening.id ? {
+                  ...row, organizationPositionRoleKind: roleKind,
+                  organizationPositionTier: positionPolicy.initialTierByRoleKind[roleKind],
+                } : row));
+              }}>
+                <option value="">请选择职位类别</option>
+                {roleOptions.filter(row => row.value !== 'member').map(row => <option key={row.value} value={row.value}>{row.label}</option>)}
+              </select>
+            </label>
+            <label className="text-xs text-gray-500">C 层五阶等级
+              <select className={fieldClass} value={opening.organizationPositionTier || ''} onChange={event => setJobOpenings(rows => rows.map(row => row.id === opening.id ? { ...row, organizationPositionTier: Number(event.target.value) as FactionPositionTier } : row))}>
+                <option value="">请选择五阶职位等级</option>
+                {(opening.organizationPositionRoleKind ? [1, 2, 3, 4, 5].filter(t => t >= positionPolicy.initialTierByRoleKind[opening.organizationPositionRoleKind!]) : []).map(t => <option key={t} value={t}>第 {t} 阶</option>)}
+              </select>
+            </label>
+          </>}
           <label className="md:col-span-2 text-xs text-gray-500">岗位职责 / 对应业务<input className={fieldClass} value={opening.description} onChange={event => setJobOpenings(rows => rows.map(row => row.id === opening.id ? { ...row, description: event.target.value, businessDomain: event.target.value } : row))} /></label>
           <label className="text-xs text-gray-500">年薪<input className={fieldClass} type="number" min="0" step="1" value={opening.annualSalary} onChange={event => setJobOpenings(rows => rows.map(row => row.id === opening.id ? { ...row, annualSalary: Number(event.target.value) } : row))} /></label>
           <label className="text-xs text-gray-500">剩余名额<input className={fieldClass} type="number" min="0" step="1" value={opening.openingsRemaining} onChange={event => setJobOpenings(rows => rows.map(row => row.id === opening.id ? { ...row, openingsRemaining: Number(event.target.value) } : row))} /></label>
