@@ -704,7 +704,11 @@ const FactionScreen: React.FC<FactionScreenProps> = ({ onClose }) => {
                                         const projectedMember = protagonist?.characterId
                                             ? selectedFactionRosterLayers.members.find(row => row.characterId === protagonist.characterId)
                                             : undefined;
-                                        const isCourseEnrolled = !!protagonist?.characterId
+                                        // Legacy saves historically used course Enrollment as their membership
+                                        // projection. Only keep that fallback when the optional B-layer policy
+                                        // field is absent; explicit V416 programs use membershipRecords instead.
+                                        const isLegacyFaction = selectedFaction.membershipPolicy === undefined;
+                                        const isCourseEnrolled = isLegacyFaction && !!protagonist?.characterId
                                             && (selectedFaction.enrollments || []).some(row => row.characterId === protagonist.characterId);
                                         const isMember = !!protagonist?.characterId && (!!projectedMember || isCourseEnrolled);
                                         const isMembershipSuspended = !!projectedMember
