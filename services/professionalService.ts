@@ -139,19 +139,17 @@ export async function hireCharacterToFaction(input: {
         salaryLastSettledAtHours: now, salaryFractionalRemainder: 0,
         contractStatus: 'active', ...(schedule ? { schedule } : {}),
       };
+      // PRE-07: an employment contract is layer C (operational role), not
+      // automatic layer B organization membership or school enrollment. Preserve
+      // both existing relations exactly; applicants may separately apply for
+      // membership/student status through the organization's own admission flow.
       const updatedCountries = mapWorldFactions(latestCountries, faction => faction.id === input.factionId
-        ? { ...faction, members: [...new Set([...(faction.members || []), latestEmployee.name])],
-            memberCharacterIds: [...new Set([...(faction.memberCharacterIds || []), latestEmployee.characterId!])],
-            enrollments: (faction.enrollments || []).some(row => row.characterId === latestEmployee.characterId) ? faction.enrollments || []
-              : [...(faction.enrollments || []), { characterId: latestEmployee.characterId!, joinedAtHours: useGameStore.getState().gameTimeInHours, annualStudyYear: Math.floor(useGameStore.getState().gameTimeInHours / (365 * 24)), annualStudyTierUsed: 0 }],
+        ? { ...faction,
             ...(input.jobOpeningId ? { jobOpenings: (faction.jobOpenings || []).map(opening => opening.id === input.jobOpeningId ? { ...opening, openingsRemaining: Math.max(0, opening.openingsRemaining - 1), active: opening.openingsRemaining > 1 } : opening) } : {}),
           } : faction);
       await useWorldStore.getState()._internal_setCountries(updatedCountries);
       const committedFaction = locateFaction(useWorldStore.getState().countries || [], input.factionId);
-      if (!committedFaction || !(committedFaction.faction.memberCharacterIds || []).includes(latestEmployee.characterId!)
-        || !(committedFaction.faction.enrollments || []).some(row => row.characterId === latestEmployee.characterId)) {
-        throw new Error('雇佣组织成员关系未能完整写入，入职已回滚。');
-      }
+      if (!committedFaction) throw new Error('雇佣组织权威回读失败，入职已回滚。');
       if (input.jobOpeningId) {
         const committedOpening = (committedFaction.faction.jobOpenings || []).find(row => row.id === input.jobOpeningId);
         if (!committedOpening || committedOpening.openingsRemaining !== Math.max(0, (latestOpening?.openingsRemaining ?? 0) - 1)) {
