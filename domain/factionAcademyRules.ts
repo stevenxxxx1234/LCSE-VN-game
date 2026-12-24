@@ -18,6 +18,7 @@ import { validateTechniqueDefinitionRecord, type TechniqueDefinitionRecord } fro
 import './v217ModelExtensions';
 import './v416ModelExtensions';
 import { validateFactionMembershipPolicy, type FactionMembershipPolicy } from './factionMembershipRules';
+import './v416ModelExtensions';
 
 /** Create a faction offer as a reference to one exact canonical library version. */
 export function createFactionOfferFromTechniqueDefinition(input: {
@@ -222,6 +223,30 @@ export function sanitizeFactionWorldContent(faction: Faction): Faction | null {
         };
       }
     }
+    // Preserve the B-layer membership history independently from course
+    // Enrollment, legacy member IDs and employment. Do not drop malformed rows
+    // here: the application/lifecycle services fail closed on them so a world
+    // save cannot silently erase evidence needed for manual recovery.
+    const rawMembershipRecords = (faction as any).membershipRecords;
+    const membershipRecordsPatch = rawMembershipRecords === undefined ? {}
+      : { membershipRecords: Array.isArray(rawMembershipRecords)
+        ? rawMembershipRecords.map((rawRecord: unknown) => {
+          if (!rawRecord || typeof rawRecord !== 'object' || Array.isArray(rawRecord)) return rawRecord;
+          const record = rawRecord as Record<string, unknown>;
+          const receipts = Array.isArray(record.contributionReceipts)
+            ? record.contributionReceipts.map((rawReceipt: unknown) => {
+              if (!rawReceipt || typeof rawReceipt !== 'object' || Array.isArray(rawReceipt)) return rawReceipt;
+              const receipt = rawReceipt as Record<string, unknown>;
+              if (typeof receipt.description !== 'string') return { ...receipt };
+              let description: string;
+              try { description = assertWorldTextAllowed(receipt.description, '成员贡献凭证说明'); }
+              catch { description = '该凭证说明违反内容规则，已隔离原文；请人工复核凭证来源。'; }
+              return { ...receipt, description };
+            })
+            : record.contributionReceipts;
+          return { ...record, contributionReceipts: receipts };
+        })
+        : rawMembershipRecords };
     const splitCatalogs = splitLegacyFactionCatalogs(faction);
     const learningOffers = Array.isArray(faction.learningOffers) ? splitCatalogs.learningOffers.flatMap(offer => {
       if (!offer || isFactionTechniqueOffer(offer) || validateFactionLearningOffer(offer).length > 0) return [];
@@ -320,6 +345,7 @@ export function sanitizeFactionWorldContent(faction: Faction): Faction | null {
       ...(libraryOffers === undefined ? {} : { libraryOffers }),
       ...(jobOpenings === undefined ? {} : { jobOpenings }), applications, jobApplications,
       ...membershipPolicyPatch,
+      ...membershipRecordsPatch,
       ...(initialSnapshot ? { initialSnapshot } : {}) } as Faction);
   } catch {
     return null;
