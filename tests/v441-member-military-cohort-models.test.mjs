@@ -302,4 +302,34 @@ const duplicateTemplateWorld = [{
 assert.ok(rules.validateFactionCohortWorldGraph(duplicateTemplateWorld).errors
   .includes('FACTION_UNIT_TEMPLATE_ID_DUPLICATE'));
 
-console.log('V441 MemberCohort, UnitTemplate and UnitCohort separation, bounded distributions, real receipt provenance, independent population and legacy compatibility — PASS');
+const malformedCollectionsWorld = [{
+  ...world[0],
+  factions: [{
+    ...faction,
+    memberCohorts: [null],
+    unitTemplates: [null],
+    unitCohorts: [null],
+  }, branchFaction],
+}];
+const malformedCollectionErrors = rules.validateFactionCohortWorldGraph(malformedCollectionsWorld).errors;
+assert.ok(malformedCollectionErrors.includes('FACTION_MEMBER_COHORT_OBJECT_INVALID'));
+assert.ok(malformedCollectionErrors.includes('FACTION_UNIT_TEMPLATE_OBJECT_INVALID'));
+assert.ok(malformedCollectionErrors.includes('FACTION_UNIT_COHORT_OBJECT_INVALID'),
+  'malformed aggregate records return validation errors instead of throwing');
+assert.ok(rules.validateFactionCohortWorldGraph([{
+  ...world[0], factions: [{ ...faction, memberCohorts: null }, branchFaction],
+}]).errors.includes('FACTION_MEMBER_COHORT_COLLECTION_INVALID'));
+assert.ok(rules.validateFactionCohortWorldGraph([{
+  ...world[0], factions: [{ ...faction, unitTemplates: null }, branchFaction],
+}]).errors.includes('FACTION_UNIT_TEMPLATE_COLLECTION_INVALID'));
+assert.ok(rules.validateFactionCohortWorldGraph([{
+  ...world[0], factions: [{ ...faction, unitCohorts: null }, branchFaction],
+}]).errors.includes('FACTION_UNIT_COHORT_COLLECTION_INVALID'));
+assert.equal(rules.getFactionMemberCohortCount({
+  ...faction, memberCohorts: [null, { count: -1 }, { count: 2 }],
+}), 2);
+assert.equal(rules.getFactionMilitaryCohortCount({
+  ...faction, unitCohorts: [null, { count: 4 }, { count: Number.MAX_SAFE_INTEGER + 1 }],
+}), 4);
+
+console.log('V441 MemberCohort, UnitTemplate and UnitCohort separation, bounded distributions, real receipt provenance, independent population, malformed-save hardening and legacy compatibility — PASS');
