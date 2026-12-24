@@ -76,7 +76,7 @@ function findActor(characterId: string): Character {
 }
 function getLegacyPopulation(countries: readonly Country[], territoryId: string, kind: PopulationTerritoryKind): number | undefined {
   const country = findTerritory(countries, territoryId, kind);
-  if (kind === 'country') return typeof country.population === 'number' ? country.population : undefined;
+  if (kind === 'country') return undefined; // Country has no legacy population scalar; its census total must be explicit.
   const cities = (country.cities || []).filter(row => row.id === territoryId);
   if (cities.length !== 1) throw new Error('TERRITORY_POPULATION_CITY_TARGET_AMBIGUOUS');
   return typeof cities[0].population === 'number' ? cities[0].population : undefined;
@@ -93,7 +93,6 @@ function updatePopulationWorld(
       matches += 1;
       return {
         ...country,
-        population: state.totalPopulationCount,
         territoryPopulation: state,
       };
     }
