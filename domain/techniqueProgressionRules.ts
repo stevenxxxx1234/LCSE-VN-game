@@ -303,8 +303,13 @@ export function migrateLegacyTechniqueForExplicitWrite(input: {
   // capability-capped attained rank. Proficiency/use history remains intact.
   const proficiency = clamp(ability.proficiency, 0, 100);
   const effectiveRuntimeTier = Math.min(ability.tier, ceiling, potentialTier);
-  const isAtCeiling = effectiveRuntimeTier >= Math.min(potentialTier, ceiling);
-  const masteryRealm: TechniqueMasteryRealm = isAtCeiling && proficiency >= 100 ? 5 : realmFromProficiency(proficiency);
+  // Legacy migration must not infer 超然境 from a potential-only ceiling.
+  // The fifth realm is granted only when the runtime rank equals the actual
+  // character capability rank; missing legacy metadata otherwise maps to the
+  // four known proficiency realms without altering the saved proficiency.
+  const isAtCapabilityCeiling = effectiveRuntimeTier >= ceiling;
+  const masteryRealm: TechniqueMasteryRealm = isAtCapabilityCeiling && proficiency >= 100
+    ? 5 : realmFromProficiency(proficiency);
   return {
     ...ability,
     tier: effectiveRuntimeTier,
