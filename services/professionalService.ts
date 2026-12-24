@@ -14,6 +14,8 @@ import { useWorldStore } from '../stores/useWorldStore';
 import { allWorldFactions, mapWorldFactions } from '../domain/worldTerritory';
 import type { FactionPositionRoleKind, FactionPositionTier } from '../domain/factionPositionRules';
 import { validateFactionPositionPolicy } from '../domain/factionPositionRules';
+import { applyFactionMembershipServiceDelivery } from '../domain/factionMembershipContributionRules';
+import { applyFactionPositionServiceDelivery } from '../domain/factionPositionRules';
 import '../domain/v427ModelExtensions';
 
 function findCharacter(id: string): Character {
@@ -26,6 +28,14 @@ function locateFaction(countries: readonly Country[], factionId: string) {
   const matches = allWorldFactions(countries).filter(row => row.id === factionId).map(faction => ({ countryId: '', cityId: '', faction }));
   if (matches.length > 1) throw new Error(`招聘单位 ID ${factionId} 不唯一，已拒绝雇佣操作`);
   return matches[0] || null;
+}
+
+function createServiceDeliveryAttemptEventId(): string {
+  const cryptoApi = globalThis.crypto;
+  const attemptId = cryptoApi && typeof cryptoApi.randomUUID === 'function'
+    ? cryptoApi.randomUUID()
+    : `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 12)}`;
+  return `evt:professional-service:${attemptId}`;
 }
 
 
@@ -369,6 +379,8 @@ export interface DeliverProfessionalServiceInput {
   description: string;
   fee: number;
   minimumSkillTier?: number;
+  /** Explicitly attribute this service to the provider's exact employer Faction; absent means personal service. */
+  contributionFactionId?: string;
 }
 
 /** Real service transaction: verifies profession + skill, transfers money, and stores receipts on both parties. */
@@ -390,6 +402,7 @@ export async function deliverProfessionalService(input: DeliverProfessionalServi
     if (existingProvider.providerCharacterId !== provider.characterId || existingProvider.clientCharacterId !== client.characterId
       || existingProvider.skillId !== input.skillId || existingProvider.title !== input.title.trim()
       || existingProvider.description !== input.description.trim() || existingProvider.fee !== input.fee
+      || existingProvider.contributionFactionId !== input.contributionFactionId
       || (existingProvider.professionId !== undefined && existingProvider.professionId !== input.professionId)
       || (existingProvider.minimumSkillTier !== undefined && existingProvider.minimumSkillTier !== (input.minimumSkillTier ?? 1))) {
       throw new Error('服务收据 ID 已绑定不同交易内容，拒绝将新交易伪装成旧交易重放');
@@ -405,22 +418,31 @@ export async function deliverProfessionalService(input: DeliverProfessionalServi
   if (!profession || !isProfessionLinkedToSkill(profession, skill as any)) {
     throw new Error('服务提供者的在职合同未绑定该生活职业技能，或技能专业方向不匹配');
   }
+  if (input.contributionFactionId !== undefined
+    && (typeof input.contributionFactionId !== 'string' || !input.contributionFactionId.trim()
+      || profession.employerFactionId !== input.contributionFactionId
+      || profession.contractStatus !== 'active')) {
+    throw new Error('组织贡献归属必须明确匹配服务者当前活动 Profession 雇主');
+  }
   if (!Number.isSafeInteger(client.assets.currency) || client.assets.currency < input.fee) throw new Error('客户资金不足');
   const providerCurrency = provider.assets.currency;
   const providerAfter = providerCurrency + input.fee;
   if (!Number.isSafeInteger(providerAfter)) throw new Error('服务收入超出资金安全整数范围');
   const now = useGameStore.getState().gameTimeInHours;
+  const eventId = createServiceDeliveryAttemptEventId();
   const receipt: ServiceReceiptRecord = {
     id: input.receiptId, providerCharacterId: provider.characterId!, clientCharacterId: client.characterId!,
     skillId: skill.id, title, description, fee: input.fee, deliveredAtHours: now, status: 'delivered',
-    professionId: input.professionId, minimumSkillTier: minTier,
+    professionId: input.professionId, minimumSkillTier: minTier, sourceEventId: eventId,
+    ...(input.contributionFactionId ? { contributionFactionId: input.contributionFactionId } : {}),
   };
   return executeAuthoritativeMutation({
     mode: 'story', commandType: 'economy.service.deliver', actorId: provider.characterId!, targetId: client.characterId!,
-    commandId: `service:${receipt.id}`, origin: 'economy:service-delivery',
+    commandId: `service:${receipt.id}`, eventId, origin: 'economy:service-delivery',
     parameters: { receiptId: receipt.id, providerId: provider.characterId, clientId: client.characterId, skillId: skill.id,
-      professionId: input.professionId, title, description, fee: input.fee, minimumSkillTier: minTier },
-    mutate: () => {
+      professionId: input.professionId, title, description, fee: input.fee, minimumSkillTier: minTier,
+      contributionFactionId: input.contributionFactionId ?? null },
+    mutate: async () => {
       const latestProvider = findCharacter(provider.characterId!);
       const latestClient = findCharacter(client.characterId!);
       const latestSkill = latestProvider.skills.find((row: any) => row.id === input.skillId);
@@ -448,6 +470,101 @@ export async function deliverProfessionalService(input: DeliverProfessionalServi
       useCharacterStore.getState()._internal_updateCharacter(client.characterId!, {
         assets: clientAssets, serviceHistory: [...(latestClient.serviceHistory || []), receipt].slice(-500),
       }, { origin: 'economy:service-client-debit', parameters: { receiptId: receipt.id, fee: input.fee } });
+
+      // Organization contribution is opt-in and requires an explicit exact
+      // employer FactionId. The client fee remains a bilateral Character payment:
+      // it is not treated as organization lifetimeSpend, service hours, or attendance.
+      if (input.contributionFactionId) {
+        const currentCountries = useWorldStore.getState().countries || [];
+        const employerMatches = allWorldFactions(currentCountries)
+          .filter(row => row.id === input.contributionFactionId);
+        if (employerMatches.length !== 1) {
+          throw new Error(employerMatches.length
+            ? 'PROFESSIONAL_SERVICE_CONTRIBUTION_EMPLOYER_AMBIGUOUS'
+            : 'PROFESSIONAL_SERVICE_CONTRIBUTION_EMPLOYER_NOT_FOUND');
+        }
+        const employer = employerMatches[0];
+        const providerAfterService = findCharacter(provider.characterId!);
+        const contributionProfession = (providerAfterService.professions || [])
+          .filter(row => row.id === input.professionId
+            && row.employerFactionId === input.contributionFactionId
+            && row.contractStatus === 'active');
+        if (contributionProfession.length !== 1) {
+          throw new Error('PROFESSIONAL_SERVICE_CONTRIBUTION_PROFESSION_NOT_UNIQUE');
+        }
+        if (employer.membershipPolicy?.enabled
+          && (employer.membershipPolicy.serviceDeliveryContributionPoints || 0) > 0) {
+          const membershipUpdate = applyFactionMembershipServiceDelivery({
+            factionId: employer.id,
+            characterId: provider.characterId!,
+            professionId: input.professionId,
+            sourceReferenceId: eventId,
+            occurredAtHours: now,
+            membershipRecords: employer.membershipRecords || [],
+            policy: employer.membershipPolicy,
+          });
+          if (membershipUpdate?.changed) {
+            const nextCountries = mapWorldFactions(currentCountries, row => row.id === employer.id
+              ? { ...row, membershipRecords: membershipUpdate.membershipRecords }
+              : row);
+            await useWorldStore.getState()._internal_setCountries(nextCountries);
+            const committedEmployerRows = allWorldFactions(useWorldStore.getState().countries || [])
+              .filter(row => row.id === employer.id);
+            const committedRecords = (committedEmployerRows[0]?.membershipRecords || [])
+              .filter(row => row.membershipId === membershipUpdate.updatedRecord.membershipId);
+            if (committedEmployerRows.length !== 1 || committedRecords.length !== 1
+              || JSON.stringify(committedRecords[0]) !== JSON.stringify(membershipUpdate.updatedRecord)
+              || !committedRecords[0].contributionReceipts.some(row =>
+                row.receiptId === membershipUpdate.receipt.receiptId
+                && row.sourceReferenceId === eventId && row.kind === 'service')) {
+              throw new Error('PROFESSIONAL_SERVICE_B_MEMBERSHIP_CONTRIBUTION_READBACK_MISMATCH');
+            }
+          }
+        }
+
+        const latestEmployerMatches = allWorldFactions(useWorldStore.getState().countries || [])
+          .filter(row => row.id === employer.id);
+        if (latestEmployerMatches.length !== 1) throw new Error('PROFESSIONAL_SERVICE_CONTRIBUTION_EMPLOYER_READBACK_MISMATCH');
+        const latestEmployer = latestEmployerMatches[0];
+        if (latestEmployer.positionPolicy?.enabled
+          && (latestEmployer.positionPolicy.serviceDeliveryContributionPoints || 0) > 0) {
+          const latestProvider = findCharacter(provider.characterId!);
+          const latestProfessions = (latestProvider.professions || [])
+            .filter(row => row.id === input.professionId
+              && row.employerFactionId === latestEmployer.id
+              && row.contractStatus === 'active');
+          if (latestProfessions.length !== 1) {
+            throw new Error('PROFESSIONAL_SERVICE_C_POSITION_PROFESSION_NOT_UNIQUE');
+          }
+          const positionUpdate = applyFactionPositionServiceDelivery({
+            employerFactionId: latestEmployer.id,
+            characterId: provider.characterId!,
+            contractId: input.professionId,
+            sourceReferenceId: eventId,
+            occurredAtHours: now,
+            policy: latestEmployer.positionPolicy,
+            profession: latestProfessions[0],
+          });
+          if (positionUpdate?.changed) {
+            const updatedProfessions = latestProvider.professions.map(row =>
+              row.id === input.professionId ? positionUpdate.profession : row);
+            useCharacterStore.getState()._internal_updateCharacter(provider.characterId!, {
+              professions: updatedProfessions,
+            }, { origin: 'profession:service-delivery-position-contribution',
+              parameters: { receiptId: receipt.id, sourceEventId: eventId, factionId: latestEmployer.id } });
+            const committedProvider = findCharacter(provider.characterId!);
+            const committedContracts = (committedProvider.professions || [])
+              .filter(row => row.id === input.professionId && row.employerFactionId === latestEmployer.id);
+            if (committedContracts.length !== 1
+              || JSON.stringify(committedContracts[0]) !== JSON.stringify(positionUpdate.profession)
+              || !committedContracts[0].organizationPositionReceipts?.some(row =>
+                row.receiptId === positionUpdate.receipt.receiptId
+                && row.sourceReferenceId === eventId && row.kind === 'service-delivery')) {
+              throw new Error('PROFESSIONAL_SERVICE_C_POSITION_CONTRIBUTION_READBACK_MISMATCH');
+            }
+          }
+        }
+      }
       return receipt;
     },
   });
