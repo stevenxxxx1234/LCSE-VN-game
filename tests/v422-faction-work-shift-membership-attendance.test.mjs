@@ -169,7 +169,7 @@ assert.ok(execute.includes('mapWorldFactions(liveCountries'));
 assert.ok(execute.includes('await useWorldStore.getState()._internal_setCountries(nextCountries)'));
 assert.ok(execute.includes('NPC_WORK_SHIFT_MEMBERSHIP_ATTENDANCE_READBACK_MISMATCH'));
 assert.ok(execute.indexOf('validateNpcWorkShiftContract(current') < execute.indexOf('applyFactionMembershipWorkShiftAttendance({'));
-assert.ok(execute.includes('This does not award service hours') === false);
+assert.ok(execute.includes('This does not award service hours or wages.'));
 
 const workRules = read('domain/npcWorkRules.ts');
 assert.ok(workRules.includes('contractId: `npc.work.shift:${character.characterId}:${professionId}:${shift.start}`'),
