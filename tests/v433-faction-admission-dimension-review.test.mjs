@@ -8,6 +8,7 @@ const ts = require('typescript');
 const originalLoad = Module._load;
 const membership = require('../.test-build/domain/factionMembershipRules.js');
 const position = require('../.test-build/domain/factionPositionRules.js');
+const professionRules = require('../.test-build/domain/professionRules.js');
 
 const factionId = 'f:v433:government';
 const armedId = 'f:v433:armed-forces';
@@ -15,11 +16,17 @@ const applicantId = 'char_v433_applicant';
 const reviewerId = 'char_v433_controller';
 const managerId = 'char_v433_manager';
 const opening = {
-  id: 'job:v433:operations', title: '行政运营专员', description: '负责日常行政运营',
-  active: true, openingsRemaining: 1, annualSalary: 1000,
-  positionTier: 4, minimumSkillTier: 3,
-  requiredSkillCategory: 'life_profession', requiredSkillSubCategory: 'operations',
-  organizationPositionRoleKind: 'custom', organizationPositionTier: 1,
+  ...professionRules.createDefaultFactionJobOpenings({
+    idPrefix: 'v433:government',
+    organizationType: 'company',
+    factionName: '北境政务机关',
+    factionDescription: '负责公共事务与行政运营',
+    factionTier: 3,
+  })[0],
+  id: 'job:v433:operations',
+  title: '行政运营专员',
+  organizationPositionRoleKind: 'custom',
+  organizationPositionTier: 1,
 };
 const memberPolicy = membership.createDefaultFactionMembershipPolicy({
   organizationType: 'company', programKind: 'commercial-subscriber',
@@ -60,7 +67,7 @@ const applicant = {
     sourceEventId: 'event:v433:prior-citizenship',
   }],
   professions: [],
-  skills: [{ id: 'skill:v433:operations', name: '行政运营', category: 'life_profession', subCategory: 'operations', tier: 4 }],
+  skills: [{ id: 'skill:v433:operations', name: '行政运营', category: opening.requiredSkillCategory, subCategory: opening.requiredSkillSubCategory, tier: 4 }],
 };
 let characters = [applicant, {
   characterId: managerId,
