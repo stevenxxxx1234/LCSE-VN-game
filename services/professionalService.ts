@@ -45,7 +45,7 @@ export function validateProfessionSchedule(schedule: unknown): unknown {
   return { ...schedule as object, blocks: normalized };
 }
 
-/** Creates a real employment contract and joins the employee to the hiring faction. */
+/** Creates a layer-C employment contract; organization membership and student enrollment remain separate operations. */
 export async function hireCharacterToFaction(input: {
   contractId: string; characterId: string; factionId: string; skillId: string;
   positionName: string; description: string; annualSalary: number; tier: number; schedule?: unknown;
