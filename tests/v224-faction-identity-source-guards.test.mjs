@@ -12,7 +12,8 @@ const sanitizer = read('domain/factionAcademyRules.ts');
 const characterLifecycle = read('services/characterLifecycle.ts');
 const actionHandler = read('services/actionHandler.ts');
 
-assert.match(factionScreen, /deriveFactionRoster\(selectedFaction, getAllCharacters\(\)\)/);
+assert.match(factionScreen, /deriveFactionRosterLayers\(selectedFaction, getAllCharacters\(\)\)/);
+assert.match(read('domain/factionIdentityRules.ts'), /export function deriveFactionRoster\(/, 'legacy merged roster API remains available for older consumers');
 assert.match(factionScreen, /FactionOrganizationEditor/);
 assert.match(factionScreen, /const occupied = getAllCharacters\(\)\.some\(character => character\.location/);
 assert.match(factionScreen, /executeAuthoritativeMutation/);
