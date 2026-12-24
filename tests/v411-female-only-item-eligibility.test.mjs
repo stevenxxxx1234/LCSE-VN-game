@@ -18,11 +18,11 @@ const femaleOnlyItem = {
   value: 100,
   femaleOnly: true,
 };
+const { femaleOnly: _newFieldNotInLegacyJson, ...legacyItemBase } = femaleOnlyItem;
 const legacyItem = {
-  ...femaleOnlyItem,
+  ...legacyItemBase,
   id: 'item:v411:legacy-unrestricted',
   name: '旧存档衣装',
-  femaleOnly: undefined,
 };
 const male = { characterId: 'char:v411:male', name: '男性角色', gender: '男性', equipment: {} };
 const female = { characterId: 'char:v411:female', name: '女性角色', gender: '女性', equipment: {} };
