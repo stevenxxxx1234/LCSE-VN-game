@@ -142,6 +142,19 @@ export async function saveFactionOrganization(input: { factionId: string; update
     const controller = roleCharacter(input.update.controllerCharacterId, '掌控人');
     const currentCountries = useWorldStore.getState().countries;
     const currentFaction = locateFaction(currentCountries, factionId).faction;
+    if (membershipPolicySpecified) {
+      const activeRecords = (currentFaction.membershipRecords || []).filter(record =>
+        record.status === 'active' || record.status === 'suspended');
+      if (activeRecords.length > 0) {
+        if (!membershipPolicy || !membershipPolicy.enabled) {
+          throw new Error('组织仍有有效或暂停中的正式成员记录，不能关闭或移除五级成员计划；请先完成成员状态迁移。');
+        }
+        if (!currentFaction.membershipPolicy
+          || membershipPolicy.programKind !== currentFaction.membershipPolicy.programKind) {
+          throw new Error('组织仍有有效或暂停中的正式成员记录，不能直接更换成员计划类型；历史成员必须先完成显式迁移。');
+        }
+      }
+    }
     const unresolvedLegacyOwner = typeof (currentFaction as any).owner === 'string' && (currentFaction as any).owner.trim() && !currentFaction.ownerCharacterId && !owner;
     const unresolvedLegacyController = typeof (currentFaction as any).controller === 'string' && (currentFaction as any).controller.trim() && !currentFaction.controllerCharacterId && !controller;
     const unresolvedLegacyLeaderAssignment = (currentFaction.roleAssignments || []).some(row => row.roleKind === 'leader') && !controller;
