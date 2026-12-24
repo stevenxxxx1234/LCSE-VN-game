@@ -307,6 +307,8 @@ export interface UnitCohortV1 {
   unassessedCharmCount: number;
   skillProfileDistribution: CohortSkillProfileV1[];
   unassessedSkillProfileCount: number;
+  professionProfileDistribution?: CohortProfessionProfileV1[];
+  unassessedProfessionProfileCount?: number;
   /** Optional joint profile index for safe filtering and later individualization. */
   individualizationProfiles?: UnitCohortIndividualizationProfileV1[];
   unprofiledIndividualizationCount?: number;
@@ -570,7 +572,7 @@ function validateProfessionProfileDistribution(
         || typeof profession.name !== 'string' || !profession.name.trim() || profession.name.length > 80
         || typeof profession.description !== 'string' || profession.description.length > 500
         || !Object.values(SkillType).includes(profession.type as SkillType)
-        || !isNonNegativeSafeInteger(profession.tier, 12)
+        || !isNonNegativeSafeInteger(profession.tier, 12) || profession.tier < 1
         || typeof profession.annualSalary !== 'number' || !Number.isFinite(profession.annualSalary) || profession.annualSalary < 0
         || typeof profession.employerName !== 'string' || profession.employerName.length > 120) {
         errors.push(`FACTION_COHORT_${label}_PROFESSION_PROFILE_PROFESSION_INVALID`);
@@ -887,8 +889,8 @@ function validateMemberProfileMarginals(
     .map(row => [individualSkillSignature(row.skills), row.count]));
   assertProfileBucketsAreSubset(skills, Object.fromEntries(skillBuckets), 'MEMBER_SKILL_PROFILE', errors);
   if (cohort.professionProfileDistribution !== undefined) {
-    const professionBuckets = new Map(cohort.professionProfileDistribution
-      .filter(row => row && Array.isArray(row.professions))
+    const professionBuckets = new Map((Array.isArray(cohort.professionProfileDistribution)
+      ? cohort.professionProfileDistribution : []).filter(row => row && Array.isArray(row.professions))
       .map(row => [individualProfessionSignature(row.professions), row.count]));
     assertProfileBucketsAreSubset(professions, Object.fromEntries(professionBuckets), 'MEMBER_PROFESSION_PROFILE', errors);
     if (unassessedProfessions > (cohort.unassessedProfessionProfileCount ?? 0)) {
@@ -917,9 +919,11 @@ function validateUnitProfileMarginals(
     APTITUDES.map(aptitude => [aptitude, new Map<string, number>()]),
   );
   const skills = new Map<string, number>();
+  const professions = new Map<string, number>();
   let unassessedAge = 0;
   let unassessedCharm = 0;
   let unassessedSkills = 0;
+  let unassessedProfessions = 0;
   let unassignedEquipment = 0;
 
   for (const profile of profiles) {
@@ -951,6 +955,8 @@ function validateUnitProfileMarginals(
     }
     if (!profile.skillsAssessed) unassessedSkills += count;
     else addProfileBucket(skills, individualSkillSignature(profile.skills || []), count);
+    if (!profile.professionsAssessed) unassessedProfessions += count;
+    else addProfileBucket(professions, individualProfessionSignature(profile.professions || []), count);
   }
 
   assertProfileBucketsAreSubset(gender, cohort.genderDistribution, 'UNIT_GENDER', errors);
@@ -977,6 +983,15 @@ function validateUnitProfileMarginals(
   const skillBuckets = new Map((cohort.skillProfileDistribution || [])
     .map(row => [individualSkillSignature(row.skills), row.count]));
   assertProfileBucketsAreSubset(skills, Object.fromEntries(skillBuckets), 'UNIT_SKILL_PROFILE', errors);
+  if (cohort.professionProfileDistribution !== undefined) {
+    const professionBuckets = new Map((Array.isArray(cohort.professionProfileDistribution)
+      ? cohort.professionProfileDistribution : []).filter(row => row && Array.isArray(row.professions))
+      .map(row => [individualProfessionSignature(row.professions), row.count]));
+    assertProfileBucketsAreSubset(professions, Object.fromEntries(professionBuckets), 'UNIT_PROFESSION_PROFILE', errors);
+    if (unassessedProfessions > (cohort.unassessedProfessionProfileCount ?? 0)) {
+      errors.push('FACTION_COHORT_UNIT_INDIVIDUAL_PROFILE_MARGINAL_MISMATCH');
+    }
+  }
 }
 
 function validateMemberIndividualizationProfiles(
@@ -1417,7 +1432,8 @@ export function validateUnitCohort(
     'militaryRankDistribution', 'genderDistribution', 'cultivationTierDistribution',
     'spiritTierDistribution', 'combatStatDistribution', 'ageInDaysDistribution', 'unassessedAgeCount',
     'charmValueDistribution', 'unassessedCharmCount', 'skillProfileDistribution',
-    'unassessedSkillProfileCount', 'individualizationProfiles', 'unprofiledIndividualizationCount',
+    'unassessedSkillProfileCount', 'professionProfileDistribution', 'unassessedProfessionProfileCount',
+    'individualizationProfiles', 'unprofiledIndividualizationCount',
     'aptitudeTierDistribution', 'equipmentSetDistribution',
     'unassignedEquipmentCount', 'supplyStatusDistribution', 'moraleBasisPoints',
     'trainingBasisPoints', 'experienceTotalPoints', 'contributionPointsTotal',
@@ -1449,6 +1465,17 @@ export function validateUnitCohort(
   validateExactValueDistribution(cohort.charmValueDistribution, cohort.unassessedCharmCount,
     count, 'UNIT_CHARM', 1_000_000, errors);
   validateSkillProfileDistribution(cohort.skillProfileDistribution, cohort.unassessedSkillProfileCount, count, 'UNIT', errors);
+  if (cohort.professionProfileDistribution !== undefined) {
+    validateProfessionProfileDistribution(
+      cohort.professionProfileDistribution,
+      cohort.unassessedProfessionProfileCount,
+      count,
+      'UNIT',
+      errors,
+    );
+  } else if (cohort.unassessedProfessionProfileCount !== undefined) {
+    errors.push('FACTION_UNIT_COHORT_PROFESSION_UNASSESSED_WITHOUT_DISTRIBUTION');
+  }
   validateAptitudes(cohort.aptitudeTierDistribution, count, 'UNIT', errors);
   const indexedEquipmentSetIds = new Set<string>();
   if (Array.isArray(cohort.equipmentSetDistribution)) {
