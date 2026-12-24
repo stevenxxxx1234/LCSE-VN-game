@@ -67,6 +67,13 @@ function validateCountryPolicy(policy: unknown, factionIds: Set<string>): string
   addFactionIfPresent(errors, factionIds, policy.residencyIssuerFactionId, 'RESIDENCY_ISSUER');
   addFactionIfPresent(errors, factionIds, policy.militaryRecruitmentAuthorityFactionId, 'MILITARY_ISSUER');
 
+  const configuredIssuerCount = [
+    policy.citizenshipIssuerFactionId,
+    policy.residencyIssuerFactionId,
+    policy.militaryRecruitmentAuthorityFactionId,
+  ].filter(value => value !== undefined).length;
+  if (configuredIssuerCount === 0) errors.push('TERRITORIAL_AUTHORITY_COUNTRY_POLICY_HAS_NO_ISSUER');
+
   if (policy.militaryFactionIds !== undefined) {
     if (!Array.isArray(policy.militaryFactionIds) || policy.militaryFactionIds.length === 0
       || policy.militaryFactionIds.some(id => typeof id !== 'string' || !STABLE_FACTION_ID.test(id))
@@ -94,6 +101,9 @@ function validateCityPolicy(policy: unknown, factionIds: Set<string>): string[] 
   }
   const errors: string[] = [];
   addFactionIfPresent(errors, factionIds, policy.residencyIssuerFactionId, 'CITY_RESIDENCY_ISSUER');
+  if (policy.residencyIssuerFactionId === undefined) {
+    errors.push('TERRITORIAL_AUTHORITY_CITY_POLICY_HAS_NO_RESIDENCY_ISSUER');
+  }
   return errors;
 }
 
@@ -133,6 +143,15 @@ export function resolveTerritorialAffiliationIssuer(
     militaryFactionId?: string;
   },
 ): TerritorialAffiliationIssuerResolution {
+  if (!input || !['country', 'city'].includes(input.territoryKind)
+    || !['resident', 'citizen', 'military'].includes(input.affiliationKind)
+    || typeof input.territoryId !== 'string' || !STABLE_FACTION_ID.test(input.territoryId)) {
+    throw new Error('TERRITORIAL_AUTHORITY_RESOLUTION_INPUT_INVALID');
+  }
+  if (input.militaryFactionId !== undefined
+    && (typeof input.militaryFactionId !== 'string' || !STABLE_FACTION_ID.test(input.militaryFactionId))) {
+    throw new Error('TERRITORIAL_AUTHORITY_MILITARY_FACTION_ID_INVALID');
+  }
   const validation = validateTerritorialAuthorityWorldGraph(worldCountries);
   if (!validation.ok) throw new Error(`TERRITORIAL_AUTHORITY_CONFIGURATION_INVALID:${validation.errors.join(';')}`);
   const countries = normalizeWorldGraphIds(worldCountries);
