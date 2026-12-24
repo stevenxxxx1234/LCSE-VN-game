@@ -27,7 +27,9 @@ const aptitudeDistribution = (unknown, second, third) => Object.fromEntries(apti
   key, { '0': unknown, '2': second, '3': third, '1': 0, '4': 0, '5': 0 },
 ]));
 const skills = [{
+  id: 'skill:v442:operations',
   name: '行政运营',
+  description: '行政运营与组织协调技能。',
   type: skillTypeValues[0],
   category: 'life_profession',
   subCategory: '经营与管理',
