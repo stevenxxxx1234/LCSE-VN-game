@@ -716,7 +716,7 @@ const FactionScreen: React.FC<FactionScreenProps> = ({ onClose }) => {
                                     </div>
                                     <div className="space-y-3 border-t border-gray-700 pt-3">
                                         <h5 className="font-semibold text-cyan-200">A / B / C 三维准入申请与审批</h5>
-                                        <FactionAdmissionPanel factionId={selectedFaction.id} />
+                                        <FactionAdmissionPanel factionId={selectedFaction.id} applicantCharacterId={protagonist?.characterId} />
                                         <FactionAdmissionReviewPanel
                                             factionId={selectedFaction.id}
                                             reviewerCharacterId={protagonist?.characterId}
