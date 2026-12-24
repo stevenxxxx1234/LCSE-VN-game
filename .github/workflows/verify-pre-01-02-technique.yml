@@ -119,6 +119,9 @@ on:
       - services/factionAdmissionService.ts
       - tests/v432-faction-admission-submission.test.mjs
       - tests/v433-faction-admission-dimension-review.test.mjs
+      - services/authoritativeMutation.ts
+      - tests/v434-game-command-async-transaction.test.mjs
+      - docs/engineering/PRE_V20_72_PRE07_ASYNC_COMMAND_COMMIT_BOUNDARY_V434.md
       - components/FactionAdmissionPanel.tsx
       - components/FactionScreen.tsx
       - docs/engineering/PRE_V20_72_PRE07_UNIFIED_A_B_C_ADMISSION_V432.md
@@ -396,6 +399,9 @@ jobs:
 
       - name: Run V433 authorized A/B/C dimension review and approval
         run: npm run test:v433-faction-admission-dimension-review
+
+      - name: Run V434 awaited asynchronous GameCommand transaction boundary
+        run: npm run test:v434-game-command-async-transaction
 
       - name: Run V371 faction membership exit/application regression
         run: npm run test:v371-faction-membership-confirmation-ui
