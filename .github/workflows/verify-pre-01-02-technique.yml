@@ -86,6 +86,10 @@ on:
       - tests/v419-faction-membership-departure-lifecycle.test.mjs
       - domain/factionMembershipContributionRules.ts
       - tests/v420-faction-membership-course-purchase-contribution.test.mjs
+      - tests/v422-faction-work-shift-membership-attendance.test.mjs
+      - components/FactionOrganizationEditor.tsx
+      - services/abilityService.ts
+      - docs/engineering/PRE_V20_72_PRE07_WORK_SHIFT_MEMBERSHIP_ATTENDANCE_V422.md
       - docs/engineering/PRE_V20_72_PRE07_COURSE_PURCHASE_MEMBERSHIP_CONTRIBUTION_V420.md
       - docs/engineering/PRE_V20_72_PRE07_MEMBERSHIP_CONTRIBUTION_READ_MODEL_V421.md
       - domain/factionMembershipLifecycleRules.ts
@@ -309,6 +313,9 @@ jobs:
 
       - name: Run V421 membership contribution read model
         run: npm run test:v421-membership-contribution-roster-read-model
+
+      - name: Run V422 opt-in verified work-shift membership attendance
+        run: npm run test:v422-faction-work-shift-membership-attendance
 
       - name: Run V371 faction membership exit/application regression
         run: npm run test:v371-faction-membership-confirmation-ui
