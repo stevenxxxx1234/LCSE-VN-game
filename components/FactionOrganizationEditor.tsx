@@ -9,7 +9,7 @@ import { createFactionOfferFromTechniqueDefinition } from '../domain/factionAcad
 import type { TechniqueDefinitionRecord } from '../domain/techniqueLibraryRules';
 import TechniqueLibraryPanel from './TechniqueLibraryPanel';
 import { createDefaultFactionAdmissionPolicy, splitLegacyFactionCatalogs } from '../domain/factionAcademyRules';
-import { deriveFactionRoster, type FactionRoleKind } from '../domain/factionIdentityRules';
+import { deriveFactionRosterLayers, type FactionRoleKind } from '../domain/factionIdentityRules';
 import { saveFactionOrganization, assignExistingCharacterRole, removeFactionRoleAssignment, generateFactionMember, expelFactionMember } from '../services/factionIdentityService';
 import { useCharacterStore } from '../stores/useCharacterStore';
 import { useGameStore } from '../stores/useGameStore';
@@ -56,7 +56,7 @@ const FactionOrganizationEditor: React.FC<{
   const characters = useMemo(() => useCharacterStore.getState().getAllCharacters(), [characterVersion]);
   const selectableCharacters = useMemo(() => [...characters].sort((a, b) => a.name.localeCompare(b.name, 'zh-Hans')), [characters]);
   const liveFaction = useMemo(() => allWorldFactions(countries || []).find(row => row.id === faction.id) || faction, [countries, faction.id]);
-  const liveRoster = useMemo(() => deriveFactionRoster(liveFaction, characters), [liveFaction, characters]);
+  const liveRosterLayers = useMemo(() => deriveFactionRosterLayers(liveFaction, characters), [liveFaction, characters]);
 
   useEffect(() => {
     setName(faction.name); setTier(faction.tier); setDescription(faction.description || '');
@@ -388,15 +388,24 @@ const FactionOrganizationEditor: React.FC<{
       </section>
 
       <section className="space-y-2 border-t border-gray-700 pt-3">
-        <div><h4 className="font-semibold text-amber-200">现有势力成员名册</h4><p className="text-xs text-gray-500">成员、管理身份与雇佣合同按 CharacterId 合并展示。逐出只解除成员/组织身份，不删除角色、关系或已结算账目；所有者、掌控人和在职合同受保护。</p></div>
-        {liveRoster.length === 0 ? <p className="text-xs text-gray-500">当前没有可管理成员。</p> : <div className="space-y-2">{liveRoster.map((row, index) => {
+        <div><h4 className="font-semibold text-amber-200">正式成员名册（B 层）</h4><p className="text-xs text-gray-500">这里只显示已登记的成员/学员及其组织身份。雇佣合同在下方独立显示；成员退出或逐出不会自动解除雇佣合同。所有者、掌控人及仍登记的管理职务需先独立处理。</p></div>
+        {liveRosterLayers.members.length === 0 ? <p className="text-xs text-gray-500">当前没有正式成员记录；仅有雇佣合同的角色不会出现在此名册。</p> : <div className="space-y-2">{liveRosterLayers.members.map((row, index) => {
           const assignments = (liveFaction.roleAssignments || []).filter(item => item.characterId === row.characterId);
           const protectedRole = assignments.some(item => ['owner', 'controller', 'leader'].includes(item.roleKind))
             || liveFaction.ownerCharacterId === row.characterId || liveFaction.controllerCharacterId === row.characterId;
-          const hasActiveContract = !!row.character?.professions?.some(item => item.employerFactionId === faction.id && item.contractStatus !== 'terminated');
-          const canExpel = !!row.characterId && !row.unresolvedLegacy && !protectedRole && !hasActiveContract;
-          return <div key={row.characterId || `legacy-${row.characterName}-${index}`} className="flex flex-wrap items-center justify-between gap-2 rounded border border-gray-800 bg-gray-950/70 p-2"><div className="min-w-0"><div className="text-sm text-white">{row.characterName}</div><div className="flex flex-wrap gap-1">{row.roleTitles.map((title, roleIndex) => <span key={`${title}-${roleIndex}`} className="rounded bg-indigo-900/70 px-2 py-0.5 text-[11px] text-indigo-200">{title}</span>)}</div>{row.unresolvedLegacy && <p className="text-[11px] text-amber-300">旧版身份无法唯一解析，不允许按姓名逐出。</p>}{protectedRole && <p className="text-[11px] text-amber-300">所有者 / 掌控人受保护，请先转移职务。</p>}{hasActiveContract && <p className="text-[11px] text-amber-300">存在在职合同，请先依法结束合同。</p>}</div><button type="button" disabled={busy || !canExpel} onClick={() => setExpelTarget({ id: row.characterId!, name: row.characterName })} className="rounded bg-red-900 px-3 py-1.5 text-xs text-red-100 disabled:opacity-40">逐出成员</button></div>;
+          const additionalRoles = assignments.filter(item => item.roleKind !== 'member');
+          const canExpel = !!row.characterId && !row.unresolvedLegacy && !protectedRole && additionalRoles.length === 0;
+          const activeContracts = row.character?.professions?.filter(item => item.employerFactionId === faction.id && item.contractStatus !== 'terminated') || [];
+          return <div key={row.characterId || `legacy-${row.characterName}-${index}`} className="flex flex-wrap items-center justify-between gap-2 rounded border border-gray-800 bg-gray-950/70 p-2"><div className="min-w-0"><div className="text-sm text-white">{row.characterName}</div><div className="flex flex-wrap gap-1">{row.roleTitles.map((title, roleIndex) => <span key={`${title}-${roleIndex}`} className="rounded bg-indigo-900/70 px-2 py-0.5 text-[11px] text-indigo-200">{title}</span>)}</div>{row.unresolvedLegacy && <p className="text-[11px] text-amber-300">旧版身份无法唯一解析，不允许按姓名逐出。</p>}{protectedRole && <p className="text-[11px] text-amber-300">所有者 / 掌控人受保护，请先转移职务。</p>}{additionalRoles.length > 0 && !protectedRole && <p className="text-[11px] text-amber-300">该角色仍担任其他组织职务，请先独立解除或移交职务。</p>}{activeContracts.length > 0 && <p className="text-[11px] text-emerald-300">另有在职合同：{activeContracts.map(item => item.name).join('、')}；退出/逐出成员不会解除这些合同。</p>}</div><button type="button" disabled={busy || !canExpel} onClick={() => setExpelTarget({ id: row.characterId!, name: row.characterName })} className="rounded bg-red-900 px-3 py-1.5 text-xs text-red-100 disabled:opacity-40">逐出成员</button></div>;
         })}</div>}
+      </section>
+
+      <section className="space-y-2 border-t border-gray-700 pt-3">
+        <div><h4 className="font-semibold text-emerald-200">独立雇佣合同名册（C 层）</h4><p className="text-xs text-gray-500">该列表只依据 Character.professions 中绑定的 employerFactionId 读取。雇员可以同时是正式成员，也可以只有岗位合同；这两种状态不会相互推导。</p></div>
+        {liveRosterLayers.employees.length === 0 ? <p className="text-xs text-gray-500">当前没有以稳定势力 ID 绑定的雇佣合同。</p> : <div className="space-y-2">{liveRosterLayers.employees.map(row => <div key={row.characterId} className="rounded border border-gray-800 bg-gray-950/70 p-2">
+          <div className="flex flex-wrap items-center justify-between gap-2"><span className="text-sm text-white">{row.characterName}</span><span className="text-[11px] text-emerald-300">{row.activeContracts.length > 0 ? `在职 ${row.activeContracts.length} 份` : '无在职合同'}</span></div>
+          <div className="flex flex-wrap gap-1">{row.professionContracts.map(contract => <span key={contract.id} className={`rounded px-2 py-0.5 text-[11px] ${contract.contractStatus === 'terminated' ? 'bg-gray-800 text-gray-400' : 'bg-emerald-900/60 text-emerald-200'}`}>{contract.name} · {contract.contractStatus === 'terminated' ? '已离职' : '在职'}</span>)}</div>
+        </div>)}</div>}
       </section>
 
       <section className="space-y-3 border-t border-gray-700 pt-3">
@@ -421,7 +430,7 @@ const FactionOrganizationEditor: React.FC<{
         <button type="button" disabled={busy || !existingPersonId || !existingTitle.trim()} onClick={() => void assignExisting()} className="rounded bg-emerald-700 px-3 py-2 text-sm text-white disabled:opacity-40">添加身份</button>
       </section>
 
-      {expelTarget && <div className="fixed inset-0 z-[95] flex items-center justify-center bg-black/75 p-4" role="dialog" aria-modal="true" aria-label="逐出成员确认"><div className="w-full max-w-md space-y-3 rounded-lg border border-red-800 bg-gray-900 p-5 shadow-2xl"><h4 className="text-lg font-semibold text-red-200">确认逐出成员</h4><p className="text-sm text-gray-300">确认将「{expelTarget.name}」逐出「{faction.name}」？当前规则会移除其成员登记、研修资格和可解除的组织身份；不会删除人物或关系。所有者、掌控人及在职合同不能通过此操作绕过处理。</p><div className="flex justify-end gap-2"><button type="button" disabled={busy} onClick={() => setExpelTarget(null)} className="rounded bg-gray-700 px-3 py-2 text-sm">取消</button><button type="button" disabled={busy} onClick={() => { const target = expelTarget; setExpelTarget(null); if (target) void run('逐出成员', () => expelFactionMember({ factionId: faction.id, characterId: target.id })); }} className="rounded bg-red-700 px-3 py-2 text-sm text-white disabled:opacity-40">确认逐出</button></div></div></div>}
+      {expelTarget && <div className="fixed inset-0 z-[95] flex items-center justify-center bg-black/75 p-4" role="dialog" aria-modal="true" aria-label="逐出成员确认"><div className="w-full max-w-md space-y-3 rounded-lg border border-red-800 bg-gray-900 p-5 shadow-2xl"><h4 className="text-lg font-semibold text-red-200">确认逐出成员</h4><p className="text-sm text-gray-300">确认将「{expelTarget.name}」逐出「{faction.name}」？当前规则会移除其成员登记、研修资格和可解除的组织身份；不会删除人物或关系。所有者、掌控人及其他仍登记的组织职务需先独立处理；如存在独立雇佣合同，逐出只解除成员身份，不会自动解雇。</p><div className="flex justify-end gap-2"><button type="button" disabled={busy} onClick={() => setExpelTarget(null)} className="rounded bg-gray-700 px-3 py-2 text-sm">取消</button><button type="button" disabled={busy} onClick={() => { const target = expelTarget; setExpelTarget(null); if (target) void run('逐出成员', () => expelFactionMember({ factionId: faction.id, characterId: target.id })); }} className="rounded bg-red-700 px-3 py-2 text-sm text-white disabled:opacity-40">确认逐出</button></div></div></div>}
       {message && <p role="status" className="rounded border border-gray-700 bg-gray-950 p-2 text-sm text-cyan-200">{message}</p>}
       {isTechniqueLibraryVisible && <TechniqueLibraryPanel
         selectionMode
