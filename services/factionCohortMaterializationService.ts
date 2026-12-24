@@ -22,10 +22,7 @@ import {
   restoreFactionMembershipRecordFromCohort,
   validateFactionMembershipPolicy,
 } from '../domain/factionMembershipRules';
-import {
-  assignFactionRole,
-  type FactionRoleAssignment,
-} from '../domain/factionIdentityRules';
+import { assignFactionRole } from '../domain/factionIdentityRules';
 import { findWorldFactionLocations, mapWorldFactions } from '../domain/worldTerritory';
 import { assertUniqueCharacterDisplayName } from '../domain/characterIdentityRules';
 import { createCharacterId, isValidCharacterId } from '../domain/characterIdentity';
@@ -145,8 +142,6 @@ export async function materializeMemberCohortIndividual(
       if (organizationUnitLocations.length !== 1) {
         throw new Error('FACTION_MEMBER_COHORT_ORGANIZATION_UNIT_NOT_UNIQUE');
       }
-      const organizationUnitFaction = organizationUnitLocations[0].faction;
-      const professionQualifications = profile.professions.map(row => ({ ...row }));
       const character = buildMaterializedCharacter({
         characterId: newCharacterId,
         displayName,
@@ -210,7 +205,7 @@ export async function materializeMemberCohortIndividual(
         }));
       }
 
-      let nextCountries = mapWorldFactions(countries, faction => {
+      const nextCountries = mapWorldFactions(countries, faction => {
         let next = faction;
         if (faction.id === hostFaction.id) {
           next = assignFactionRole(
