@@ -150,10 +150,10 @@ const malformedPolicies = [
 for (const world of malformedPolicies) {
   assert.equal(rules.validateTerritorialAuthorityWorldGraph(world).ok, false);
 }
-assert.throws(() => rules.validateTerritorialAuthorityWorldGraph([
+assert.equal(rules.validateTerritorialAuthorityWorldGraph([
   { ...sourceWorld[0], territorialAuthority: { schemaVersion: 1, citizenshipIssuerFactionId: 'faction:v425:government' } },
   { ...sourceWorld[0], id: 'country:v425:other', territorialAuthority: { schemaVersion: 1, citizenshipIssuerFactionId: 'faction:v425:government' } },
-]).ok === false ? () => {} : () => { throw new Error('expected invalid world'); });
+]).ok, false, 'invalid or duplicated world graph identities prevent authority configuration validation');
 
 // A configured issuer must be a real Faction in the same root jurisdiction.
 // It cannot be a faction in another Country or a free-text faction name.
