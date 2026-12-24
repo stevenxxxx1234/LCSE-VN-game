@@ -67,8 +67,8 @@ function cloneApplicationRecord(record: FactionAdmissionApplicationRecord): Fact
     ...record,
     selectedDimensions: [...record.selectedDimensions],
     selection: cloneSelection(record.selection),
-    dimensionStatuses: { ...record.dimensionStatuses },
-    decisionHistory: record.decisionHistory.map(row => ({ ...row })),
+    dimensionStatuses: { A: 'pending', B: 'pending', C: 'pending', ...(record.dimensionStatuses || {}) },
+    decisionHistory: (record.decisionHistory || []).map(row => ({ ...row })),
     selectedTerritorialOptions: record.selectedTerritorialOptions.map(row => ({ ...row })),
     ...(record.selectedMembershipOption ? { selectedMembershipOption: { ...record.selectedMembershipOption } } : {}),
     selectedJobOptions: record.selectedJobOptions.map(row => ({
@@ -253,7 +253,7 @@ function summarizeApplicationStatus(
   return 'pending';
 }
 
-function commitAdmissionDecision(
+async function commitAdmissionDecision(
   factionId: string,
   applicationId: string,
   dimension: FactionAdmissionDimension,
@@ -262,7 +262,7 @@ function commitAdmissionDecision(
   reviewedAtWorldHours: number,
   sourceEventId: string,
   note?: string,
-): FactionAdmissionApplicationRecord {
+): Promise<FactionAdmissionApplicationRecord> {
   const countries = useWorldStore.getState().countries || [];
   const faction = findFaction(countries, factionId);
   const rows = faction.factionAdmissionApplications || [];
@@ -299,7 +299,7 @@ function commitAdmissionDecision(
   const nextCountries = mapWorldFactions(countries, row => row.id === faction.id
     ? { ...row, factionAdmissionApplications: rows.map(item => item.applicationId === applicationId ? next : item) }
     : row);
-  void useWorldStore.getState()._internal_setCountries(nextCountries);
+  await useWorldStore.getState()._internal_setCountries(nextCountries);
   const committedFaction = findFaction(useWorldStore.getState().countries || [], faction.id);
   const committed = (committedFaction.factionAdmissionApplications || [])
     .filter(row => row.applicationId === applicationId);
@@ -462,7 +462,7 @@ export async function approveFactionAdmissionDimension(input: {
         }
       }
 
-      return commitAdmissionDecision(
+      return await commitAdmissionDecision(
         faction.id, application.applicationId, input.dimension, 'approved',
         input.reviewerCharacterId, now, eventId, input.note,
       );
@@ -495,10 +495,10 @@ export async function rejectFactionAdmissionDimension(input: {
     parameters: { factionId: input.factionId, applicationId: input.applicationId, dimension: input.dimension, note: input.note || '' },
     commandId: `cmd:faction-admission:reject:${requestId}`,
     eventId,
-    mutate: () => {
+    mutate: async () => {
       const faction = findFaction(useWorldStore.getState().countries || [], input.factionId);
       assertAdmissionReviewer(faction, input.reviewerCharacterId);
-      return commitAdmissionDecision(
+      return await commitAdmissionDecision(
         faction.id, input.applicationId, input.dimension, 'rejected',
         input.reviewerCharacterId, useGameStore.getState().gameTimeInHours, eventId, input.note,
       );
