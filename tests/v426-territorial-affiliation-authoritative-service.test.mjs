@@ -260,7 +260,7 @@ Module._load = function(request, parent, isMain) {
 
 try {
   const serviceFilename = path.resolve(process.cwd(), '.test-build/services/territorialAffiliationService.js');
-  const serviceModule = new Module(serviceFilename, module);
+  const serviceModule = new Module(serviceFilename);
   serviceModule.filename = serviceFilename;
   serviceModule.paths = Module._nodeModulePaths(path.dirname(serviceFilename));
   const serviceSourceText = readFileSync(new URL('../services/territorialAffiliationService.ts', import.meta.url), 'utf8');
