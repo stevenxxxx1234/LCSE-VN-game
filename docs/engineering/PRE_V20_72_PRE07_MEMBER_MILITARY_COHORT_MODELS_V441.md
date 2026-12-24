@@ -29,7 +29,7 @@ V441 仅建立数据契约、领域校验与只读聚合计数，不做自动招
 - count；
 - 性别分布；
 - ageInDays 与 Character charm 数值的精确分布，并分别记录未评估人数（不把未知值等同于真实零岁/零魅力，也不把年龄折算或魅力值阈值凭空猜成固定分段）；
-- B 层 membershipTierDistribution（1–5）；
+- B 层 membershipTierDistribution（1–5）、membershipStatusDistribution（active/suspended）和 joinedAtHoursDistribution（含未评估数量）；
 - cultivation / spirit skill tiers（0 表示未评估，1–12 为已评估修行/精神技能）；
 - 11 项战斗属性（enlightenment、strength、agility、constitution、gold/wood/water/fire/earth/wind/thunder control）的主阶 + 子阶联合分布，使用 tier:subTier 组合桶，保留原 Character TieredStat 的两级结构；
 - 按相同技能集合聚合的 skillProfileDistribution，遵循现有 Character Skill 字段 name/type/tier/subTier/currentEP；对 AbilityRecord 扩展仅额外保存 category/subCategory/qualityTier/proficiency，不向基础 Skill 虚构分类字段；画像组 + 未评估组人数必须等于 cohort count；
