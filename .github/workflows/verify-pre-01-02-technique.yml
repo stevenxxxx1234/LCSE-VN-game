@@ -103,6 +103,9 @@ on:
       - components/TerritorialGovernancePanel.tsx
       - components/FactionScreen.tsx
       - services/territorialGovernanceService.ts
+      - services/territoryGovernanceOperationsService.ts
+      - tests/v439-territory-governance-operations.test.mjs
+      - docs/engineering/PRE_V20_72_PRE07_TERRITORY_STATE_CLAIM_LIFECYCLE_V439.md
       - tests/v437-territorial-governance-charter-delegation.test.mjs
       - docs/engineering/PRE_V20_72_PRE07_TERRITORIAL_GOVERNANCE_CHARTER_V437.md
       - tests/v425-territorial-authority-policy.test.mjs
@@ -429,6 +432,9 @@ jobs:
 
       - name: Run V438 independent TerritoryState and political identity separation
         run: npm run test:v438-territory-state-separation
+
+      - name: Run V439 authorized TerritoryState initialization and claim lifecycle
+        run: npm run test:v439-territory-governance-operations
 
       - name: Run V371 faction membership exit/application regression
         run: npm run test:v371-faction-membership-confirmation-ui
