@@ -38,6 +38,12 @@ assert.equal(policy.validateFemaleOnlyItemUse(femaleOnlyItem, male).ok, false);
 assert.equal(policy.validateFemaleOnlyItemUse(femaleOnlyItem, female).ok, true);
 assert.equal(policy.validateFemaleOnlyItemUse(legacyItem, male).ok, true,
   'a legacy item with no explicit flag keeps prior unrestricted semantics');
+const malformedFlag = { ...legacyItem, femaleOnly: 'true' };
+assert.equal(policy.isFemaleOnlyItem(malformedFlag), false,
+  'only a strict boolean true activates female-only restriction');
+const ownership = require('../.test-build/domain/itemOwnership.js');
+assert.equal(ownership.normalizeInventoryItems([malformedFlag]).ok, false,
+  'malformed explicit flags are rejected by inventory normalization rather than treated as unrestricted');
 
 const maleEquip = transactions.planEquipItem({
   state: stateFor(femaleOnlyItem),
