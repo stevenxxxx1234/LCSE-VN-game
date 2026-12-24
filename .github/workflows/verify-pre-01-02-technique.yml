@@ -111,6 +111,8 @@ on:
       - domain/factionCohortRules.ts
       - domain/v441ModelExtensions.ts
       - tests/v441-member-military-cohort-models.test.mjs
+      - tests/v443-cohort-individualization-selector.test.mjs
+      - docs/engineering/PRE_V20_72_PRE07_COHORT_JOINT_PROFILE_SELECTION_V443.md
       - domain/territoryPopulationRules.ts
       - domain/v442ModelExtensions.ts
       - tests/v442-territory-population-model.test.mjs
@@ -453,6 +455,9 @@ jobs:
 
       - name: Run V441 aggregate member and military cohort models
         run: npm run test:v441-member-military-cohort-models
+
+      - name: Run V443 joint-profile cohort individualization selectors
+        run: npm run test:v443-cohort-individualization-selector
 
       - name: Run V442 TerritoryPopulation demographics and profile validation
         run: npm run test:v442-territory-population-model
