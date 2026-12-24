@@ -95,8 +95,12 @@ assert.ok(leaveBody.includes("row.roleKind === 'member'"),
   'voluntary exit removes only the member-role assignment');
 const expelStart = identityService.indexOf('export async function expelFactionMember');
 const expelBody = identityService.slice(expelStart, identityService.indexOf('\n}\n', expelStart));
-assert.doesNotMatch(expelBody, /nonMemberRoles|先独立解除该职务/u,
-  'ordinary appointments are not a reason to keep or block removal of a B-layer member relation');
+assert.ok(expelBody.includes('nonMemberRolesAfter'),
+  'expulsion snapshots and verifies ordinary non-member appointments independently');
+assert.ok(expelBody.includes('JSON.stringify(nonMemberRolesAfter) !== JSON.stringify(nonMemberRoles)'),
+  'expulsion preserves existing manager/supervisor/operational appointments');
+assert.doesNotMatch(expelBody, /先独立解除该职务/u,
+  'ordinary appointments are not a reason to block B-layer membership removal');
 assert.ok(expelBody.includes("row.roleKind === 'member'"),
   'expulsion removes only B-layer membership roles');
 assert.match(expelBody, /roleAssignments:.*filter\(row => !\(row\.characterId === characterId && row\.roleKind === 'member'\)\)/s,
