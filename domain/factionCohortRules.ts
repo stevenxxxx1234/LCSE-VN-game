@@ -334,6 +334,7 @@ export interface FactionCohortValidationContext {
   hostFactionId: string;
   factionIds: ReadonlySet<string>;
   unitTemplates?: ReadonlyMap<string, UnitTemplateV1>;
+  membershipPolicy?: FactionMembershipPolicy;
 }
 
 export interface CohortValidation {
@@ -1025,6 +1026,83 @@ function validateMemberIndividualizationProfiles(
     if (typeof raw.membershipTier !== 'number' || !Number.isInteger(raw.membershipTier) || raw.membershipTier < 1 || raw.membershipTier > 5) {
       errors.push('FACTION_MEMBER_COHORT_INDIVIDUAL_MEMBERSHIP_TIER_INVALID');
     }
+    if (raw.membershipSnapshot !== undefined) {
+      const snapshot = raw.membershipSnapshot;
+      if (!isRecord(snapshot) || Object.keys(snapshot).some(key => ![
+        'highestTierAttained', 'updatedAtHours', 'contributionPoints', 'lifetimeSpend',
+        'serviceHours', 'attendanceCount', 'qualificationEvidence', 'contributionReceipts',
+      ].includes(key))
+        || !Number.isInteger(snapshot.highestTierAttained)
+        || snapshot.highestTierAttained < raw.membershipTier || snapshot.highestTierAttained > 5
+        || !isWorldHour(snapshot.updatedAtHours) || snapshot.updatedAtHours < raw.joinedAtHours
+        || !isNonNegativeSafeInteger(snapshot.contributionPoints)
+        || !isNonNegativeSafeInteger(snapshot.lifetimeSpend)
+        || typeof snapshot.serviceHours !== 'number' || !Number.isFinite(snapshot.serviceHours) || snapshot.serviceHours < 0
+        || !isNonNegativeSafeInteger(snapshot.attendanceCount)
+        || !isRecord(snapshot.qualificationEvidence) || !Array.isArray(snapshot.contributionReceipts)
+        || raw.count !== 1) {
+        errors.push('FACTION_MEMBER_COHORT_INDIVIDUAL_MEMBERSHIP_SNAPSHOT_INVALID');
+      } else if (context.membershipPolicy) {
+        try {
+          const policyErrors = validateFactionMembershipPolicy(context.membershipPolicy);
+          if (policyErrors.length || context.membershipPolicy.programKind !== cohort.programKind) {
+            throw new Error('FACTION_MEMBERSHIP_POLICY_MISMATCH');
+          }
+          restoreFactionMembershipRecordFromCohort({
+            membershipId: `membership:validation:${raw.profileId}`,
+            factionId: cohort.factionId,
+            characterId: `char_validation_${raw.profileId}`,
+            programKind: cohort.programKind,
+            status: raw.membershipStatus as 'active' | 'suspended',
+            currentTier: raw.membershipTier as 1 | 2 | 3 | 4 | 5,
+            highestTierAttained: snapshot.highestTierAttained as 1 | 2 | 3 | 4 | 5,
+            joinedAtHours: raw.joinedAtHours,
+            updatedAtHours: snapshot.updatedAtHours,
+            contributionPoints: snapshot.contributionPoints,
+            lifetimeSpend: snapshot.lifetimeSpend,
+            serviceHours: snapshot.serviceHours,
+            attendanceCount: snapshot.attendanceCount,
+            qualificationEvidence: snapshot.qualificationEvidence as FactionMembershipQualificationEvidence,
+            contributionReceipts: snapshot.contributionReceipts as FactionMembershipContributionReceipt[],
+            policy: context.membershipPolicy,
+          });
+        } catch {
+          errors.push('FACTION_MEMBER_COHORT_INDIVIDUAL_MEMBERSHIP_LEDGER_NOT_RECONCILABLE');
+        }
+      }
+    }
+    if (raw.positionSnapshot !== undefined) {
+      const position = raw.positionSnapshot;
+      if (!isRecord(position) || Object.keys(position).some(key => ![
+        'roleKind', 'title', 'assignedAtHours', 'source',
+        'organizationPositionTier', 'highestOrganizationPositionTier', 'organizationPositionPolicyVersion',
+        'organizationPositionContributionPoints', 'organizationPositionServiceHours', 'organizationPositionAttendanceCount',
+      ].includes(key))
+        || !['member', 'leader', 'owner', 'controller', 'manager', 'supervisor', 'executive', 'custom'].includes(String(position.roleKind))
+        || typeof position.title !== 'string' || !position.title.trim() || position.title.length > 48
+        || position.assignedAtHours !== undefined && !isWorldHour(position.assignedAtHours)
+        || position.source !== undefined && !['manual', 'admission', 'employment', 'ownership', 'migration'].includes(String(position.source))
+        || position.organizationPositionTier !== undefined && (!Number.isInteger(position.organizationPositionTier)
+          || position.organizationPositionTier < 1 || position.organizationPositionTier > 5)
+        || position.highestOrganizationPositionTier !== undefined && (!Number.isInteger(position.highestOrganizationPositionTier)
+          || position.highestOrganizationPositionTier < (position.organizationPositionTier || 1)
+          || position.highestOrganizationPositionTier > 5)
+        || (position.organizationPositionTier !== undefined || position.highestOrganizationPositionTier !== undefined)
+          && position.organizationPositionPolicyVersion !== 1
+        || position.organizationPositionContributionPoints !== undefined && !isNonNegativeSafeInteger(position.organizationPositionContributionPoints)
+        || position.organizationPositionServiceHours !== undefined
+          && (typeof position.organizationPositionServiceHours !== 'number' || !Number.isFinite(position.organizationPositionServiceHours) || position.organizationPositionServiceHours < 0)
+        || position.organizationPositionAttendanceCount !== undefined && !isNonNegativeSafeInteger(position.organizationPositionAttendanceCount)
+        || raw.positionId === null) {
+        errors.push('FACTION_MEMBER_COHORT_INDIVIDUAL_POSITION_SNAPSHOT_INVALID');
+      } else {
+        try { assertWorldTextAllowed(position.title, '成员个体化组织任命'); }
+        catch { errors.push('FACTION_MEMBER_COHORT_INDIVIDUAL_POSITION_TITLE_FORBIDDEN'); }
+      }
+    } else if (raw.positionId !== null && raw.count === 1) {
+      // V441/V443 profiles can still be selected without the exact C-layer
+      // assignment snapshot; V444 will fail closed rather than fabricate it.
+    }
     if (raw.positionId !== null && !isStableId(raw.positionId)) {
       errors.push('FACTION_MEMBER_COHORT_INDIVIDUAL_POSITION_ID_INVALID');
     }
@@ -1466,6 +1544,7 @@ export function validateFactionCohortWorldGraph(
           errors.push(...validateMemberCohort(cohort, {
             hostFactionId: faction.id,
             factionIds,
+            ...(faction.membershipPolicy ? { membershipPolicy: faction.membershipPolicy } : {}),
           }).errors);
           if (isRecord(cohort) && isStableId(cohort.cohortId)) {
             if (seen.has(cohort.cohortId)) errors.push('FACTION_MEMBER_COHORT_ID_DUPLICATE');
