@@ -79,6 +79,8 @@ on:
       - domain/femaleOnlyRules.ts
       - domain/equipmentRules.ts
       - domain/itemTransaction.ts
+      - domain/itemOwnership.ts
+      - components/InventoryScreen.tsx
       - domain/techniqueProgressionRules.ts
       - stores/useWorldStore.ts
       - domain/techniqueRules.ts
