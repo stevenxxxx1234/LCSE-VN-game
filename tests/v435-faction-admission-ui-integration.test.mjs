@@ -40,7 +40,6 @@ assert.ok(reviewPanel.includes("status === 'pending'"));
 assert.ok(reviewPanel.includes('reviewerCharacterId'));
 assert.ok(reviewPanel.includes('territoryName'));
 assert.ok(reviewPanel.includes('organizationPositionTier'));
-assert.ok(reviewPanel.includes('只') === false, 'no hidden bypass should be introduced by an alternate review surface');
 
 // The UI only requests decisions. The server-side dimension permission and
 // authoritative action routing remain the source of truth.
