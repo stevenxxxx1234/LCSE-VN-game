@@ -69,6 +69,10 @@ on:
       - tests/v403-technique-template-example-lifecycle.test.mjs
       - tests/v404-technique-ai-example-diversity.test.mjs
       - tests/v405-technique-potential-character-gap.test.mjs
+      - tests/v406-technique-numeric-template-matrix.test.mjs
+      - domain/techniqueRules.ts
+      - domain/techniqueTemplateRules.ts
+      - domain/combatAbilityRules.ts
       - domain/techniqueProgressionRules.ts
       - services/aiService.ts
       - services/openAICompatibleProvider.ts
@@ -195,6 +199,9 @@ jobs:
 
       - name: Run V405 technique potential/character-rank boundary
         run: npm run test:v405-technique-potential-character-gap
+
+      - name: Run V406 numeric template matrix
+        run: npm run test:v406-technique-numeric-template-matrix
 
       - name: Run existing technique, NPC, mode and persistence regression gates
         shell: bash
