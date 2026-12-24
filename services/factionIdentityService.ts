@@ -311,9 +311,6 @@ export async function removeFactionRoleAssignment(input: {
           !(row.characterId === character.characterId && row.roleKind === roleKind)) } as Faction;
       }
       if (roleKind === 'member') {
-        // Under explicit V416+ membership policy, course Enrollment is not a
-        // membership fallback. The member assignment and MembershipRecord are
-        // terminated independently; course learning budget remains untouched.
         const anotherMemberRole = (next.roleAssignments || []).some(row =>
           row.characterId === character.characterId && row.roleKind === 'member');
         const legacyEnrollmentKeepsMembership = !membershipProgramConfigured
@@ -350,7 +347,7 @@ export async function removeFactionRoleAssignment(input: {
       }
       if (membershipProgramConfigured
         && JSON.stringify(committed.enrollments || []) !== JSON.stringify(priorEnrollments)) {
-        throw new Error('移除职位中的成员身份不得改变独立课程 Enrollment，已回滚。');
+        throw new Error('移除正式成员身份不得改变独立课程 Enrollment，已回滚。');
       }
       if (departure.terminatedMembershipId) {
         const matches = (committed.membershipRecords || []).filter(row =>
