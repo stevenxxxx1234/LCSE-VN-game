@@ -21,7 +21,7 @@ export interface AuthoritativeMutationInput<T> {
   beforeExecute?: () => Promise<void>;
   /** Explicit setup-only exception for world.initialize while the UI shows generation progress. */
   allowWhileLoading?: boolean;
-  mutate: () => T;
+  mutate: () => T | Promise<T>;
 }
 
 /**
@@ -58,7 +58,7 @@ export async function executeAuthoritativeMutation<T>(input: AuthoritativeMutati
       expectedWorldVersion: input.expectedWorldVersion ?? (useGameStore.getState().worldVersion || 0),
       expectedEntityVersion: target?.entityVersion ?? null,
     };
-    return gameCommandExecutor.execute(command, {
+    return gameCommandExecutor.executeAsync(command, {
       getWorldVersion: () => useGameStore.getState().worldVersion || 0,
       getEntityVersion: id => ecsManager.getComponent<Character>(id, 'character')?.entityVersion,
       incrementWorldVersion: () => useGameStore.getState()._incrementWorldVersion(),
