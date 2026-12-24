@@ -12,6 +12,8 @@ export type GameCommandType =
   | 'territory.affiliation.end'
   | 'faction.admission.apply'
   | 'faction.admission.withdraw'
+  | 'faction.admission.approve'
+  | 'faction.admission.reject'
   | 'equipment.equip'
   | 'equipment.unequip'
   | 'combat.resolve-basic-attack'
