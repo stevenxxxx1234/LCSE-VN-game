@@ -194,6 +194,11 @@ assert.throws(() => rules.transitionFactionMembershipStatus(terminated, 'active'
 assert.equal(rules.validateFactionMembershipRecord(diamond, luxuryClub).length, 0);
 assert.ok(rules.validateFactionMembershipRecord({
   ...diamond,
+  contributionReceipts: [null],
+}, luxuryClub).includes('FACTION_MEMBERSHIP_RECEIPT_INVALID'),
+'malformed receipt rows fail closed instead of crashing aggregate validation');
+assert.ok(rules.validateFactionMembershipRecord({
+  ...diamond,
   contributionPoints: 99,
 }, luxuryClub).includes('FACTION_MEMBERSHIP_RECEIPT_AGGREGATE_MISMATCH:contributionPoints'));
 assert.ok(rules.validateFactionMembershipRecord({
