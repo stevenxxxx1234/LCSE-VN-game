@@ -1,5 +1,5 @@
 import { EquipmentSlot, FemaleBodyType, MaleBodyType, SkillType, type Character, type Faction, type Item, type Location, type PlayerAssets, type Skill } from '../types';
-import { assertWorldTextAllowed } from './worldContentPolicy';
+import { assertGeneratedWorldPayload, assertWorldTextAllowed } from './worldContentPolicy';
 import { ABILITY_CATEGORY_CATALOG, type AbilityRecord } from './abilityCatalog';
 import { normalizeTechniqueLoadout, techniqueRuntimeSlotForAbility, type TechniqueLoadoutV1 } from './techniqueRules';
 import { validateTerritorialAffiliationRecords, type TerritorialAffiliationRecord } from './territorialAffiliationRules';
@@ -1190,6 +1190,18 @@ export function validateMemberCohortCharacterSnapshot(
       try { assertWorldTextAllowed(raw.description, '寿命历史说明'); }
       catch { errors.push('CHARACTER_SNAPSHOT_LIFE_SUPPORT_TEXT_FORBIDDEN'); }
     }
+  }
+  // Assets/equipment/inventory are user-supplied structured data, not prose-only
+  // fields. Scan every nested string and dynamic key so effects, tags, metadata,
+  // asset addresses and other extension fields cannot bypass global world bans.
+  try {
+    assertGeneratedWorldPayload({
+      assets: value.assets,
+      equipment: value.equipment,
+      inventoryItems: value.inventoryItems,
+    }, 'MemberCohort Character assets/equipment/inventory');
+  } catch {
+    errors.push('CHARACTER_SNAPSHOT_CONTENT_FORBIDDEN');
   }
   if (value.location !== undefined) {
     if (!isRecord(value.location) || Object.keys(value.location).some(key => !['countryName', 'cityName'].includes(key))
