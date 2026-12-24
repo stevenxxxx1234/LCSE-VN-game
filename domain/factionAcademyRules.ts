@@ -299,6 +299,9 @@ export function sanitizeFactionWorldContent(faction: Faction): Faction | null {
         }];
       } catch { return []; }
     });
+    const membershipPolicyPatch = (faction as any).membershipPolicy === undefined
+      ? {}
+      : { membershipPolicy: membershipPolicy as FactionMembershipPolicy | undefined };
     const safeStableRef = (value: unknown) => typeof value === 'string' && value.trim() ? value.trim() : undefined;
     const canonicalLeadership = normalizeLegacyFactionLeadership({ ...faction, leader, members } as Faction);
     const canonicalWithoutSnapshot = { ...canonicalLeadership } as Faction & { initialSnapshot?: unknown };
@@ -316,7 +319,7 @@ export function sanitizeFactionWorldContent(faction: Faction): Faction | null {
       ...(techniqueOffers === undefined ? {} : { techniqueOffers }),
       ...(libraryOffers === undefined ? {} : { libraryOffers }),
       ...(jobOpenings === undefined ? {} : { jobOpenings }), applications, jobApplications,
-      ...(membershipPolicy ? { membershipPolicy } : {}),
+      ...membershipPolicyPatch,
       ...(initialSnapshot ? { initialSnapshot } : {}) } as Faction);
   } catch {
     return null;
