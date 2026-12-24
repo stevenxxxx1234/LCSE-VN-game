@@ -103,8 +103,8 @@ assert.doesNotMatch(expelBody, /先独立解除该职务/u,
   'ordinary appointments are not a reason to block B-layer membership removal');
 assert.ok(expelBody.includes("row.roleKind === 'member'"),
   'expulsion removes only B-layer membership roles');
-assert.match(expelBody, /roleAssignments:.*filter\(row => !\(row\.characterId === characterId && row\.roleKind === 'member'\)\)/s,
-  'expulsion preserves independently appointed manager/supervisor role assignments');
+assert.match(expelBody, /roleAssignments:\s*\(current\.roleAssignments \|\| \[\]\)\.filter\(row =>\s*!\(row\.characterId === characterId && row\.roleKind === 'member'\)\)/s,
+  'expulsion removes only the B-layer member role while preserving independently appointed manager/supervisor roles');
 
 assert.ok(affiliation.includes('退出后仍可继续在该组织任职'));
 assert.doesNotMatch(affiliation, /hasActiveEmployment|请先结束该势力的在职合同/u);
