@@ -126,6 +126,8 @@ on:
       - components/FactionAdmissionReviewPanel.tsx
       - tests/v435-faction-admission-ui-integration.test.mjs
       - docs/engineering/PRE_V20_72_PRE07_ADMISSION_UI_REVIEW_V435.md
+      - tests/v436-professional-service-contribution.test.mjs
+      - docs/engineering/PRE_V20_72_PRE07_VERIFIED_SERVICE_CONTRIBUTION_V436.md
       - components/FactionScreen.tsx
       - docs/engineering/PRE_V20_72_PRE07_UNIFIED_A_B_C_ADMISSION_V432.md
       - services/factionIdentityService.ts
@@ -408,6 +410,9 @@ jobs:
 
       - name: Run V435 A/B/C admission and review UI integration
         run: npm run test:v435-faction-admission-ui-integration
+
+      - name: Run V436 verified B/C professional service contribution
+        run: npm run test:v436-professional-service-contribution
 
       - name: Run V371 faction membership exit/application regression
         run: npm run test:v371-faction-membership-confirmation-ui
