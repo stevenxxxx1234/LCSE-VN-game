@@ -453,14 +453,14 @@ function validateSkillProfileDistribution(
         || !isStableId(skill.id)
         || typeof skill.name !== 'string' || !skill.name.trim() || skill.name.length > 80
         || typeof skill.description !== 'string' || skill.description.length > 500
-        || !Object.values(SkillType).includes(skill.type)
-        || !Number.isInteger(skill.tier) || skill.tier < 0 || skill.tier > 12
-        || !Number.isInteger(skill.subTier) || skill.subTier < 0 || skill.subTier > 4
+        || !Object.values(SkillType).includes(skill.type as SkillType)
+        || typeof skill.tier !== 'number' || !Number.isInteger(skill.tier) || skill.tier < 0 || skill.tier > 12
+        || typeof skill.subTier !== 'number' || !Number.isInteger(skill.subTier) || skill.subTier < 0 || skill.subTier > 4
         || typeof skill.currentEP !== 'number' || !Number.isFinite(skill.currentEP) || skill.currentEP < 0
         || skill.category !== undefined && (typeof skill.category !== 'string' || !skill.category.trim() || skill.category.length > 80)
         || skill.subCategory !== undefined && (typeof skill.subCategory !== 'string' || skill.subCategory.length > 80)
         || (skill.category === undefined) !== (skill.subCategory === undefined)
-        || skill.qualityTier !== undefined && (!Number.isInteger(skill.qualityTier) || skill.qualityTier < 1 || skill.qualityTier > 5)
+        || skill.qualityTier !== undefined && (typeof skill.qualityTier !== 'number' || !Number.isInteger(skill.qualityTier) || skill.qualityTier < 1 || skill.qualityTier > 5)
         || skill.proficiency !== undefined && (typeof skill.proficiency !== 'number' || !Number.isFinite(skill.proficiency) || skill.proficiency < 0 || skill.proficiency > 100)) {
         errors.push(`FACTION_COHORT_${label}_SKILL_PROFILE_SKILL_INVALID`);
         continue;
@@ -626,36 +626,7 @@ function validateIndividualProfileBase(
         || !isStableId(profession.id) || professionIds.has(profession.id)
         || typeof profession.name !== 'string' || !profession.name.trim() || profession.name.length > 80
         || typeof profession.description !== 'string' || profession.description.length > 500
-        || !Object.values(SkillType).includes(profession.type)
-        || !isNonNegativeSafeInteger(profession.tier, 12)
-        || typeof profession.annualSalary !== 'number' || !Number.isFinite(profession.annualSalary) || profession.annualSalary < 0
-        || typeof profession.employerName !== 'string' || profession.employerName.length > 120) {
-        errors.push(`FACTION_COHORT_${label}_INDIVIDUAL_PROFESSION_INVALID`);
-        continue;
-      }
-      professionIds.add(profession.id);
-      try {
-        assertWorldTextAllowed(profession.name, '聚合职业名称');
-        assertWorldTextAllowed(profession.description, '聚合职业说明');
-        assertWorldTextAllowed(profession.employerName, '聚合职业雇主');
-      } catch {
-        errors.push(`FACTION_COHORT_${label}_INDIVIDUAL_PROFESSION_TEXT_FORBIDDEN`);
-      }
-    }
-  }
-  if (typeof raw.professionsAssessed !== 'boolean' || !Array.isArray(raw.professions)
-    || raw.professions.length > 40 || raw.professionsAssessed === false && raw.professions.length > 0) {
-    errors.push(`FACTION_COHORT_${label}_INDIVIDUAL_PROFESSIONS_INVALID`);
-  } else {
-    const professionIds = new Set<string>();
-    for (const profession of raw.professions) {
-      if (!isRecord(profession) || Object.keys(profession).some(key => ![
-        'id', 'name', 'description', 'type', 'tier', 'annualSalary', 'employerName',
-      ].includes(key))
-        || !isStableId(profession.id) || professionIds.has(profession.id)
-        || typeof profession.name !== 'string' || !profession.name.trim() || profession.name.length > 80
-        || typeof profession.description !== 'string' || profession.description.length > 500
-        || !Object.values(SkillType).includes(profession.type)
+        || !Object.values(SkillType).includes(profession.type as SkillType)
         || !isNonNegativeSafeInteger(profession.tier, 12)
         || typeof profession.annualSalary !== 'number' || !Number.isFinite(profession.annualSalary) || profession.annualSalary < 0
         || typeof profession.employerName !== 'string' || profession.employerName.length > 120) {
@@ -920,7 +891,7 @@ function validateMemberIndividualizationProfiles(
   }
   if (total !== cohortCount) errors.push('FACTION_MEMBER_COHORT_INDIVIDUALIZATION_COUNT_MISMATCH');
   if (profiles.length && profiles.every(row => isRecord(row))) {
-    validateMemberProfileMarginals(profiles as MemberCohortIndividualizationProfileV1[], cohort, errors);
+    validateMemberProfileMarginals(profiles as unknown as MemberCohortIndividualizationProfileV1[], cohort, errors);
   }
 }
 
@@ -976,7 +947,7 @@ function validateUnitIndividualizationProfiles(
   }
   if (total !== cohortCount) errors.push('FACTION_UNIT_COHORT_INDIVIDUALIZATION_COUNT_MISMATCH');
   if (profiles.length && profiles.every(row => isRecord(row))) {
-    validateUnitProfileMarginals(profiles as UnitCohortIndividualizationProfileV1[], cohort, errors);
+    validateUnitProfileMarginals(profiles as unknown as UnitCohortIndividualizationProfileV1[], cohort, errors);
   }
 }
 
@@ -1758,7 +1729,8 @@ export function selectUnitCohortIndividuals(
   }
   if (errors.length) return {
     ok: false, errors: [...new Set(errors)], matchedCount: 0,
-    unprofiledCount: cohort.individualizationProfiles === undefined ? cohort.count : cohort.unprofiledIndividualizationCount,
+    unprofiledCount: cohort.individualizationProfiles === undefined || cohort.unprofiledIndividualizationCount === undefined
+      ? cohort.count : cohort.unprofiledIndividualizationCount,
     selectionIndexComplete: false, matchedProfiles: [],
   };
   if (cohort.individualizationProfiles === undefined) return {
