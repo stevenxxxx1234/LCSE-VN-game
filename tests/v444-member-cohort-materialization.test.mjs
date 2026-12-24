@@ -508,6 +508,9 @@ try {
     '人物背景说明', '性格特征', '人生动机', '偏好设置',
     '当前剩余寿命', '寿命/延寿历史',
   ]) assert.ok(panelSource.includes(required), `materialization UI missing ${required}`);
+  assert.ok(panelSource.includes('characterProfileDraft'));
+  assert.ok(panelSource.includes('characterSnapshot: {'),
+    'the submitted snapshot must include the authored profile fields rather than display-only inputs');
   console.log('V444 MemberCohort single-person materialization, B membership restoration, C appointment readback, one-person decrement, idempotency and cross-store rollback — PASS');
 } finally {
   Module._load = originalLoad;
