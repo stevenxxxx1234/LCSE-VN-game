@@ -17,6 +17,16 @@ import { useCharacterStore } from '../stores/useCharacterStore';
 import { useWorldStore } from '../stores/useWorldStore';
 import { useGameStore } from '../stores/useGameStore';
 import { SkillType } from '../types';
+import {
+  createFactionMembershipRecordForApplication,
+  resolveFactionMembershipApplicationMode,
+} from '../domain/factionMembershipApplicationRules';
+import {
+  validateFactionMembershipRecord,
+  type FactionMembershipQualificationEvidence,
+  type FactionMembershipRecord,
+} from '../domain/factionMembershipRules';
+import '../domain/v416ModelExtensions';
 
 function assertCanonicalFactionOfferReference(offer: FactionLearningOffer): void {
   if (offer.definitionId === undefined && offer.definitionVersion === undefined) return;
@@ -43,6 +53,55 @@ function newEconomyEventId(prefix: string): string {
 function requireWalletBalance(value: unknown, label: string): number {
   if (!Number.isSafeInteger(value) || (value as number) < 0) throw new Error(`${label}资金账户无效`);
   return value as number;
+}
+
+function safeMembershipEvidenceTier(value: unknown): number | undefined {
+  if (!value || typeof value !== 'object') return undefined;
+  const tier = (value as { tier?: unknown }).tier;
+  return Number.isInteger(tier) && typeof tier === 'number' && tier >= 0 && tier <= 12 ? tier : undefined;
+}
+
+/** Copy only existing character, skill and contract facts; never mint narrative scores or contribution receipts. */
+function buildFactionMembershipQualificationEvidence(
+  character: Character,
+  faction: Faction,
+): FactionMembershipQualificationEvidence {
+  const stats = character.combatStats as unknown as Record<string, unknown>;
+  const evidence: FactionMembershipQualificationEvidence = {};
+  const fields = [
+    ['cultivationLevel', 'cultivationTier'],
+    ['spirit', 'spiritTier'],
+    ['cultivationAptitude', 'cultivationAptitudeTier'],
+    ['spiritAptitude', 'spiritAptitudeTier'],
+    ['enlightenmentAptitude', 'enlightenmentAptitudeTier'],
+  ] as const;
+  for (const [source, target] of fields) {
+    const value = safeMembershipEvidenceTier(stats[source]);
+    if (value !== undefined) evidence[target] = value;
+  }
+  const professionSkills = (character.skills || []).filter(skill =>
+    (skill.category === 'life_profession' || skill.category === 'cultivation_profession')
+      && Number.isInteger(skill.tier) && skill.tier >= 0 && skill.tier <= 12);
+  if (professionSkills.length) evidence.professionTier = Math.max(...professionSkills.map(skill => skill.tier));
+
+  const appointmentTiers = (character.professions || [])
+    .filter(profession => profession.employerFactionId === faction.id && profession.contractStatus !== 'terminated')
+    .map(profession => profession.tier)
+    .filter(value => Number.isInteger(value) && value >= 0 && value <= 12);
+  for (const assignment of faction.roleAssignments || []) {
+    if (assignment.characterId !== character.characterId) continue;
+    const raw = assignment as unknown as { appointmentTier?: unknown; positionTier?: unknown };
+    const tier = Number.isInteger(raw.appointmentTier) ? raw.appointmentTier
+      : Number.isInteger(raw.positionTier) ? raw.positionTier : undefined;
+    if (typeof tier === 'number' && tier >= 0 && tier <= 12) appointmentTiers.push(tier);
+  }
+  if (appointmentTiers.length) evidence.appointmentTier = Math.max(...appointmentTiers);
+  return evidence;
+}
+
+function hasActiveFactionMembershipRecord(faction: Faction, characterId: string): boolean {
+  return (faction.membershipRecords || []).some(record =>
+    record.characterId === characterId && (record.status === 'active' || record.status === 'suspended'));
 }
 
 function cloneCountries(): Country[] {
@@ -100,19 +159,42 @@ async function inWorldTransaction<T>(label: string, run: () => Promise<T>): Prom
   }
 }
 
-export async function applyToFaction(characterIdentifier: string, factionId: string): Promise<{ accepted: boolean; reason: string; feePaid: number }> {
+export async function applyToFaction(
+  characterIdentifier: string,
+  factionId: string,
+): Promise<{ accepted: boolean; reason: string; feePaid: number; membershipId?: string; membershipTier?: number }> {
   const initialCharacter = findCharacter(characterIdentifier);
   const initialFaction = findFactionIn(cloneCountries(), factionId);
   if (!initialFaction) throw new Error('找不到目标组织。');
-  if ((initialFaction.memberCharacterIds || []).includes(initialCharacter.characterId!)) throw new Error('该角色已经是组织成员。');
+  if ((initialFaction.memberCharacterIds || []).includes(initialCharacter.characterId!)
+    || hasActiveFactionMembershipRecord(initialFaction, initialCharacter.characterId!)) {
+    throw new Error('该角色已经是组织成员。');
+  }
   const requestTime = useGameStore.getState().gameTimeInHours;
-  const sameTimeApplication = (initialFaction.applications || []).find(row => row.characterId === initialCharacter.characterId && row.appliedAtHours === requestTime);
-  if (sameTimeApplication) return { accepted: sameTimeApplication.status === 'approved', reason: sameTimeApplication.reason, feePaid: 0 };
-  if ((initialFaction.applications || []).some(row => row.characterId === initialCharacter.characterId && row.status === 'approved')) {
+  const sameTimeApplication = (initialFaction.applications || []).find(row =>
+    row.characterId === initialCharacter.characterId && row.appliedAtHours === requestTime);
+  if (sameTimeApplication) {
+    const record = (initialFaction.membershipRecords || []).find(row =>
+      row.characterId === initialCharacter.characterId && row.status === 'active');
+    return {
+      accepted: sameTimeApplication.status === 'approved',
+      reason: sameTimeApplication.reason,
+      feePaid: 0,
+      ...(record ? { membershipId: record.membershipId, membershipTier: record.currentTier } : {}),
+    };
+  }
+  if ((initialFaction.applications || []).some(row =>
+    row.characterId === initialCharacter.characterId && row.status === 'approved')) {
     throw new Error('该角色已经通过组织申请，无需重复提交。');
   }
+  const initialMembershipMode = resolveFactionMembershipApplicationMode(initialFaction.membershipPolicy);
+  if (initialMembershipMode.kind === 'disabled') {
+    throw new Error('该组织未设立正式聚集成员/会员制度；可申请其公开运营岗位，但不能申请成为组织成员。');
+  }
   const admission = resolveFactionAdmission(initialCharacter, initialFaction);
-  if (initialCharacter.assets.currency < admission.applicationFee) throw new Error(`申请费用不足：需要 ${admission.applicationFee}。`);
+  if (initialCharacter.assets.currency < admission.applicationFee) {
+    throw new Error(`申请费用不足：需要 ${admission.applicationFee}。`);
+  }
 
   const transferId = `faction-application:${factionId}:${initialCharacter.characterId}:${requestTime}`;
   return inWorldTransaction('组织申请', async () => {
@@ -121,51 +203,167 @@ export async function applyToFaction(characterIdentifier: string, factionId: str
     const now = useGameStore.getState().gameTimeInHours;
     const updatedFaction = findFactionIn(countries, factionId);
     if (!updatedFaction) throw new Error('申请期间目标组织已不存在。');
-    if ((updatedFaction.memberCharacterIds || []).includes(character.characterId!)) throw new Error('申请期间该角色已加入组织。');
-    if ((updatedFaction.applications || []).some(row => row.characterId === character.characterId && row.appliedAtHours === now)) {
+    if ((updatedFaction.memberCharacterIds || []).includes(character.characterId!)
+      || hasActiveFactionMembershipRecord(updatedFaction, character.characterId!)) {
+      throw new Error('申请期间该角色已加入组织。');
+    }
+    if ((updatedFaction.applications || []).some(row =>
+      row.characterId === character.characterId && row.appliedAtHours === now)) {
       throw new Error('该申请已在当前游戏时刻提交，拒绝重复扣费。');
     }
+    if ((updatedFaction.applications || []).some(row =>
+      row.characterId === character.characterId && row.status === 'approved')) {
+      throw new Error('该角色已经通过组织申请，无需重复提交。');
+    }
+
+    const latestMembershipMode = resolveFactionMembershipApplicationMode(updatedFaction.membershipPolicy);
+    if (latestMembershipMode.kind === 'disabled') {
+      throw new Error('申请期间该组织已关闭正式成员制度，未扣费、未写入成员记录。');
+    }
     const latestAdmission = resolveFactionAdmission(character, updatedFaction);
-    if (!Number.isSafeInteger(character.assets.currency) || character.assets.currency < latestAdmission.applicationFee) throw new Error('申请期间资金发生变化，无法支付申请费。');
+    if (!Number.isSafeInteger(character.assets.currency)
+      || character.assets.currency < latestAdmission.applicationFee) {
+      throw new Error('申请期间资金发生变化，无法支付申请费。');
+    }
     const factionBalance = requireWalletBalance(updatedFaction.assets?.currency ?? 0, '组织');
-    if (!Number.isSafeInteger(factionBalance + latestAdmission.applicationFee)) throw new Error('组织收取申请费后超出资金安全整数范围。');
+    if (!Number.isSafeInteger(factionBalance + latestAdmission.applicationFee)) {
+      throw new Error('组织收取申请费后超出资金安全整数范围。');
+    }
     const application = {
-      characterId: character.characterId!, characterName: character.name,
+      characterId: character.characterId!,
+      characterName: character.name,
       status: latestAdmission.ok ? 'approved' as const : 'rejected' as const,
-      appliedAtHours: now, decidedAtHours: now, reason: latestAdmission.reason,
+      appliedAtHours: now,
+      decidedAtHours: now,
+      reason: latestAdmission.reason,
     };
+    const newMembershipRecord: FactionMembershipRecord | undefined = latestAdmission.ok
+      && latestMembershipMode.kind === 'enabled'
+      ? createFactionMembershipRecordForApplication({
+        mode: latestMembershipMode,
+        existingRecords: updatedFaction.membershipRecords,
+        factionId,
+        characterId: character.characterId!,
+        membershipId: newEconomyEventId('faction-membership'),
+        joinedAtHours: now,
+        qualificationEvidence: buildFactionMembershipQualificationEvidence(character, updatedFaction),
+      })
+      : undefined;
+
     const changed = replaceFaction(countries, factionId, faction => ({
       ...faction,
       applications: [...(faction.applications || []).filter(row => row.characterId !== character.characterId), application],
-      memberCharacterIds: latestAdmission.ok ? [...new Set([...(faction.memberCharacterIds || []), character.characterId!])] : (faction.memberCharacterIds || []),
-      members: latestAdmission.ok ? [...new Set([...(faction.members || []), character.name])] : (faction.members || []),
+      memberCharacterIds: latestAdmission.ok
+        ? [...new Set([...(faction.memberCharacterIds || []), character.characterId!])]
+        : (faction.memberCharacterIds || []),
+      members: latestAdmission.ok
+        ? [...new Set([...(faction.members || []), character.name])]
+        : (faction.members || []),
+      // This remains a course-accounting record, not the B-layer membership record.
+      // Existing annual study limits and every course/technique learning gate remain intact.
       enrollments: latestAdmission.ok
-        ? [...(faction.enrollments || []).filter(row => row.characterId !== character.characterId), { characterId: character.characterId!, joinedAtHours: now, annualStudyYear: Math.floor(now / (365 * 24)), annualStudyTierUsed: 0 }]
+        ? [...(faction.enrollments || []).filter(row => row.characterId !== character.characterId), {
+          characterId: character.characterId!,
+          joinedAtHours: now,
+          annualStudyYear: Math.floor(now / (365 * 24)),
+          annualStudyTierUsed: 0,
+        }]
         : (faction.enrollments || []),
+      ...(newMembershipRecord ? {
+        membershipRecords: [...(faction.membershipRecords || []), newMembershipRecord],
+      } : {}),
       assets: (() => {
         const currencyAfter = factionBalance + latestAdmission.applicationFee;
         const base = { ...(faction.assets || {}), currency: currencyAfter };
         return latestAdmission.applicationFee > 0 ? appendEconomyLedger(base, [{
-          id: `${transferId}:faction`, kind: 'application_fee', occurredAtHours: now,
-          amount: latestAdmission.applicationFee, currencyBefore: factionBalance, currencyAfter,
-          description: `收取角色 ${character.characterId} 的组织申请费`, referenceId: transferId,
-          counterpartyCharacterId: character.characterId, counterpartyFactionId: factionId,
+          id: `${transferId}:faction`,
+          kind: 'application_fee',
+          occurredAtHours: now,
+          amount: latestAdmission.applicationFee,
+          currencyBefore: factionBalance,
+          currencyAfter,
+          description: `收取角色 ${character.characterId} 的组织申请费`,
+          referenceId: transferId,
+          counterpartyCharacterId: character.characterId,
+          counterpartyFactionId: factionId,
         }]) : base;
       })(),
     }));
     if (!changed) throw new Error('组织在申请提交时丢失。');
     await useWorldStore.getState()._internal_setCountries(countries);
+
+    const committedFaction = findFactionIn(useWorldStore.getState().countries || [], factionId);
+    if (!committedFaction) throw new Error('组织申请提交后无法权威回读目标组织。');
+    const storedApplicationRows = (committedFaction.applications || []).filter(row =>
+      row.characterId === character.characterId && row.appliedAtHours === now);
+    if (storedApplicationRows.length !== 1 || storedApplicationRows[0].status !== application.status) {
+      throw new Error('组织申请记录提交后的权威回读失败。');
+    }
+    if (latestAdmission.ok) {
+      if (!(committedFaction.memberCharacterIds || []).includes(character.characterId!)
+        || !(committedFaction.members || []).includes(character.name)) {
+        throw new Error('组织申请通过但旧成员兼容投影未能完整写入。');
+      }
+      const enrollmentRows = (committedFaction.enrollments || []).filter(row =>
+        row.characterId === character.characterId);
+      if (enrollmentRows.length !== 1 || enrollmentRows[0].joinedAtHours !== now
+        || enrollmentRows[0].annualStudyYear !== Math.floor(now / (365 * 24))
+        || enrollmentRows[0].annualStudyTierUsed !== 0) {
+        throw new Error('组织申请通过但课程 Enrollment 年度学习预算初始化回读失败。');
+      }
+      if (newMembershipRecord) {
+        if (latestMembershipMode.kind !== 'enabled') throw new Error('正式成员计划状态在提交后无法确认。');
+        const membershipRows = (committedFaction.membershipRecords || []).filter(row =>
+          row.membershipId === newMembershipRecord.membershipId
+            && row.factionId === factionId && row.characterId === character.characterId);
+        if (membershipRows.length !== 1
+          || validateFactionMembershipRecord(membershipRows[0], latestMembershipMode.policy).length) {
+          throw new Error('五级成员记录提交后的权威身份/等级回读失败。');
+        }
+      }
+    } else if (newMembershipRecord) {
+      throw new Error('被拒绝的组织申请不允许创建正式成员记录。');
+    }
+
     if (latestAdmission.applicationFee > 0) {
       const liveCharacter = findCharacter(character.characterId!);
       const currencyAfter = liveCharacter.assets.currency - latestAdmission.applicationFee;
-      const ledgerEntry = { id: `${transferId}:character`, kind: 'application_fee' as const, occurredAtHours: now,
-        amount: -latestAdmission.applicationFee, currencyBefore: liveCharacter.assets.currency, currencyAfter,
-        description: `支付组织 ${factionId} 申请费`, referenceId: transferId, counterpartyFactionId: factionId };
+      const ledgerEntry = {
+        id: `${transferId}:character`,
+        kind: 'application_fee' as const,
+        occurredAtHours: now,
+        amount: -latestAdmission.applicationFee,
+        currencyBefore: liveCharacter.assets.currency,
+        currencyAfter,
+        description: `支付组织 ${factionId} 申请费`,
+        referenceId: transferId,
+        counterpartyFactionId: factionId,
+      };
       useCharacterStore.getState()._internal_updateCharacter(liveCharacter.characterId!, {
         assets: appendEconomyLedger({ ...liveCharacter.assets, currency: currencyAfter }, [ledgerEntry]),
       }, { origin: 'faction:application-fee', parameters: { factionId, fee: latestAdmission.applicationFee } });
+      const debitedCharacter = findCharacter(character.characterId!);
+      if (debitedCharacter.assets.currency !== currencyAfter
+        || !(debitedCharacter.assets.economyLedger || []).some(row =>
+          row.id === ledgerEntry.id && row.referenceId === transferId && row.amount === -latestAdmission.applicationFee)) {
+        throw new Error('组织申请费付款方账本提交后的权威回读失败。');
+      }
     }
-    return { accepted: latestAdmission.ok, reason: latestAdmission.reason, feePaid: latestAdmission.applicationFee };
+    if (latestAdmission.applicationFee > 0
+      && !(committedFaction.assets?.economyLedger || []).some(row =>
+        row.id === `${transferId}:faction` && row.referenceId === transferId
+          && row.amount === latestAdmission.applicationFee)) {
+      throw new Error('组织申请费收款方账本提交后的权威回读失败。');
+    }
+    return {
+      accepted: latestAdmission.ok,
+      reason: latestAdmission.reason,
+      feePaid: latestAdmission.applicationFee,
+      ...(newMembershipRecord ? {
+        membershipId: newMembershipRecord.membershipId,
+        membershipTier: newMembershipRecord.currentTier,
+      } : {}),
+    };
   });
 }
 
