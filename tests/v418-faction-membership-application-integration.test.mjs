@@ -212,6 +212,11 @@ assert.ok(applyBody.includes('resolveFactionMembershipApplicationMode(updatedFac
 assert.ok(applyBody.includes('latestAdmission.ok') && applyBody.includes("latestMembershipMode.kind === 'enabled'"));
 assert.ok(applyBody.includes('createFactionMembershipRecordForApplication'));
 assert.ok(applyBody.includes('membershipRecords: [...(faction.membershipRecords || []), newMembershipRecord]'));
+assert.ok(applyBody.includes('const existingCourseEnrollmentRows'));
+assert.ok(applyBody.includes('existingCourseEnrollmentRows[0] ||'),
+  'an existing student enrollment and its annual learning budget must be preserved');
+assert.ok(applyBody.includes('courseEnrollmentForAdmission'),
+  'only applicants without an existing course enrollment receive a new course-accounting row');
 assert.ok(applyBody.includes('annualStudyTierUsed: 0'),
   'the old course Enrollment annual budget is still separately initialized');
 assert.ok(applyBody.includes('validateFactionMembershipRecord(membershipRows[0], latestMembershipMode.policy)'));
