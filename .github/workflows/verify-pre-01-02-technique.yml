@@ -96,6 +96,8 @@ on:
       - domain/v425ModelExtensions.ts
       - domain/territorialAuthorityRules.ts
       - domain/v437ModelExtensions.ts
+      - components/TerritorialGovernancePanel.tsx
+      - components/FactionScreen.tsx
       - services/territorialGovernanceService.ts
       - tests/v437-territorial-governance-charter-delegation.test.mjs
       - docs/engineering/PRE_V20_72_PRE07_TERRITORIAL_GOVERNANCE_CHARTER_V437.md
