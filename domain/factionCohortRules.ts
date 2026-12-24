@@ -666,7 +666,8 @@ function assertProfileBucketsAreSubset(
 
 function individualSkillSignature(skills: readonly CohortSkillProfileSkillV1[]): string {
   const normalized = skills.map(skill => [
-    skill.name, skill.type, skill.category || '', skill.subCategory || '',
+    skill.id, skill.name, skill.description, skill.type,
+    skill.category || '', skill.subCategory || '',
     skill.tier, skill.subTier, skill.currentEP, skill.qualityTier ?? '', skill.proficiency ?? '',
   ]);
   normalized.sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)));
