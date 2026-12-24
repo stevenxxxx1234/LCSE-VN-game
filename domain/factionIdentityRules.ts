@@ -188,7 +188,7 @@ export function normalizeLegacyFactionLeadership<T extends Faction>(faction: T):
 export function deriveFactionRoster(faction: Faction, characters: readonly Character[]): FactionRosterEntry[] {
   faction = normalizeLegacyFactionLeadership(faction);
   const result = new Map<string, FactionRosterEntry>();
-  const byId = new Map(characters.filter(row => row.characterId).map(row => [row.characterId!, row]));
+
   for (const assignment of cleanRoleAssignments(faction)) {
     const character = byId.get(assignment.characterId) || null;
     pushRole(result, character, assignment.characterId, character?.name || assignment.characterName,
@@ -237,6 +237,7 @@ export function deriveFactionRosterLayers(
 ): FactionRosterLayers {
   const normalized = normalizeLegacyFactionLeadership(faction);
   const legacyRows = deriveFactionRoster(normalized, characters);
+  const byId = new Map(characters.filter(row => row.characterId).map(row => [row.characterId!, row]));
   // Membership is grounded in explicit member IDs, the member role, or a
   // uniquely-resolved legacy name. A manager/owner/controller assignment by
   // itself is an appointment, not an inferred member admission.
@@ -283,7 +284,6 @@ export function deriveFactionRosterLayers(
   }
 
   const positions = new Map<string, FactionRosterEntry>();
-  const byId = new Map(characters.filter(row => row.characterId).map(row => [row.characterId!, row]));
   for (const assignment of cleanRoleAssignments(normalized)) {
     if (assignment.roleKind === 'member') continue;
     const character = byId.get(assignment.characterId) || null;
