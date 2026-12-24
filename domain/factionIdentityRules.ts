@@ -263,7 +263,8 @@ export function deriveFactionRosterLayers(
   const membershipPolicy = normalized.membershipPolicy;
   if (membershipPolicy && validateFactionMembershipPolicy(membershipPolicy).length === 0) {
     const currentRecords = (normalized.membershipRecords || []).filter(record =>
-      record.status === 'active' || record.status === 'suspended');
+      !!record && typeof record === 'object'
+        && (record.status === 'active' || record.status === 'suspended'));
     const recordCounts = new Map<string, number>();
     for (const record of currentRecords) {
       recordCounts.set(record.characterId, (recordCounts.get(record.characterId) || 0) + 1);
@@ -352,7 +353,8 @@ export function deriveCharacterFactionAffiliations(
     if (characterId && faction.membershipPolicy
       && validateFactionMembershipPolicy(faction.membershipPolicy).length === 0) {
       const matchingRecords = (faction.membershipRecords || []).filter(record =>
-        record.characterId === characterId && (record.status === 'active' || record.status === 'suspended'));
+        !!record && typeof record === 'object' && record.characterId === characterId
+          && (record.status === 'active' || record.status === 'suspended'));
       if (matchingRecords.length === 1
         && validateFactionMembershipRecord(matchingRecords[0], faction.membershipPolicy).length === 0) {
         const record = matchingRecords[0];
