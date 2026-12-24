@@ -235,7 +235,7 @@ export async function withdrawFactionAdmissionApplication(input: {
 
 
 function assertAdmissionReviewer(faction: Faction, reviewerCharacterId: string): void {
-  if (faction.controllerCharacterId === reviewerCharacterId) return;
+  if ((faction as Faction & { controllerCharacterId?: string }).controllerCharacterId === reviewerCharacterId) return;
   const privileged = (faction.roleAssignments || []).some(row =>
     row.characterId === reviewerCharacterId
     && ['leader', 'owner', 'controller', 'manager', 'executive'].includes(row.roleKind));
