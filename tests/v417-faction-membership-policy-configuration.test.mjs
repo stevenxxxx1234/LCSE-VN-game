@@ -103,7 +103,7 @@ assert.ok(editor.includes('faction.membershipPolicy ? cloneMembershipPolicy(fact
 assert.ok(editor.includes('...(membershipPolicy ? { membershipPolicy: cloneMembershipPolicy(membershipPolicy) } : {})'));
 assert.ok(editor.includes('五级正式成员计划（B 层）'));
 assert.ok(editor.includes('旧存档没有此字段时仍按原规则运行'));
-assert.ok(editor.includes('已接入正式成员申请/退出/逐出、课程学费消费凭证，以及组织显式启用后的真实工作班次到岗出勤来源'));
+assert.ok(editor.includes('已接入正式成员申请/退出/逐出、课程学费消费凭证回读，以及组织显式启用后的真实工作班次到岗出勤来源'));
 assert.ok(editor.includes("attendanceSources: [...(policy.attendanceSources || [])]"));
 assert.ok(editor.includes("membershipPolicy.attendanceSources || []).includes('work-shift')"));
 assert.ok(editor.includes('真实工作班次到岗记录计入成员出勤'));
