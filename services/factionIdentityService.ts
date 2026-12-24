@@ -279,8 +279,8 @@ export async function leaveFactionMembership(input: { factionId: string; charact
       || assignments.some(row => row.roleKind === 'owner' || row.roleKind === 'controller' || row.roleKind === 'leader')) {
       throw new Error('该角色仍担任势力所有者或掌控人。请先在势力管理中变更对应职务，再执行退出。');
     }
-    const activeContracts = (character.professions || []).filter(row => row.employerFactionId === factionId && row.contractStatus !== 'terminated');
-    if (activeContracts.length) throw new Error(`该角色仍有在职合同（${activeContracts.map(row => row.name).join('、')}）。请先依法结束雇佣合同，再退出势力。`);
+    // PRE-07: leaving B-layer membership does not terminate or require ending
+    // an independent C-layer employment contract. The contract remains active.
     const otherRoles = assignments.filter(row => row.roleKind !== 'member');
     if (otherRoles.length) throw new Error(`该角色仍担任组织职务（${otherRoles.map(row => row.title).join('、')}）。请先移除职务，再退出势力。`);
     const isMember = (faction.memberCharacterIds || []).includes(characterId)
@@ -308,7 +308,7 @@ export async function leaveFactionMembership(input: { factionId: string; charact
   });
 }
 
-/** Management expulsion removes membership and non-protected roles, but never terminates an employment contract or transfers ownership. */
+/** Management expulsion removes B-layer membership only; independent C-layer employment contracts are preserved. */
 export async function expelFactionMember(input: { factionId: string; characterId: string }): Promise<void> {
   const factionId = input.factionId?.trim();
   const characterId = input.characterId?.trim();
@@ -321,17 +321,22 @@ export async function expelFactionMember(input: { factionId: string; characterId
       || assignments.some(row => row.roleKind === 'owner' || row.roleKind === 'controller' || row.roleKind === 'leader')) {
       throw new Error('受保护的所有者/掌控人不能直接逐出。请先变更势力控制权。');
     }
-    const activeContracts = (character.professions || []).filter(row => row.employerFactionId === factionId && row.contractStatus !== 'terminated');
-    if (activeContracts.length) throw new Error(`该成员仍有在职合同（${activeContracts.map(row => row.name).join('、')}）。请先处理雇佣合同，再执行逐出。`);
+    // PRE-07: expulsion removes B-layer membership only. An active C-layer
+    // Profession contract is preserved and remains visible in the employee view.
+    const nonMemberRoles = assignments.filter(row => row.roleKind !== 'member');
+    if (nonMemberRoles.length) {
+      throw new Error(`该角色仍担任组织职务（${nonMemberRoles.map(row => row.title).join('、')}）。请先独立解除该职务，再执行成员逐出。`);
+    }
     const duplicateName = useCharacterStore.getState().getAllCharacters().filter(row => row.name.trim() === character.name.trim()).length > 1;
-    const isMember = (faction.memberCharacterIds || []).includes(characterId) || assignments.length > 0
+    const isMember = (faction.memberCharacterIds || []).includes(characterId)
+      || assignments.some(row => row.roleKind === 'member')
       || (faction.enrollments || []).some(row => row.characterId === characterId)
       || (!duplicateName && (faction.members || []).includes(character.name));
     if (!isMember) throw new Error('该角色只有雇佣合同/历史记录，没有当前成员关系，不能按成员逐出。');
     const nextCountries = updateFactionInCountries([...useWorldStore.getState().countries], factionId, current => ({
       ...current,
       memberCharacterIds: (current.memberCharacterIds || []).filter(id => id !== characterId),
-      roleAssignments: (current.roleAssignments || []).filter(row => row.characterId !== characterId),
+      roleAssignments: (current.roleAssignments || []).filter(row => !(row.characterId === characterId && row.roleKind === 'member')),
       members: duplicateName ? (current.members || []) : (current.members || []).filter(name => name !== character.name),
       enrollments: (current.enrollments || []).filter(row => row.characterId !== characterId),
       applications: (current.applications || []).map(row => row.characterId === characterId && row.status === 'approved'
@@ -341,7 +346,7 @@ export async function expelFactionMember(input: { factionId: string; characterId
     const committed = locateFaction(useWorldStore.getState().countries, factionId).faction;
     if ((committed.memberCharacterIds || []).includes(characterId)
       || (committed.enrollments || []).some(row => row.characterId === characterId)
-      || (committed.roleAssignments || []).some(row => row.characterId === characterId)) {
+      || (committed.roleAssignments || []).some(row => row.characterId === characterId && row.roleKind === 'member')) {
       throw new Error('逐出后的成员关系核验失败，已回滚。');
     }
   });
