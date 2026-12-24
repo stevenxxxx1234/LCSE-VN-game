@@ -1,4 +1,4 @@
-import type { Faction, SkillType } from '../types';
+import { SkillType, type Faction } from '../types';
 import { assertWorldTextAllowed } from './worldContentPolicy';
 import type { FactionMembershipProgramKind } from './factionMembershipRules';
 import { allWorldFactions } from './worldTerritory';
