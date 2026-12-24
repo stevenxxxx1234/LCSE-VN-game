@@ -259,6 +259,17 @@ export async function applyToFaction(
         qualificationEvidence: buildFactionMembershipQualificationEvidence(character, updatedFaction),
       })
       : undefined;
+    const existingCourseEnrollmentRows = (updatedFaction.enrollments || []).filter(row =>
+      row.characterId === character.characterId);
+    if (existingCourseEnrollmentRows.length > 1) {
+      throw new Error('组织课程 Enrollment 存在重复记录，拒绝以成员申请覆盖年度学习预算。');
+    }
+    const courseEnrollmentForAdmission = existingCourseEnrollmentRows[0] || {
+      characterId: character.characterId!,
+      joinedAtHours: now,
+      annualStudyYear: Math.floor(now / (365 * 24)),
+      annualStudyTierUsed: 0,
+    };
 
     const changed = replaceFaction(countries, factionId, faction => ({
       ...faction,
@@ -272,12 +283,8 @@ export async function applyToFaction(
       // This remains a course-accounting record, not the B-layer membership record.
       // Existing annual study limits and every course/technique learning gate remain intact.
       enrollments: latestAdmission.ok
-        ? [...(faction.enrollments || []).filter(row => row.characterId !== character.characterId), {
-          characterId: character.characterId!,
-          joinedAtHours: now,
-          annualStudyYear: Math.floor(now / (365 * 24)),
-          annualStudyTierUsed: 0,
-        }]
+        ? [...(faction.enrollments || []).filter(row => row.characterId !== character.characterId),
+          courseEnrollmentForAdmission]
         : (faction.enrollments || []),
       ...(newMembershipRecord ? {
         membershipRecords: [...(faction.membershipRecords || []), newMembershipRecord],
@@ -316,10 +323,9 @@ export async function applyToFaction(
       }
       const enrollmentRows = (committedFaction.enrollments || []).filter(row =>
         row.characterId === character.characterId);
-      if (enrollmentRows.length !== 1 || enrollmentRows[0].joinedAtHours !== now
-        || enrollmentRows[0].annualStudyYear !== Math.floor(now / (365 * 24))
-        || enrollmentRows[0].annualStudyTierUsed !== 0) {
-        throw new Error('组织申请通过但课程 Enrollment 年度学习预算初始化回读失败。');
+      if (enrollmentRows.length !== 1
+        || JSON.stringify(enrollmentRows[0]) !== JSON.stringify(courseEnrollmentForAdmission)) {
+        throw new Error('组织申请通过但课程 Enrollment 原始年度学习预算回读失败。');
       }
       if (newMembershipRecord) {
         if (latestMembershipMode.kind !== 'enabled') throw new Error('正式成员计划状态在提交后无法确认。');
