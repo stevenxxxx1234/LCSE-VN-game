@@ -1033,7 +1033,10 @@ function validateMemberIndividualizationProfiles(
       if (events.has(raw.sourceEventId)) errors.push('FACTION_MEMBER_COHORT_INDIVIDUAL_PROFILE_EVENT_DUPLICATE');
       events.add(raw.sourceEventId);
     }
-    if (isNonNegativeSafeInteger(raw.count)) total += raw.count;
+    const profileCount = isNonNegativeSafeInteger(raw.count) ? raw.count : 0;
+    if (isNonNegativeSafeInteger(raw.count)) total += profileCount;
+    const membershipTier = typeof raw.membershipTier === 'number' ? raw.membershipTier : -1;
+    const joinedAtHours = typeof raw.joinedAtHours === 'number' ? raw.joinedAtHours : -1;
     if (!['active', 'suspended'].includes(String(raw.membershipStatus))
       || !isWorldHour(raw.joinedAtHours)) {
       errors.push('FACTION_MEMBER_COHORT_INDIVIDUAL_MEMBERSHIP_STATUS_OR_JOIN_TIME_INVALID');
@@ -1047,15 +1050,15 @@ function validateMemberIndividualizationProfiles(
         'highestTierAttained', 'updatedAtHours', 'contributionPoints', 'lifetimeSpend',
         'serviceHours', 'attendanceCount', 'qualificationEvidence', 'contributionReceipts',
       ].includes(key))
-        || !Number.isInteger(snapshot.highestTierAttained)
-        || snapshot.highestTierAttained < raw.membershipTier || snapshot.highestTierAttained > 5
-        || !isWorldHour(snapshot.updatedAtHours) || snapshot.updatedAtHours < raw.joinedAtHours
+        || typeof snapshot.highestTierAttained !== 'number' || !Number.isInteger(snapshot.highestTierAttained)
+        || snapshot.highestTierAttained < membershipTier || snapshot.highestTierAttained > 5
+        || typeof snapshot.updatedAtHours !== 'number' || !isWorldHour(snapshot.updatedAtHours) || snapshot.updatedAtHours < joinedAtHours
         || !isNonNegativeSafeInteger(snapshot.contributionPoints)
         || !isNonNegativeSafeInteger(snapshot.lifetimeSpend)
         || typeof snapshot.serviceHours !== 'number' || !Number.isFinite(snapshot.serviceHours) || snapshot.serviceHours < 0
         || !isNonNegativeSafeInteger(snapshot.attendanceCount)
         || !isRecord(snapshot.qualificationEvidence) || !Array.isArray(snapshot.contributionReceipts)
-        || raw.count !== 1) {
+        || profileCount !== 1) {
         errors.push('FACTION_MEMBER_COHORT_INDIVIDUAL_MEMBERSHIP_SNAPSHOT_INVALID');
       } else if (context.membershipPolicy) {
         try {
@@ -1071,7 +1074,7 @@ function validateMemberIndividualizationProfiles(
             status: raw.membershipStatus as 'active' | 'suspended',
             currentTier: raw.membershipTier as 1 | 2 | 3 | 4 | 5,
             highestTierAttained: snapshot.highestTierAttained as 1 | 2 | 3 | 4 | 5,
-            joinedAtHours: raw.joinedAtHours,
+            joinedAtHours,
             updatedAtHours: snapshot.updatedAtHours,
             contributionPoints: snapshot.contributionPoints,
             lifetimeSpend: snapshot.lifetimeSpend,
@@ -1097,10 +1100,12 @@ function validateMemberIndividualizationProfiles(
         || typeof position.title !== 'string' || !position.title.trim() || position.title.length > 48
         || position.assignedAtHours !== undefined && !isWorldHour(position.assignedAtHours)
         || position.source !== undefined && !['manual', 'admission', 'employment', 'ownership', 'migration'].includes(String(position.source))
-        || position.organizationPositionTier !== undefined && (!Number.isInteger(position.organizationPositionTier)
+        || position.organizationPositionTier !== undefined && (typeof position.organizationPositionTier !== 'number'
+          || !Number.isInteger(position.organizationPositionTier)
           || position.organizationPositionTier < 1 || position.organizationPositionTier > 5)
-        || position.highestOrganizationPositionTier !== undefined && (!Number.isInteger(position.highestOrganizationPositionTier)
-          || position.highestOrganizationPositionTier < (position.organizationPositionTier || 1)
+        || position.highestOrganizationPositionTier !== undefined && (typeof position.highestOrganizationPositionTier !== 'number'
+          || !Number.isInteger(position.highestOrganizationPositionTier)
+          || position.highestOrganizationPositionTier < (typeof position.organizationPositionTier === 'number' ? position.organizationPositionTier : 1)
           || position.highestOrganizationPositionTier > 5)
         || (position.organizationPositionTier !== undefined || position.highestOrganizationPositionTier !== undefined)
           && position.organizationPositionPolicyVersion !== 1
@@ -2145,7 +2150,12 @@ export function decrementMemberCohortForMaterialization(input: {
     return next;
   };
 
-  const genderDistribution = subtractRequired(cohort.genderDistribution, profile.gender, 'GENDER') as CohortGenderDistribution;
+  const genderDistribution: CohortGenderDistribution = { ...cohort.genderDistribution };
+  const currentGenderCount = genderDistribution[profile.gender];
+  if (!isNonNegativeSafeInteger(currentGenderCount) || currentGenderCount < 1) {
+    throw new Error('FACTION_MEMBER_COHORT_GENDER_BUCKET_UNDERFLOW');
+  }
+  genderDistribution[profile.gender] = currentGenderCount - 1;
   const membershipTierDistribution = subtractRequired(cohort.membershipTierDistribution, String(profile.membershipTier), 'MEMBERSHIP_TIER');
   const cultivationTierDistribution = subtractRequired(cohort.cultivationTierDistribution, String(profile.cultivationTier), 'CULTIVATION');
   const spiritTierDistribution = subtractRequired(cohort.spiritTierDistribution, String(profile.spiritTier), 'SPIRIT');
