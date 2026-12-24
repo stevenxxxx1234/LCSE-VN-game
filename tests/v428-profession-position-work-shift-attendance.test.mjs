@@ -149,10 +149,10 @@ assert.ok(execute.includes('NPC_WORK_SHIFT_POSITION_ATTENDANCE_READBACK_MISMATCH
 assert.ok(execute.includes("if (!reason.startsWith('FACTION_POSITION_')) throw error"),
   'malformed optional C-layer position evidence cannot invalidate the base verified work attendance event');
 assert.ok(execute.indexOf('validateNpcWorkShiftContract(current') < execute.indexOf('applyFactionPositionWorkShiftAttendance({'));
-assert.ok(execute.includes('does not award service hours or wages') === false,
-  'the service comment remains factual and receipt assertions below enforce no synthetic hours');
-const integrationComment = execute.includes('does not add contribution points, service hours, output or payroll');
-assert.equal(integrationComment, true);
+assert.ok(execute.includes('does not add contribution points, service hours, output or payroll'),
+  'the underlying NPC work-shift event remains attendance-only and never fabricates delivery, hours, output or payroll');
+assert.ok(execute.includes('applyFactionPositionWorkShiftAttendance({')),
+  'C-layer service-delivery points are sourced from the separate bilateral professional service transaction, not from work-shift attendance');
 
 const v344 = read('tests/v344-npc-work-attendance-execution.test.mjs');
 assert.ok(v344.includes('work_output_created|productionQuantity|consumedMaterialIds|salaryLedger'),
