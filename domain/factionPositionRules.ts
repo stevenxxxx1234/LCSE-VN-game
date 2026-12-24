@@ -1,4 +1,5 @@
 import { assertWorldTextAllowed } from './worldContentPolicy';
+import './v214ModelExtensions';
 
 export const FACTION_POSITION_RULESET_V1 = Object.freeze({
   id: 'faction-position-tier-v1',
