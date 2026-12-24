@@ -2,7 +2,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import type { Character, Faction } from '../types';
 import type { FactionAdmissionPolicy, FactionLearningOffer } from '../domain/v213ModelExtensions';
 import type { FactionJobOpening } from '../domain/v215ModelExtensions';
-import { ABILITY_CATEGORY_CATALOG, ELEMENTAL_AFFINITIES, type ElementalAffinity } from '../domain/abilityCatalog';
+import { ABILITY_CATEGORY_CATALOG, ELEMENTAL_AFFINITIES, type AbilityCategory, type ElementalAffinity } from '../domain/abilityCatalog';
+import { assertWorldTextAllowed } from '../domain/worldContentPolicy';
 import { createTechniqueEffectProfile, isTechniqueRuntimeSupported, type TechniqueEffectKind } from '../domain/techniqueRules';
 import { createFactionOfferFromTechniqueDefinition } from '../domain/factionAcademyRules';
 import type { TechniqueDefinitionRecord } from '../domain/techniqueLibraryRules';
@@ -96,6 +97,12 @@ const FactionOrganizationEditor: React.FC<{
   );
   const ageMode = admissionPolicy.ageRestrictionMode || 'default';
   const femaleOnlyAdmission = admissionPolicy.genderRestriction === 'female';
+  const admissionProfessionCategory = admissionPolicy.requiredAdmissionProfessionCategory;
+  const admissionProfessionDefinition = ABILITY_CATEGORY_CATALOG.find(row => row.id === admissionProfessionCategory);
+  const admissionProfessionSubCategories = admissionProfessionDefinition?.subCategories.filter(value => {
+    try { assertWorldTextAllowed(value, '职业准入专业方向'); return true; }
+    catch { return false; }
+  }) || [];
 
   const save = () => run('势力编辑', async () => {
     await saveFactionOrganization({ factionId: faction.id, update: {
@@ -232,6 +239,46 @@ const FactionOrganizationEditor: React.FC<{
           {admissionNumberField('minimumHeightCm', '最低身高（厘米）', 80, 260)}
           {admissionNumberField('minimumCultivationRealmTier', '修为等阶至少', 1, 12)}
           {admissionNumberField('minimumSpiritTier', '精神等阶至少', 1, 12)}
+        </div>
+        <div className="space-y-2 rounded border border-indigo-900/60 bg-indigo-950/20 p-3">
+          <div>
+            <div className="text-sm font-semibold text-indigo-200">独立职业准入条件</div>
+            <p className="text-[11px] text-gray-500">检查角色当前职业记录（生活职业或修行职业）及其职业等阶；不以已学职业技能代替职业身份，也不覆盖下方旧版技能门槛。</p>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <label className="text-xs text-gray-400">职业类别
+              <select className={fieldClass} value={admissionProfessionCategory || ''}
+                onChange={event => setAdmissionPolicy(current => ({
+                  ...current,
+                  requiredAdmissionProfessionCategory: event.target.value
+                    ? event.target.value as 'life_profession' | 'cultivation_profession' : undefined,
+                  requiredAdmissionProfessionSubCategory: undefined,
+                  minimumAdmissionProfessionTier: event.target.value ? 1 : undefined,
+                }))}>
+                <option value="">不限职业</option>
+                <option value="life_profession">生活职业</option>
+                <option value="cultivation_profession">修行职业</option>
+              </select>
+            </label>
+            {admissionProfessionCategory && <label className="text-xs text-gray-400">专业方向
+              <select className={fieldClass}
+                value={admissionPolicy.requiredAdmissionProfessionSubCategory || ''}
+                onChange={event => setAdmissionPolicy(current => ({
+                  ...current,
+                  requiredAdmissionProfessionSubCategory: event.target.value || undefined,
+                }))}>
+                <option value="">不限专业方向</option>
+                {admissionProfessionSubCategories.map(value => <option key={value} value={value}>{value}</option>)}
+              </select>
+            </label>}
+            {admissionProfessionCategory && admissionProfessionDefinition
+              && admissionNumberField('minimumAdmissionProfessionTier', '最低职业等阶', 1, admissionProfessionDefinition.maxTier)}
+          </div>
+          {admissionProfessionCategory && <p className="text-[11px] text-gray-500">
+            {admissionProfessionCategory === 'life_profession'
+              ? '生活职业最高九阶；' : '修行职业最高十二阶；'}
+            准入时仅统计未终止的职业记录，职业记录若绑定了专业技能 ID，还会验证该稳定 ID 与职业类别/方向一致。
+          </p>}
         </div>
         {femaleOnlyAdmission && <div className="rounded border border-pink-900/70 bg-pink-950/20 p-3 space-y-2">
           <div className="text-sm font-semibold text-pink-200">仅女性势力专用条件</div>
