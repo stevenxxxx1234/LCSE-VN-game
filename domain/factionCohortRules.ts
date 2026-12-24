@@ -299,6 +299,104 @@ function genderKeys(): string[] { return [...GENDERS]; }
 function tierKeys(min: number, max: number): string[] {
   return Array.from({ length: max - min + 1 }, (_, index) => String(min + index));
 }
+function validateExactValueDistribution(
+  value: unknown,
+  expectedCount: number,
+  label: string,
+  maximumValue: number,
+  errors: string[],
+): void {
+  if (!isRecord(value)) {
+    errors.push(`FACTION_COHORT_${label}_DISTRIBUTION_INVALID`);
+    return;
+  }
+  let sum = 0;
+  for (const [key, rawCount] of Object.entries(value)) {
+    if (!/^\d{1,10}$/.test(key) || Number(key) > maximumValue
+      || !isNonNegativeSafeInteger(rawCount, FACTION_COHORT_RULESET_V1.maximumCohortCount)) {
+      errors.push(`FACTION_COHORT_${label}_DISTRIBUTION_VALUE_INVALID`);
+    } else sum += rawCount;
+  }
+  if (sum !== expectedCount) errors.push(`FACTION_COHORT_${label}_DISTRIBUTION_TOTAL_MISMATCH`);
+}
+
+function validateCombatStatDistribution(
+  value: unknown,
+  expectedCount: number,
+  label: string,
+  errors: string[],
+): void {
+  if (!isRecord(value) || Object.keys(value).some(key => !COMBAT_ATTRIBUTES.includes(key as CohortCombatAttribute))
+    || COMBAT_ATTRIBUTES.some(key => !Object.prototype.hasOwnProperty.call(value, key))) {
+    errors.push(`FACTION_COHORT_${label}_COMBAT_DISTRIBUTION_INVALID`);
+    return;
+  }
+  const validBuckets = new Set<string>();
+  for (let tier = 0; tier <= 12; tier += 1) {
+    for (let subTier = 0; subTier <= 4; subTier += 1) validBuckets.add(`${tier}:${subTier}`);
+  }
+  for (const attribute of COMBAT_ATTRIBUTES) {
+    const distribution = value[attribute];
+    if (!isRecord(distribution) || Object.keys(distribution).some(key => !validBuckets.has(key))) {
+      errors.push(`FACTION_COHORT_${label}_${attribute.toUpperCase()}_COMBAT_BUCKET_INVALID`);
+      continue;
+    }
+    let sum = 0;
+    for (const rawCount of Object.values(distribution)) {
+      if (!isNonNegativeSafeInteger(rawCount, FACTION_COHORT_RULESET_V1.maximumCohortCount)) {
+        errors.push(`FACTION_COHORT_${label}_${attribute.toUpperCase()}_COMBAT_COUNT_INVALID`);
+      } else sum += rawCount;
+    }
+    if (sum !== expectedCount) errors.push(`FACTION_COHORT_${label}_${attribute.toUpperCase()}_COMBAT_TOTAL_MISMATCH`);
+  }
+}
+
+function validateSkillProfileDistribution(
+  profiles: unknown,
+  unassessedCount: unknown,
+  expectedCount: number,
+  label: string,
+  errors: string[],
+): void {
+  if (!Array.isArray(profiles) || profiles.length > FACTION_COHORT_RULESET_V1.maximumDistributionBuckets
+    || !isNonNegativeSafeInteger(unassessedCount, FACTION_COHORT_RULESET_V1.maximumCohortCount)) {
+    errors.push(`FACTION_COHORT_${label}_SKILL_PROFILES_INVALID`);
+    return;
+  }
+  const profileIds = new Set<string>();
+  let total = unassessedCount;
+  for (const raw of profiles) {
+    if (!isRecord(raw) || Object.keys(raw).some(key => !['profileId', 'count', 'skills'].includes(key))) {
+      errors.push(`FACTION_COHORT_${label}_SKILL_PROFILE_INVALID`);
+      continue;
+    }
+    if (!isStableId(raw.profileId) || profileIds.has(raw.profileId)) errors.push(`FACTION_COHORT_${label}_SKILL_PROFILE_ID_INVALID`);
+    if (isStableId(raw.profileId)) profileIds.add(raw.profileId);
+    if (!isNonNegativeSafeInteger(raw.count, FACTION_COHORT_RULESET_V1.maximumCohortCount) || raw.count < 1) {
+      errors.push(`FACTION_COHORT_${label}_SKILL_PROFILE_COUNT_INVALID`);
+    } else total += raw.count;
+    if (!Array.isArray(raw.skills) || raw.skills.length > 128) {
+      errors.push(`FACTION_COHORT_${label}_SKILL_PROFILE_SKILLS_INVALID`);
+      continue;
+    }
+    const skillKeys = new Set<string>();
+    for (const skill of raw.skills) {
+      if (!skill || !Object.values(SkillType).includes(skill.skillType)
+        || typeof skill.category !== 'string' || !skill.category.trim() || skill.category.length > 80
+        || typeof skill.subCategory !== 'string' || skill.subCategory.length > 80
+        || !Number.isInteger(skill.tier) || skill.tier < 0 || skill.tier > 12
+        || !Number.isInteger(skill.subTier) || skill.subTier < 0 || skill.subTier > 4) {
+        errors.push(`FACTION_COHORT_${label}_SKILL_PROFILE_SKILL_INVALID`);
+        continue;
+      }
+      const key = [skill.skillType, skill.category, skill.subCategory, skill.tier, skill.subTier].join('|');
+      if (skillKeys.has(key)) errors.push(`FACTION_COHORT_${label}_SKILL_PROFILE_DUPLICATE_SKILL`);
+      skillKeys.add(key);
+    }
+  }
+  if (total !== expectedCount) errors.push(`FACTION_COHORT_${label}_SKILL_PROFILE_TOTAL_MISMATCH`);
+}
+
 function validateAptitudes(
   value: unknown,
   expectedCount: number,
@@ -368,8 +466,9 @@ export function validateMemberCohort(value: unknown, context: FactionCohortValid
   if (!isRecord(value) || Object.keys(value).some(key => ![
     'schemaVersion', 'rulesetId', 'cohortId', 'factionId', 'organizationUnitFactionId',
     'programKind', 'memberKind', 'count', 'genderDistribution', 'membershipTierDistribution',
-    'cultivationTierDistribution', 'spiritTierDistribution', 'aptitudeTierDistribution',
-    'positionDistribution', 'unassignedPositionCount', 'contributionPointsTotal',
+    'cultivationTierDistribution', 'spiritTierDistribution', 'combatStatDistribution',
+    'ageInDaysDistribution', 'charmValueDistribution', 'skillProfileDistribution', 'unassessedSkillProfileCount',
+    'aptitudeTierDistribution', 'positionDistribution', 'unassignedPositionCount', 'contributionPointsTotal',
     'contributionReceipts', 'startedAtWorldHours', 'updatedAtWorldHours',
     'updatedByCharacterId', 'sourceEventId', 'revision',
   ].includes(key))) {
@@ -399,6 +498,10 @@ export function validateMemberCohort(value: unknown, context: FactionCohortValid
   validateCountMap(cohort.membershipTierDistribution, tierKeys(1, 5), count, 'MEMBER_RANK', errors);
   validateCountMap(cohort.cultivationTierDistribution, tierKeys(0, 12), count, 'MEMBER_CULTIVATION', errors);
   validateCountMap(cohort.spiritTierDistribution, tierKeys(0, 12), count, 'MEMBER_SPIRIT', errors);
+  validateCombatStatDistribution(cohort.combatStatDistribution, count, 'MEMBER', errors);
+  validateExactValueDistribution(cohort.ageInDaysDistribution, count, 'MEMBER_AGE_IN_DAYS', 36_500_000, errors);
+  validateExactValueDistribution(cohort.charmValueDistribution, count, 'MEMBER_CHARM', 1_000_000, errors);
+  validateSkillProfileDistribution(cohort.skillProfileDistribution, cohort.unassessedSkillProfileCount, count, 'MEMBER', errors);
   validateAptitudes(cohort.aptitudeTierDistribution, count, 'MEMBER', errors);
 
   if (!Array.isArray(cohort.positionDistribution)
@@ -556,7 +659,8 @@ export function validateUnitCohort(
   if (!isRecord(value) || Object.keys(value).some(key => ![
     'schemaVersion', 'rulesetId', 'cohortId', 'factionId', 'unitTemplateId', 'count',
     'militaryRankDistribution', 'genderDistribution', 'cultivationTierDistribution',
-    'spiritTierDistribution', 'aptitudeTierDistribution', 'equipmentSetDistribution',
+    'spiritTierDistribution', 'combatStatDistribution', 'ageInDaysDistribution', 'charmValueDistribution',
+    'skillProfileDistribution', 'unassessedSkillProfileCount', 'aptitudeTierDistribution', 'equipmentSetDistribution',
     'unassignedEquipmentCount', 'supplyStatusDistribution', 'moraleBasisPoints',
     'trainingBasisPoints', 'experienceTotalPoints', 'contributionPointsTotal',
     'contributionReceipts', 'createdAtWorldHours', 'updatedAtWorldHours',
@@ -581,6 +685,10 @@ export function validateUnitCohort(
   validateCountMap(cohort.genderDistribution, genderKeys(), count, 'UNIT_GENDER', errors);
   validateCountMap(cohort.cultivationTierDistribution, tierKeys(0, 12), count, 'UNIT_CULTIVATION', errors);
   validateCountMap(cohort.spiritTierDistribution, tierKeys(0, 12), count, 'UNIT_SPIRIT', errors);
+  validateCombatStatDistribution(cohort.combatStatDistribution, count, 'UNIT', errors);
+  validateExactValueDistribution(cohort.ageInDaysDistribution, count, 'UNIT_AGE_IN_DAYS', 36_500_000, errors);
+  validateExactValueDistribution(cohort.charmValueDistribution, count, 'UNIT_CHARM', 1_000_000, errors);
+  validateSkillProfileDistribution(cohort.skillProfileDistribution, cohort.unassessedSkillProfileCount, count, 'UNIT', errors);
   validateAptitudes(cohort.aptitudeTierDistribution, count, 'UNIT', errors);
 
   if (!Array.isArray(cohort.equipmentSetDistribution)
