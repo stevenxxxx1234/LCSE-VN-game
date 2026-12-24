@@ -59,6 +59,7 @@ export interface TerritoryClaimRecordV1 {
   reason?: string;
   reviewedByCharacterId?: CharacterId;
   reviewedAtWorldHours?: number;
+  reviewSourceEventId?: string;
 }
 
 export interface TerritoryTaxPolicyV1 {
@@ -248,7 +249,7 @@ function validateClaims(value: unknown, errors: string[], factionIds?: ReadonlyS
   for (const raw of value) {
     if (!isRecord(raw) || Object.keys(raw).some(key => ![
       'claimId', 'claimantFactionId', 'status', 'claimedAtWorldHours', 'sourceEventId', 'reason',
-      'reviewedByCharacterId', 'reviewedAtWorldHours',
+      'reviewedByCharacterId', 'reviewedAtWorldHours', 'reviewSourceEventId',
     ].includes(key))) {
       errors.push('TERRITORY_STATE_CLAIM_RECORD_INVALID');
       continue;
@@ -269,11 +270,12 @@ function validateClaims(value: unknown, errors: string[], factionIds?: ReadonlyS
         catch { errors.push('TERRITORY_STATE_CLAIM_REASON_FORBIDDEN'); }
       }
     }
-    if (raw.status === 'asserted' && (raw.reviewedByCharacterId !== undefined || raw.reviewedAtWorldHours !== undefined)) {
+    if (raw.status === 'asserted' && (raw.reviewedByCharacterId !== undefined || raw.reviewedAtWorldHours !== undefined || raw.reviewSourceEventId !== undefined)) {
       errors.push('TERRITORY_STATE_UNREVIEWED_CLAIM_HAS_REVIEW_FACTS');
     }
     if (['recognized', 'disputed', 'rejected', 'withdrawn'].includes(String(raw.status))) {
-      if (!isValidCharacterId(raw.reviewedByCharacterId) || !isWorldHour(raw.reviewedAtWorldHours)) {
+      if (!isValidCharacterId(raw.reviewedByCharacterId) || !isWorldHour(raw.reviewedAtWorldHours)
+        || !isStableId(raw.reviewSourceEventId)) {
         errors.push('TERRITORY_STATE_CLAIM_REVIEW_PROVENANCE_INVALID');
       }
     }
