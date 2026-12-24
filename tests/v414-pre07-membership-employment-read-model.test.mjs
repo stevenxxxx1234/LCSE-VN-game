@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 
 const require = createRequire(import.meta.url);
 const identity = require('../.test-build/domain/factionIdentityRules.js');
+const membership = require('../.test-build/domain/factionMembershipRules.js');
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 
 const faction = {
@@ -119,4 +120,77 @@ assert.ok(screen.includes('独立雇佣合同人员（C 层）'));
 assert.ok(domain.includes('export function deriveFactionRoster('),
   'the legacy combined roster API remains for older consumers');
 assert.ok(domain.includes('export function deriveFactionRosterLayers('));
+
+const membershipPolicy = membership.createDefaultFactionMembershipPolicy({
+  organizationType: 'company',
+  programKind: 'commercial-subscriber',
+});
+const membershipRecord = membership.recordFactionMembershipContribution(
+  membership.createFactionMembershipRecord({
+    membershipId: 'membership:v421:001',
+    factionId: faction.id,
+    characterId: member.characterId,
+    programKind: membershipPolicy.programKind,
+    joinedAtHours: 1,
+    policy: membershipPolicy,
+  }),
+  {
+    receiptId: 'receipt:v421:course:001',
+    sourceId: 'faction-course-purchase:v421:001',
+    kind: 'purchase',
+    contributionPoints: 0,
+    currencyAmount: 1_200,
+    serviceHours: 0,
+    attendanceCount: 0,
+    occurredAtHours: 12,
+    description: '完成组织课程学费支付',
+  },
+  membershipPolicy,
+);
+assert.equal(membershipRecord.currentTier, 2);
+const contributionLayers = identity.deriveFactionRosterLayers({
+  ...faction,
+  membershipPolicy,
+  membershipRecords: [membershipRecord],
+}, characters);
+const contributedMember = contributionLayers.members.find(row => row.characterId === member.characterId);
+assert.ok(contributedMember);
+assert.strictEqual(contributedMember.membershipRecord, membershipRecord,
+  'a validated canonical B-layer record is attached to the roster entry by stable CharacterId');
+assert.equal(contributedMember.membershipRecord.currentTier, 2);
+assert.equal(contributedMember.membershipRecord.highestTierAttained, 2);
+assert.equal(contributedMember.membershipRecord.lifetimeSpend, 1_200);
+assert.equal(contributedMember.membershipRecord.contributionReceipts[0].receiptId, 'receipt:v421:course:001');
+assert.deepEqual(contributionLayers.positions.map(row => row.characterId), ['c:v414:manager'],
+  'contribution projection does not merge membership with positions');
+assert.equal(contributionLayers.employees.length, 3,
+  'membership contribution projection does not manufacture or erase C-layer employment');
+
+const duplicateActiveLayers = identity.deriveFactionRosterLayers({
+  ...faction,
+  membershipPolicy,
+  membershipRecords: [membershipRecord, { ...membershipRecord, membershipId: 'membership:v421:002' }],
+}, characters);
+assert.equal(duplicateActiveLayers.members.find(row => row.characterId === member.characterId)?.membershipRecord, undefined,
+  'ambiguous simultaneous active membership incarnations never expose either record as authoritative');
+const malformedLayers = identity.deriveFactionRosterLayers({
+  ...faction,
+  membershipPolicy,
+  membershipRecords: [{ ...membershipRecord, lifetimeSpend: -1 }],
+}, characters);
+assert.equal(malformedLayers.members.find(row => row.characterId === member.characterId)?.membershipRecord, undefined,
+  'invalid membership records do not leak into the read model');
+
+const contributionScreen = read('components/FactionScreen.tsx');
+assert.ok(contributionScreen.includes('row.membershipRecord.currentTier'));
+assert.ok(contributionScreen.includes('row.membershipRecord.contributionReceipts.slice(-3).reverse()'),
+  'organization UI renders a bounded newest-first receipt sample');
+assert.ok(contributionScreen.includes('row.membershipRecord.lifetimeSpend.toLocaleString()'));
+assert.ok(contributionScreen.includes('row.membershipRecord.serviceHours.toLocaleString()'));
+assert.ok(contributionScreen.includes('row.membershipRecord.attendanceCount.toLocaleString()'));
+assert.ok(editor.includes('课程学费消费凭证回读'));
+assert.ok(!editor.includes('当前仅完成计划配置与可选字段持久化'),
+  'membership editor guidance reflects the verified source integration');
+
 console.log('V414 PRE-07 membership, organizational positions and employment are independently projected and managed — PASS');
+console.log('V421 membership contribution read model and bounded receipt UI — PASS');
