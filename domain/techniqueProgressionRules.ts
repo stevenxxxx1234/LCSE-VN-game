@@ -43,10 +43,14 @@ export interface TechniqueRuntimeState {
   potentialTier: number;
   storedRuntimeTier: number;
   effectiveRuntimeTier: number;
+  /** Maximum running rank: min(technique potential, character capability). */
   effectiveCeiling: number;
+  /** Character capability rank before applying technique potential. */
+  categoryCeiling: number;
   proficiency: number;
   masteryRealm: TechniqueMasteryRealm;
   isAtCapabilityCeiling: boolean;
+  isAtPotentialCeiling: boolean;
   needsRolloverPersistence: boolean;
   canTrain: boolean;
 }
@@ -141,12 +145,17 @@ export function resolveTechniqueRuntimeState(
     proficiency = 0;
     masteryRealm = 1;
     needsRolloverPersistence = true;
-  } else if (!legacy && effectiveCeiling > 0 && effectiveRuntimeTier === effectiveCeiling
+  } else if (!legacy && categoryCeiling > 0 && effectiveRuntimeTier === categoryCeiling
     && proficiency >= 100 && masteryRealm >= 4) {
+    // 超然境 belongs to equality with the character's actual capability rank.
+    // If technique potential is lower, reaching it remains 大圆满. Existing
+    // saved fifth realms are preserved because their acquisition context may
+    // have legitimately matched the character rank at the time.
     masteryRealm = 5;
   }
 
-  const isAtCapabilityCeiling = effectiveCeiling > 0 && effectiveRuntimeTier >= effectiveCeiling;
+  const isAtCapabilityCeiling = categoryCeiling > 0 && effectiveRuntimeTier >= categoryCeiling;
+  const isAtPotentialCeiling = effectiveCeiling > 0 && effectiveRuntimeTier >= effectiveCeiling;
   if (legacy) {
     masteryRealm = realmFromProficiency(proficiency);
   }
@@ -156,12 +165,14 @@ export function resolveTechniqueRuntimeState(
     storedRuntimeTier,
     effectiveRuntimeTier,
     effectiveCeiling,
+    categoryCeiling,
     proficiency,
     masteryRealm,
     isAtCapabilityCeiling,
+    isAtPotentialCeiling,
     needsRolloverPersistence,
     canTrain: !legacy && effectiveCeiling > 0 && storedRuntimeTier <= categoryCeiling
-      && !(isAtCapabilityCeiling && masteryRealm === 5 && !needsRolloverPersistence),
+      && !(isAtPotentialCeiling && proficiency >= 100 && masteryRealm >= 4),
   };
 }
 
@@ -210,7 +221,7 @@ export function calculateTechniqueProgression(input: {
   const baseRate = TECHNIQUE_PROGRESSION_RULESET_V2.basePointsPerHour
     * (1 + Math.max(0, context.enlightenmentTier - 1)
       * TECHNIQUE_PROGRESSION_RULESET_V2.enlightenmentBonusBpsPerTier / 10_000);
-  const gap = Math.max(0, state.effectiveCeiling - state.effectiveRuntimeTier);
+  const gap = Math.max(0, state.categoryCeiling - state.effectiveRuntimeTier);
   const gapMultiplier = 1 + gap * TECHNIQUE_PROGRESSION_RULESET_V2.rankGapBonusBpsPerTier / 10_000;
   const timeProgress = baseRate * gapMultiplier * hours;
   const progressGained = roundHundredth(timeProgress
@@ -238,8 +249,11 @@ export function calculateTechniqueProgression(input: {
   }
   if (tier >= state.effectiveCeiling) {
     proficiency = Math.min(100, roundHundredth(proficiency + remaining));
-    if (proficiency >= 100) masteryRealm = 5;
-    else masteryRealm = realmFromProficiency(proficiency);
+    if (proficiency >= 100) {
+      // Reaching a potential-only cap is 大圆满. 超然境 requires matching the
+      // character's actual applicable cultivation/spirit rank.
+      masteryRealm = tier === state.categoryCeiling ? 5 : 4;
+    } else masteryRealm = realmFromProficiency(proficiency);
   } else {
     masteryRealm = realmFromProficiency(proficiency);
   }
