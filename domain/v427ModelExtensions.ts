@@ -13,6 +13,7 @@ declare module '../types' {
   interface Profession {
     /** Five-tier organizational position grade; distinct from Profession.tier (skill/occupation grade). */
     organizationPositionTier?: FactionPositionTier;
+    highestOrganizationPositionTier?: FactionPositionTier;
     organizationPositionRoleKind?: FactionPositionRoleKind;
     organizationPositionPolicyVersion?: 1;
     organizationPositionContributionPoints?: number;
