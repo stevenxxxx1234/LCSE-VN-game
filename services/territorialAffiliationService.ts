@@ -9,7 +9,7 @@ import {
   assertTerritorialAuthorityController,
   resolveTerritorialAffiliationIssuer,
 } from '../domain/territorialAuthorityRules';
-import { findWorldFactionLocations, findWorldRegion } from '../domain/worldTerritory';
+import { findWorldFactionLocations } from '../domain/worldTerritory';
 import { isValidCharacterId } from '../domain/characterIdentity';
 import { useCharacterStore } from '../stores/useCharacterStore';
 import { useGameStore } from '../stores/useGameStore';
@@ -83,12 +83,16 @@ function resolveTerritoryName(
   territoryId: string,
   territoryKind: TerritorialRegionKind,
 ): string {
-  const region = findWorldRegion(countries, territoryId);
-  if (!region) throw new Error('TERRITORIAL_AFFILIATION_TERRITORY_NOT_FOUND');
-  if ((region.isRoot ? 'country' : 'city') !== territoryKind) {
-    throw new Error('TERRITORIAL_AFFILIATION_TERRITORY_KIND_MISMATCH');
+  const matches = territoryKind === 'country'
+    ? countries.filter(country => country.id === territoryId).map(country => country.name)
+    : countries.flatMap(country => (country.cities || [])
+      .filter(city => city.id === territoryId).map(city => city.name));
+  if (matches.length !== 1) {
+    throw new Error(matches.length
+      ? 'TERRITORIAL_AFFILIATION_TERRITORY_AMBIGUOUS'
+      : 'TERRITORIAL_AFFILIATION_TERRITORY_NOT_FOUND');
   }
-  const name = region.isRoot ? region.country.name : region.region?.name;
+  const name = matches[0];
   if (typeof name !== 'string' || !name.trim()) throw new Error('TERRITORIAL_AFFILIATION_TERRITORY_NAME_INVALID');
   return name.trim();
 }
