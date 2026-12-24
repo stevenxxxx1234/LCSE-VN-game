@@ -68,6 +68,8 @@ on:
       - components/TechniqueLibraryPanel.tsx
       - tests/v403-technique-template-example-lifecycle.test.mjs
       - tests/v404-technique-ai-example-diversity.test.mjs
+      - tests/v405-technique-potential-character-gap.test.mjs
+      - domain/techniqueProgressionRules.ts
       - services/aiService.ts
       - services/openAICompatibleProvider.ts
       - services/geminiProvider.ts
@@ -190,6 +192,9 @@ jobs:
 
       - name: Run V404 technique AI example diversity
         run: npm run test:v404-technique-ai-example-diversity
+
+      - name: Run V405 technique potential/character-rank boundary
+        run: npm run test:v405-technique-potential-character-gap
 
       - name: Run existing technique, NPC, mode and persistence regression gates
         shell: bash
