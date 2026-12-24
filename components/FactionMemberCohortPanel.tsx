@@ -48,6 +48,7 @@ interface CharacterProfileDraft {
   personalityTraitsText: string;
   motivation: string;
   preferencesText: string;
+  preferencesIsLocked: boolean;
   height: string;
   countryName: string;
   cityName: string;
@@ -82,6 +83,7 @@ const createCharacterProfileDraft = (profile: MemberCohortIndividualizationProfi
     personalityTraitsText: snapshot?.personalityTraitsText ?? '',
     motivation: snapshot?.motivation ?? '',
     preferencesText: snapshot?.preferences.text ?? '',
+    preferencesIsLocked: snapshot?.preferences.isLocked ?? false,
     height: snapshot?.height ?? '',
     countryName: snapshot?.location?.countryName ?? '',
     cityName: snapshot?.location?.cityName ?? '',
@@ -286,7 +288,7 @@ const FactionMemberCohortPanel: React.FC<Props> = ({ faction, actorCharacterId, 
         description: draft.description,
         personalityTraitsText: draft.personalityTraitsText,
         motivation: draft.motivation,
-        preferences: { text: draft.preferencesText, isLocked: false },
+        preferences: { text: draft.preferencesText, isLocked: draft.preferencesIsLocked },
         lifespanBonusDays,
         lifeSupportHistory,
         ...(draft.activeCultivationMethodId.trim() ? { activeCultivationMethodId: draft.activeCultivationMethodId.trim() } : {}),
@@ -453,6 +455,20 @@ const FactionMemberCohortPanel: React.FC<Props> = ({ faction, actorCharacterId, 
                   <p className="md:col-span-2 text-[10px] text-gray-500">
                     不会自动编造背景、性格或动机。总寿命由现有修为、延寿加成与装备/技能规则计算；延寿历史按现有记录结构原样保留。空的资产/装备/物品 JSON 表示明确的空集合，可按真实情况编辑。
                   </p>
+                  <label className="md:col-span-2 flex items-center gap-2 text-[10px] text-gray-400">
+                    <input type="checkbox"
+                      checked={(characterProfileDrafts[profile.profileId] || createCharacterProfileDraft(profile)).preferencesIsLocked}
+                      onChange={event => setCharacterProfileDrafts(previous => ({
+                        ...previous,
+                        [profile.profileId]: {
+                          ...createCharacterProfileDraft(profile),
+                          ...(previous[profile.profileId] || {}),
+                          preferencesIsLocked: event.target.checked,
+                        },
+                      }))}
+                      className="rounded border-gray-600 bg-gray-900" />
+                    保留人物偏好锁定状态（Character.preferences.isLocked）
+                  </label>
                   {([
                     ['description', '人物背景说明'],
                     ['personalityTraitsText', '性格特征'],
