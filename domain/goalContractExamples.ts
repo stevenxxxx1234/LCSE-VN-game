@@ -116,8 +116,8 @@ export function createProfessionHireGoalContract(input: ProfessionHireGoalInput)
 
 export const PROFESSION_HIRE_GOAL_MAPPING_EVIDENCE = Object.freeze({
   kind: 'READ_ONLY_GOAL_CONTRACT_MAPPING',
-  sourceFlow: 'FactionScreen → hireCharacterToFaction → executeAuthoritativeMutation(profession.hire)',
-  productionIntegration: 'NONE',
+  sourceFlow: 'FactionScreen → hireCharacterViaLcse → professionHireLcseAdapter → hireCharacterToFaction → committed readback',
+  productionIntegration: 'LCSE_ENTRY_ADAPTER';
   storeReads: false,
   storeWrites: false,
   commandExecuted: false,
@@ -135,5 +135,5 @@ export const PROFESSION_HIRE_GOAL_MAPPING_EVIDENCE = Object.freeze({
     membershipAndEnrollmentUnchangedReadback: 'IMPLEMENTED_IN_ADAPTER',
     explicitDomainPermitForProfessionHire: 'NOT_ESTABLISHED_IN_THIS_SERVICE_PATH',
   }),
-  completionEvidenceRequirement: 'The GoalContract intentionally requires independent authoritative evidence for all four independent expected facts; the current service path does not yet prove the post-mutation Profession readback. This mapping is not a claim that the current UI flow has been converted to GoalContract.',
+  completionEvidenceRequirement: 'The production LCSE adapter re-reads the committed Profession and job-opening capacity, and verifies that organization membership and student enrollment are unchanged from the pre-execution snapshot. This read-only GoalContract mapping does not itself execute the hire operation.',
 });
