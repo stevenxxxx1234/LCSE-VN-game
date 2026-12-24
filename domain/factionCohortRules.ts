@@ -1,4 +1,4 @@
-import { SkillType, type Faction } from '../types';
+import { FemaleBodyType, MaleBodyType, SkillType, type Faction } from '../types';
 import { assertWorldTextAllowed } from './worldContentPolicy';
 import type {
   FactionMembershipProgramKind,
@@ -108,6 +108,8 @@ export interface CohortIndividualProfileBaseV1 {
   gender: CohortGender;
   ageInDays: number | null;
   charmValue: number | null;
+  /** Optional exact body archetype; PRE-07 materialization requires it to reproduce derived Charm. */
+  bodyType?: MaleBodyType | FemaleBodyType;
   cultivationTier: number;
   spiritTier: number;
   combatStats: Record<CohortCombatAttribute, { tier: number; subTier: number }>;
@@ -671,6 +673,13 @@ function validateIndividualProfileBase(
     errors.push(`FACTION_COHORT_${label}_INDIVIDUAL_PROFILE_PROVENANCE_OR_COUNT_INVALID`);
   }
   if (!GENDERS.includes(raw.gender as CohortGender)) errors.push(`FACTION_COHORT_${label}_INDIVIDUAL_GENDER_INVALID`);
+  if (raw.bodyType !== undefined) {
+    const allowedBodyTypes = raw.gender === '男性' ? Object.values(MaleBodyType)
+      : raw.gender === '女性' ? Object.values(FemaleBodyType) : [];
+    if (typeof raw.bodyType !== 'string' || !allowedBodyTypes.includes(raw.bodyType as never)) {
+      errors.push(`FACTION_COHORT_${label}_INDIVIDUAL_BODY_TYPE_INVALID`);
+    }
+  }
   if (raw.ageInDays !== null && !isNonNegativeSafeInteger(raw.ageInDays, 36_500_000)) {
     errors.push(`FACTION_COHORT_${label}_INDIVIDUAL_AGE_INVALID`);
   }
@@ -1017,7 +1026,7 @@ function validateMemberIndividualizationProfiles(
   for (const raw of profiles) {
     if (!isRecord(raw) || Object.keys(raw).some(key => ![
       'profileId', 'count', 'sourceEventId', 'createdAtWorldHours', 'gender', 'ageInDays', 'charmValue',
-      'cultivationTier', 'spiritTier', 'combatStats', 'aptitudes', 'skillsAssessed', 'skills',
+      'cultivationTier', 'spiritTier', 'bodyType', 'combatStats', 'aptitudes', 'skillsAssessed', 'skills',
       'professionsAssessed', 'professions', 'membershipTier', 'membershipStatus', 'joinedAtHours',
       'membershipSnapshot', 'positionId', 'positionSnapshot', 'organizationUnitFactionId',
     ].includes(key))) {
@@ -1160,7 +1169,7 @@ function validateUnitIndividualizationProfiles(
   for (const raw of profiles) {
     if (!isRecord(raw) || Object.keys(raw).some(key => ![
       'profileId', 'count', 'sourceEventId', 'createdAtWorldHours', 'gender', 'ageInDays', 'charmValue',
-      'cultivationTier', 'spiritTier', 'combatStats', 'aptitudes', 'skillsAssessed', 'skills',
+      'cultivationTier', 'spiritTier', 'bodyType', 'combatStats', 'aptitudes', 'skillsAssessed', 'skills',
       'professionsAssessed', 'professions', 'militaryRank', 'equipmentSetId', 'supplyStatus',
     ].includes(key))) {
       errors.push('FACTION_UNIT_COHORT_INDIVIDUAL_PROFILE_OBJECT_INVALID');
