@@ -2,6 +2,9 @@ import { allWorldFactions } from '../../domain/worldTerritory';
 import { MAX_PROGRESSION_TIER, MIN_PROGRESSION_TIER } from '../../domain/numericRulePack';
 import '../v214ModelExtensions';
 import '../v215ModelExtensions';
+import '../v427ModelExtensions';
+import type { FactionPositionRoleKind, FactionPositionTier } from '../factionPositionRules';
+import { validateFactionPositionPolicy } from '../factionPositionRules';
 import type { Character, Country, Faction, Profession, Skill } from '../../types';
 import type { FactionJobOpening } from '../v215ModelExtensions';
 import { createProfessionHireEventTaskDraft } from '../eventTaskExamples';
@@ -46,6 +49,8 @@ type HireInput = {
   jobOpeningId: string;
   requiredSkillCategory: string;
   requiredSkillSubCategory: string;
+  organizationPositionRoleKind?: FactionPositionRoleKind;
+  organizationPositionTier?: FactionPositionTier;
   schedule?: unknown;
 };
 
@@ -67,16 +72,29 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function parseHireInput(value: unknown): HireInput {
   if (!isRecord(value)) throw new Error('LCSE_HIRE_INPUT_INVALID');
-  const allowed = ['contractId', 'characterId', 'factionId', 'skillId', 'positionName', 'description', 'annualSalary', 'tier', 'jobOpeningId', 'requiredSkillCategory', 'requiredSkillSubCategory', 'schedule'];
+  const allowed = ['contractId', 'characterId', 'factionId', 'skillId', 'positionName', 'description', 'annualSalary', 'tier', 'jobOpeningId', 'requiredSkillCategory', 'requiredSkillSubCategory', 'organizationPositionRoleKind', 'organizationPositionTier', 'schedule'];
   if (Object.keys(value).some(key => !allowed.includes(key))) throw new Error('LCSE_HIRE_INPUT_UNKNOWN_FIELD');
   const textFields = ['contractId', 'characterId', 'factionId', 'skillId', 'positionName', 'description', 'jobOpeningId', 'requiredSkillCategory', 'requiredSkillSubCategory'] as const;
   for (const key of textFields) if (typeof value[key] !== 'string' || !(value[key] as string).trim()) throw new Error(`LCSE_HIRE_INPUT_FIELD_INVALID:${key}`);
   if (!Number.isSafeInteger(value.annualSalary) || Number(value.annualSalary) < 0) throw new Error('LCSE_HIRE_INPUT_ANNUAL_SALARY_INVALID');
   if (!Number.isInteger(value.tier) || Number(value.tier) < MIN_PROGRESSION_TIER || Number(value.tier) > MAX_PROGRESSION_TIER) throw new Error('LCSE_HIRE_INPUT_TIER_INVALID');
+  if (value.organizationPositionRoleKind !== undefined
+    && !['leader', 'owner', 'controller', 'manager', 'supervisor', 'executive', 'custom'].includes(String(value.organizationPositionRoleKind))) {
+    throw new Error('LCSE_HIRE_INPUT_ORGANIZATION_POSITION_ROLE_KIND_INVALID');
+  }
+  if (value.organizationPositionTier !== undefined
+    && (!Number.isInteger(value.organizationPositionTier) || Number(value.organizationPositionTier) < 1 || Number(value.organizationPositionTier) > 5)) {
+    throw new Error('LCSE_HIRE_INPUT_ORGANIZATION_POSITION_TIER_INVALID');
+  }
+  if ((value.organizationPositionRoleKind === undefined) !== (value.organizationPositionTier === undefined)) {
+    throw new Error('LCSE_HIRE_INPUT_ORGANIZATION_POSITION_GRADE_INCOMPLETE');
+  }
   return {
     contractId: String(value.contractId), characterId: String(value.characterId), factionId: String(value.factionId), skillId: String(value.skillId),
     positionName: String(value.positionName), description: String(value.description), annualSalary: Number(value.annualSalary), tier: Number(value.tier),
     jobOpeningId: String(value.jobOpeningId), requiredSkillCategory: String(value.requiredSkillCategory), requiredSkillSubCategory: String(value.requiredSkillSubCategory),
+    ...(value.organizationPositionRoleKind !== undefined ? { organizationPositionRoleKind: String(value.organizationPositionRoleKind) as FactionPositionRoleKind } : {}),
+    ...(value.organizationPositionTier !== undefined ? { organizationPositionTier: Number(value.organizationPositionTier) as FactionPositionTier } : {}),
     ...(value.schedule !== undefined ? { schedule: structuredClone(value.schedule) } : {}),
   };
 }
@@ -128,6 +146,17 @@ function hireRuleResults(input: HireInput, state: HireState): Array<{ ref: strin
     && state.opening.annualSalary === input.annualSalary && state.opening.positionTier === input.tier
     && state.opening.requiredSkillCategory === input.requiredSkillCategory
     && state.opening.requiredSkillSubCategory === input.requiredSkillSubCategory;
+  const positionPolicyErrors = state.faction.positionPolicy?.enabled
+    ? validateFactionPositionPolicy(state.faction.positionPolicy) : [];
+  const positionPolicyEnabled = !!state.faction.positionPolicy?.enabled;
+  const positionGradeMatches = positionPolicyEnabled
+    ? positionPolicyErrors.length === 0
+      && !!input.organizationPositionRoleKind
+      && input.organizationPositionTier !== undefined
+      && state.opening.organizationPositionRoleKind === input.organizationPositionRoleKind
+      && state.opening.organizationPositionTier === input.organizationPositionTier
+      && input.organizationPositionTier >= state.faction.positionPolicy!.initialTierByRoleKind[input.organizationPositionRoleKind]
+    : input.organizationPositionRoleKind === undefined && input.organizationPositionTier === undefined;
   const alive = (state.character as any).lifeStatus !== 'deceased';
   const factionTier = state.faction.tier >= input.tier;
   const openingCapacity = openingErrors.length === 0 && state.opening.active && state.opening.openingsRemaining > 0 && openingMatches;
@@ -144,6 +173,7 @@ function hireRuleResults(input: HireInput, state: HireState): Array<{ ref: strin
     { ref: 'hire.faction.exists', expected: 'TRUE', observed: 'TRUE', description: '组织 ID 唯一解析。', layer: 2 },
     { ref: 'hire.faction.tier.supports.position', expected: 'TRUE', observed: factionTier ? 'TRUE' : 'FALSE', description: '组织等阶支持岗位等阶。', layer: 2 },
     { ref: 'hire.opening.matches.contract', expected: 'TRUE', observed: openingCapacity ? 'TRUE' : 'FALSE', description: '招聘岗位有效、可用且与合同参数一致。', layer: 2 },
+    { ref: 'hire.position.grade.valid', expected: 'TRUE', observed: positionGradeMatches ? 'TRUE' : 'FALSE', description: '组织启用 C 层五阶策略时，招聘合同必须与公开岗位类别/等级一致且不低于起始等级；旧组织不推断等级。', layer: 2 },
     { ref: 'hire.employer.one-month-payroll.covered', expected: 'TRUE', observed: payrollCovered ? 'TRUE' : 'FALSE', description: '组织资金覆盖当前及新增合同一个月工资承诺；不扣款、不预留。', layer: 2 },
     { ref: 'hire.world.version.current', expected: 'TRUE', observed: worldVersionValid ? 'TRUE' : 'UNKNOWN', description: '捕获当前有效 worldVersion。', layer: 4 },
     { ref: 'hire.character.entity-version.current', expected: 'TRUE', observed: entityVersionValid ? 'TRUE' : 'UNKNOWN', description: '角色实体版本有效。', layer: 3 },
@@ -190,6 +220,7 @@ function makeRuntimeComponents(request: LcseOperationRequest, goalContract: Goal
           memberCharacterIds: [...(state.faction.memberCharacterIds || [])],
           enrollments: structuredClone(state.faction.enrollments || []),
           enrollmentCharacterIds: (state.faction.enrollments || []).map(row => row.characterId),
+          positionPolicy: state.faction.positionPolicy ? structuredClone(state.faction.positionPolicy) : null,
         } },
       { structureId: input.jobOpeningId, structureType: 'job-opening', schemaVersion: 1, lifecycleStatus: state.opening.active ? 'active' : 'inactive', entityVersion: null,
         versionScope: 'WORLD', owner: 'game', sourceRef: `world-store:job-opening:${input.factionId}:${input.jobOpeningId}`,
@@ -307,7 +338,12 @@ async function readbackFor(input: HireInput, prepared: LcsePreparedOperation, re
         && profession.linkedSkillCategory === input.requiredSkillCategory
         && profession.linkedSkillSubCategory === input.requiredSkillSubCategory
         && profession.name === input.positionName.trim()
-        && profession.description === input.description.trim() && profession.annualSalary === input.annualSalary && profession.tier === input.tier,
+        && profession.description === input.description.trim() && profession.annualSalary === input.annualSalary && profession.tier === input.tier
+        && profession.organizationPositionRoleKind === input.organizationPositionRoleKind
+        && profession.organizationPositionTier === input.organizationPositionTier
+        && (input.organizationPositionTier === undefined
+          ? profession.organizationPositionPolicyVersion === undefined
+          : profession.organizationPositionPolicyVersion === 1),
       ambiguous: professionRows.length > 1 || characters.length !== 1, sourceRef: `character-store:${input.characterId}`, version: `entity:${character?.entityVersion ?? 'unknown'}` },
     { id: 'hire.result.membership-unchanged', okay: membershipUnchanged,
       ambiguous: !faction || factions.length !== 1 || !beforeFaction,
@@ -418,7 +454,10 @@ export const professionHireLcseAdapter: LcseDomainAdapter = {
       await hireCharacterToFaction({ contractId: input.contractId, characterId: input.characterId, factionId: input.factionId, skillId: input.skillId,
         positionName: input.positionName, description: input.description, annualSalary: input.annualSalary, tier: input.tier,
         schedule: input.schedule, requiredSkillCategory: input.requiredSkillCategory,
-        requiredSkillSubCategory: input.requiredSkillSubCategory, jobOpeningId: input.jobOpeningId, expectedWorldVersion: prepared.snapshot.worldVersion });
+        requiredSkillSubCategory: input.requiredSkillSubCategory, jobOpeningId: input.jobOpeningId,
+        organizationPositionRoleKind: input.organizationPositionRoleKind,
+        organizationPositionTier: input.organizationPositionTier,
+        expectedWorldVersion: prepared.snapshot.worldVersion });
     } catch (error) {
       await flushDomainEventJournal();
       const event = findEvent(input.contractId);
