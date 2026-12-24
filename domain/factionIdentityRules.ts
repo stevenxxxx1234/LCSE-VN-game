@@ -80,7 +80,7 @@ function cleanRoleAssignments(faction: Faction): FactionRoleAssignment[] {
     && typeof row.title === 'string' && !!row.title.trim());
 }
 
-/** Assigns a stable-ID role and keeps legacy member/name projections synchronized. */
+/** Assigns a stable-ID appointment. Legacy callers default to synchronized member/name projections; PRE-07 service callers explicitly preserve B-layer membership for non-member positions. */
 export function assignFactionRole(
   faction: Faction,
   character: Pick<Character, 'characterId' | 'name'>,
