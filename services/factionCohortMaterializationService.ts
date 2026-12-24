@@ -30,12 +30,14 @@ import { calculateAptitudeDerivedEP } from '../domain/aptitudeRules';
 import { getEPForTier, generateTieredStatName } from './systemCalculator';
 import { executeAuthoritativeMutation } from './authoritativeMutation';
 import { useCharacterStore } from '../stores/useCharacterStore';
+import { useCharacterInventoryStore } from '../stores/useCharacterInventoryStore';
 import { useWorldStore } from '../stores/useWorldStore';
 import { useGameStore } from '../stores/useGameStore';
 import { createEmptyEroticCard, useEroticStatusStore } from '../stores/useEroticStatusStore';
 import '../domain/v416ModelExtensions';
 import '../domain/v441ModelExtensions';
 import '../domain/v444ModelExtensions';
+import { normalizeInventoryItems, validateUniqueItemOwnership } from '../domain/itemOwnership';
 
 export interface MaterializeMemberCohortIndividualInput {
   factionId: string;
@@ -146,8 +148,6 @@ export async function materializeMemberCohortIndividual(
         characterId: newCharacterId,
         displayName,
         profile,
-        country: hostLocation.country,
-        cityName: hostLocation.city?.name || '未登记',
         worldHours,
         cultivationSystemMap: world.cultivationSystemMap,
       });
@@ -177,6 +177,25 @@ export async function materializeMemberCohortIndividual(
       // the actual commit boundary; both projections must agree.
       const preview = useCharacterStore.getState().sanitizeAndCalculateStats(character, {});
       assertCharacterMatchesMemberProfile(preview, profile);
+      const characterSnapshot = profile.characterSnapshot!;
+      const inventoryNormalization = normalizeInventoryItems(characterSnapshot.inventoryItems);
+      if (!inventoryNormalization.ok || inventoryNormalization.removedDuplicateIds.length > 0) {
+        throw new Error(inventoryNormalization.error || 'FACTION_MEMBER_COHORT_INDIVIDUAL_INVENTORY_SNAPSHOT_INVALID');
+      }
+      const currentInventories = useCharacterInventoryStore.getState().inventories || {};
+      const nextInventories = {
+        ...currentInventories,
+        [newCharacterId]: inventoryNormalization.items,
+      };
+      const ownershipCheck = validateUniqueItemOwnership(
+        [],
+        [...characters, preview],
+        nextInventories,
+        [],
+      );
+      if (!ownershipCheck.ok) {
+        throw new Error(`FACTION_MEMBER_COHORT_INDIVIDUAL_INVENTORY_OWNERSHIP_CONFLICT:${ownershipCheck.error || 'unknown'}`);
+      }
       if (hostFaction.membershipRecords?.some(row =>
         row.membershipId === membershipRecord.membershipId || row.characterId === newCharacterId)) {
         throw new Error('FACTION_MEMBER_COHORT_MEMBERSHIP_ID_COLLISION');
@@ -192,6 +211,7 @@ export async function materializeMemberCohortIndividual(
       });
 
       useCharacterStore.getState()._internal_addOrUpdateCharacter(preview);
+      useCharacterInventoryStore.setState({ inventories: nextInventories });
       const committedCharacter = useCharacterStore.getState().getAllCharacters()
         .find(row => row.characterId === newCharacterId);
       if (!committedCharacter) throw new Error('FACTION_MEMBER_COHORT_CHARACTER_CREATE_READBACK_MISSING');
@@ -275,6 +295,10 @@ export async function materializeMemberCohortIndividual(
         throw new Error('FACTION_MEMBER_COHORT_CROSS_STORE_READBACK_MISMATCH');
       }
       assertCharacterMatchesMemberProfile(persistedCharacter, profile);
+      const persistedInventory = useCharacterInventoryStore.getState().inventories?.[newCharacterId];
+      if (!persistedInventory || JSON.stringify(persistedInventory) !== JSON.stringify(inventoryNormalization.items)) {
+        throw new Error('FACTION_MEMBER_COHORT_INDIVIDUAL_INVENTORY_READBACK_MISMATCH');
+      }
       return {
         characterId: newCharacterId,
         membershipId,
@@ -293,6 +317,7 @@ function assertMaterializableMemberProfile(
 ): void {
   if (profile.count !== 1) throw new Error('FACTION_MEMBER_COHORT_MATERIALIZATION_REQUIRES_COUNT_ONE_PROFILE');
   if (!profile.membershipSnapshot) throw new Error('FACTION_MEMBER_COHORT_MEMBERSHIP_LEDGER_SNAPSHOT_REQUIRED');
+  if (!profile.characterSnapshot) throw new Error('FACTION_MEMBER_COHORT_COMPLETE_CHARACTER_VALUE_SNAPSHOT_REQUIRED');
   if (profile.gender !== '男性' && profile.gender !== '女性') {
     throw new Error('FACTION_MEMBER_COHORT_MATERIALIZATION_REQUIRES_KNOWN_BINARY_SEX');
   }
@@ -327,12 +352,11 @@ function buildMaterializedCharacter(input: {
   characterId: string;
   displayName: string;
   profile: MemberCohortIndividualizationProfileV1;
-  country: Country;
-  cityName: string;
   worldHours: number;
   cultivationSystemMap?: Record<string, number>;
 }): Character {
   const { profile } = input;
+  const characterSnapshot = profile.characterSnapshot!;
   const ageInDays = profile.ageInDays!;
   const cultivationSubTier = profile.cultivationSubTier!;
   const spiritSubTier = profile.spiritSubTier!;
@@ -398,24 +422,15 @@ function buildMaterializedCharacter(input: {
     ageInDays,
     lifespanDays: 36_500,
     description: '由势力普通成员联合画像个体化生成的角色。',
-    height: '180cm',
+    height: characterSnapshot.height,
     bodyType: profile.bodyType as Character['bodyType'],
-    location: { countryName: input.country.name, cityName: input.cityName },
+    location: characterSnapshot.location || { countryName: '未知国度', cityName: '未登记' },
     personalityTraitsText: '',
     motivation: '',
     charm: profile.charmValue ?? 0,
     stats: [],
     attributes: [],
-    assets: {
-      currency: 0,
-      realEstate: [],
-      businesses: [],
-      stocks: [],
-      vehicles: [],
-      specialVehicles: [],
-      ownedFactions: [],
-      knowledgeReserve: [],
-    } as PlayerAssets,
+    assets: characterSnapshot.assets as PlayerAssets,
     skills: profile.skills.map(skill => ({ ...skill })) as Skill[],
     professions: [],
     professionQualifications: profile.professions.map(row => ({ ...row })),
@@ -423,7 +438,7 @@ function buildMaterializedCharacter(input: {
     affinities: [],
     preferences: { text: '', isLocked: false },
     relationships: [],
-    equipment: {},
+    equipment: characterSnapshot.equipment,
     isFollowed: false,
     lifeStatus: 'alive',
     combatStatus: 'active',
@@ -472,6 +487,19 @@ function assertCharacterMatchesMemberProfile(
   }
   if (profile.charmValue !== null && character.charm !== profile.charmValue) {
     throw new Error('FACTION_MEMBER_COHORT_CHARACTER_CHARM_READBACK_MISMATCH');
+  }
+  const characterSnapshot = profile.characterSnapshot;
+  if (!characterSnapshot
+    || character.height !== characterSnapshot.height
+    || (character.location.countryName !== (characterSnapshot.location?.countryName || '未知国度'))
+    || (character.location.cityName !== (characterSnapshot.location?.cityName || '未登记'))
+    || JSON.stringify(character.assets) !== JSON.stringify(characterSnapshot.assets)) {
+    throw new Error('FACTION_MEMBER_COHORT_CHARACTER_VALUE_SNAPSHOT_READBACK_MISMATCH');
+  }
+  const actualEquipmentIds = Object.fromEntries(Object.entries(character.equipment || {}).map(([slot, item]) => [slot, item?.id || null]));
+  const expectedEquipmentIds = Object.fromEntries(Object.entries(characterSnapshot.equipment || {}).map(([slot, item]) => [slot, item?.id || null]));
+  if (JSON.stringify(actualEquipmentIds) !== JSON.stringify(expectedEquipmentIds)) {
+    throw new Error('FACTION_MEMBER_COHORT_CHARACTER_EQUIPMENT_READBACK_MISMATCH');
   }
 }
 
