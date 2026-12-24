@@ -24,7 +24,7 @@ const makeWorld = () => {
       id: 'job:v432:operations', title: '行政运营专员', description: '行政运营岗位',
       active: true, openingsRemaining: 1, annualSalary: 1000,
       positionTier: 4, minimumSkillTier: 3,
-      requiredSkillCategory: 'life_profession', requiredSkillSubCategory: 'operations',
+      requiredSkillCategory: 'life_profession', requiredSkillSubCategory: '经营与管理',
       organizationPositionRoleKind: 'custom', organizationPositionTier: 1,
     }],
   });
@@ -53,9 +53,13 @@ let characters = [{
   skills: [{
     id: 'skill:v432:operations',
     name: '行政运营',
+    description: '行政运营与组织协调技能。',
+    type: '生活',
     category: 'life_profession',
-    subCategory: 'operations',
+    subCategory: '经营与管理',
     tier: 4,
+    subTier: 0,
+    currentEP: 0,
   }],
 }];
 let worldVersion = 0;
