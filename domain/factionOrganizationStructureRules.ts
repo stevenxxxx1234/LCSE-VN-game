@@ -117,8 +117,13 @@ function validateStructure(faction: Faction, factionMap: Map<string, Faction>): 
   if (row.parentFactionId && factionMap.has(row.parentFactionId)) {
     const parentStructure = (factionMap.get(row.parentFactionId) as Faction & { organizationStructure?: FactionOrganizationStructureV1 }).organizationStructure;
     if (!parentStructure) errors.push('FACTION_ORGANIZATION_PARENT_STRUCTURE_NOT_CONFIGURED');
-    if (parentStructure?.nodeKind === 'independent' && row.nodeKind === 'branch') {
-      errors.push('FACTION_ORGANIZATION_BRANCH_PARENT_MUST_BE_HEADQUARTERS_OR_BRANCH');
+    if (row.nodeKind === 'branch'
+      && !['headquarters', 'branch', 'subsidiary'].includes(String(parentStructure?.nodeKind))) {
+      errors.push('FACTION_ORGANIZATION_BRANCH_PARENT_MUST_BE_HEADQUARTERS_BRANCH_OR_SUBSIDIARY');
+    }
+    if (row.nodeKind === 'division'
+      && !['headquarters', 'branch', 'subsidiary'].includes(String(parentStructure?.nodeKind))) {
+      errors.push('FACTION_ORGANIZATION_DIVISION_PARENT_MUST_BE_HEADQUARTERS_BRANCH_OR_SUBSIDIARY');
     }
   }
 
@@ -214,7 +219,7 @@ export function validateFactionOrganizationStructure(
       parentGraph.set(faction.id, [structure.parentFactionId]);
     }
     if (structure.controllerFactionIds?.length) {
-      controlGraph.set(...[faction.id, structure.controllerFactionIds] as [string, string[]]);
+      controlGraph.set(faction.id, structure.controllerFactionIds);
     }
   }
 
