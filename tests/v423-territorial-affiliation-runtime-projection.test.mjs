@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
-const ts = require('/opt/nvm/versions/node/v22.16.0/lib/node_modules/typescript/lib/typescript.js');
+const ts = require('typescript');
 const Module = require('node:module');
 require.extensions['.ts'] = (mod, filename) => {
   const source = fs.readFileSync(filename, 'utf8');
