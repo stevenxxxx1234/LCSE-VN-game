@@ -1291,6 +1291,9 @@ export interface CohortIndividualProfileFilterV1 {
   maximumAgeInDays?: number;
   minimumCharmValue?: number;
   maximumCharmValue?: number;
+  minimumCharmValueByGender?: Partial<Record<'男性' | '女性', number>>;
+  maximumCharmValueByGender?: Partial<Record<'男性' | '女性', number>>;
+  minimumCharmAptitudeByGender?: Partial<Record<'男性' | '女性', number>>;
   minimumCultivationTier?: number;
   maximumCultivationTier?: number;
   minimumSpiritTier?: number;
@@ -1364,6 +1367,30 @@ function validateIndividualProfileFilter(
     || filter.gender.some(value => !GENDERS.includes(value)) || new Set(filter.gender).size !== filter.gender.length)) {
     errors.push('FACTION_COHORT_SELECTION_GENDER_INVALID');
   }
+  for (const [field, maximum] of [
+    ['minimumCharmValueByGender', 1_000_000],
+    ['maximumCharmValueByGender', 1_000_000],
+    ['minimumCharmAptitudeByGender', 5],
+  ] as const) {
+    const values = filter[field];
+    if (values !== undefined && (!isRecord(values)
+      || Object.keys(values).some(key => !['男性', '女性'].includes(key)))) {
+      errors.push(`FACTION_COHORT_SELECTION_${field.toUpperCase()}_INVALID`);
+    } else if (values) {
+      for (const value of Object.values(values)) {
+        if (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || value > maximum) {
+          errors.push(`FACTION_COHORT_SELECTION_${field.toUpperCase()}_VALUE_INVALID`);
+        }
+      }
+    }
+  }
+  for (const gender of ['男性', '女性'] as const) {
+    const minimum = filter.minimumCharmValueByGender?.[gender];
+    const maximum = filter.maximumCharmValueByGender?.[gender];
+    if (minimum !== undefined && maximum !== undefined && minimum > maximum) {
+      errors.push('FACTION_COHORT_SELECTION_GENDERED_CHARM_RANGE_INVALID');
+    }
+  }
   if (filter.minimumAptitudes !== undefined) {
     if (!isRecord(filter.minimumAptitudes)
       || Object.keys(filter.minimumAptitudes).some(key => !APTITUDES.includes(key as CohortAptitude))) {
@@ -1428,6 +1455,19 @@ function profileMatchesFilter(
     && (profile.charmValue === null || profile.charmValue < filter.minimumCharmValue)) return false;
   if (filter.maximumCharmValue !== undefined
     && (profile.charmValue === null || profile.charmValue > filter.maximumCharmValue)) return false;
+  if (profile.gender === '未知'
+    && (filter.minimumCharmValueByGender || filter.maximumCharmValueByGender || filter.minimumCharmAptitudeByGender)) return false;
+  if (profile.gender === '男性' || profile.gender === '女性') {
+    const genderMin = filter.minimumCharmValueByGender?.[profile.gender];
+    const genderMax = filter.maximumCharmValueByGender?.[profile.gender];
+    const aptitudeMin = filter.minimumCharmAptitudeByGender?.[profile.gender];
+    if (genderMin !== undefined && (profile.charmValue === null || profile.charmValue < genderMin)) return false;
+    if (genderMax !== undefined && (profile.charmValue === null || profile.charmValue > genderMax)) return false;
+    if (aptitudeMin !== undefined) {
+      const charmAptitude = profile.aptitudes.charm;
+      if (charmAptitude === null || charmAptitude < aptitudeMin) return false;
+    }
+  }
   if (filter.minimumCultivationTier !== undefined && profile.cultivationTier < filter.minimumCultivationTier) return false;
   if (filter.maximumCultivationTier !== undefined && profile.cultivationTier > filter.maximumCultivationTier) return false;
   if (filter.minimumSpiritTier !== undefined && profile.spiritTier < filter.minimumSpiritTier) return false;
