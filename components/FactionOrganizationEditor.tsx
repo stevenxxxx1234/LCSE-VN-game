@@ -151,7 +151,7 @@ const FactionOrganizationEditor: React.FC<{
       learningOffers: offers, techniqueOffers: techniques, jobOpenings, admissionPolicy,
       ...(membershipPolicy ? { membershipPolicy: cloneMembershipPolicy(membershipPolicy) } : {}),
       ...(positionPolicy ? { positionPolicy: cloneFactionPositionPolicy(positionPolicy) } : {}),
-      organizationStructure: organizationStructure ? cloneFactionOrganizationStructure(organizationStructure) : null,
+      ...(organizationStructure || faction.organizationStructure ? { organizationStructure: organizationStructure ? cloneFactionOrganizationStructure(organizationStructure) : null } : {}),
     } });
   });
 
