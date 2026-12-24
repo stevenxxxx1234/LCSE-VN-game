@@ -5,7 +5,6 @@ const require = createRequire(import.meta.url);
 const admission = require('../.test-build/domain/factionAdmissionRules.js');
 const membership = require('../.test-build/domain/factionMembershipRules.js');
 const position = require('../.test-build/domain/factionPositionRules.js');
-const profession = require('../.test-build/domain/professionRules.js');
 
 const characterId = 'char_v429_applicant';
 const faction = (id, name, extra = {}) => ({
@@ -23,17 +22,17 @@ const government = faction('faction:v429:north-government', '北境公共政务�
 });
 const armedForces = faction('faction:v429:north-forces', '北境防务组织', { organizationType: 'association' });
 const registrar = faction('faction:v429:harbor-registrar', '海湾城居民登记处', { organizationType: 'government' });
-const openings = profession.createDefaultFactionJobOpenings({
-  idPrefix: 'v429:company',
-  organizationType: 'company',
-  factionName: '北境公共政务机关',
-  factionDescription: '负责公共事务与行政运营',
-  factionTier: 3,
-});
 const gradedOpening = {
-  ...openings[0],
   id: 'job:v429:government:custom',
   title: '行政运营专员',
+  description: '负责日常行政运营',
+  active: true,
+  openingsRemaining: 1,
+  annualSalary: 1_000,
+  positionTier: 4,
+  minimumSkillTier: 3,
+  requiredSkillCategory: 'life_profession',
+  requiredSkillSubCategory: 'operations',
   organizationPositionRoleKind: 'custom',
   organizationPositionTier: 1,
 };
