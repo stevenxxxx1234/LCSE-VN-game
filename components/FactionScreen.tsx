@@ -803,6 +803,19 @@ const FactionScreen: React.FC<FactionScreenProps> = ({ onClose }) => {
                                                           : <span className="text-amber-300 text-sm">{row.characterName}（未解析旧身份）</span>}
                                                         {row.character && <span className="text-xs text-gray-500">{row.character.gender} · {row.character.combatStats?.cultivationLevel?.name || '未设修为'}</span>}
                                                         <div className="flex flex-wrap gap-1">{row.roleTitles.map((title, roleIndex) => <span key={`${title}-${roleIndex}`} className="text-[11px] rounded bg-indigo-900/70 px-2 py-1 text-indigo-200">{title}</span>)}</div>
+                                                        {row.membershipRecord && <div className="w-full rounded border border-indigo-900/60 bg-gray-950/60 p-2 space-y-1">
+                                                            <div className="text-[11px] text-indigo-200">
+                                                                B 层等级 {row.membershipRecord.currentTier}/5 · 历史最高 {row.membershipRecord.highestTierAttained}/5
+                                                                · 累计消费 {row.membershipRecord.lifetimeSpend.toLocaleString()} · 贡献积分 {row.membershipRecord.contributionPoints.toLocaleString()}
+                                                                · 服务 {row.membershipRecord.serviceHours.toLocaleString()} 小时 · 出勤 {row.membershipRecord.attendanceCount.toLocaleString()} 次
+                                                            </div>
+                                                            <div className="text-[10px] text-gray-400">
+                                                                {row.membershipRecord.contributionReceipts.length === 0 ? '暂无可追溯贡献凭证' : `贡献凭证 ${row.membershipRecord.contributionReceipts.length} 条：`}
+                                                            </div>
+                                                            {row.membershipRecord.contributionReceipts.slice(-3).reverse().map(receipt => <div key={receipt.receiptId} className="text-[10px] text-gray-500">
+                                                                {receipt.description} · {receipt.kind} · 消费 {receipt.currencyAmount.toLocaleString()} · 贡献 {receipt.contributionPoints.toLocaleString()} · 服务 {receipt.serviceHours.toLocaleString()} 小时 · 世界时间 {receipt.occurredAtHours.toLocaleString()}
+                                                            </div>)}
+                                                        </div>}
                                                         {row.unresolvedLegacy && <span className="text-[10px] text-amber-400">旧版姓名记录无法唯一对应角色，请手动校正</span>}
                                                         {row.character && <button type="button" className="text-xs px-2 py-1 rounded bg-indigo-700 text-white hover:bg-indigo-600" onClick={() => setRemoteTarget(row.character!.name)}>剧情互动</button>}
                                                     </li>
