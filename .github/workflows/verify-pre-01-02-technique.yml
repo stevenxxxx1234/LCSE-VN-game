@@ -105,6 +105,8 @@ on:
       - services/territorialGovernanceService.ts
       - services/territoryGovernanceOperationsService.ts
       - tests/v439-territory-governance-operations.test.mjs
+      - tests/v440-territory-political-identity-handover.test.mjs
+      - docs/engineering/PRE_V20_72_PRE07_TERRITORY_POLITICAL_IDENTITY_HANDOVER_V440.md
       - docs/engineering/PRE_V20_72_PRE07_TERRITORY_STATE_CLAIM_LIFECYCLE_V439.md
       - tests/v437-territorial-governance-charter-delegation.test.mjs
       - docs/engineering/PRE_V20_72_PRE07_TERRITORIAL_GOVERNANCE_CHARTER_V437.md
@@ -435,6 +437,9 @@ jobs:
 
       - name: Run V439 authorized TerritoryState initialization and claim lifecycle
         run: npm run test:v439-territory-governance-operations
+
+      - name: Run V440 independent political identity handover
+        run: npm run test:v440-territory-political-identity-handover
 
       - name: Run V371 faction membership exit/application regression
         run: npm run test:v371-faction-membership-confirmation-ui
