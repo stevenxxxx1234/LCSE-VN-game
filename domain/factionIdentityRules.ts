@@ -24,6 +24,17 @@ export interface FactionRoleAssignment {
   organizationPositionContributionPoints?: number;
   organizationPositionServiceHours?: number;
   organizationPositionAttendanceCount?: number;
+  /** Per-appointment grades; one character may hold multiple independent C-layer positions. */
+  organizationPositionAssignments?: Array<{
+    roleKind: FactionPositionRoleKind;
+    title: string;
+    tier: FactionPositionTier;
+    highestTierAttained: FactionPositionTier;
+    tierLabel: string;
+    contributionPoints: number;
+    serviceHours: number;
+    attendanceCount: number;
+  }>;
 }
 export interface FactionRosterEntry {
   characterId: string | null;
@@ -359,16 +370,48 @@ export function deriveFactionRosterLayers(
         || assignment.organizationPositionTier < 1 || assignment.organizationPositionTier > 5
         || !Number.isInteger(assignment.highestOrganizationPositionTier)
         || (assignment.highestOrganizationPositionTier || 0) < assignment.organizationPositionTier
-        || assignment.organizationPositionPolicyVersion !== 1) {
+        || assignment.organizationPositionPolicyVersion !== 1
+        || !Number.isInteger(assignment.organizationPositionContributionPoints || 0)
+        || (assignment.organizationPositionContributionPoints || 0) < 0
+        || !Number.isFinite(assignment.organizationPositionServiceHours || 0)
+        || (assignment.organizationPositionServiceHours || 0) < 0
+        || !Number.isInteger(assignment.organizationPositionAttendanceCount || 0)
+        || (assignment.organizationPositionAttendanceCount || 0) < 0) {
         throw new Error('FACTION_POSITION_ASSIGNMENT_INVALID');
       }
-      projectedPosition.organizationPositionTier = assignment.organizationPositionTier;
-      projectedPosition.highestOrganizationPositionTier = assignment.highestOrganizationPositionTier;
-      projectedPosition.organizationPositionTierLabel = positionPolicy.tiers.find(row =>
-        row.tier === assignment.organizationPositionTier)?.label;
-      projectedPosition.organizationPositionContributionPoints = assignment.organizationPositionContributionPoints || 0;
-      projectedPosition.organizationPositionServiceHours = assignment.organizationPositionServiceHours || 0;
-      projectedPosition.organizationPositionAttendanceCount = assignment.organizationPositionAttendanceCount || 0;
+      const grade = {
+        roleKind: assignment.roleKind as FactionPositionRoleKind,
+        title: assignment.title,
+        tier: assignment.organizationPositionTier,
+        highestTierAttained: assignment.highestOrganizationPositionTier,
+        tierLabel: positionPolicy.tiers.find(row => row.tier === assignment.organizationPositionTier)?.label || `第${assignment.organizationPositionTier}阶`,
+        contributionPoints: assignment.organizationPositionContributionPoints || 0,
+        serviceHours: assignment.organizationPositionServiceHours || 0,
+        attendanceCount: assignment.organizationPositionAttendanceCount || 0,
+      };
+      const gradeRows = projectedPosition.organizationPositionAssignments || [];
+      if (gradeRows.some(row => row.roleKind === grade.roleKind && row.title === grade.title)) {
+        throw new Error('FACTION_POSITION_ROSTER_DUPLICATE_ASSIGNMENT');
+      }
+      projectedPosition.organizationPositionAssignments = [...gradeRows, grade]
+        .sort((a, b) => a.roleKind.localeCompare(b.roleKind) || a.title.localeCompare(b.title, 'zh-Hans'));
+      // Scalar compatibility projection is only populated for a single position;
+      // multi-position characters must consume organizationPositionAssignments.
+      if (projectedPosition.organizationPositionAssignments.length === 1) {
+        projectedPosition.organizationPositionTier = grade.tier;
+        projectedPosition.highestOrganizationPositionTier = grade.highestTierAttained;
+        projectedPosition.organizationPositionTierLabel = grade.tierLabel;
+        projectedPosition.organizationPositionContributionPoints = grade.contributionPoints;
+        projectedPosition.organizationPositionServiceHours = grade.serviceHours;
+        projectedPosition.organizationPositionAttendanceCount = grade.attendanceCount;
+      } else {
+        projectedPosition.organizationPositionTier = undefined;
+        projectedPosition.highestOrganizationPositionTier = undefined;
+        projectedPosition.organizationPositionTierLabel = undefined;
+        projectedPosition.organizationPositionContributionPoints = undefined;
+        projectedPosition.organizationPositionServiceHours = undefined;
+        projectedPosition.organizationPositionAttendanceCount = undefined;
+      }
     }
   }
   for (const [roleKind, id] of [
