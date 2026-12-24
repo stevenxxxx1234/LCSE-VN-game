@@ -1,4 +1,5 @@
-import type { Country } from '../types';
+import { SkillType, type Country } from '../types';
+import { assertWorldTextAllowed } from './worldContentPolicy';
 import {
   FACTION_COHORT_RULESET_V1,
   type CohortAptitude,
@@ -186,13 +187,19 @@ function validateSkillProfiles(value: unknown, unassessed: unknown, total: numbe
     }
     const keys = new Set<string>();
     for (const skill of raw.skills) {
-      if (!skill || typeof skill.skillType !== 'string' || !skill.skillType.trim()
+      if (!skill || !Object.values(SkillType).includes(skill.skillType as SkillType)
         || typeof skill.category !== 'string' || !skill.category.trim() || skill.category.length > 80
         || typeof skill.subCategory !== 'string' || skill.subCategory.length > 80
         || !Number.isInteger(skill.tier) || skill.tier < 0 || skill.tier > 12
         || !Number.isInteger(skill.subTier) || skill.subTier < 0 || skill.subTier > 4) {
         errors.push('TERRITORY_POPULATION_SKILL_PROFILE_SKILL_INVALID');
         continue;
+      }
+      try {
+        assertWorldTextAllowed(skill.category, '人口技能类别');
+        assertWorldTextAllowed(skill.subCategory, '人口技能子类别');
+      } catch {
+        errors.push('TERRITORY_POPULATION_SKILL_PROFILE_SKILL_TEXT_FORBIDDEN');
       }
       const key = [skill.skillType, skill.category, skill.subCategory, skill.tier, skill.subTier].join('|');
       if (keys.has(key)) errors.push('TERRITORY_POPULATION_SKILL_PROFILE_DUPLICATE_SKILL');
