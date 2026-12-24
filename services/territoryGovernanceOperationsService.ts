@@ -1,6 +1,7 @@
 import type { Character, Country, Faction } from '../types';
 import { isValidCharacterId } from '../domain/characterIdentity';
 import { assertTerritorialAuthorityController } from '../domain/territorialAuthorityRules';
+import { assertWorldTextAllowed } from '../domain/worldContentPolicy';
 import { useWorldStore } from '../stores/useWorldStore';
 import { useCharacterStore } from '../stores/useCharacterStore';
 import { useGameStore } from '../stores/useGameStore';
@@ -14,6 +15,7 @@ import {
   type TerritoryClaimRecordV1,
   type TerritoryKind,
   type TerritoryStateV1,
+  type TerritoryStatePatchV1,
 } from '../domain/territoryStateRules';
 import '../domain/v438ModelExtensions';
 
@@ -24,7 +26,10 @@ type TerritoryStateCommandType =
   | 'territory.state.initialize'
   | 'territory.claim.submit'
   | 'territory.claim.review'
-  | 'territory.claim.withdraw';
+  | 'territory.claim.withdraw'
+  | 'territory.state.legal-owner.change'
+  | 'territory.state.controller.change'
+  | 'territory.state.sovereignty.change';
 
 function requireRequestId(value: unknown): string {
   if (typeof value !== 'string' || !REQUEST_ID.test(value)) {
@@ -465,4 +470,138 @@ export async function withdrawTerritoryClaim(input: {
     },
   });
   return result as TerritoryClaimRecordV1;
+}
+
+
+type TerritoryPoliticalFacet = 'legalOwnerFactionId' | 'controllerFactionId' | 'sovereignFactionId';
+type TerritoryPoliticalTransition = 'ownership' | 'control' | 'sovereignty';
+
+/**
+ * Changes exactly one political identity facet. If that facet already has a
+ * holder, only that holder's Controller can cede/transfer it. If it is unset,
+ * only the Country charter Government Controller can explicitly register an
+ * initial value. The three facets do not authorize one another.
+ */
+async function changeTerritoryPoliticalIdentity(input: {
+  territoryId: string;
+  territoryKind: TerritoryKind;
+  nextFactionId: string | null;
+  actorCharacterId: string;
+  requestId: string;
+  reason: string;
+  expectedWorldVersion?: number;
+}, facet: TerritoryPoliticalFacet, transitionType: TerritoryPoliticalTransition,
+commandType: Extract<TerritoryStateCommandType,
+  'territory.state.legal-owner.change' | 'territory.state.controller.change' | 'territory.state.sovereignty.change'>,
+action: string): Promise<TerritoryStateV1> {
+  if (!input?.territoryId || !['country', 'city'].includes(input.territoryKind)
+    || (input.nextFactionId !== null && (typeof input.nextFactionId !== 'string' || !STABLE_ID.test(input.nextFactionId)))
+    || typeof input.reason !== 'string' || !input.reason.trim() || input.reason.length > 300) {
+    throw new Error('TERRITORY_POLITICAL_IDENTITY_CHANGE_INPUT_INVALID');
+  }
+  try {
+    assertWorldTextAllowed(input.reason, '领地政治身份变更说明');
+  } catch {
+    throw new Error('TERRITORY_POLITICAL_IDENTITY_CHANGE_REASON_FORBIDDEN');
+  }
+  const result = await executeTerritoryStateCommand({
+    commandType,
+    action,
+    actorCharacterId: input.actorCharacterId,
+    requestId: input.requestId,
+    expectedWorldVersion: input.expectedWorldVersion,
+    parameters: {
+      territoryId: input.territoryId,
+      territoryKind: input.territoryKind,
+      facet,
+      nextFactionId: input.nextFactionId,
+      reason: input.reason,
+    },
+    mutate: async eventId => {
+      const countries = readCountries();
+      const country = findTerritoryCountry(countries, input.territoryId, input.territoryKind);
+      const current = findTerritoryState(countries, input.territoryId, input.territoryKind);
+      const actor = findActor(input.actorCharacterId);
+      const priorFactionId = current[facet];
+      if (priorFactionId === (input.nextFactionId || undefined)) {
+        throw new Error('TERRITORY_POLITICAL_IDENTITY_NO_CHANGE');
+      }
+      if (input.nextFactionId) findFaction(countries, input.nextFactionId);
+
+      const authorizerFaction = priorFactionId
+        ? findFaction(countries, priorFactionId)
+        : findCountryCharterGovernment(countries, country);
+      assertTerritorialAuthorityController(authorizerFaction, input.actorCharacterId);
+
+      if (priorFactionId === undefined && input.nextFactionId === null) {
+        throw new Error('TERRITORY_POLITICAL_IDENTITY_NOT_CONFIGURED');
+      }
+      const patch = { [facet]: input.nextFactionId || undefined } as TerritoryStatePatchV1;
+      const next = applyTerritoryStatePatch({
+        current,
+        patch,
+        transitionType,
+        actorCharacterId: input.actorCharacterId,
+        occurredAtWorldHours: useGameStore.getState().gameTimeInHours,
+        sourceEventId: eventId,
+        factionIds: new Set(allWorldFactions(countries).map(row => row.id)),
+        characterIds: new Set(useCharacterStore.getState().getAllCharacters()
+          .map(row => row.characterId)
+          .filter((id): id is string => typeof id === 'string' && !!id)),
+      });
+      const committed = await validateAndCommitState(countries, input.territoryId, input.territoryKind, next);
+      if (committed[facet] !== (input.nextFactionId || undefined)
+        || committed.sourceEventId !== eventId
+        || committed.transitions.at(-1)?.changedFacets.length !== 1) {
+        throw new Error('TERRITORY_POLITICAL_IDENTITY_READBACK_MISMATCH');
+      }
+      return committed;
+    },
+  });
+  return result as TerritoryStateV1;
+}
+
+export async function changeTerritoryLegalOwner(input: {
+  territoryId: string;
+  territoryKind: TerritoryKind;
+  nextFactionId: string | null;
+  actorCharacterId: string;
+  requestId: string;
+  reason: string;
+  expectedWorldVersion?: number;
+}): Promise<TerritoryStateV1> {
+  return changeTerritoryPoliticalIdentity(
+    input, 'legalOwnerFactionId', 'ownership',
+    'territory.state.legal-owner.change', 'legal-owner-change',
+  );
+}
+
+export async function changeTerritoryController(input: {
+  territoryId: string;
+  territoryKind: TerritoryKind;
+  nextFactionId: string | null;
+  actorCharacterId: string;
+  requestId: string;
+  reason: string;
+  expectedWorldVersion?: number;
+}): Promise<TerritoryStateV1> {
+  return changeTerritoryPoliticalIdentity(
+    input, 'controllerFactionId', 'control',
+    'territory.state.controller.change', 'controller-change',
+  );
+}
+
+export async function changeTerritorySovereignty(input: {
+  territoryId: string;
+  territoryKind: TerritoryKind;
+  nextFactionId: string | null;
+  actorCharacterId: string;
+  requestId: string;
+  reason: string;
+  expectedWorldVersion?: number;
+}): Promise<TerritoryStateV1> {
+  return changeTerritoryPoliticalIdentity(
+    input, 'sovereignFactionId', 'sovereignty',
+    'territory.state.sovereignty.change', 'sovereignty-change',
+  );
 }
