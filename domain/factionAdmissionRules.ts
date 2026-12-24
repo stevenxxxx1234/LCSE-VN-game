@@ -12,7 +12,16 @@ import { validateFactionJobOpening } from './professionRules';
 import { validateFactionPositionPolicy, type FactionPositionRoleKind, type FactionPositionTier } from './factionPositionRules';
 import { findWorldFactionLocations } from './worldTerritory';
 
-export type FactionAdmissionApplicationStatus = 'pending' | 'approved' | 'rejected' | 'withdrawn';
+export type FactionAdmissionApplicationStatus = 'pending' | 'partially-approved' | 'approved' | 'rejected' | 'withdrawn';
+export type FactionAdmissionDimensionStatus = 'pending' | 'approved' | 'rejected';
+export interface FactionAdmissionDecisionRecord {
+  dimension: FactionAdmissionDimension;
+  decision: 'approved' | 'rejected';
+  reviewedByCharacterId: string;
+  reviewedAtWorldHours: number;
+  sourceEventId: string;
+  note?: string;
+}
 
 export interface FactionAdmissionApplicationRecord {
   schemaVersion: 1;
@@ -26,6 +35,8 @@ export interface FactionAdmissionApplicationRecord {
   status: FactionAdmissionApplicationStatus;
   selectedDimensions: FactionAdmissionDimension[];
   selection: FactionAdmissionSelection;
+  dimensionStatuses: Record<FactionAdmissionDimension, FactionAdmissionDimensionStatus>;
+  decisionHistory: FactionAdmissionDecisionRecord[];
   selectedTerritorialOptions: FactionAdmissionTerritorialOption[];
   selectedMembershipOption?: FactionAdmissionMembershipOption;
   selectedJobOptions: FactionAdmissionJobOption[];
