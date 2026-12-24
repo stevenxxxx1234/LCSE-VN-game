@@ -104,8 +104,13 @@ assert.ok(editor.includes('...(membershipPolicy ? { membershipPolicy: cloneMembe
 assert.ok(editor.includes('五级正式成员计划（B 层）'));
 assert.ok(editor.includes('旧存档没有此字段时仍按原规则运行'));
 assert.ok(editor.includes('已接入正式成员申请/退出/逐出及课程学费消费凭证回读'));
-assert.ok(editor.includes('其余服务时长、出勤、考试/绩效等来源仅在对应权威事实入口接入后计入'));
+assert.ok(editor.includes("attendanceSources: [...(policy.attendanceSources || [])]"));
+assert.ok(editor.includes("membershipPolicy.attendanceSources || []).includes('work-shift')"));
+assert.ok(editor.includes('真实工作班次到岗记录计入成员出勤'));
+assert.ok(editor.includes('不推算整班工时、生产产出、服务交付或工资'));
+assert.ok(editor.includes('考试/绩效及其他服务时长仍须由各自权威事实入口接入'));
 assert.ok(editor.includes('课程 Enrollment 与雇佣合同仍保持独立'));
+assert.ok(editor.includes('只有有效 B 层成员记录'));
 assert.ok(editor.includes('validateFactionMembershipPolicy') === false,
   'policy validation remains centralized at the authoritative service boundary');
 assert.ok(factionScreen.includes('membershipPolicy: createDefaultFactionMembershipPolicy({ organizationType: newFaction.organizationType })'),
