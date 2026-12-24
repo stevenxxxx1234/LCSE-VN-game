@@ -21,6 +21,8 @@ import type { TechniqueDefinitionRecord } from '../domain/techniqueLibraryRules'
 import { validateNpcBookStudyGoalContract, type NpcBookStudyGoalContract } from '../domain/npcBookStudyRules';
 import { createNpcWorkShiftCommandIdentity, validateNpcWorkShiftContract, type NpcWorkShiftContract } from '../domain/npcWorkRules';
 import { applyFactionMembershipWorkShiftAttendance } from '../domain/factionMembershipContributionRules';
+import { applyFactionPositionWorkShiftAttendance } from '../domain/factionPositionRules';
+import '../domain/v427ModelExtensions';
 import { allWorldFactions, mapWorldFactions } from '../domain/worldTerritory';
 import { appendRecordedCharacterEvent, ensureCharacterActivityTimeline } from '../domain/characterTimelineRules';
 import { appendLearningSource, createLearningSourceRecord } from '../domain/learningSourceRules';
@@ -822,6 +824,50 @@ export async function executeNpcWorkShiftDuringWorldTick(input: {
           row.receiptId === membershipAttendance.receipt.receiptId
           && row.sourceReferenceId === domainEventId)) {
         throw new Error('NPC_WORK_SHIFT_MEMBERSHIP_ATTENDANCE_READBACK_MISMATCH');
+      }
+    }
+
+    // C-layer employment evidence is a separate optional projection. A verified
+    // shift adds one attendance fact to this exact Profession contract only; it
+    // does not add contribution points, service hours, output or payroll.
+    const currentPositionCharacter = findCharacter(contract.actorCharacterId);
+    const matchingPositionContracts = (currentPositionCharacter.professions || [])
+      .filter(row => row.id === contract.professionId && row.employerFactionId === contract.employerFactionId
+        && row.contractStatus === 'active');
+    if (employerFaction?.positionPolicy?.enabled && matchingPositionContracts.length === 1) {
+      try {
+        const positionUpdate = applyFactionPositionWorkShiftAttendance({
+          employerFactionId: contract.employerFactionId,
+          characterId: contract.actorCharacterId,
+          contractId: contract.contractId,
+          sourceReferenceId: domainEventId,
+          occurredAtHours: input.worldTimeHours,
+          policy: employerFaction.positionPolicy,
+          profession: matchingPositionContracts[0],
+        });
+        if (positionUpdate?.changed) {
+          const updatedProfessions = currentPositionCharacter.professions.map(row =>
+            row.id === contract.professionId ? positionUpdate.profession : row);
+          updateCharacterSkills(currentPositionCharacter.characterId!, normalizedSkills(currentPositionCharacter),
+            undefined, { professions: updatedProfessions });
+          const committedPositionCharacter = findCharacter(contract.actorCharacterId);
+          const committedPositionContracts = (committedPositionCharacter.professions || [])
+            .filter(row => row.id === contract.professionId && row.employerFactionId === contract.employerFactionId);
+          if (committedPositionContracts.length !== 1
+            || JSON.stringify(committedPositionContracts[0]) !== JSON.stringify(positionUpdate.profession)
+            || !committedPositionContracts[0].organizationPositionReceipts?.some(row =>
+              row.receiptId === positionUpdate.receipt.receiptId
+              && row.sourceReferenceId === domainEventId
+              && row.kind === 'work-shift-attendance')) {
+            throw new Error('NPC_WORK_SHIFT_POSITION_ATTENDANCE_READBACK_MISMATCH');
+          }
+        }
+      } catch (error) {
+        // An optional malformed C-layer position ledger cannot erase or roll back
+        // a valid underlying C-layer employment attendance event. Other failures
+        // remain transaction failures and are not swallowed.
+        const reason = error instanceof Error ? error.message : String(error);
+        if (!reason.startsWith('FACTION_POSITION_')) throw error;
       }
     }
 
