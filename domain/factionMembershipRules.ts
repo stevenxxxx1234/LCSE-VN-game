@@ -481,6 +481,77 @@ export function resolveFactionMembershipTier(input: {
   };
 }
 
+/**
+ * Reconstitutes an already-existing B-layer membership when an aggregate
+ * MemberCohort member is materialized as an individual Character.
+ *
+ * Unlike createFactionMembershipRecord (new admission), this factory preserves
+ * the existing qualification evidence, status, tier history and verified
+ * contribution ledger. It never charges admission fees or invents receipts.
+ */
+export interface RestoreFactionMembershipRecordInput {
+  membershipId: string;
+  factionId: string;
+  characterId: string;
+  programKind: FactionMembershipProgramKind;
+  status: FactionMembershipStatus;
+  currentTier: 1 | 2 | 3 | 4 | 5;
+  highestTierAttained: 1 | 2 | 3 | 4 | 5;
+  joinedAtHours: number;
+  updatedAtHours: number;
+  contributionPoints: number;
+  lifetimeSpend: number;
+  serviceHours: number;
+  attendanceCount: number;
+  qualificationEvidence: FactionMembershipQualificationEvidence;
+  contributionReceipts: readonly FactionMembershipContributionReceipt[];
+  policy: FactionMembershipPolicy;
+}
+
+export function restoreFactionMembershipRecordFromCohort(
+  input: RestoreFactionMembershipRecordInput,
+): FactionMembershipRecord {
+  if (!input || !['active', 'suspended', 'terminated'].includes(input.status)
+    || !Number.isInteger(input.currentTier) || input.currentTier < 1 || input.currentTier > 5
+    || !Number.isInteger(input.highestTierAttained)
+    || input.highestTierAttained < input.currentTier || input.highestTierAttained > 5
+    || !validFiniteNonNegative(input.joinedAtHours)
+    || !validFiniteNonNegative(input.updatedAtHours) || input.updatedAtHours < input.joinedAtHours
+    || !validFiniteNonNegative(input.contributionPoints) || !Number.isSafeInteger(input.contributionPoints)
+    || !validFiniteNonNegative(input.lifetimeSpend) || !Number.isSafeInteger(input.lifetimeSpend)
+    || !validFiniteNonNegative(input.serviceHours)
+    || !validFiniteNonNegative(input.attendanceCount) || !Number.isSafeInteger(input.attendanceCount)
+    || !Array.isArray(input.contributionReceipts)) {
+    throw new Error('FACTION_MEMBERSHIP_COHORT_SNAPSHOT_INVALID');
+  }
+  if (input.policy.programKind !== input.programKind) {
+    throw new Error('FACTION_MEMBERSHIP_PROGRAM_KIND_MISMATCH');
+  }
+  const record: FactionMembershipRecord = {
+    schemaVersion: 1,
+    membershipId: input.membershipId,
+    factionId: input.factionId,
+    characterId: input.characterId,
+    programKind: input.programKind,
+    status: input.status,
+    currentTier: input.currentTier,
+    highestTierAttained: input.highestTierAttained,
+    joinedAtHours: input.joinedAtHours,
+    updatedAtHours: input.updatedAtHours,
+    contributionPoints: input.contributionPoints,
+    lifetimeSpend: input.lifetimeSpend,
+    serviceHours: input.serviceHours,
+    attendanceCount: input.attendanceCount,
+    qualificationEvidence: { ...input.qualificationEvidence },
+    contributionReceipts: input.contributionReceipts.map(receipt => ({ ...receipt })),
+  };
+  const errors = validateFactionMembershipRecord(record, input.policy);
+  if (errors.length) {
+    throw new Error(`FACTION_MEMBERSHIP_COHORT_SNAPSHOT_NOT_RECONCILABLE:${errors.join(';')}`);
+  }
+  return record;
+}
+
 export function createFactionMembershipRecord(input: CreateFactionMembershipRecordInput): FactionMembershipRecord {
   if (!/^[a-zA-Z0-9:_-]{8,180}$/.test(input.membershipId)
     || !/^[a-zA-Z0-9:_-]{3,180}$/.test(input.factionId)
