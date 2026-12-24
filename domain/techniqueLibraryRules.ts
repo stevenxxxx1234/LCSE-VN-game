@@ -670,6 +670,9 @@ export function buildTechniqueDefinitionBook(input: {
     },
     stats: {},
     value: input.price,
+    // The book remains ownable/transferable by anyone; femaleOnly limits use
+    // (study) and is also surfaced in inventory UI for clear player feedback.
+    femaleOnly: definition.femaleOnly,
     effects: {
       abilityDefinition,
       ...(input.factionId ? { factionLibrary: { factionId: input.factionId, definitionId: definition.definitionId, definitionVersion: definition.definitionVersion } } : {}),
