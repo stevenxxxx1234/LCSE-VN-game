@@ -500,7 +500,13 @@ function validateReceipt(value: unknown, joinedAtHours: number): string[] {
     || typeof row.description !== 'string' || !row.description.trim()) {
     errors.push('FACTION_MEMBERSHIP_RECEIPT_FIELDS_INVALID');
   }
-  if (validFiniteNonNegative(row.contributionPoints) && Number(row.contributionPoints) > Number.MAX_SAFE_INTEGER) errors.push('FACTION_MEMBERSHIP_RECEIPT_POINTS_OVERFLOW');
+  if (validFiniteNonNegative(row.contributionPoints) && !Number.isSafeInteger(row.contributionPoints)) errors.push('FACTION_MEMBERSHIP_RECEIPT_POINTS_OVERFLOW');
+  if (validFiniteNonNegative(row.currencyAmount) && Number(row.currencyAmount) > FACTION_MEMBERSHIP_RULESET_V1.maxCurrencyAmount) {
+    errors.push('FACTION_MEMBERSHIP_RECEIPT_CURRENCY_OVERFLOW');
+  }
+  if (validFiniteNonNegative(row.serviceHours) && Number(row.serviceHours) > FACTION_MEMBERSHIP_RULESET_V1.maxServiceHours) {
+    errors.push('FACTION_MEMBERSHIP_RECEIPT_SERVICE_HOURS_OVERFLOW');
+  }
   try { safeText(row.description, '贡献收据说明'); } catch (error) { errors.push(error instanceof Error ? error.message : String(error)); }
   if (row.sourceId !== undefined && (typeof row.sourceId !== 'string' || !/^[a-zA-Z0-9:_-]{3,180}$/.test(row.sourceId))) {
     errors.push('FACTION_MEMBERSHIP_RECEIPT_SOURCE_ID_INVALID');
@@ -540,6 +546,9 @@ export function recordFactionMembershipContribution(
   for (const [key, value] of Object.entries(aggregate)) {
     if (!Number.isSafeInteger(value) && key !== 'serviceHours') throw new Error(`FACTION_MEMBERSHIP_AGGREGATE_OVERFLOW:${key}`);
     if (!Number.isFinite(value) || value < 0) throw new Error(`FACTION_MEMBERSHIP_AGGREGATE_INVALID:${key}`);
+    if (key === 'serviceHours' && value > FACTION_MEMBERSHIP_RULESET_V1.maxServiceHours) {
+      throw new Error('FACTION_MEMBERSHIP_AGGREGATE_OVERFLOW:serviceHours');
+    }
   }
   const resolution = resolveFactionMembershipTier({
     policy, evidence: current.qualificationEvidence, ...aggregate, priorHighestTier: current.highestTierAttained,
