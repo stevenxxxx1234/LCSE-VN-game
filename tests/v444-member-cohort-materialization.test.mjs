@@ -95,7 +95,7 @@ const profile = {
     motivation: '希望通过组织服务改善边境居民生活。',
     preferences: {
       text: '偏好安静的居住环境与规律作息。',
-      isLocked: false,
+      isLocked: true,
     },
     lifespanBonusDays: 7_300,
     lifeSupportHistory: [{
@@ -460,7 +460,7 @@ try {
   assert.deepEqual(materializedProfileCharacter.territorialAffiliations, []);
   assert.deepEqual(materializedProfileCharacter.preferences, {
     text: '偏好安静的居住环境与规律作息。',
-    isLocked: false,
+    isLocked: true,
   });
   assert.equal(materializedProfileCharacter.lifespanDays, 43_800,
     'total lifespan is derived by the existing numeric lifespan rule, not supplied as a new formula');
