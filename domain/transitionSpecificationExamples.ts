@@ -119,9 +119,9 @@ export function createProfessionHireTransitionSpecification(
     predicate('hire.ptask.active-profession', professionFact.id, 'P_TASK', professionFact.description,
       'V20.65 ReadbackService + ResultContract checker', 'NOT_ESTABLISHED'),
     predicate('hire.ptask.membership-unchanged', membershipFact.id, 'P_TASK', membershipFact.description,
-      'professionHireAdapter.readbackFor compares authoritative membership state to the pre-execution snapshot', 'IMPLEMENTED_IN_ADAPTER'),
+      'professionHireAdapter.readbackFor compares authoritative membership state to the pre-execution snapshot', 'IMPLEMENTED_IN_SERVICE'),
     predicate('hire.ptask.enrollment-unchanged', enrollmentFact.id, 'P_TASK', enrollmentFact.description,
-      'professionHireAdapter.readbackFor compares authoritative enrollment state to the pre-execution snapshot', 'IMPLEMENTED_IN_ADAPTER'),
+      'professionHireAdapter.readbackFor compares authoritative enrollment state to the pre-execution snapshot', 'IMPLEMENTED_IN_SERVICE'),
     predicate('hire.ptask.opening-decrement', openingFact.id, 'P_TASK', openingFact.description,
       'V20.65 ReadbackService + ResultContract checker', 'PARTIALLY_IMPLEMENTED'),
     predicate('hire.ptask.success', goalContract.result.successPredicate.id, 'P_TASK', goalContract.result.successPredicate.description,
@@ -153,14 +153,14 @@ export function createProfessionHireTransitionSpecification(
       implementationStatus: 'IMPLEMENTED' as const },
     { nodeId: 'hire.postcommit-readback', goalStepId: 'hire-result-verification', kind: 'readback' as const,
       operationRef: 'professionHireAdapter.readbackFor: independent post-commit readback of Profession + unchanged membership/enrollment + opening capacity', sideEffect: 'READ_ONLY' as const,
-      implementationStatus: 'IMPLEMENTED_IN_ADAPTER' as const, readbackStage: 'POST_COMMIT' as const,
+      implementationStatus: 'IMPLEMENTED_IN_SERVICE' as const, readbackStage: 'POST_COMMIT' as const,
       predicateRefs: [professionFact.id, membershipFact.id, enrollmentFact.id, openingFact.id, goalContract.result.successPredicate.id] },
   ];
 
   const postconditions = [professionFact, membershipFact, enrollmentFact, openingFact].map(item => predicate(
     `transition.post.${item.id}`, item.id, 'POSTCONDITION', item.description,
     'V20.65 ReadbackService + PostconditionChecker',
-    'IMPLEMENTED_IN_ADAPTER',
+    'IMPLEMENTED_IN_SERVICE',
   ));
   const resourceKey = `faction:${faction.id}:payroll`;
 
@@ -258,13 +258,13 @@ export function createProfessionHireTransitionSpecification(
     ],
     postconditions,
     readbackRequirements: [
-      { readbackId: 'hire.readback.membership-unchanged.final', predicateRefId: membershipFact.id, source: 'AUTHORITATIVE_STORE', stage: 'POST_COMMIT', strength: 'AUTHORITATIVE_FINAL', implementationStatus: 'IMPLEMENTED_IN_ADAPTER', scope: '从权威 Faction Store 读取 memberCharacterIds 与兼容 members 名册，并与执行前快照逐项比较；聘用不得新增或删除成员身份。' },
-      { readbackId: 'hire.readback.enrollment-unchanged.final', predicateRefId: enrollmentFact.id, source: 'AUTHORITATIVE_STORE', stage: 'POST_COMMIT', strength: 'AUTHORITATIVE_FINAL', implementationStatus: 'IMPLEMENTED_IN_ADAPTER', scope: '从权威 Faction Store 读取完整 enrollments 并与执行前快照比较；聘用不得自动注册学员。' },
+      { readbackId: 'hire.readback.membership-unchanged.final', predicateRefId: membershipFact.id, source: 'AUTHORITATIVE_STORE', stage: 'POST_COMMIT', strength: 'AUTHORITATIVE_FINAL', implementationStatus: 'IMPLEMENTED_IN_SERVICE', scope: '从权威 Faction Store 读取 memberCharacterIds 与兼容 members 名册，并与执行前快照逐项比较；聘用不得新增或删除成员身份。' },
+      { readbackId: 'hire.readback.enrollment-unchanged.final', predicateRefId: enrollmentFact.id, source: 'AUTHORITATIVE_STORE', stage: 'POST_COMMIT', strength: 'AUTHORITATIVE_FINAL', implementationStatus: 'IMPLEMENTED_IN_SERVICE', scope: '从权威 Faction Store 读取完整 enrollments 并与执行前快照比较；聘用不得自动注册学员。' },
       { readbackId: 'hire.readback.opening.stage', predicateRefId: openingFact.id, source: 'AUTHORITATIVE_STORE', stage: 'PRE_COMMIT', strength: 'STAGE_LOCAL', implementationStatus: 'IMPLEMENTED_IN_SERVICE', scope: 'beforeExecute 中读取 openingsRemaining，确认恰好扣减一次；仍属于事务内阶段回读。' },
-      { readbackId: 'hire.readback.profession.final', predicateRefId: professionFact.id, source: 'AUTHORITATIVE_STORE', stage: 'POST_COMMIT', strength: 'AUTHORITATIVE_FINAL', implementationStatus: 'IMPLEMENTED_IN_ADAPTER', scope: 'professionHireAdapter.readbackFor 在 LCSE 执行提交后重新从 Character Store 按 characterId/contractId 唯一回读并逐字段验证活动 Profession。' },
+      { readbackId: 'hire.readback.profession.final', predicateRefId: professionFact.id, source: 'AUTHORITATIVE_STORE', stage: 'POST_COMMIT', strength: 'AUTHORITATIVE_FINAL', implementationStatus: 'IMPLEMENTED_IN_SERVICE', scope: 'professionHireAdapter.readbackFor 在 LCSE 执行提交后重新从 Character Store 按 characterId/contractId 唯一回读并逐字段验证活动 Profession。' },
       
       
-      { readbackId: 'hire.readback.opening.final', predicateRefId: openingFact.id, source: 'AUTHORITATIVE_STORE', stage: 'POST_COMMIT', strength: 'AUTHORITATIVE_FINAL', implementationStatus: 'IMPLEMENTED_IN_ADAPTER', scope: 'professionHireAdapter.readbackFor 在 LCSE 执行提交后重新读取岗位名额，并与执行前快照的剩余名额和 active 状态比较。' },
+      { readbackId: 'hire.readback.opening.final', predicateRefId: openingFact.id, source: 'AUTHORITATIVE_STORE', stage: 'POST_COMMIT', strength: 'AUTHORITATIVE_FINAL', implementationStatus: 'IMPLEMENTED_IN_SERVICE', scope: 'professionHireAdapter.readbackFor 在 LCSE 执行提交后重新读取岗位名额，并与执行前快照的剩余名额和 active 状态比较。' },
       { readbackId: 'hire.readback.command-event', predicateRefId: goalContract.result.successPredicate.id, source: 'DOMAIN_EVENT_JOURNAL', stage: 'POST_COMMIT', strength: 'CORRELATION_ONLY', implementationStatus: 'IMPLEMENTED', scope: '只能证明相关 GameCommand 的领域事件记录随事务提交；不能单独证明四项业务后置条件成立。' },
     ],
     snapshotBinding: {
