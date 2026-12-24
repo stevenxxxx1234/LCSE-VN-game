@@ -20,6 +20,7 @@ assert.deepEqual(membership.validateFactionMembershipPolicy({
   ...disabledSourcePolicy, attendanceSources: ['unverified-scene'],
 }), ['FACTION_MEMBERSHIP_ATTENDANCE_SOURCES_INVALID']);
 
+
 const optedInPolicy = {
   ...disabledSourcePolicy,
   attendanceSources: ['work-shift'],
@@ -44,6 +45,9 @@ const shift = {
   sourceReferenceId: 'npc.work.domain:npc.work.shift:c:v422:employee-member:profession:v422:001:24',
   occurredAtHours: 25,
 };
+assert.throws(() => contribution.createFactionMembershipWorkShiftAttendanceReceipt(shift, {
+  ...schoolPolicy, attendanceSources: ['work-shift'],
+}), /WORK_SHIFT_CANNOT_COUNT_AS_SCHOOL_ATTENDANCE/);
 
 assert.equal(contribution.createFactionMembershipWorkShiftAttendanceReceipt(shift, disabledSourcePolicy), undefined,
   'work attendance is fail-closed until the organization explicitly opts in');
