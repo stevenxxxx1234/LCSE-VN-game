@@ -521,6 +521,57 @@ try {
   assert.equal(characters.length, beforeFailure.characters.length);
   assert.equal(characterWrites, beforeFailure.characterWrites);
 
+  // A partial base Skill must not be silently widened into a different
+  // AbilityRecord during CharacterStore normalization. The aggregate can
+  // retain it for query/legacy purposes, but materialization fails closed.
+  const partialTechniqueSkill = {
+    id: 'ability:v444:partial-technique',
+    name: '北境基础心法',
+    description: '用于测试完整 AbilityRecord 的规范化边界。',
+    type: SkillType.CULTIVATION,
+    tier: 1,
+    subTier: 0,
+    currentEP: 100,
+    category: 'technique',
+    subCategory: '主修心法',
+  };
+  const partialProfile = { ...profile, skills: [partialTechniqueSkill] };
+  const partialCohort = {
+    ...cohort,
+    skillProfileDistribution: [{
+      profileId: 'skill-profile:v444:partial-technique',
+      count: 1,
+      skills: [partialTechniqueSkill],
+    }],
+    unassessedSkillProfileCount: 0,
+    individualizationProfiles: [partialProfile],
+  };
+  const factionWithPartialSkill = {
+    ...faction,
+    memberCohorts: [partialCohort],
+  };
+  countries = [{ ...countriesFixture[0], factions: [factionWithPartialSkill] }];
+  const beforeNonCanonicalAbility = {
+    characters: structuredClone(characters),
+    inventories: structuredClone(inventories),
+    countries: structuredClone(countries),
+    worldVersion,
+    characterWrites,
+  };
+  await assert.rejects(service.materializeMemberCohortIndividual({
+    factionId,
+    cohortId: partialCohort.cohortId,
+    profileId: partialProfile.profileId,
+    actorCharacterId: actorId,
+    displayName: '非规范功法快照者',
+    requestId: 'request:v444:noncanonical-ability',
+  }), /CANONICAL_ABILITY_RECORD_SNAPSHOTS/);
+  assert.deepEqual(characters, beforeNonCanonicalAbility.characters);
+  assert.deepEqual(inventories, beforeNonCanonicalAbility.inventories);
+  assert.deepEqual(countries, beforeNonCanonicalAbility.countries);
+  assert.equal(worldVersion, beforeNonCanonicalAbility.worldVersion);
+  assert.equal(characterWrites, beforeNonCanonicalAbility.characterWrites);
+
   // A late world-store failure rolls back the previously written Character and
   // any other stores under the same outer transaction.
   countries = structuredClone(countriesFixture);
