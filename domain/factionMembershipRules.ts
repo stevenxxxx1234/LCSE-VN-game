@@ -363,6 +363,11 @@ export function validateFactionMembershipPolicy(value: unknown): string[] {
       || new Set(policy.attendanceSources).size !== policy.attendanceSources.length)) {
     return ['FACTION_MEMBERSHIP_ATTENDANCE_SOURCES_INVALID'];
   }
+  if (policy.programKind === 'school-student'
+    && Array.isArray(policy.attendanceSources)
+    && policy.attendanceSources.includes('work-shift')) {
+    return ['FACTION_MEMBERSHIP_WORK_SHIFT_CANNOT_COUNT_AS_SCHOOL_ATTENDANCE'];
+  }
   if (!Array.isArray(policy.tiers) || policy.tiers.length !== FACTION_MEMBERSHIP_RULESET_V1.tierCount) {
     return ['FACTION_MEMBERSHIP_POLICY_REQUIRES_FIVE_TIERS'];
   }
