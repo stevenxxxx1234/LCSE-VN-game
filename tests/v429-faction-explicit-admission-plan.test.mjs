@@ -32,7 +32,7 @@ const gradedOpening = {
   positionTier: 4,
   minimumSkillTier: 3,
   requiredSkillCategory: 'life_profession',
-  requiredSkillSubCategory: 'operations',
+  requiredSkillSubCategory: '经营与管理',
   organizationPositionRoleKind: 'custom',
   organizationPositionTier: 1,
 };
@@ -86,7 +86,7 @@ const character = {
   name: '三层准入候选人',
   territorialAffiliations: [priorSouth],
   professions: [],
-  skills: [{ id: 'skill:v429:operations', name: '行政运营', category: 'life_profession', subCategory: 'operations', tier: 4 }],
+  skills: [{ id: 'skill:v429:operations', name: '行政运营', category: 'life_profession', subCategory: '经营与管理', tier: 4 }],
 };
 
 const plan = admission.buildFactionAdmissionPlan({
