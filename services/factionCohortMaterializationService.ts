@@ -424,7 +424,7 @@ function buildMaterializedCharacter(input: {
     age: Math.floor(ageInDays / 365),
     ageInDays,
     lifespanDays: characterSnapshot.lifespanDays,
-    lifeSupportHistory: characterSnapshot.lifeSupportHistory.map(row => ({ ...row })),
+    lifeSupportHistory: structuredClone(characterSnapshot.lifeSupportHistory),
     description: characterSnapshot.description,
     height: characterSnapshot.height,
     bodyType: profile.bodyType as Character['bodyType'],
