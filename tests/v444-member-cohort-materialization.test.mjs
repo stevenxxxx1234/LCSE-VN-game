@@ -499,6 +499,13 @@ try {
   assert.ok(/lifeSupportHistory:\s*(?:structuredClone\()?[\w$.]+\.lifeSupportHistory/.test(serviceSource));
   assert.ok(serviceSource.includes('COHORT_CHARACTER_SNAPSHOT_REQUIRED'));
   assert.ok(serviceSource.includes('COHORT_CHARACTER_CHARM_VALUE_UNASSESSED'));
+  for (const guard of [
+    'COHORT_CHARACTER_AGE_UNASSESSED',
+    'COHORT_CHARACTER_PROGRESSION_UNASSESSED',
+    'COHORT_CHARACTER_SKILLS_OR_PROFESSIONS_UNASSESSED',
+    'COHORT_CHARACTER_APTITUDE_UNASSESSED',
+    'COHORT_CHARACTER_COMBAT_STATS_UNASSESSED',
+  ]) assert.ok(serviceSource.includes(guard), `materializer missing fail-closed guard ${guard}`);
   assert.ok(serviceSource.includes('COHORT_CHARACTER_PROFILE_READBACK_MISMATCH'));
   assert.ok(!serviceSource.includes('lifespanDays: 36500'),
     'materialization must not invent a fixed Character lifespan');
