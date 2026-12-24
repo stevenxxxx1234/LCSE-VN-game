@@ -96,6 +96,10 @@ on:
       - domain/v425ModelExtensions.ts
       - domain/territorialAuthorityRules.ts
       - domain/v437ModelExtensions.ts
+      - domain/v438ModelExtensions.ts
+      - domain/territoryStateRules.ts
+      - tests/v438-territory-state-separation.test.mjs
+      - docs/engineering/PRE_V20_72_PRE07_TERRITORY_STATE_SEPARATION_V438.md
       - components/TerritorialGovernancePanel.tsx
       - components/FactionScreen.tsx
       - services/territorialGovernanceService.ts
@@ -422,6 +426,9 @@ jobs:
 
       - name: Run V437 territorial governance charter and City delegation
         run: npm run test:v437-territorial-governance-charter-delegation
+
+      - name: Run V438 independent TerritoryState and political identity separation
+        run: npm run test:v438-territory-state-separation
 
       - name: Run V371 faction membership exit/application regression
         run: npm run test:v371-faction-membership-confirmation-ui
