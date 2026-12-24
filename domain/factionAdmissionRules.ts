@@ -44,6 +44,7 @@ export interface FactionAdmissionJobOption {
   organizationPositionTier?: FactionPositionTier;
   gradeMode: 'five-tier' | 'legacy-ungraded';
   openingsRemaining: number;
+  eligibleSkills: Array<{ skillId: string; skillName: string; tier: number }>;
 }
 
 export interface FactionAdmissionPlan {
@@ -68,6 +69,8 @@ export interface FactionAdmissionSelection {
   requestMembership: boolean;
   /** Explicit C-layer job applications, each tied to one published opening. */
   jobOpeningIds: string[];
+  /** Applicant-selected existing skill ID per opening; hiring never guesses among multiple skills. */
+  jobSkillIdByOpeningId: Record<string, string>;
   /** Required only when requesting a new A-layer identity and prior A identities exist. */
   retainExistingTerritorialAffiliationIds: string[];
   /** Voluntary renunciation of selected resident/citizen records; military discharge is never self-service. */
@@ -246,6 +249,12 @@ export function buildFactionAdmissionPlan(input: {
       ...(opening.organizationPositionTier ? { organizationPositionTier: opening.organizationPositionTier } : {}),
       gradeMode,
       openingsRemaining: opening.openingsRemaining,
+      eligibleSkills: (input.character.skills || [])
+        .filter(skill => skill.category === opening.requiredSkillCategory
+          && skill.subCategory === opening.requiredSkillSubCategory
+          && skill.tier >= opening.minimumSkillTier)
+        .map(skill => ({ skillId: skill.id, skillName: skill.name, tier: skill.tier }))
+        .sort((a, b) => b.tier - a.tier || a.skillId.localeCompare(b.skillId)),
     });
   }
 
@@ -309,6 +318,19 @@ export function validateFactionAdmissionSelection(
   if (selectedJobs.length !== (selection.jobOpeningIds || []).length) {
     errors.push('FACTION_ADMISSION_JOB_OPTION_NOT_AVAILABLE');
   }
+  const selectedSkillMap = selection.jobSkillIdByOpeningId || {};
+  if (!selectedSkillMap || typeof selectedSkillMap !== 'object' || Array.isArray(selectedSkillMap)) {
+    errors.push('FACTION_ADMISSION_JOB_SKILL_SELECTION_INVALID');
+  } else {
+    const selectedOpeningIds = new Set(selection.jobOpeningIds || []);
+    if (Object.keys(selectedSkillMap).some(id => !selectedOpeningIds.has(id))
+      || selectedJobs.some(job => {
+        const skillId = selectedSkillMap[job.jobOpeningId];
+        return typeof skillId !== 'string' || !job.eligibleSkills.some(skill => skill.skillId === skillId);
+      })) {
+      errors.push('FACTION_ADMISSION_JOB_SKILL_NOT_ELIGIBLE');
+    }
+  }
   if (typeof selection.requestMembership !== 'boolean') errors.push('FACTION_ADMISSION_MEMBERSHIP_SELECTION_INVALID');
   if (selection.requestMembership && !plan.membership) errors.push('FACTION_ADMISSION_MEMBERSHIP_NOT_AVAILABLE');
   if (selection.requestMembership && plan.existingActiveMembership) errors.push('FACTION_ADMISSION_MEMBERSHIP_ALREADY_ACTIVE');
@@ -326,6 +348,10 @@ export function validateFactionAdmissionSelection(
 
   const retained = selection.retainExistingTerritorialAffiliationIds || [];
   const ended = selection.endExistingTerritorialAffiliationIds || [];
+  if (selectedJobs.length === 0 && Object.keys(selection.jobSkillIdByOpeningId || {}).length > 0) {
+    errors.push('FACTION_ADMISSION_JOB_SKILL_WITHOUT_JOB_SELECTION');
+  }
+
   if (selectsA && plan.existingActiveTerritorialAffiliations.length) {
     const existingIds = new Set(plan.existingActiveTerritorialAffiliations.map(row => row.affiliationId));
     const allChosen = [...retained, ...ended];
