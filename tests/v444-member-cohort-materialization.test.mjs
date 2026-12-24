@@ -518,6 +518,93 @@ try {
   assert.equal(commandTypes.length, 2,
     'the command boundary may be reached again, but its durable idempotency projection prevents writes');
 
+  // Student members have a separate Faction.enrollments record and annual
+  // study quota. The conversion must migrate that exact record, not reset it
+  // or infer it from B-layer membership.
+  const schoolPolicy = membershipRules.createDefaultFactionMembershipPolicy({
+    programKind: 'school-student',
+  });
+  const studentProfileBase = {
+    ...profile,
+    profileId: 'member-profile:v444:student:001',
+    sourceEventId: 'evt:v444:student-profile-source',
+    positionId: null,
+    positionSnapshot: undefined,
+    organizationUnitFactionId: factionId,
+  };
+  const studentCohort = {
+    ...cohort,
+    cohortId: 'member-cohort:v444:student:001',
+    programKind: 'school-student',
+    memberKind: 'student',
+    individualizationProfiles: [studentProfileBase],
+    positionDistribution: [],
+    unassignedPositionCount: 1,
+  };
+  const studentFaction = {
+    ...faction,
+    membershipPolicy: schoolPolicy,
+    memberCohorts: [studentCohort],
+    membershipRecords: [],
+    enrollments: [],
+  };
+  countries = [{ ...countriesFixture[0], factions: [studentFaction] }];
+  characters = [actor];
+  inventories = {};
+  cards = {};
+  worldVersion = 20;
+  characterWrites = 0;
+  const beforeMissingStudentEnrollment = {
+    countries: structuredClone(countries),
+    characters: structuredClone(characters),
+    inventories: structuredClone(inventories),
+    worldVersion,
+    characterWrites,
+  };
+  await assert.rejects(service.materializeMemberCohortIndividual({
+    factionId,
+    cohortId: studentCohort.cohortId,
+    profileId: studentProfileBase.profileId,
+    actorCharacterId: actorId,
+    displayName: '缺少课程档案的学员',
+    requestId: 'request:v444:student-enrollment-missing',
+  }), /STUDENT_ENROLLMENT_SNAPSHOT_REQUIRED/);
+  assert.deepEqual(countries, beforeMissingStudentEnrollment.countries);
+  assert.deepEqual(characters, beforeMissingStudentEnrollment.characters);
+  assert.deepEqual(inventories, beforeMissingStudentEnrollment.inventories);
+  assert.equal(worldVersion, beforeMissingStudentEnrollment.worldVersion);
+  assert.equal(characterWrites, beforeMissingStudentEnrollment.characterWrites);
+
+  const studentProfile = {
+    ...studentProfileBase,
+    enrollmentSnapshot: { annualStudyYear: 0, annualStudyTierUsed: 12 },
+  };
+  const studentCohortWithEnrollment = {
+    ...studentCohort,
+    individualizationProfiles: [studentProfile],
+  };
+  countries = [{
+    ...countriesFixture[0],
+    factions: [{ ...studentFaction, memberCohorts: [studentCohortWithEnrollment] }],
+  }];
+  const studentOutput = await service.materializeMemberCohortIndividual({
+    factionId,
+    cohortId: studentCohortWithEnrollment.cohortId,
+    profileId: studentProfile.profileId,
+    actorCharacterId: actorId,
+    displayName: '课程额度保留学员',
+    requestId: 'request:v444:student-enrollment-preserved',
+  });
+  const studentHostAfter = findWorldFactionLocations(countries, factionId)[0].faction;
+  assert.deepEqual(studentHostAfter.enrollments, [{
+    characterId: studentOutput.characterId,
+    joinedAtHours: studentProfile.joinedAtHours,
+    annualStudyYear: 0,
+    annualStudyTierUsed: 12,
+  }], 'school enrollment and consumed study quota must be migrated exactly');
+  assert.equal(studentHostAfter.memberCohorts.length, 0);
+  assert.ok(studentHostAfter.membershipRecords.some(row => row.characterId === studentOutput.characterId));
+
   // Missing snapshots fail closed before either store is changed.
   const beforeFailure = {
     countries: structuredClone(countries),
