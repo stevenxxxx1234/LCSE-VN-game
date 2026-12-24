@@ -28,7 +28,7 @@ function requireStableRequestId(value: unknown): string {
   return value;
 }
 
-function makeAttemptEventId(action: 'apply' | 'withdraw', requestId: string): string {
+function makeAttemptEventId(action: 'apply' | 'withdraw' | 'approve' | 'reject', requestId: string): string {
   const cryptoApi = globalThis.crypto;
   const attemptId = cryptoApi && typeof cryptoApi.randomUUID === 'function'
     ? cryptoApi.randomUUID()
@@ -387,7 +387,7 @@ export async function approveFactionAdmissionDimension(input: {
     || !['A', 'B', 'C'].includes(input.dimension)) {
     throw new Error('FACTION_ADMISSION_REVIEW_INPUT_INVALID');
   }
-  const eventId = makeAttemptEventId('apply', `approve:${requestId}`);
+  const eventId = makeAttemptEventId('approve', requestId);
   const result = await executeAuthoritativeMutation({
     mode: 'story',
     commandType: 'faction.admission.approve',
@@ -567,7 +567,7 @@ export async function rejectFactionAdmissionDimension(input: {
     || !['A', 'B', 'C'].includes(input.dimension)) {
     throw new Error('FACTION_ADMISSION_REVIEW_INPUT_INVALID');
   }
-  const eventId = makeAttemptEventId('withdraw', `reject:${requestId}`);
+  const eventId = makeAttemptEventId('reject', requestId);
   const result = await executeAuthoritativeMutation({
     mode: 'story',
     commandType: 'faction.admission.reject',
@@ -579,8 +579,14 @@ export async function rejectFactionAdmissionDimension(input: {
     commandId: `cmd:faction-admission:reject:${requestId}`,
     eventId,
     mutate: async () => {
-      const faction = findFaction(useWorldStore.getState().countries || [], input.factionId);
-      assertAdmissionReviewer(faction, input.reviewerCharacterId);
+      const countries = useWorldStore.getState().countries || [];
+      const faction = findFaction(countries, input.factionId);
+      const applications = (faction.factionAdmissionApplications || [])
+        .filter(row => row.applicationId === input.applicationId);
+      if (applications.length !== 1) throw new Error('FACTION_ADMISSION_APPLICATION_NOT_FOUND');
+      assertAdmissionDimensionReviewer(
+        countries, faction, applications[0], input.dimension, input.reviewerCharacterId,
+      );
       return await commitAdmissionDecision(
         faction.id, input.applicationId, input.dimension, 'rejected',
         input.reviewerCharacterId, useGameStore.getState().gameTimeInHours, eventId, input.note,
