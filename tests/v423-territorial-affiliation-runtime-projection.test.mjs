@@ -103,12 +103,15 @@ try {
   assert.throws(() => rules.appendTerritorialAffiliationRecord([citizenA], createInput({
     affiliationId: 'territorial-affiliation:v423:duplicate-active',
   })), /DUPLICATE_ACTIVE_IDENTITY/);
-  assert.throws(() => rules.appendTerritorialAffiliationRecord([citizenA], createInput({
+  const multipleNationalities = rules.appendTerritorialAffiliationRecord([citizenA], createInput({
     affiliationId: 'territorial-affiliation:v423:another-country',
     territoryId: citizenB.territoryId,
     territoryNameSnapshot: citizenB.territoryNameSnapshot,
     sourceEventId: 'event:territorial-affiliation:v423:another-country',
-  })), /DUPLICATE_ACTIVE_IDENTITY/);
+  }));
+  assert.equal(multipleNationalities.length, 2);
+  assert.equal(multipleNationalities[1].territoryId, citizenB.territoryId,
+    'a second country may grant an independent citizenship record');
 
   const ended = rules.endTerritorialAffiliation([citizenA, citizenB], citizenA.affiliationId, 30, 'event:territorial-affiliation-ended:v423:001');
   assert.equal(ended.changed, true);
