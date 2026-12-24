@@ -72,6 +72,12 @@ export function normalizeInventoryItems(items: readonly Item[]): InventoryNormal
     if (!item || typeof item !== 'object' || typeof item.id !== 'string' || !item.id.trim()) {
       return { ok: false, items: [...items], removedDuplicateIds, error: '背包中存在缺少唯一物品 ID 的记录，已拒绝修改。' };
     }
+    // Legacy items may omit femaleOnly. If the new optional field is present,
+    // it must be a boolean so malformed AI/import data cannot be treated as
+    // unrestricted or accidentally grant access.
+    if (Object.prototype.hasOwnProperty.call(item, 'femaleOnly') && typeof item.femaleOnly !== 'boolean') {
+      return { ok: false, items: [...items], removedDuplicateIds, error: `物品“${item.id}”的 femaleOnly 标记不是有效布尔值。` };
+    }
     const existing = byId.get(item.id);
     if (!existing) {
       byId.set(item.id, item);
