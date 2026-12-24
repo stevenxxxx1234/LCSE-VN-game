@@ -253,6 +253,9 @@ export function buildFactionAdmissionPlan(input: {
   const uniqueActiveEmploymentOpenings = [...new Set(activeEmployment.map(row => row.jobOpeningId).filter((id): id is string => typeof id === 'string' && !!id.trim()))];
 
   if (!territorial.length) warnings.push('未配置该组织的 A 层签发权限；组织登记在某地域不代表其自动拥有国籍、居民或军籍签发权。');
+  if (jobs.length && jobs.some(row => row.gradeMode === 'legacy-ungraded')) {
+    warnings.push('该组织存在旧版 C 层招聘岗位，但未显式启用五阶职位策略；旧岗位仍可按原技能资格规则运行，不会自动推断 C 层等级。');
+  }
   if (!membership && !jobs.length && !territorial.length) warnings.push('当前没有可用的显式 A/B/C 准入选项。');
 
   return {
@@ -303,7 +306,7 @@ export function validateFactionAdmissionSelection(
   if (selectedJobs.length !== (selection.jobOpeningIds || []).length) {
     errors.push('FACTION_ADMISSION_JOB_OPTION_NOT_AVAILABLE');
   }
-  if (!Array.isArray(selection.requestMembership)) errors.push('FACTION_ADMISSION_MEMBERSHIP_SELECTION_INVALID');
+  if (typeof selection.requestMembership !== 'boolean') errors.push('FACTION_ADMISSION_MEMBERSHIP_SELECTION_INVALID');
   if (selection.requestMembership && !plan.membership) errors.push('FACTION_ADMISSION_MEMBERSHIP_NOT_AVAILABLE');
   if (selection.requestMembership && plan.existingActiveMembership) errors.push('FACTION_ADMISSION_MEMBERSHIP_ALREADY_ACTIVE');
   if (selectedJobs.some(row => plan.existingActiveEmploymentJobOpeningIds.includes(row.jobOpeningId))) {
