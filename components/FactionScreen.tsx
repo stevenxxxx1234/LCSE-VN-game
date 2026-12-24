@@ -269,7 +269,7 @@ const FactionScreen: React.FC<FactionScreenProps> = ({ onClose }) => {
                 skillId, positionName: opening.title, description: opening.description, annualSalary: opening.annualSalary,
                 tier: opening.positionTier, jobOpeningId: opening.id, requiredSkillCategory: opening.requiredSkillCategory,
                 requiredSkillSubCategory: opening.requiredSkillSubCategory });
-            setAcademyMessage(`入职成功：${contract.name}，年薪 ${contract.annualSalary}。已生成雇佣合同并占用一个招聘名额。`);
+            setAcademyMessage(`入职成功：${contract.name}，年薪 ${contract.annualSalary}。已生成独立雇佣合同并占用一个招聘名额；不会自动加入组织成员或学员名册，相关身份需分别申请。`);
             refreshSelectedFaction(selectedFaction.id);
         } catch (error) { setAcademyMessage(error instanceof Error ? error.message : String(error)); }
         finally { setAcademyBusy(false); }
@@ -729,7 +729,7 @@ const FactionScreen: React.FC<FactionScreenProps> = ({ onClose }) => {
                                             </div>
                                             <div className="border-t border-gray-700 pt-3 mt-3 space-y-2">
                                                 <h5 className="text-cyan-300 text-sm font-semibold">公开招聘 / 职业岗位</h5>
-                                                <p className="text-xs text-gray-400">岗位根据技能类别、专业方向、技能等阶、修为和组织资金验证。成功入职会创建正式合同并占用招聘名额。</p>
+                                                <p className="text-xs text-gray-400">岗位根据技能类别、专业方向、技能等阶、修为和组织资金验证。入职只建立独立雇佣合同并占用招聘名额；组织成员身份和学员 Enrollment 不会自动改变。</p>
                                                 {(selectedFaction.jobOpenings || []).map(opening => {
                                                     const matches = (protagonist?.skills || []).filter((skill: any) => skill.category === opening.requiredSkillCategory
                                                         && skill.subCategory === opening.requiredSkillSubCategory && Number.isInteger(skill.tier)
