@@ -7,6 +7,9 @@ import { validateFactionAdmissionPolicy, validateFactionLearningOffer, validateF
 import { validateFactionJobOpening } from '../domain/professionRules';
 import { resolveFactionLibrarySourceOffer } from '../domain/factionLibraryRules';
 import type { FactionJobOpening } from '../domain/v215ModelExtensions';
+import type { FactionMembershipPolicy } from '../domain/factionMembershipRules';
+import { validateFactionMembershipPolicy } from '../domain/factionMembershipRules';
+import '../domain/v416ModelExtensions';
 import { assertWorldTextAllowed } from '../domain/worldContentPolicy';
 import { useCharacterStore } from '../stores/useCharacterStore';
 import { useGameStore } from '../stores/useGameStore';
@@ -84,6 +87,8 @@ export interface FactionEditorUpdate {
   techniqueOffers: FactionLearningOffer[];
   jobOpenings: FactionJobOpening[];
   admissionPolicy: FactionAdmissionPolicy;
+  /** Omitted preserves a legacy faction's current policy state; null explicitly removes it. */
+  membershipPolicy?: FactionMembershipPolicy | null;
 }
 
 /** Save faction profile, leadership, ownership/controller identity and techniques as one rollback unit. */
@@ -100,6 +105,14 @@ export async function saveFactionOrganization(input: { factionId: string; update
   const admissionPolicy: FactionAdmissionPolicy = { ...input.update.admissionPolicy };
   const admissionErrors = validateFactionAdmissionPolicy(admissionPolicy);
   if (admissionErrors.length) throw new Error(`势力准入条件设置无效：${admissionErrors.join('；')}`);
+  const membershipPolicySpecified = Object.prototype.hasOwnProperty.call(input.update, 'membershipPolicy');
+  const membershipPolicy = input.update.membershipPolicy;
+  if (membershipPolicySpecified && membershipPolicy !== null && membershipPolicy !== undefined) {
+    const membershipErrors = validateFactionMembershipPolicy(membershipPolicy);
+    if (membershipErrors.length) {
+      throw new Error(`五级成员计划设置无效：${membershipErrors.join('；')}`);
+    }
+  }
   const learningOffers = input.update.learningOffers.map(offer => ({
     ...offer,
     name: assertWorldTextAllowed(offer.name.trim(), '势力功法名称'),
@@ -146,6 +159,17 @@ export async function saveFactionOrganization(input: { factionId: string; update
         name: offer!.name, description: offer!.description, category: offer!.category,
         subCategory: offer!.subCategory, tier: offer!.tier, qualityTier: offer!.qualityTier }));
       let next: Faction = { ...current, name, tier: input.update.tier, description, admissionPolicy: { ...admissionPolicy }, learningOffers, techniqueOffers, jobOpenings, libraryOffers, owner: undefined, controller: undefined } as Faction;
+      if (membershipPolicySpecified) {
+        if (membershipPolicy === null || membershipPolicy === undefined) delete (next as any).membershipPolicy;
+        else (next as any).membershipPolicy = {
+          ...membershipPolicy,
+          tiers: membershipPolicy.tiers.map(row => ({
+            ...row,
+            allOf: { ...row.allOf },
+            anyOf: row.anyOf.map(group => ({ ...group })),
+          })),
+        };
+      }
       // Legacy leader is migrated to controller; owner remains a separate property-rights role.
       const controllerToAssign = controller;
       next = normalizeLegacyFactionLeadership(next);
@@ -188,7 +212,9 @@ export async function saveFactionOrganization(input: { factionId: string; update
       || committed.leaderCharacterId
       || (!owner && committed.ownerCharacterId)
       || (!controller && committed.controllerCharacterId)
-      || JSON.stringify(committed.admissionPolicy || {}) !== JSON.stringify(admissionPolicy)) {
+      || JSON.stringify(committed.admissionPolicy || {}) !== JSON.stringify(admissionPolicy)
+      || membershipPolicySpecified && JSON.stringify((committed as any).membershipPolicy ?? null)
+        !== JSON.stringify(membershipPolicy ?? null)) {
       throw new Error('势力编辑写入后的权威状态核验失败，已回滚。');
     }
     return committed;
