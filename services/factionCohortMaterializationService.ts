@@ -214,6 +214,18 @@ Id);
       });
 
       useCharacterStore.getState()._internal_addOrUpdateCharacter(preview);
+    const profileCharacterReadback = useCharacterStore.getState().getAllCharacters()
+      .filter(row => row.characterId === preview.characterId);
+    if (profileCharacterReadback.length !== 1
+      || profileCharacterReadback[0].description !== preview.description
+      || profileCharacterReadback[0].personalityTraitsText !== preview.personalityTraitsText
+      || profileCharacterReadback[0].motivation !== preview.motivation
+      || JSON.stringify(profileCharacterReadback[0].preferences) !== JSON.stringify(preview.preferences)
+      || profileCharacterReadback[0].lifespanDays !== preview.lifespanDays
+      || JSON.stringify(profileCharacterReadback[0].lifeSupportHistory) !== JSON.stringify(preview.lifeSupportHistory)) {
+      throw new Error('COHORT_CHARACTER_PROFILE_READBACK_MISMATCH');
+    }
+
       useCharacterInventoryStore.setState({ inventories: nextInventories });
       const committedCharacter = useCharacterStore.getState().getAllCharacters()
         .find(row => row.characterId === newCharacterId);
