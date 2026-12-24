@@ -104,6 +104,10 @@ on:
       - components/FactionScreen.tsx
       - services/territorialGovernanceService.ts
       - services/territoryPopulationService.ts
+      - services/factionCohortMaterializationService.ts
+      - domain/v444ModelExtensions.ts
+      - tests/v444-member-cohort-materialization.test.mjs
+      - docs/engineering/PRE_V20_72_PRE07_MEMBER_COHORT_MATERIALIZATION_V444.md
       - tests/v442-territory-population-service.test.mjs
       - services/territoryGovernanceOperationsService.ts
       - tests/v439-territory-governance-operations.test.mjs
@@ -458,6 +462,9 @@ jobs:
 
       - name: Run V443 joint-profile cohort individualization selectors
         run: npm run test:v443-cohort-individualization-selector
+
+      - name: Run V444 transactional MemberCohort materialization
+        run: npm run test:v444-member-cohort-materialization
 
       - name: Run V442 TerritoryPopulation demographics and profile validation
         run: npm run test:v442-territory-population-model
