@@ -548,7 +548,20 @@ function assertSnapshotValuesPreserved(
 ): void {
   if (expected === undefined) return;
   if (typeof expected === 'string') {
-    const sanitizerNormalizes = /^(?:assets\\.(?:realEstate|businesses|vehicles|specialVehicles|knowledgeReserve)\\[\\d+\\]\\.(?:name|description)|assets\\.stocks\\[\\d+\\]\\.(?:name|companyInfo)|assets\\.ownedFactions\\[\\d+\\]\\.(?:name|description|leader)|assets\\.ownedFactions\\[\\d+\\]\\.members\\[\\d+\\]|equipment\\.[^.]+\\.(?:name|description))$/u.test(path);
+    const normalizedAssetCollections = [
+      'realEstate', 'businesses', 'vehicles', 'specialVehicles',
+      'knowledgeReserve', 'stocks', 'ownedFactions',
+    ];
+    const assetCollection = normalizedAssetCollections.find(collection => path.startsWith(`assets.${collection}[`));
+    const normalizedAssetTextField = assetCollection !== undefined && (
+      path.endsWith('.name') || path.endsWith('.description')
+      || assetCollection === 'stocks' && path.endsWith('.companyInfo')
+      || assetCollection === 'ownedFactions' && path.endsWith('.leader')
+      || assetCollection === 'ownedFactions' && path.includes('.members[')
+    );
+    const normalizedEquipmentTextField = path.startsWith('equipment.')
+      && (path.endsWith('.name') || path.endsWith('.description'));
+    const sanitizerNormalizes = normalizedAssetTextField || normalizedEquipmentTextField;
     const projected = sanitizerNormalizes ? assertWorldTextAllowed(expected, path) : expected;
     if (!Object.is(projected, actual)) throw new Error(`FACTION_MEMBER_COHORT_SNAPSHOT_VALUE_LOST:${path}`);
     return;
