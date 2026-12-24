@@ -252,6 +252,7 @@ try {
   assert.equal(recognized.reviewedByCharacterId, sovereignActorId);
   assert.equal(recognized.sourceEventId, claim.sourceEventId);
   assert.equal(recognized.reviewedAtWorldHours, gameTimeInHours);
+  assert.equal(recognized.reviewSourceEventId, attempts.at(-1).eventId);
   assert.equal(countries[0].territorialState.legalOwnerFactionId, legalOwnerId);
   assert.equal(countries[0].territorialState.controllerFactionId, controllerId);
   assert.equal(countries[0].territorialState.sovereignFactionId, sovereignId);
@@ -292,6 +293,7 @@ try {
   assert.equal(withdrawn.status, 'withdrawn');
   assert.equal(withdrawn.reviewedByCharacterId, otherClaimantActorId);
   assert.equal(withdrawn.sourceEventId, secondClaim.sourceEventId);
+  assert.equal(withdrawn.reviewSourceEventId, attempts.at(-1).eventId);
 
   await assert.rejects(service.withdrawTerritoryClaim({
     territoryId: 'country:v439:north',
