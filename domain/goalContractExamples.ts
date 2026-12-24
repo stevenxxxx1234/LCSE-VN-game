@@ -29,7 +29,7 @@ export function createProfessionHireGoalContract(input: ProfessionHireGoalInput)
 
   return createGoalContractDraft({
     goalId: input.goalId,
-    goalVersion: 1,
+    goalVersion: 2,
     intent: {
       goalType: 'profession.hire',
       description: `为指定角色取得「${input.positionName.trim()}」岗位，并建立有效雇佣关系。`,
@@ -37,7 +37,7 @@ export function createProfessionHireGoalContract(input: ProfessionHireGoalInput)
       targetRefs: [character, faction, opening, skill],
       successCriteria: [
         '指定角色存在一份状态为 active 的雇佣合同，且雇主、岗位和绑定技能均与目标一致。',
-        '指定角色的稳定 CharacterId 出现在雇佣组织成员列表与 Enrollment 中。',
+        '雇佣操作不得自动改变该角色既有的组织成员身份、地域民众身份或学员 Enrollment；这些关系由各自独立流程管理。',
         '公开招聘岗位的剩余名额按本次入职准确扣减一次。',
         'profession.hire 命令及关联领域事件进入权威事务记录。',
       ],
@@ -73,12 +73,12 @@ export function createProfessionHireGoalContract(input: ProfessionHireGoalInput)
       ],
     },
     path: {
-      planId: `${input.goalId}:profession-hire-plan:v1`,
+      planId: `${input.goalId}:profession-hire-plan:v2`,
       steps: [
         { stepId: 'hire-preflight', kind: 'precondition_check', operationId: 'professionalService.hireCharacterToFaction.initial-preflight',
           description: '读取角色、技能、合同 ID、组织、招聘岗位和一个月工资承诺，按既有职业规则检查。', targetRefs: [character, faction, opening, skill] },
         { stepId: 'hire-command', kind: 'command', operationId: 'executeAuthoritativeMutation.profession.hire', commandType: 'profession.hire',
-          description: '在 TurnTransaction 内重读并复核实时前置条件；beforeExecute 写入组织成员/Enrollment/岗位名额并回读，然后 GameCommand mutate 写入角色 Profession 合同。', targetRefs: [character, faction, opening, skill] },
+          description: '在 TurnTransaction 内重读并复核实时前置条件；beforeExecute 仅更新并回读岗位名额，不改变成员身份或学员 Enrollment；然后 GameCommand mutate 写入角色 Profession 合同。', targetRefs: [character, faction, opening, skill] },
         { stepId: 'hire-transaction-commit', kind: 'transaction_commit', operationId: 'authoritativeMutation.transaction-commit',
           description: '由现有 TurnTransaction / GameCommand 边界提交或失败回滚。', targetRefs: [character, faction] },
         { stepId: 'hire-result-verification', kind: 'readback', operationId: 'goal.result.authoritative-readback-required',
@@ -95,16 +95,16 @@ export function createProfessionHireGoalContract(input: ProfessionHireGoalInput)
     result: {
       expectedFacts: [
         { id: 'hire.result.profession-active', description: '角色拥有指定岗位、组织、招聘岗位及技能绑定的 active Profession 合同。' },
-        { id: 'hire.result.faction-member', description: '组织 memberCharacterIds 包含指定 characterId。' },
-        { id: 'hire.result.faction-enrollment', description: '组织 Enrollment 包含指定 characterId。' },
+        { id: 'hire.result.membership-unchanged', description: '提交前后组织成员 ID/兼容姓名名册保持不变；正式成员关系须通过独立准入流程建立。' },
+        { id: 'hire.result.enrollment-unchanged', description: '提交前后学员 Enrollment 保持不变；聘用不等于入学或课程注册。' },
         { id: 'hire.result.opening-capacity-decremented', description: '招聘岗位 openingsRemaining 相对执行前快照恰好减少 1。' },
       ],
       successPredicate: { id: 'hire.result.success', description: '四项预期事实均通过权威证据验证。' },
       failurePredicate: { id: 'hire.result.failure', description: '命令失败、事务回滚或结果与预期后置条件不一致。' },
       completionEvidence: [
         { evidenceId: 'hire.evidence.profession-readback', predicateRefId: 'hire.result.profession-active', source: 'authoritative_readback', outcome: 'success', required: true },
-        { evidenceId: 'hire.evidence.member-readback', predicateRefId: 'hire.result.faction-member', source: 'authoritative_readback', outcome: 'success', required: true },
-        { evidenceId: 'hire.evidence.enrollment-readback', predicateRefId: 'hire.result.faction-enrollment', source: 'authoritative_readback', outcome: 'success', required: true },
+        { evidenceId: 'hire.evidence.membership-unchanged-readback', predicateRefId: 'hire.result.membership-unchanged', source: 'authoritative_readback', outcome: 'success', required: true },
+        { evidenceId: 'hire.evidence.enrollment-unchanged-readback', predicateRefId: 'hire.result.enrollment-unchanged', source: 'authoritative_readback', outcome: 'success', required: true },
         { evidenceId: 'hire.evidence.opening-readback', predicateRefId: 'hire.result.opening-capacity-decremented', source: 'authoritative_readback', outcome: 'success', required: true },
         { evidenceId: 'hire.evidence.result-readback', predicateRefId: 'hire.result.success', source: 'authoritative_readback', outcome: 'success', required: true },
         { evidenceId: 'hire.evidence.failure-receipt', predicateRefId: 'hire.result.failure', source: 'transaction_receipt', outcome: 'failure', required: true },
@@ -127,10 +127,12 @@ export const PROFESSION_HIRE_GOAL_MAPPING_EVIDENCE = Object.freeze({
     factionTierAndJobOpeningChecks: 'IMPLEMENTED',
     oneMonthPayrollCommitmentCheck: 'IMPLEMENTED',
     preExecuteRevalidation: 'IMPLEMENTED',
-    organizationMemberEnrollmentAndOpeningReadback: 'IMPLEMENTED_BEFORE_CHARACTER_PROFESSION_MUTATION',
+    employmentWritesMembershipOrEnrollment: 'REMOVED_PRE07',
+    membershipAndEnrollmentAreIndependent: 'EXPLICIT_SEPARATE_FLOWS',
+    openingCapacityReadback: 'IMPLEMENTED_BEFORE_CHARACTER_PROFESSION_MUTATION',
     characterProfessionWrite: 'IMPLEMENTED',
     independentProfessionReadbackAfterMutation: 'NOT_ESTABLISHED',
     explicitDomainPermitForProfessionHire: 'NOT_ESTABLISHED_IN_THIS_SERVICE_PATH',
   }),
-  completionEvidenceRequirement: 'The GoalContract intentionally requires independent authoritative evidence for all four expected facts; the current service path does not yet prove the post-mutation Profession readback. This mapping is not a claim that the current UI flow has been converted to GoalContract.',
+  completionEvidenceRequirement: 'The GoalContract intentionally requires independent authoritative evidence for all four independent expected facts; the current service path does not yet prove the post-mutation Profession readback. This mapping is not a claim that the current UI flow has been converted to GoalContract.',
 });
