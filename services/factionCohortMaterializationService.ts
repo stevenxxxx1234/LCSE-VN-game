@@ -443,12 +443,19 @@ function assertCharacterMatchesMemberProfile(
     throw new Error('FACTION_MEMBER_COHORT_CHARACTER_PROGRESSION_READBACK_MISMATCH');
   }
   for (const [key, value] of Object.entries(expected)) {
-    const actual = combat[key as keyof CombatStats] as { tier?: number; subTier?: number };
+    const actual = combat[key as keyof CombatStats] as unknown as { tier?: number; subTier?: number };
     if (!actual || actual.tier !== value.tier || actual.subTier !== value.subTier) {
       throw new Error(`FACTION_MEMBER_COHORT_CHARACTER_COMBAT_READBACK_MISMATCH:${key}`);
     }
   }
-  const aptitudePairs: Array<[CohortAptitude, keyof CombatStats]> = [
+  const aptitudePairs: Array<[CohortAptitude,
+    keyof Pick<CombatStats,
+      'cultivationAptitude' | 'spiritAptitude' | 'enlightenmentAptitude' | 'strengthAptitude'
+      | 'agilityAptitude' | 'constitutionAptitude' | 'charmAptitude'
+      | 'goldAffinityAptitude' | 'woodAffinityAptitude' | 'waterAffinityAptitude'
+      | 'fireAffinityAptitude' | 'earthAffinityAptitude' | 'windAffinityAptitude' | 'thunderAffinityAptitude'
+    >
+  ]> = [
     ['cultivation', 'cultivationAptitude'], ['spirit', 'spiritAptitude'],
     ['enlightenment', 'enlightenmentAptitude'], ['strength', 'strengthAptitude'],
     ['agility', 'agilityAptitude'], ['constitution', 'constitutionAptitude'],
