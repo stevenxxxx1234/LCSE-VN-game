@@ -565,9 +565,12 @@ export function validateUnitCohort(
   }
   const supply = cohort.supplyStatusDistribution;
   if (!isRecord(supply) || Object.keys(supply).some(key => !['supplied', 'undersupplied', 'critical'].includes(key))
-    || !['supplied', 'undersupplied', 'critical'].every(key => Object.prototype.hasOwnProperty.call(supply, key))
-    || !['supplied', 'undersupplied', 'critical'].every(key =>
-      isNonNegativeSafeInteger(supply[key], FACTION_COHORT_RULESET_V1.maximumCohortCount))
+    || !Object.prototype.hasOwnProperty.call(supply, 'supplied')
+    || !Object.prototype.hasOwnProperty.call(supply, 'undersupplied')
+    || !Object.prototype.hasOwnProperty.call(supply, 'critical')
+    || !isNonNegativeSafeInteger(supply.supplied, FACTION_COHORT_RULESET_V1.maximumCohortCount)
+    || !isNonNegativeSafeInteger(supply.undersupplied, FACTION_COHORT_RULESET_V1.maximumCohortCount)
+    || !isNonNegativeSafeInteger(supply.critical, FACTION_COHORT_RULESET_V1.maximumCohortCount)
     || Number(supply.supplied) + Number(supply.undersupplied) + Number(supply.critical) !== count) {
     errors.push('FACTION_UNIT_COHORT_SUPPLY_DISTRIBUTION_INVALID');
   }
