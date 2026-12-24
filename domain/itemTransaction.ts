@@ -176,6 +176,8 @@ export function planEquipItem(input: {
   const matches = sourceBag.filter(candidate => candidate.id === itemId);
   if (matches.length !== 1) return fail(state, '物品必须且只能存在于装备者自己的规范背包中。');
   const item = matches[0];
+  const femaleOnlyUse = validateFemaleOnlyItemUse(item, targets[0]);
+  if (!femaleOnlyUse.ok) return fail(state, femaleOnlyUse.error);
   if (!isItemCompatibleWithSlot(item, slot)) return fail(state, `物品类型“${item.type}”不能放入“${slot}”槽位。`);
 
   const currentEquipment = targets[0].equipment || {};
