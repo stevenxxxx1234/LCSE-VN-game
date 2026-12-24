@@ -26,9 +26,11 @@ const legacyItem = {
 };
 const male = { characterId: 'char:v411:male', name: '男性角色', gender: '男性', equipment: {} };
 const female = { characterId: 'char:v411:female', name: '女性角色', gender: '女性', equipment: {} };
-const stateFor = item => ({
-  inventory: [item],
-  characterInventories: {},
+const stateFor = (item, ownerCharacterId = null) => ({
+  // The protagonist's inventory is the global inventory container. NPCs own
+  // their own characterInventories container; equipping cannot cross ownership.
+  inventory: ownerCharacterId === null ? [item] : [],
+  characterInventories: ownerCharacterId === null ? {} : { [ownerCharacterId]: [item] },
   systemInventory: [],
 });
 
@@ -59,7 +61,7 @@ assert.equal(maleEquip.inventory.length, 1,
   'a failed equip plan leaves the source inventory unchanged');
 
 const femaleEquip = transactions.planEquipItem({
-  state: stateFor(femaleOnlyItem),
+  state: stateFor(femaleOnlyItem, female.characterId),
   characters: [male, female],
   protagonistId: male.characterId,
   targetCharacterId: female.characterId,
