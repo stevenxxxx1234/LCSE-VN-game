@@ -27,11 +27,15 @@ const aptitudeDistribution = (unknown, second, third) => Object.fromEntries(apti
   key, { '0': unknown, '2': second, '3': third, '1': 0, '4': 0, '5': 0 },
 ]));
 const skills = [{
-  skillType: skillTypeValues[0],
+  name: '行政运营',
+  type: skillTypeValues[0],
   category: 'life_profession',
   subCategory: '经营与管理',
   tier: 3,
   subTier: 1,
+  currentEP: 65,
+  qualityTier: 3,
+  proficiency: 45,
 }];
 
 const initial = population.createInitialTerritoryPopulationState({
@@ -193,7 +197,7 @@ assert.ok(population.validateTerritoryPopulationState({
   ...surveyed,
   skillProfileDistribution: [{
     ...surveyed.skillProfileDistribution[0],
-    skills: [{ ...surveyed.skillProfileDistribution[0].skills[0], skillType: 'not-a-game-skill-type' }],
+    skills: [{ ...surveyed.skillProfileDistribution[0].skills[0], type: 'not-a-game-skill-type' }],
   }],
 }, {
   territoryId: 'country:v442:north', territoryKind: 'country',
