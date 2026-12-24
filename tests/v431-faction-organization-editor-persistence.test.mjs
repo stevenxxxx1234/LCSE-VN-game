@@ -44,9 +44,11 @@ assert.equal(subsidiary.organizationStructure.equityHoldings[0].shareBasisPoints
 
 const service = read('services/factionIdentityService.ts');
 const editor = read('components/FactionOrganizationEditor.tsx');
-const structureValidation = service.indexOf('validateFactionOrganizationStructure(nextCountries)');
-const worldCommit = service.indexOf('await useWorldStore.getState()._internal_setCountries(nextCountries)');
-const structureReadback = service.indexOf('organizationStructure ?? null');
+const saveStart = service.indexOf('export async function saveFactionOrganization');
+const saveSource = service.slice(saveStart);
+const structureValidation = saveSource.indexOf('validateFactionOrganizationStructure(nextCountries)');
+const worldCommit = saveSource.indexOf('await useWorldStore.getState()._internal_setCountries(nextCountries)');
+const structureReadback = saveSource.indexOf('organizationStructure ?? null');
 assert.ok(service.includes('organizationStructure?: FactionOrganizationStructureV1 | null'),
   'FactionOrganization editor command accepts an explicit optional structure update');
 assert.ok(service.includes("const organizationStructureSpecified = Object.prototype.hasOwnProperty.call(input.update, 'organizationStructure')"),
