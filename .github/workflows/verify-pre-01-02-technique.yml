@@ -67,6 +67,11 @@ on:
       - services/turnTransaction.ts
       - components/TechniqueLibraryPanel.tsx
       - tests/v403-technique-template-example-lifecycle.test.mjs
+      - tests/v404-technique-ai-example-diversity.test.mjs
+      - services/aiService.ts
+      - services/openAICompatibleProvider.ts
+      - services/geminiProvider.ts
+      - components/TechniqueLibraryPanel.tsx
       - domain/techniqueProgressionRules.ts
       - stores/useWorldStore.ts
       - domain/techniqueLibraryRules.ts
@@ -182,6 +187,9 @@ jobs:
 
       - name: Run V403 editable technique template example lifecycle
         run: npm run test:v403-technique-template-example-lifecycle
+
+      - name: Run V404 technique AI example diversity
+        run: npm run test:v404-technique-ai-example-diversity
 
       - name: Run existing technique, NPC, mode and persistence regression gates
         shell: bash
