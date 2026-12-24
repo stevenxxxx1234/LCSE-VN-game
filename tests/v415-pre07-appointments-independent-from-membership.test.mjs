@@ -106,8 +106,17 @@ for (const functionName of ['leaveFactionMembership', 'expelFactionMember']) {
   const end = service.indexOf('\n}\n', start);
   const body = service.slice(start, end);
   assert.ok(start >= 0 && end > start);
-  assert.doesNotMatch(body, /otherRoles|nonMemberRoles|activeContracts|roleKind !== 'member'/,
-    `${functionName} does not block B-layer membership removal due to ordinary C-layer positions or contracts`);
+  assert.doesNotMatch(body, /if\\s*\\([^)]*(?:otherRoles|nonMemberRoles|activeContracts|roleKind\\s*!==\\s*'member')/s,
+    `${functionName} does not gate B-layer membership removal on ordinary C-layer positions or employment contracts`);
+  if (functionName === 'leaveFactionMembership') {
+    assert.ok(body.includes("const nonMemberRolesBefore = assignments.filter(row => row.roleKind !== 'member');")
+      && body.includes('JSON.stringify(nonMemberRolesAfter) !== JSON.stringify(nonMemberRolesBefore)'),
+      'voluntary exit preserves ordinary positions by comparing their before/after projection, not by blocking exit');
+  } else {
+    assert.ok(body.includes("const nonMemberRoles = assignments.filter(row => row.roleKind !== 'member');")
+      && body.includes('JSON.stringify(nonMemberRolesAfter) !== JSON.stringify(nonMemberRoles)'),
+      'administrative expulsion preserves ordinary positions by comparing their before/after projection, not by blocking expulsion');
+  }
   assert.ok(body.includes("row.roleKind === 'member'"),
     `${functionName} removes only the member-role assignment`);
   assert.ok(body.includes('ownerCharacterId') && body.includes('controllerCharacterId'),
