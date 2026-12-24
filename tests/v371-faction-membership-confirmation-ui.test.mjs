@@ -12,8 +12,11 @@ assert.match(characterPanel, /enrollments.*some/u, 'exit action also recognizes 
 assert.match(characterPanel, /sameNameCount === 1/u, 'legacy name-only membership is accepted only with unique character identity');
 assert.doesNotMatch(characterPanel, /roleTitles\.includes\(defaultFactionRoleTitle\('member'\)\)/u, 'display labels are not used as authoritative membership evidence');
 assert.match(characterPanel, /return isMember\s*\?/, 'show the exit affordance to every formal member, including NPC members');
-assert.match(characterPanel, /disabled=\{busyFactionId !== null \|\| !!exitBlockedReason\}/, 'show the action as disabled with an explanation when ownership or a separate organization position blocks it');
+assert.match(characterPanel, /disabled=\{busyFactionId !== null \|\| !!exitBlockedReason\}/, 'show the action as disabled only for protected ownership/control roles');
 assert.doesNotMatch(characterPanel, /hasActiveEmployment|请先结束该势力的在职合同/u, 'a separate C-layer employment contract does not block B-layer membership exit');
+assert.match(characterPanel, /hasProtectedControlRole/);
+assert.doesNotMatch(characterPanel, /roleKind !== 'member'/u,
+  'ordinary C-layer positions do not block B-layer membership exit');
 assert.match(characterPanel, /退出后仍可继续在该组织任职/u, 'the confirmation explains that employment remains active after membership exit');
 assert.match(characterPanel, /leaveFactionMembership\(/, 'the existing authoritative leave service remains the only mutation path');
 assert.match(characterPanel, /role="dialog"[\s\S]*?确认退出/);
