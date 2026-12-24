@@ -6,6 +6,7 @@ const require = createRequire(import.meta.url);
 const position = require('../.test-build/domain/factionPositionRules.js');
 const identity = require('../.test-build/domain/factionIdentityRules.js');
 const membership = require('../.test-build/domain/factionMembershipRules.js');
+const skillRules = require('../.test-build/domain/professionRules.js');
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 
 const policy = position.createDefaultFactionPositionPolicy();
