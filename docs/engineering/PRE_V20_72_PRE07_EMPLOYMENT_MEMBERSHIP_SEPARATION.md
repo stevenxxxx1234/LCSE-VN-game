@@ -116,3 +116,24 @@ V413 已在 GitHub Actions run `51481448971`（commit `cf8009522798c098ad2fed856
 更新 V371 UI 回归和 V224 source guard，使其验证新分层读模型，而不是强制主界面继续调用旧合并 API。
 
 GitHub Actions run `51483312613`（commit `73e3a70b03e2f9ca1bc1e883c6df84847d81ee3e5a2b8506764dfa106ab98522`）完整通过。  
+
+## 10. V415：普通组织任命与正式成员关系独立
+
+### 变更边界
+- `assignFactionRole` 新增可选 `membershipEffect: 'add' | 'preserve'`。
+- 未传选项时默认沿用旧的自动成员投影，保障旧迁移入口和既有直接调用者兼容；显式 `roleKind='member'` 即使传 `preserve` 仍会创建正式成员身份。
+- 新组织服务入口对 owner/controller/manager/supervisor/executive/custom appointment 显式传 `preserve`，只登记职位，不制造 B 层成员 ID/姓名记录。
+- 现有成员的职位变更不重写其成员 ID/姓名状态；服务在提交后同时核对稳定 ID 与旧姓名兼容投影。
+- 移除 `roleKind='member'` 时，不再因在职合同或经理/主管等普通职位而保留成员身份；若仍有另一个成员角色或有效学员 Enrollment，则保留 B 层关联。所有者/掌控人职务仍走独立保护和变更流程。
+- 主动退出与管理逐出只移除 B 层成员角色、成员 ID/姓名和 Enrollment；普通组织任命及 C 层 Profession 合同继续保留。只有所有者/掌控人/领袖控制权仍阻止直接退出/逐出。
+
+### V415 验收
+新增 `tests/v415-pre07-appointments-independent-from-membership.test.mjs`，覆盖：
+1. 不传 membershipEffect 的旧 helper 调用仍按旧行为追加成员投影；
+2. 新服务显式 preserve 不新增、不重写 B 层成员 ID 与姓名投影；
+3. 显式 member role 无条件建立 B 层身份；
+4. 移除 member role 不受活动合同或普通任命影响；学员 Enrollment 保持独立 B 层事实；
+5. leave/expel 仅移除 member-role assignment，保留普通任命和雇佣；
+6. UI 不再以普通任命/雇佣为成员退出/逐出的阻断条件。
+
+当前 V415 已提交并接入 CI；对应 GitHub Actions run 完成前不标记通过。  
