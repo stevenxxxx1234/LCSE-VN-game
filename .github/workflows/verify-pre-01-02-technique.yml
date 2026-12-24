@@ -74,6 +74,8 @@ on:
       - tests/v408-technique-example-concurrency.test.mjs
       - domain/saveBundleContract.ts
       - tests/v409-technique-library-save-bundle.test.mjs
+      - tests/v410-legacy-technique-supernal-migration.test.mjs
+      - domain/techniqueProgressionRules.ts
       - stores/useWorldStore.ts
       - domain/techniqueRules.ts
       - domain/techniqueTemplateRules.ts
@@ -216,6 +218,9 @@ jobs:
 
       - name: Run V409 technique library save bundle compatibility
         run: npm run test:v409-technique-library-save-bundle
+
+      - name: Run V410 legacy technique supernal migration boundary
+        run: npm run test:v410-legacy-technique-supernal-migration
 
       - name: Run existing technique, NPC, mode and persistence regression gates
         shell: bash
