@@ -11,6 +11,9 @@ import type { FactionMembershipPolicy } from '../domain/factionMembershipRules';
 import { validateFactionMembershipPolicy } from '../domain/factionMembershipRules';
 import type { FactionPositionPolicy, FactionPositionRoleKind } from '../domain/factionPositionRules';
 import { validateFactionPositionPolicy } from '../domain/factionPositionRules';
+import type { FactionOrganizationStructureV1 } from '../domain/factionOrganizationStructureRules';
+import { validateFactionOrganizationStructure } from '../domain/factionOrganizationStructureRules';
+import '../domain/v430ModelExtensions';
 import '../domain/v427ModelExtensions';
 import { prepareFactionMembershipDeparture } from '../domain/factionMembershipLifecycleRules';
 import '../domain/v416ModelExtensions';
@@ -95,6 +98,8 @@ export interface FactionEditorUpdate {
   membershipPolicy?: FactionMembershipPolicy | null;
   /** Omitted preserves legacy position semantics; null explicitly removes only an unused policy. */
   positionPolicy?: FactionPositionPolicy | null;
+  /** Omitted preserves legacy unknown structure; null removes only when no children/controllers still reference it. */
+  organizationStructure?: FactionOrganizationStructureV1 | null;
 }
 
 /** Save faction profile, leadership, ownership/controller identity and techniques as one rollback unit. */
@@ -121,6 +126,14 @@ export async function saveFactionOrganization(input: { factionId: string; update
   }
   const positionPolicySpecified = Object.prototype.hasOwnProperty.call(input.update, 'positionPolicy');
   const positionPolicy = input.update.positionPolicy;
+  const organizationStructureSpecified = Object.prototype.hasOwnProperty.call(input.update, 'organizationStructure');
+  const organizationStructure = input.update.organizationStructure;
+  if (organizationStructureSpecified && organizationStructure !== null && organizationStructure !== undefined
+    && (organizationStructure.schemaVersion !== 1
+      || !Array.isArray(organizationStructure.controllerFactionIds)
+      || !Array.isArray(organizationStructure.equityHoldings))) {
+    throw new Error('组织总部/分支/子公司结构格式无效。');
+  }
   if (positionPolicySpecified && positionPolicy !== null && positionPolicy !== undefined) {
     const positionErrors = validateFactionPositionPolicy(positionPolicy);
     if (positionErrors.length) {
@@ -237,6 +250,15 @@ export async function saveFactionOrganization(input: { factionId: string; update
           tiers: positionPolicy.tiers.map(row => ({ ...row, allOf: { ...row.allOf } })),
         };
       }
+      if (organizationStructureSpecified) {
+        if (!organizationStructure) delete (next as any).organizationStructure;
+        else (next as any).organizationStructure = {
+          ...organizationStructure,
+          ...(organizationStructure.parentFactionId ? { parentFactionId: organizationStructure.parentFactionId } : {}),
+          controllerFactionIds: [...organizationStructure.controllerFactionIds],
+          equityHoldings: organizationStructure.equityHoldings.map(row => ({ ...row })),
+        };
+      }
       if (membershipPolicySpecified) {
         if (membershipPolicy === null || membershipPolicy === undefined) delete (next as any).membershipPolicy;
         else (next as any).membershipPolicy = {
@@ -258,6 +280,12 @@ export async function saveFactionOrganization(input: { factionId: string; update
       if (controllerToAssign) next = assignFactionRole(next, controllerToAssign, 'controller', '掌控人', useGameStore.getState().gameTimeInHours, 'manual', { membershipEffect: 'preserve' });
       return next;
     });
+    if (organizationStructureSpecified) {
+      const structureValidation = validateFactionOrganizationStructure(nextCountries);
+      if (!structureValidation.ok) {
+        throw new Error(`组织层级、控制权与股权结构无效：${structureValidation.errors.join('；')}`);
+      }
+    }
     await useWorldStore.getState()._internal_setCountries(nextCountries);
     const committed = locateFaction(useWorldStore.getState().countries, factionId).faction;
     // Keep all ID-linked profession contracts and legacy asset mirrors readable
@@ -294,7 +322,9 @@ export async function saveFactionOrganization(input: { factionId: string; update
       || membershipPolicySpecified && JSON.stringify((committed as any).membershipPolicy ?? null)
         !== JSON.stringify(membershipPolicy ?? null)
       || positionPolicySpecified && JSON.stringify((committed as any).positionPolicy ?? null)
-        !== JSON.stringify(positionPolicy ?? null)) {
+        !== JSON.stringify(positionPolicy ?? null)
+      || organizationStructureSpecified && JSON.stringify((committed as any).organizationStructure ?? null)
+        !== JSON.stringify(organizationStructure ?? null)) {
       throw new Error('势力编辑写入后的权威状态核验失败，已回滚。');
     }
     return committed;
