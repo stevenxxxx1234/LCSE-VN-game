@@ -109,7 +109,7 @@ try {
   const tampered = { ...bundle, data: {
     ...bundle.data,
     visualNovelWorldState_v2: world({
-      techniqueLibrary: [{ ...definition, description: '被篡改的定义' }],
+      techniqueLibrary: [{ ...definition, effectProfile: { cultivationGrowthBonusBps: 999999 } }],
       techniqueTemplateExamples: [example],
     }),
   } };
