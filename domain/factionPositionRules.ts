@@ -374,8 +374,10 @@ export function createFactionPositionWorkShiftAttendanceReceipt(
     || highestGrade < grade) {
     throw new Error('FACTION_POSITION_WORK_SHIFT_POSITION_GRADE_INVALID');
   }
+  // Event-scoped identity permits many attendance facts on one long-lived
+  // Profession contract while keeping one immutable receipt per committed event.
   const sourceHash = stablePositionSourceHash(JSON.stringify([
-    input.employerFactionId, input.characterId, input.contractId,
+    input.employerFactionId, input.characterId, input.contractId, input.sourceReferenceId,
   ]));
   return {
     receiptId: `receipt:c-position-work-shift:${sourceHash}`,
