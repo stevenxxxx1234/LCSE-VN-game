@@ -2,6 +2,7 @@ import { EquipmentSlot, Item } from '../types';
 import { canCharacterUseEroticAttireSlots, isItemCompatibleWithSlot } from './equipmentRules';
 import { isFemaleSex } from '../services/genderUtils';
 import { planInventoryAdditions, validateUniqueItemOwnership } from './itemOwnership';
+import { validateFemaleOnlyItemUse } from './femaleOnlyRules';
 
 export interface ItemTransactionCharacter {
   characterId?: string;
