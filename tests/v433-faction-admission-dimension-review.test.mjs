@@ -310,6 +310,102 @@ try {
     reviewerCharacterId: reviewerId, requestId: 'review:v433:unauthorized',
   }), /REVIEW_PERMISSION_DENIED/);
 
+  // A-layer sign-off must come from the exact jurisdiction issuer, not merely
+  // the organization whose admission panel hosts the application.
+  const secondApplicantId = 'char_v433_second_applicant';
+  const territorialIssuerId = 'f:v433:territorial-issuer';
+  characters = [...characters, {
+    characterId: secondApplicantId,
+    name: '第二位申请者',
+    lifeStatus: 'alive',
+    territorialAffiliations: [],
+    professions: [],
+    skills: [],
+  }, {
+    characterId: territorialReviewerId,
+    name: '领地签发机关负责人',
+    lifeStatus: 'alive',
+    territorialAffiliations: [],
+    professions: [],
+    skills: [],
+  }];
+  const territorialIssuer = {
+    id: territorialIssuerId,
+    name: '北境独立登记机关',
+    tier: 3,
+    description: '',
+    leader: '',
+    controllerCharacterId: territorialReviewerId,
+    members: [],
+    memberCharacterIds: [],
+    roleAssignments: [],
+    enrollments: [],
+    assets: {},
+    diplomacy: [],
+  };
+  const northBeforeIssuerChange = countries[0];
+  const secondApplication = {
+    ...application,
+    applicationId: 'faction-admission:request:v433:issuer-review',
+    requestId: 'request:v433:issuer-review',
+    applicantCharacterId: secondApplicantId,
+    selectedDimensions: ['A'],
+    selection: {
+      territorialOptionIds: ['A:citizen:country:country:v433:north:none'],
+      requestMembership: false,
+      jobOpeningIds: [],
+      jobSkillIdByOpeningId: {},
+      retainExistingTerritorialAffiliationIds: [],
+      endExistingTerritorialAffiliationIds: [],
+    },
+    dimensionStatuses: { A: 'pending', B: 'pending', C: 'pending' },
+    decisionHistory: [],
+    selectedMembershipOption: undefined,
+    selectedJobOptions: [],
+    selectedTerritorialOptions: [{
+      optionId: 'A:citizen:country:country:v433:north:none',
+      dimension: 'A',
+      kind: 'citizen',
+      territoryId: 'country:v433:north',
+      territoryKind: 'country',
+      territoryName: '北境共和国',
+      issuerFactionId: territorialIssuerId,
+      alreadyActive: false,
+    }],
+    status: 'pending',
+  };
+  countries = [{
+    ...northBeforeIssuerChange,
+    territorialAuthority: {
+      ...northBeforeIssuerChange.territorialAuthority,
+      citizenshipIssuerFactionId: territorialIssuerId,
+    },
+    factions: [...northBeforeIssuerChange.factions, territorialIssuer],
+  }, ...countries.slice(1)];
+  countries = countries.map(country => ({
+    ...country,
+    factions: (country.factions || []).map(row => row.id === factionId
+      ? { ...row, factionAdmissionApplications: [...(row.factionAdmissionApplications || []), secondApplication] }
+      : row),
+  }));
+  await assert.rejects(service.approveFactionAdmissionDimension({
+    factionId,
+    applicationId: secondApplication.applicationId,
+    dimension: 'A',
+    reviewerCharacterId: reviewerId,
+    requestId: 'review:v433:wrong-territorial-issuer',
+  }), /TERRITORIAL_AUTHORITY_ACTOR_UNAUTHORIZED/);
+  const approvedByTerritorialIssuer = await service.approveFactionAdmissionDimension({
+    factionId,
+    applicationId: secondApplication.applicationId,
+    dimension: 'A',
+    reviewerCharacterId: territorialReviewerId,
+    requestId: 'review:v433:correct-territorial-issuer',
+  });
+  assert.equal(approvedByTerritorialIssuer.dimensionStatuses.A, 'approved');
+  assert.equal(calls.grant.at(-1).actorCharacterId, territorialReviewerId);
+  assert.equal(calls.grant.at(-1).characterId, secondApplicantId);
+
   const serviceSource = readFileSync(new URL('../services/factionAdmissionService.ts', import.meta.url), 'utf8');
   assert.ok(serviceSource.includes('grantTerritorialAffiliation'));
   assert.ok(serviceSource.includes('applyToFaction(applicant.characterId!, faction.id)'));
