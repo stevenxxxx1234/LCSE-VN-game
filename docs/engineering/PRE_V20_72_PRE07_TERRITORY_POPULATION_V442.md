@@ -25,7 +25,7 @@ V442 建立独立的 Country/City `TerritoryPopulation` 人口状态：
 - 修为与精神技能 0–12 阶分布；
 - 11 项战斗属性主阶/子阶联合分布；
 - 完整 14 项 AptitudeStat 分布（cultivation、spirit、enlightenment、strength、agility、constitution、charm、金/木/水/火/土/风/雷 affinity）；
-- skillProfileDistribution：按完整 SkillType、分类/子类、主阶/子阶技能集合形成互斥画像桶，保留未评估人数；
+- skillProfileDistribution：按现有 Character Skill 的 name/type/tier/subTier/currentEP 及 AbilityRecord 可选 category/subCategory/qualityTier/proficiency 技能集合形成互斥画像桶，保留未评估人数；
 - 更新时间、Actor、sourceEventId、append-only transition history。
 
 人口画像允许属性尚未评估，但未评估人数必须单独保留；未知不等于零能力，也不能从世界生成文本推断。
@@ -35,7 +35,7 @@ V442 建立独立的 Country/City `TerritoryPopulation` 人口状态：
 TERRITORY_POPULATION_RULESET_V1 集中限制人口、年龄、魅力和画像桶最大值。
 
 - 性别分布必须总计等于 totalPopulationCount；
-- 年龄/魅力数值桶 + 对应未评估人数必须等于总人口；
+- 年龄/魅力数值桶 + 对应未评估人数必须等于总人口；技能档案按 Character Skill/AbilityRecord 的真实字段校验，并拒绝被全局内容禁令禁止的技能名称/分类；
 - 修为/精神等级分布必须总计等于总人口；
 - 11 项 combatStats 每项都以 `tier:subTier` 为联合桶键，合法主阶 0–12、子阶 0–4，所有桶人数总和相等；
 - 14 项 aptitude 分布逐项校验 0–5 阶，0 表示尚未评估；
