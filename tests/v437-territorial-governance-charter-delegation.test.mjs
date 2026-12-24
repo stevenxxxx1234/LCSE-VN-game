@@ -17,6 +17,7 @@ const cityRegistrarId = 'faction:v437:harbor-registrar';
 const controllerId = 'char_v437_government_controller';
 const nonControllerId = 'char_v437_non_controller';
 const cityControllerId = 'char_v437_city_controller';
+const otherRootControllerId = 'char_v437_other_root_controller';
 const applicantId = 'char_v437_applicant';
 
 const faction = (id, name, extra = {}) => ({
@@ -33,7 +34,10 @@ const buildWorld = () => [{
       controllerCharacterId: controllerId,
       ownerCharacterId: nonControllerId,
     }),
-    faction(rootOtherId, '北境公共服务机关', { organizationType: 'government' }),
+    faction(rootOtherId, '北境公共服务机关', {
+      organizationType: 'government',
+      controllerCharacterId: otherRootControllerId,
+    }),
   ],
   cities: [{
     id: 'city:v437:harbor',
@@ -57,6 +61,7 @@ let gameTimeInHours = 900;
 let characters = [
   { characterId: controllerId, name: '政府掌控人', lifeStatus: 'alive', territorialAffiliations: [] },
   { characterId: nonControllerId, name: '政府所有者', lifeStatus: 'alive', territorialAffiliations: [] },
+  { characterId: otherRootControllerId, name: '公共服务机关掌控人', lifeStatus: 'alive', territorialAffiliations: [] },
   { characterId: cityControllerId, name: '城市登记局掌控人', lifeStatus: 'alive', territorialAffiliations: [] },
   { characterId: applicantId, name: '居民申请者', lifeStatus: 'alive', territorialAffiliations: [] },
 ];
