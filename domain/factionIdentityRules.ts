@@ -226,14 +226,26 @@ export function deriveFactionRosterLayers(
 ): FactionRosterLayers {
   const normalized = normalizeLegacyFactionLeadership(faction);
   const legacyRows = deriveFactionRoster(normalized, characters);
+  // Membership is grounded in explicit member IDs, the member role, or a
+  // uniquely-resolved legacy name. A manager/owner/controller assignment by
+  // itself is an appointment, not an inferred member admission.
+  const memberIds = new Set<string>(normalized.memberCharacterIds || []);
+  for (const assignment of cleanRoleAssignments(normalized)) {
+    if (assignment.roleKind === 'member') memberIds.add(assignment.characterId);
+  }
+  const legacyMemberKeys = new Set<string>();
+  for (const name of normalized.members || []) {
+    const resolved = uniqueCharacterByName(name, characters);
+    if (resolved?.characterId) memberIds.add(resolved.characterId);
+    else legacyMemberKeys.add(`legacy:${name}`);
+  }
   const memberRows = legacyRows.map(row => ({
     ...row,
     roleTitles: row.roleTitles.filter(title => !title.endsWith('（在职）')),
     sourceKinds: row.sourceKinds.filter(source => source !== 'profession-contract'),
-  })).filter(row => row.sourceKinds.some(source =>
-    source === 'member-id' || source === 'legacy-name' || source === 'role-assignment'
-      || source === 'controller' || source === 'owner' || source === 'legacy-leader-migrated',
-  ));
+  })).filter(row => row.characterId
+    ? memberIds.has(row.characterId)
+    : legacyMemberKeys.has(`legacy:${row.characterName}`));
 
   const positions = new Map<string, FactionRosterEntry>();
   const byId = new Map(characters.filter(row => row.characterId).map(row => [row.characterId!, row]));
