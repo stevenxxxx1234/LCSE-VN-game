@@ -366,7 +366,21 @@ function assertMaterializableMemberProfile(
 function buildMaterializedCharacter(input: {
   const snapshot = profile.characterSnapshot;
   if (!snapshot) throw new Error('COHORT_CHARACTER_SNAPSHOT_REQUIRED');
+  if (profile.ageInDays === null) throw new Error('COHORT_CHARACTER_AGE_UNASSESSED');
   if (profile.charmValue === null) throw new Error('COHORT_CHARACTER_CHARM_VALUE_UNASSESSED');
+  if (profile.cultivationTier === 0 || profile.spiritTier === 0) {
+    throw new Error('COHORT_CHARACTER_PROGRESSION_UNASSESSED');
+  }
+  if (!profile.skillsAssessed || !profile.professionsAssessed) {
+    throw new Error('COHORT_CHARACTER_SKILLS_OR_PROFESSIONS_UNASSESSED');
+  }
+  if (!profile.aptitudes || Object.values(profile.aptitudes).some(value => value === null || value === undefined)) {
+    throw new Error('COHORT_CHARACTER_APTITUDE_UNASSESSED');
+  }
+  if (!profile.combatStats || Object.values(profile.combatStats).some(stat =>
+    !stat || stat.tier === 0 && stat.subTier === 0)) {
+    throw new Error('COHORT_CHARACTER_COMBAT_STATS_UNASSESSED');
+  }
 
   characterId: string;
   displayName: string;
