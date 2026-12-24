@@ -260,15 +260,16 @@ export function buildFactionAdmissionPlan(input: {
       errors.push(`FACTION_ADMISSION_JOB_OPENING_INVALID:${opening.id}:${openingErrors.join(';')}`);
       continue;
     }
-    const gradeMode = faction.positionPolicy?.enabled ? 'five-tier' : 'legacy-ungraded';
-    if (gradeMode === 'five-tier') {
-      const policyErrors = validateFactionPositionPolicy(faction.positionPolicy);
+    const positionPolicy = faction.positionPolicy;
+    const gradeMode = positionPolicy?.enabled ? 'five-tier' : 'legacy-ungraded';
+    if (gradeMode === 'five-tier' && positionPolicy) {
+      const policyErrors = validateFactionPositionPolicy(positionPolicy);
       if (policyErrors.length) {
         errors.push(...policyErrors);
         continue;
       }
       if (!opening.organizationPositionRoleKind || !opening.organizationPositionTier
-        || opening.organizationPositionTier < faction.positionPolicy.initialTierByRoleKind[opening.organizationPositionRoleKind]) {
+        || opening.organizationPositionTier < positionPolicy.initialTierByRoleKind[opening.organizationPositionRoleKind]) {
         errors.push(`FACTION_ADMISSION_JOB_POSITION_GRADE_INVALID:${opening.id}`);
         continue;
       }
@@ -284,9 +285,14 @@ export function buildFactionAdmissionPlan(input: {
       gradeMode,
       openingsRemaining: opening.openingsRemaining,
       eligibleSkills: (input.character.skills || [])
-        .filter(skill => skill.category === opening.requiredSkillCategory
-          && skill.subCategory === opening.requiredSkillSubCategory
-          && skill.tier >= opening.minimumSkillTier)
+        .filter(skill => {
+          // Profession categories are persisted as additive runtime skill metadata
+          // on legacy Skill records; the protected base Skill type only owns type/tier.
+          const categorized = skill as typeof skill & { category?: string; subCategory?: string };
+          return categorized.category === opening.requiredSkillCategory
+            && categorized.subCategory === opening.requiredSkillSubCategory
+            && skill.tier >= opening.minimumSkillTier;
+        })
         .map(skill => ({ skillId: skill.id, skillName: skill.name, tier: skill.tier }))
         .sort((a, b) => b.tier - a.tier || a.skillId.localeCompare(b.skillId)),
     });
