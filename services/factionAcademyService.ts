@@ -100,8 +100,16 @@ function buildFactionMembershipQualificationEvidence(
 }
 
 function hasActiveFactionMembershipRecord(faction: Faction, characterId: string): boolean {
-  return (faction.membershipRecords || []).some(record =>
-    record.characterId === characterId && (record.status === 'active' || record.status === 'suspended'));
+  const records = (faction as any).membershipRecords;
+  if (records === undefined) return false;
+  if (!Array.isArray(records)) throw new Error('组织正式成员记录集合损坏，拒绝继续申请。');
+  for (const record of records) {
+    if (!record || typeof record !== 'object' || Array.isArray(record)) {
+      throw new Error('组织正式成员记录包含畸形记录，拒绝继续申请。');
+    }
+    if (record.characterId === characterId && (record.status === 'active' || record.status === 'suspended')) return true;
+  }
+  return false;
 }
 
 function cloneCountries(): Country[] {
