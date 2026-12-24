@@ -1,0 +1,254 @@
+import type { Country, Faction } from '../types';
+import './v213ModelExtensions';
+import { normalizeWorldGraphIds } from './worldGraphRules';
+import { allWorldFactions } from './worldTerritory';
+
+export type FactionOrganizationNodeKind =
+  | 'independent'
+  | 'headquarters'
+  | 'branch'
+  | 'subsidiary'
+  | 'division';
+export type FactionOrganizationControlMode =
+  | 'none'
+  | 'operational'
+  | 'governance'
+  | 'full'
+  | 'shared';
+
+export interface FactionOrganizationEquityHolding {
+  holderKind: 'faction' | 'character';
+  holderId: string;
+  /** Basis points: 1 = 0.01%, 10,000 = 100%. */
+  shareBasisPoints: number;
+}
+
+export interface FactionOrganizationStructureV1 {
+  schemaVersion: 1;
+  nodeKind: FactionOrganizationNodeKind;
+  /** Organizational hierarchy only; not a geographic parentRegionId. */
+  parentFactionId?: string;
+  /** Explicit command/control authority, independent from parent hierarchy and equity. */
+  controlMode: FactionOrganizationControlMode;
+  controllerFactionIds: string[];
+  /** Equity/ownership ledger; never derives controlMode or controllerFactionIds. */
+  equityHoldings: FactionOrganizationEquityHolding[];
+}
+
+export interface FactionOrganizationStructureValidation {
+  ok: boolean;
+  errors: string[];
+  factionCount: number;
+  structureCount: number;
+}
+
+const ID_PATTERN = /^[a-zA-Z0-9:._-]{3,180}$/;
+const NODE_KINDS: readonly FactionOrganizationNodeKind[] = [
+  'independent', 'headquarters', 'branch', 'subsidiary', 'division',
+];
+const CONTROL_MODES: readonly FactionOrganizationControlMode[] = [
+  'none', 'operational', 'governance', 'full', 'shared',
+];
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return !!value && typeof value === 'object' && !Array.isArray(value);
+}
+
+function collectFactionMap(worldCountries: readonly Country[]): Map<string, Faction> {
+  const map = new Map<string, Faction>();
+  for (const row of allWorldFactions(worldCountries)) {
+    if (!row.id || map.has(row.id)) throw new Error('FACTION_ORGANIZATION_DUPLICATE_FACTION_ID');
+    map.set(row.id, row);
+  }
+  return map;
+}
+
+function findCycle(graph: Map<string, string[]>): string[] | undefined {
+  const visiting = new Set<string>();
+  const visited = new Set<string>();
+  const stack: string[] = [];
+  const visit = (id: string): string[] | undefined => {
+    if (visiting.has(id)) {
+      const start = stack.indexOf(id);
+      return [...stack.slice(start), id];
+    }
+    if (visited.has(id)) return undefined;
+    visiting.add(id);
+    stack.push(id);
+    for (const next of graph.get(id) || []) {
+      const cycle = visit(next);
+      if (cycle) return cycle;
+    }
+    stack.pop();
+    visiting.delete(id);
+    visited.add(id);
+    return undefined;
+  };
+  for (const id of graph.keys()) {
+    const cycle = visit(id);
+    if (cycle) return cycle;
+  }
+  return undefined;
+}
+
+function validateStructure(faction: Faction, factionMap: Map<string, Faction>): string[] {
+  const value = (faction as Faction & { organizationStructure?: unknown }).organizationStructure;
+  if (value === undefined) return [];
+  if (!isRecord(value) || value.schemaVersion !== 1
+    || Object.keys(value).some(key => ![
+      'schemaVersion', 'nodeKind', 'parentFactionId', 'controlMode', 'controllerFactionIds', 'equityHoldings',
+    ].includes(key))
+    || !NODE_KINDS.includes(value.nodeKind as FactionOrganizationNodeKind)
+    || !CONTROL_MODES.includes(value.controlMode as FactionOrganizationControlMode)
+    || !Array.isArray(value.controllerFactionIds)
+    || !Array.isArray(value.equityHoldings)) {
+    return ['FACTION_ORGANIZATION_STRUCTURE_INVALID'];
+  }
+
+  const row = value as unknown as FactionOrganizationStructureV1;
+  const errors: string[] = [];
+  const isRoot = row.nodeKind === 'independent' || row.nodeKind === 'headquarters';
+  if (isRoot && row.parentFactionId !== undefined) errors.push('FACTION_ORGANIZATION_ROOT_HAS_PARENT');
+  if (!isRoot && (!row.parentFactionId || !ID_PATTERN.test(row.parentFactionId))) {
+    errors.push('FACTION_ORGANIZATION_CHILD_PARENT_REQUIRED');
+  }
+  if (row.parentFactionId === faction.id) errors.push('FACTION_ORGANIZATION_SELF_PARENT');
+  if (row.parentFactionId && !factionMap.has(row.parentFactionId)) errors.push('FACTION_ORGANIZATION_PARENT_NOT_FOUND');
+  if (row.parentFactionId && factionMap.has(row.parentFactionId)) {
+    const parentStructure = (factionMap.get(row.parentFactionId) as Faction & { organizationStructure?: FactionOrganizationStructureV1 }).organizationStructure;
+    if (!parentStructure) errors.push('FACTION_ORGANIZATION_PARENT_STRUCTURE_NOT_CONFIGURED');
+    if (parentStructure?.nodeKind === 'independent' && row.nodeKind === 'branch') {
+      errors.push('FACTION_ORGANIZATION_BRANCH_PARENT_MUST_BE_HEADQUARTERS_OR_BRANCH');
+    }
+  }
+
+  const controllers = new Set<string>();
+  for (const id of row.controllerFactionIds) {
+    if (typeof id !== 'string' || !ID_PATTERN.test(id)) errors.push('FACTION_ORGANIZATION_CONTROLLER_ID_INVALID');
+    else if (id === faction.id) errors.push('FACTION_ORGANIZATION_SELF_CONTROL');
+    else if (!factionMap.has(id)) errors.push('FACTION_ORGANIZATION_CONTROLLER_NOT_FOUND');
+    if (typeof id === 'string' && controllers.has(id)) errors.push('FACTION_ORGANIZATION_CONTROLLER_DUPLICATE');
+    if (typeof id === 'string') controllers.add(id);
+  }
+  if (row.controlMode === 'none' && row.controllerFactionIds.length) {
+    errors.push('FACTION_ORGANIZATION_CONTROL_NONE_HAS_CONTROLLERS');
+  }
+  if (row.controlMode !== 'none' && !row.controllerFactionIds.length) {
+    errors.push('FACTION_ORGANIZATION_CONTROL_MODE_REQUIRES_CONTROLLER');
+  }
+  if (row.nodeKind === 'branch') {
+    if (!row.parentFactionId || !row.controllerFactionIds.includes(row.parentFactionId)
+      || !['operational', 'full', 'shared'].includes(row.controlMode)) {
+      errors.push('FACTION_ORGANIZATION_BRANCH_REQUIRES_PARENT_OPERATIONAL_CONTROL');
+    }
+    if (row.equityHoldings.length) errors.push('FACTION_ORGANIZATION_BRANCH_CANNOT_ISSUE_EQUITY');
+  }
+  if (row.nodeKind === 'division' && row.equityHoldings.length) {
+    errors.push('FACTION_ORGANIZATION_DIVISION_CANNOT_ISSUE_EQUITY');
+  }
+
+  const holders = new Set<string>();
+  let totalShares = 0;
+  for (const holding of row.equityHoldings as unknown[]) {
+    if (!isRecord(holding) || !['faction', 'character'].includes(String(holding.holderKind))
+      || typeof holding.holderId !== 'string' || !ID_PATTERN.test(holding.holderId)
+      || !Number.isSafeInteger(holding.shareBasisPoints)
+      || Number(holding.shareBasisPoints) <= 0 || Number(holding.shareBasisPoints) > 10_000) {
+      errors.push('FACTION_ORGANIZATION_EQUITY_HOLDING_INVALID');
+      continue;
+    }
+    if (holding.holderKind === 'faction') {
+      if (!factionMap.has(holding.holderId)) errors.push('FACTION_ORGANIZATION_EQUITY_HOLDER_NOT_FOUND');
+      if (holding.holderId === faction.id) errors.push('FACTION_ORGANIZATION_SELF_EQUITY_HOLDER');
+    }
+    const key = `${holding.holderKind}:${holding.holderId}`;
+    if (holders.has(key)) errors.push('FACTION_ORGANIZATION_EQUITY_HOLDER_DUPLICATE');
+    holders.add(key);
+    totalShares += Number(holding.shareBasisPoints);
+  }
+  if (totalShares > 10_000) errors.push('FACTION_ORGANIZATION_EQUITY_EXCEEDS_100_PERCENT');
+  return [...new Set(errors)];
+}
+
+/**
+ * Validates a multi-level organizational group independently from geographic
+ * Country/City containment, A/B/C membership and professional employment.
+ * Parent hierarchy, explicit command control and equity are three separate graphs.
+ */
+export function validateFactionOrganizationStructure(
+  worldCountries: readonly Country[],
+): FactionOrganizationStructureValidation {
+  let normalized: Country[];
+  try {
+    normalized = normalizeWorldGraphIds(worldCountries);
+  } catch {
+    return {
+      ok: false,
+      errors: ['FACTION_ORGANIZATION_WORLD_GRAPH_INVALID'],
+      factionCount: 0,
+      structureCount: 0,
+    };
+  }
+  let factions: Map<string, Faction>;
+  try {
+    factions = collectFactionMap(normalized);
+  } catch {
+    return {
+      ok: false,
+      errors: ['FACTION_ORGANIZATION_DUPLICATE_FACTION_ID'],
+      factionCount: 0,
+      structureCount: 0,
+    };
+  }
+
+  const errors: string[] = [];
+  const parentGraph = new Map<string, string[]>();
+  const controlGraph = new Map<string, string[]>();
+  let structureCount = 0;
+  for (const faction of factions.values()) {
+    const structure = (faction as Faction & { organizationStructure?: FactionOrganizationStructureV1 }).organizationStructure;
+    if (!structure) continue;
+    structureCount += 1;
+    errors.push(...validateStructure(faction, factions));
+    if (structure.parentFactionId) {
+      parentGraph.set(faction.id, [structure.parentFactionId]);
+    }
+    if (structure.controllerFactionIds?.length) {
+      controlGraph.set(...[faction.id, structure.controllerFactionIds] as [string, string[]]);
+    }
+  }
+
+  const parentCycle = findCycle(parentGraph);
+  if (parentCycle) errors.push(`FACTION_ORGANIZATION_PARENT_CYCLE:${parentCycle.join('->')}`);
+  const controlCycle = findCycle(controlGraph);
+  if (controlCycle) errors.push(`FACTION_ORGANIZATION_CONTROL_CYCLE:${controlCycle.join('->')}`);
+
+  const uniqueErrors = [...new Set(errors)];
+  return {
+    ok: uniqueErrors.length === 0,
+    errors: uniqueErrors,
+    factionCount: factions.size,
+    structureCount,
+  };
+}
+
+/**
+ * Resolves direct group/command relationships only. Equity is returned separately;
+ * a majority holding never manufactures operational or governance control.
+ */
+export function getFactionOrganizationStructure(
+  worldCountries: readonly Country[],
+  factionId: string,
+): FactionOrganizationStructureV1 | undefined {
+  const validation = validateFactionOrganizationStructure(worldCountries);
+  if (!validation.ok) throw new Error(`FACTION_ORGANIZATION_STRUCTURE_INVALID:${validation.errors.join(';')}`);
+  const factions = collectFactionMap(normalizeWorldGraphIds(worldCountries));
+  const faction = factions.get(factionId);
+  if (!faction) throw new Error('FACTION_ORGANIZATION_TARGET_NOT_FOUND');
+  const structure = (faction as Faction & { organizationStructure?: FactionOrganizationStructureV1 }).organizationStructure;
+  return structure ? {
+    ...structure,
+    controllerFactionIds: [...structure.controllerFactionIds],
+    equityHoldings: structure.equityHoldings.map(row => ({ ...row })),
+  } : undefined;
+}
