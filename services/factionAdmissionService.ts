@@ -283,6 +283,18 @@ function assertAdmissionDimensionReviewer(
   if (!application.selectedTerritorialOptions.length) {
     throw new Error('FACTION_ADMISSION_TERRITORIAL_ISSUER_OPTIONS_MISSING');
   }
+  const livePlan = buildFactionAdmissionPlan({
+    worldCountries: countries,
+    factionId: faction.id,
+    character: applicant,
+  });
+  const liveOptions = new Map(livePlan.territorial.map(row => [row.optionId, row]));
+  for (const option of application.selectedTerritorialOptions) {
+    const live = liveOptions.get(option.optionId);
+    if (!live || live.alreadyActive || live.issuerFactionId !== option.issuerFactionId) {
+      throw new Error('FACTION_ADMISSION_TERRITORIAL_ISSUER_OR_OPTION_CHANGED');
+    }
+  }
   const issuerIds = [...new Set(application.selectedTerritorialOptions.map(row => row.issuerFactionId))];
   for (const issuerFactionId of issuerIds) {
     const matches = findWorldFactionLocations(countries, issuerFactionId);
@@ -422,19 +434,7 @@ export async function approveFactionAdmissionDimension(input: {
       const now = useGameStore.getState().gameTimeInHours;
 
       if (input.dimension === 'A') {
-        const livePlan = buildFactionAdmissionPlan({
-          worldCountries: countries,
-          factionId: faction.id,
-          character: applicant,
-        });
-        const liveOptions = new Map(livePlan.territorial.map(row => [row.optionId, row]));
         const selectedOptions = application.selectedTerritorialOptions;
-        for (const option of selectedOptions) {
-          const live = liveOptions.get(option.optionId);
-          if (!live || live.alreadyActive || live.issuerFactionId !== option.issuerFactionId) {
-            throw new Error('FACTION_ADMISSION_TERRITORIAL_ISSUER_OR_OPTION_CHANGED');
-          }
-        }
         for (const affiliationId of application.selection.endExistingTerritorialAffiliationIds) {
           await endTerritorialAffiliation({
             // Renunciation is the applicant's explicit choice made at submission;
