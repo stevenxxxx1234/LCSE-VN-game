@@ -8,7 +8,7 @@ import { compareAbilityMastery } from './learningSourceRules';
 import { assertWorldTextAllowed } from './worldContentPolicy';
 import { sanitizeEconomyLedger } from './economy';
 import { validateFactionLibraryOffer } from './factionLibraryRules';
-import { validateFactionJobOpening } from './professionRules';
+import { isProfessionLinkedToSkill, validateFactionJobOpening, type ProfessionSkillProjection } from './professionRules';
 import { normalizeLegacyFactionLeadership } from './factionIdentityRules';
 import { createTechniqueEffectProfile, isTechniqueRuntimeSupported, validateTechniqueEffectProfile } from './techniqueRules';
 import { validateInitialFactionSnapshot } from './factionSnapshotRules';
@@ -406,6 +406,38 @@ export function validateFactionAdmissionPolicy(value: unknown): string[] {
     const amount = policy[key];
     if (amount !== undefined && (!Number.isInteger(amount) || amount < 1 || amount > 12)) errors.push(`${label}必须为 1 至 12 阶。`);
   }
+  const admissionProfessionCategory = policy.requiredAdmissionProfessionCategory;
+  const admissionProfessionSubCategory = policy.requiredAdmissionProfessionSubCategory;
+  const admissionProfessionTier = policy.minimumAdmissionProfessionTier;
+  if (admissionProfessionCategory !== undefined
+    && admissionProfessionCategory !== 'life_profession' && admissionProfessionCategory !== 'cultivation_profession') {
+    errors.push('职业准入类别只能是生活职业或修行职业。');
+  }
+  if (admissionProfessionCategory === undefined
+    && (admissionProfessionSubCategory !== undefined || admissionProfessionTier !== undefined)) {
+    errors.push('设置职业专业方向或职业等阶前，必须先选择生活职业或修行职业类别。');
+  }
+  if (admissionProfessionCategory !== undefined) {
+    const professionDefinition = ABILITY_CATEGORY_CATALOG.find(row => row.id === admissionProfessionCategory);
+    if (!professionDefinition) {
+      errors.push('职业准入类别未在职业目录中注册。');
+    } else {
+      if (admissionProfessionSubCategory !== undefined) {
+        if (typeof admissionProfessionSubCategory !== 'string' || !admissionProfessionSubCategory.trim()
+          || !professionDefinition.subCategories.includes(admissionProfessionSubCategory)) {
+          errors.push('职业准入专业方向不属于所选职业类别。');
+        } else {
+          try { assertWorldTextAllowed(admissionProfessionSubCategory, '职业准入专业方向'); }
+          catch (error) { errors.push(error instanceof Error ? error.message : '职业准入专业方向违反内容规则。'); }
+        }
+      }
+      if (admissionProfessionTier !== undefined
+        && (!Number.isInteger(admissionProfessionTier) || admissionProfessionTier < 1
+          || admissionProfessionTier > professionDefinition.maxTier)) {
+        errors.push(`职业准入等阶必须为 1 至 ${professionDefinition.maxTier} 阶。`);
+      }
+    }
+  }
   if (policy.minimumAge !== undefined && policy.maximumAge !== undefined && policy.minimumAge > policy.maximumAge) errors.push('年龄下限不能高于年龄上限。');
   if (policy.ageRestrictionMode === 'minimum' && policy.minimumAge === undefined) errors.push('年龄模式为“至少”时，必须设置最低年龄。');
   if (policy.ageRestrictionMode === 'maximum' && policy.maximumAge === undefined) errors.push('年龄模式为“至多”时，必须设置最高年龄。');
@@ -474,6 +506,11 @@ export function describeFactionAdmissionPolicy(faction: Faction): string[] {
     if (typeof value === 'number') lines.push(`${label}至少 ${value} ${suffix}`);
   }
   if (policy.minimumCultivationTier !== undefined && policy.minimumCultivationTier > 0) lines.push(`组织基础修为资格至少 ${policy.minimumCultivationTier} 阶`);
+  if (policy.requiredAdmissionProfessionCategory) {
+    const profession = ABILITY_CATEGORY_CATALOG.find(row => row.id === policy.requiredAdmissionProfessionCategory);
+    const requiredTier = policy.minimumAdmissionProfessionTier ?? 1;
+    lines.push(`职业准入：${profession?.label || policy.requiredAdmissionProfessionCategory}${policy.requiredAdmissionProfessionSubCategory ? ` / ${policy.requiredAdmissionProfessionSubCategory}` : ''}，职业等阶至少 ${requiredTier} 阶`);
+  }
   if (policy.requiredProfessionCategory) lines.push(`职业技能：${policy.requiredProfessionCategory}${policy.requiredProfessionSubCategory ? ` / ${policy.requiredProfessionSubCategory}` : ''}，至少 ${policy.minimumProfessionTier || 1} 阶`);
   if (policy.applicationFee) lines.push(`申请费用 ${policy.applicationFee}`);
   return lines.length ? lines : ['没有额外自定义门槛；仍执行组织类型自身的基础审核规则。'];
@@ -545,6 +582,45 @@ export function resolveFactionAdmission(character: Character, faction: Faction):
     if (typeof required === 'number' && gate.actual < required) {
       const realm = gate.label.endsWith('等阶');
       return { ok: false, reason: `${gate.label}不足：至少需要 ${required} ${realm ? '阶' : '阶资质'}。`, applicationFee: fee };
+    }
+  }
+
+  // PRE-06 career admission is deliberately independent from the legacy
+  // requiredProfessionCategory skill gate below. A profession is read from the
+  // Character.professions contract list; Character.skills alone cannot satisfy
+  // this gate. Modern contracts additionally prove their linked ability by ID.
+  if (policy.requiredAdmissionProfessionCategory) {
+    const requiredCategory = policy.requiredAdmissionProfessionCategory;
+    const requiredSubCategory = policy.requiredAdmissionProfessionSubCategory;
+    const requiredTier = policy.minimumAdmissionProfessionTier ?? 1;
+    const professionMatches = (character.professions || []).some(profession => {
+      if (!profession || profession.contractStatus === 'terminated'
+        || profession.contractStatus !== undefined && profession.contractStatus !== 'active') return false;
+      if (profession.type !== (requiredCategory === 'life_profession' ? SkillType.LIFE : SkillType.CULTIVATION)) return false;
+      if (!Number.isInteger(profession.tier) || profession.tier < requiredTier
+        || profession.tier > (ABILITY_CATEGORY_CATALOG.find(row => row.id === requiredCategory)?.maxTier ?? 12)) return false;
+      if (profession.linkedSkillCategory !== undefined && profession.linkedSkillCategory !== requiredCategory) return false;
+      let linkedSkill: ProfessionSkillProjection | undefined;
+      if (profession.linkedSkillId !== undefined) {
+        const linkedMatches = (character.skills || []).filter(skill => skill.id === profession.linkedSkillId);
+        if (linkedMatches.length !== 1) return false;
+        linkedSkill = linkedMatches[0] as ProfessionSkillProjection;
+        if (!isProfessionLinkedToSkill(profession, linkedSkill)) return false;
+      } else if (profession.linkedSkillCategory !== undefined || profession.linkedSkillSubCategory !== undefined) {
+        // Partial modern provenance is not a safe identity link.
+        return false;
+      }
+      const actualSubCategory = profession.linkedSkillSubCategory ?? linkedSkill?.subCategory;
+      if (requiredSubCategory && actualSubCategory !== requiredSubCategory) return false;
+      return true;
+    });
+    if (!professionMatches) {
+      const profession = ABILITY_CATEGORY_CATALOG.find(row => row.id === requiredCategory);
+      return {
+        ok: false,
+        reason: `职业准入资格不足：需要有效的${profession?.label || requiredCategory}${requiredSubCategory ? `（${requiredSubCategory}）` : ''}职业记录，职业等阶至少 ${requiredTier} 阶。`,
+        applicationFee: fee,
+      };
     }
   }
 
