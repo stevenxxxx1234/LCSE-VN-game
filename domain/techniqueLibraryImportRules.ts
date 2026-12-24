@@ -18,6 +18,8 @@ export interface TechniqueDefinitionSuggestionSeed {
   dualCultivation: boolean;
   name?: string;
   description?: string;
+  /** Text-only approved examples used as diversity hints; never authority for numeric or eligibility rules. */
+  referenceExamples?: readonly { name: string; description: string }[];
 }
 
 export interface TechniqueDefinitionTextSuggestion {
