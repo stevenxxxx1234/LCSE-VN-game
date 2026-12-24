@@ -79,9 +79,11 @@ function buildFactionMembershipQualificationEvidence(
     const value = safeMembershipEvidenceTier(stats[source]);
     if (value !== undefined) evidence[target] = value;
   }
-  const professionSkills = (character.skills || []).filter(skill =>
-    (skill.category === 'life_profession' || skill.category === 'cultivation_profession')
-      && Number.isInteger(skill.tier) && skill.tier >= 0 && skill.tier <= 12);
+  const professionSkills = (character.skills || []).filter(skill => {
+    const category = (skill as unknown as { category?: unknown }).category;
+    return (category === 'life_profession' || category === 'cultivation_profession')
+      && Number.isInteger(skill.tier) && skill.tier >= 0 && skill.tier <= 12;
+  });
   if (professionSkills.length) evidence.professionTier = Math.max(...professionSkills.map(skill => skill.tier));
 
   const appointmentTiers = (character.professions || [])
@@ -351,14 +353,20 @@ export async function applyToFaction(
         assets: appendEconomyLedger({ ...liveCharacter.assets, currency: currencyAfter }, [ledgerEntry]),
       }, { origin: 'faction:application-fee', parameters: { factionId, fee: latestAdmission.applicationFee } });
       const debitedCharacter = findCharacter(character.characterId!);
+      const debitedLedger = (debitedCharacter.assets as unknown as {
+        economyLedger?: Array<{ id?: string; referenceId?: string; amount?: number }>;
+      }).economyLedger || [];
       if (debitedCharacter.assets.currency !== currencyAfter
-        || !(debitedCharacter.assets.economyLedger || []).some(row =>
+        || !debitedLedger.some(row =>
           row.id === ledgerEntry.id && row.referenceId === transferId && row.amount === -latestAdmission.applicationFee)) {
         throw new Error('组织申请费付款方账本提交后的权威回读失败。');
       }
     }
+    const factionLedger = ((committedFaction.assets as unknown as {
+      economyLedger?: Array<{ id?: string; referenceId?: string; amount?: number }>;
+    } | undefined)?.economyLedger) || [];
     if (latestAdmission.applicationFee > 0
-      && !(committedFaction.assets?.economyLedger || []).some(row =>
+      && !factionLedger.some(row =>
         row.id === `${transferId}:faction` && row.referenceId === transferId
           && row.amount === latestAdmission.applicationFee)) {
       throw new Error('组织申请费收款方账本提交后的权威回读失败。');
