@@ -222,10 +222,10 @@ assert.throws(() => rules.recordFactionMembershipContribution(subscriber, {
 }, luxuryClub), /RECEIPT_TIME_REGRESSION/);
 
 const extension = readFileSync(new URL('../domain/v416ModelExtensions.ts', import.meta.url), 'utf8');
-const types = readFileSync(new URL('../types.ts', import.meta.url), 'utf8');
+const factionModel = readFileSync(new URL('../domain/v213ModelExtensions.ts', import.meta.url), 'utf8');
 assert.ok(extension.includes('membershipPolicy?: FactionMembershipPolicy'));
 assert.ok(extension.includes('membershipRecords?: FactionMembershipRecord[]'));
-assert.ok(types.includes('interface Faction {') && types.includes('members: string[]'));
+assert.ok(factionModel.includes('interface Faction {') && factionModel.includes('memberCharacterIds?: string[]'));
 assert.ok(!extension.includes('professionContracts') && !extension.includes('enrollments'),
   'the generic member record does not reuse employment or student course structures');
 
