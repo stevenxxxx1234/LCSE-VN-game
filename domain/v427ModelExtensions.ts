@@ -15,6 +15,20 @@ declare module '../types' {
     organizationPositionTier?: FactionPositionTier;
     organizationPositionRoleKind?: FactionPositionRoleKind;
     organizationPositionPolicyVersion?: 1;
+    organizationPositionContributionPoints?: number;
+    organizationPositionServiceHours?: number;
+    organizationPositionAttendanceCount?: number;
+    organizationPositionReceipts?: Array<{
+      receiptId: string;
+      sourceId: string;
+      sourceReferenceId: string;
+      kind: 'work-shift-attendance' | 'service-delivery' | 'performance';
+      contributionPoints: number;
+      serviceHours: number;
+      attendanceCount: number;
+      occurredAtHours: number;
+      description: string;
+    }>;
   }
 }
 
