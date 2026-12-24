@@ -93,12 +93,12 @@ Module._load = function(request, parent, isMain) {
   // V432 tests submission/withdrawal only. The production service imports the
   // later approval executors eagerly; keep those unrelated production modules
   // outside this isolated service test's module graph.
-  if (normalizedRequest === './factionAcademyService') return { applyToFaction: async () => { throw new Error('UNEXPECTED_B_LAYER_APPROVAL_CALL'); } };
-  if (normalizedRequest === './territorialAffiliationService') return {
+  if (normalizedRequest.includes('factionAcademyService')) return { applyToFaction: async () => { throw new Error('UNEXPECTED_B_LAYER_APPROVAL_CALL'); } };
+  if (normalizedRequest.includes('territorialAffiliationService')) return {
     grantTerritorialAffiliation: async () => { throw new Error('UNEXPECTED_A_LAYER_APPROVAL_CALL'); },
     endTerritorialAffiliation: async () => { throw new Error('UNEXPECTED_A_LAYER_TERMINATION_CALL'); },
   };
-  if (normalizedRequest === './professionalService') return { hireCharacterToFaction: async () => { throw new Error('UNEXPECTED_C_LAYER_HIRE_CALL'); } };
+  if (normalizedRequest.includes('professionalService')) return { hireCharacterToFaction: async () => { throw new Error('UNEXPECTED_C_LAYER_HIRE_CALL'); } };
   return originalLoad.call(this, request, parent, isMain);
 };
 
