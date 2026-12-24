@@ -35,6 +35,29 @@ export interface FactionOrganizationStructureV1 {
   equityHoldings: FactionOrganizationEquityHolding[];
 }
 
+export function createDefaultFactionOrganizationStructure(
+  nodeKind: FactionOrganizationNodeKind = 'headquarters',
+): FactionOrganizationStructureV1 {
+  return {
+    schemaVersion: 1,
+    nodeKind,
+    ...(nodeKind === 'independent' || nodeKind === 'headquarters' ? {} : { parentFactionId: '' }),
+    controlMode: 'none',
+    controllerFactionIds: [],
+    equityHoldings: [],
+  };
+}
+
+export function cloneFactionOrganizationStructure(
+  value: FactionOrganizationStructureV1,
+): FactionOrganizationStructureV1 {
+  return {
+    ...value,
+    controllerFactionIds: [...value.controllerFactionIds],
+    equityHoldings: value.equityHoldings.map(row => ({ ...row })),
+  };
+}
+
 export interface FactionOrganizationStructureValidation {
   ok: boolean;
   errors: string[];
