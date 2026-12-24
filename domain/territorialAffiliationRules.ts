@@ -1,4 +1,4 @@
-import type { Country, Faction } from '../types';
+import type { Country } from '../types';
 import { normalizeWorldGraphIds } from './worldGraphRules';
 
 /** 
@@ -251,10 +251,10 @@ export function validateTerritorialAffiliationWorldReferences(
   const territories = new Map<string, { kind: TerritorialRegionKind; countryId: string; currentName: string }>();
   const factionIds = new Set<string>();
   for (const country of normalized) {
-    territories.set(country.id, { kind: 'country', countryId: country.id, currentName: country.name });
+    territories.set(`country:${country.id}`, { kind: 'country', countryId: country.id, currentName: country.name });
     for (const faction of country.factions || []) factionIds.add(faction.id);
     for (const city of country.cities || []) {
-      territories.set(city.id, { kind: 'city', countryId: country.id, currentName: city.name });
+      territories.set(`city:${city.id}`, { kind: 'city', countryId: country.id, currentName: city.name });
       for (const faction of city.factions || []) factionIds.add(faction.id);
     }
   }
@@ -264,7 +264,7 @@ export function validateTerritorialAffiliationWorldReferences(
       if (!raw || typeof raw !== 'object' || Array.isArray(raw)) continue;
       const row = raw as Partial<TerritorialAffiliationRecord>;
       if (typeof row.affiliationId !== 'string' || typeof row.territoryId !== 'string') continue;
-      const territory = territories.get(row.territoryId);
+      const territory = territories.get(`${row.territoryKind}:${row.territoryId}`);
       if (!territory) {
         errors.push(`TERRITORIAL_AFFILIATION_TERRITORY_NOT_FOUND:${row.affiliationId}`);
         continue;
