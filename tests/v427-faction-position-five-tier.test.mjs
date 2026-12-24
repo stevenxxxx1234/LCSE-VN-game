@@ -160,7 +160,6 @@ const legacyAppointment = identity.assignFactionRole(
 assert.equal(legacyAppointment.roleAssignments[0].organizationPositionTier, undefined,
   'legacy organizations without explicit policies do not infer a C-tier grade from role names');
 
-const skillRules = require('../.test-build/domain/professionRules.js');
 assert.deepEqual(skillRules.validateFactionJobOpening(policyFaction.jobOpenings[0]), []);
 assert.ok(skillRules.validateFactionJobOpening({
   ...policyFaction.jobOpenings[0], organizationPositionTier: 6,
