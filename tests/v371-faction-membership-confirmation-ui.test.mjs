@@ -12,7 +12,9 @@ assert.match(characterPanel, /enrollments.*some/u, 'exit action also recognizes 
 assert.match(characterPanel, /sameNameCount === 1/u, 'legacy name-only membership is accepted only with unique character identity');
 assert.doesNotMatch(characterPanel, /roleTitles\.includes\(defaultFactionRoleTitle\('member'\)\)/u, 'display labels are not used as authoritative membership evidence');
 assert.match(characterPanel, /return isMember\s*\?/, 'show the exit affordance to every formal member, including NPC members');
-assert.match(characterPanel, /disabled=\{busyFactionId !== null \|\| !!exitBlockedReason\}/, 'show the action as disabled with an explanation when existing service guards block it');
+assert.match(characterPanel, /disabled=\{busyFactionId !== null \|\| !!exitBlockedReason\}/, 'show the action as disabled with an explanation when ownership or a separate organization position blocks it');
+assert.doesNotMatch(characterPanel, /hasActiveEmployment|请先结束该势力的在职合同/u, 'a separate C-layer employment contract does not block B-layer membership exit');
+assert.match(characterPanel, /退出后仍可继续在该组织任职/u, 'the confirmation explains that employment remains active after membership exit');
 assert.match(characterPanel, /leaveFactionMembership\(/, 'the existing authoritative leave service remains the only mutation path');
 assert.match(characterPanel, /role="dialog"[\s\S]*?确认退出/);
 assert.match(factionPanel, /setJoinConfirmVisible\(true\)/);
@@ -31,7 +33,8 @@ for (const functionName of ['leaveFactionMembership', 'expelFactionMember']) {
   const body = service.slice(start, end >= 0 ? end : undefined);
   assert.match(body, /withOrganizationTransaction/);
   assert.match(body, /ownerCharacterId|controllerCharacterId/);
-  assert.match(body, /activeContracts/);
+  assert.doesNotMatch(body, /activeContracts/);
+  assert.doesNotMatch(body, /仍有在职合同|先处理雇佣合同|结束雇佣合同/u, 'membership leave/expulsion never requires ending a separate employment contract');
   assert.match(body, /_internal_setCountries/);
 }
 console.log('V371 faction membership workflows: voluntary exit, confirmed application, manager roster/expulsion and protected leadership/employment invariants passed.');
