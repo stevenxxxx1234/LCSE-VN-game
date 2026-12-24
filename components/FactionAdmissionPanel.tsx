@@ -97,7 +97,8 @@ export function FactionAdmissionPanel({ factionId, applicantCharacterId: request
     ]).filter(row => row.id === factionId);
     return factions.length === 1
       ? (factions[0].factionAdmissionApplications || []).filter(row =>
-        row.applicantCharacterId === applicantCharacterId && row.status === 'pending')
+        row.applicantCharacterId === applicantCharacterId
+        && (row.status === 'pending' || row.status === 'partially-approved'))
       : [];
   }, [factionId, applicantCharacterId, plan]);
 
@@ -258,8 +259,12 @@ export function FactionAdmissionPanel({ factionId, applicantCharacterId: request
     {pendingApplications.length > 0 && <div className="space-y-1 border-t border-gray-800 pt-2">
       <div className="text-xs font-semibold text-amber-300">待审批申请</div>
       {pendingApplications.map(application => <div key={application.applicationId} className="flex flex-wrap items-center justify-between gap-2 text-[10px] text-gray-400">
-        <span>{application.applicationId} · {application.selectedDimensions.join(' / ')} · {application.status}</span>
-        <button type="button" disabled={busy} onClick={() => withdraw(application)} className="rounded bg-gray-800 px-2 py-1 text-red-300">撤回申请</button>
+        <span>
+          {application.selectedDimensions.map(dimension => `${dimension}:${application.dimensionStatuses?.[dimension] || 'pending'}`).join(' / ')}
+          · {application.status === 'partially-approved' ? '部分完成，等待其余维度审批' : '等待审批'}
+        </span>
+        {application.status === 'pending' && <button type="button" disabled={busy}
+          onClick={() => withdraw(application)} className="rounded bg-gray-800 px-2 py-1 text-red-300">撤回申请</button>}
       </div>)}
     </div>}
 
