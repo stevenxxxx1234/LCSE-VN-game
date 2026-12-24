@@ -1,6 +1,7 @@
 import { EquipmentSlot, Item, ItemType } from '../types';
 import { validateUniqueItemOwnership } from './itemOwnership';
 import { isFemaleSex } from '../services/genderUtils';
+import { validateFemaleOnlyItemUse } from './femaleOnlyRules';
 
 const SLOT_TO_ITEM_TYPES: Readonly<Record<EquipmentSlot, readonly ItemType[]>> = {
   [EquipmentSlot.LEFT_HAND]: [ItemType.SINGLE_HANDED_WEAPON],
@@ -58,6 +59,8 @@ export function validateEquipRequest(input: {
   const matchingItems = input.inventory.filter(candidate => candidate.id === input.item.id);
   if (matchingItems.length !== 1) return { ok: false, error: '该物品不在当前背包中，或背包物品 ID 不唯一，无法装备。' };
   const ownedItem = matchingItems[0];
+  const femaleOnlyUse = validateFemaleOnlyItemUse(ownedItem, targetMatches[0]);
+  if (!femaleOnlyUse.ok) return femaleOnlyUse;
   if (!isItemCompatibleWithSlot(ownedItem, input.slot)) return { ok: false, error: `物品类型“${ownedItem.type}”不能放入“${input.slot}”槽位。` };
 
   const targetMatches = input.targetCharacterId
