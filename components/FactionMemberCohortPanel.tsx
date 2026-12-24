@@ -53,6 +53,12 @@ interface CharacterProfileDraft {
   cityName: string;
   lifespanBonusDays: string;
   lifeSupportHistoryJson: string;
+  activeCultivationMethodId: string;
+  activeSpiritMethodId: string;
+  activeDefenseTechniqueId: string;
+  activeMovementTechniqueId: string;
+  activeTechniqueLoadoutJson: string;
+  territorialAffiliationsJson: string;
   assetsJson: string;
   equipmentJson: string;
   inventoryItemsJson: string;
@@ -81,6 +87,14 @@ const createCharacterProfileDraft = (profile: MemberCohortIndividualizationProfi
     cityName: snapshot?.location?.cityName ?? '',
     lifespanBonusDays: String(snapshot?.lifespanBonusDays ?? 0),
     lifeSupportHistoryJson: JSON.stringify(snapshot?.lifeSupportHistory ?? [], null, 2),
+    activeCultivationMethodId: snapshot?.activeCultivationMethodId ?? '',
+    activeSpiritMethodId: snapshot?.activeSpiritMethodId ?? '',
+    activeDefenseTechniqueId: snapshot?.activeDefenseTechniqueId ?? '',
+    activeMovementTechniqueId: snapshot?.activeMovementTechniqueId ?? '',
+    activeTechniqueLoadoutJson: JSON.stringify(snapshot?.activeTechniqueLoadout ?? {
+      schemaVersion: 1, killing: [], movement: [], defense: [], auxiliary: [], secretArt: [],
+    }, null, 2),
+    territorialAffiliationsJson: JSON.stringify(snapshot?.territorialAffiliations ?? [], null, 2),
     assetsJson: JSON.stringify(snapshot?.assets ?? emptyAssetsSnapshot, null, 2),
     equipmentJson: JSON.stringify(snapshot?.equipment ?? {}, null, 2),
     inventoryItemsJson: JSON.stringify(snapshot?.inventoryItems ?? [], null, 2),
@@ -259,9 +273,13 @@ const FactionMemberCohortPanel: React.FC<Props> = ({ faction, actorCharacterId, 
       const equipment = JSON.parse(draft.equipmentJson);
       const inventoryItems = JSON.parse(draft.inventoryItemsJson);
       const lifeSupportHistory = JSON.parse(draft.lifeSupportHistoryJson);
+      const activeTechniqueLoadout = JSON.parse(draft.activeTechniqueLoadoutJson);
+      const territorialAffiliations = JSON.parse(draft.territorialAffiliationsJson);
       if (!assets || typeof assets !== 'object' || Array.isArray(assets)
         || !equipment || typeof equipment !== 'object' || Array.isArray(equipment)
-        || !Array.isArray(inventoryItems) || !Array.isArray(lifeSupportHistory)) {
+        || !Array.isArray(inventoryItems) || !Array.isArray(lifeSupportHistory)
+        || !activeTechniqueLoadout || typeof activeTechniqueLoadout !== 'object' || Array.isArray(activeTechniqueLoadout)
+        || !Array.isArray(territorialAffiliations)) {
         throw new Error('资产与装备必须为 JSON 对象，物品与寿命历史必须为 JSON 数组。');
       }
       characterSnapshot = {
@@ -271,6 +289,12 @@ const FactionMemberCohortPanel: React.FC<Props> = ({ faction, actorCharacterId, 
         preferences: { text: draft.preferencesText, isLocked: false },
         lifespanBonusDays,
         lifeSupportHistory,
+        ...(draft.activeCultivationMethodId.trim() ? { activeCultivationMethodId: draft.activeCultivationMethodId.trim() } : {}),
+        ...(draft.activeSpiritMethodId.trim() ? { activeSpiritMethodId: draft.activeSpiritMethodId.trim() } : {}),
+        ...(draft.activeDefenseTechniqueId.trim() ? { activeDefenseTechniqueId: draft.activeDefenseTechniqueId.trim() } : {}),
+        ...(draft.activeMovementTechniqueId.trim() ? { activeMovementTechniqueId: draft.activeMovementTechniqueId.trim() } : {}),
+        activeTechniqueLoadout,
+        territorialAffiliations,
         height: draft.height.trim(),
         ...(hasCountry && hasCity ? { location: { countryName: draft.countryName.trim(), cityName: draft.cityName.trim() } } : {}),
         assets,
@@ -468,6 +492,21 @@ const FactionMemberCohortPanel: React.FC<Props> = ({ faction, actorCharacterId, 
                       }))}
                       className="mt-1 w-full rounded border border-gray-700 bg-gray-900 p-2 text-xs text-white" />
                   </label>
+                  {([
+                    ['activeCultivationMethodId', '当前主修心法 AbilityId'],
+                    ['activeSpiritMethodId', '当前精神修炼 AbilityId'],
+                    ['activeDefenseTechniqueId', '当前防御功法 AbilityId'],
+                    ['activeMovementTechniqueId', '当前身法 AbilityId'],
+                  ] as Array<[keyof Pick<CharacterProfileDraft, 'activeCultivationMethodId' | 'activeSpiritMethodId' | 'activeDefenseTechniqueId' | 'activeMovementTechniqueId'>, string]>).map(([key, label]) => (
+                    <label key={key} className="text-[10px] text-gray-400">{label}
+                      <input value={(characterProfileDrafts[profile.profileId] || createCharacterProfileDraft(profile))[key]}
+                        onChange={event => setCharacterProfileDrafts(previous => ({
+                          ...previous,
+                          [profile.profileId]: { ...createCharacterProfileDraft(profile), ...(previous[profile.profileId] || {}), [key]: event.target.value },
+                        }))}
+                        className="mt-1 w-full rounded border border-gray-700 bg-gray-900 p-2 text-xs text-white" />
+                    </label>
+                  ))}
                   <label className="text-[10px] text-gray-400">城市（可空）
                     <input value={(characterProfileDrafts[profile.profileId] || createCharacterProfileDraft(profile)).cityName}
                       onChange={event => setCharacterProfileDrafts(previous => ({
@@ -477,6 +516,8 @@ const FactionMemberCohortPanel: React.FC<Props> = ({ faction, actorCharacterId, 
                       className="mt-1 w-full rounded border border-gray-700 bg-gray-900 p-2 text-xs text-white" />
                   </label>
                   {([
+                    ['activeTechniqueLoadoutJson', '已装备功法/战技栏位（现有 TechniqueLoadout JSON 对象）'],
+                    ['territorialAffiliationsJson', '独立领地居住/公民/军事身份（TerritorialAffiliation JSON 数组）'],
                     ['lifeSupportHistoryJson', '寿命/延寿历史（现有记录 JSON 数组）'],
                     ['assetsJson', '资产（PlayerAssets JSON 对象）'],
                     ['equipmentJson', '装备（EquipmentSlot JSON 对象）'],
