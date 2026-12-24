@@ -102,9 +102,17 @@ assert.ok(plan.territorial.some(row => row.kind === 'military'
   && row.territoryId === 'country:v429:north' && row.militaryFactionId === armedForces.id));
 assert.ok(!plan.territorial.some(row => row.kind === 'citizen' && row.territoryId === 'city:v429:harbor'),
   'citizenship is only available through a root Country jurisdiction');
-assert.ok(plan.territorial.some(row => row.kind === 'resident' && row.territoryId === 'city:v429:harbor'
-  && row.issuerFactionId === registrar.id),
-  'city residency is available only through the explicitly configured local registrar');
+assert.ok(!plan.territorial.some(row => row.kind === 'resident' && row.territoryId === 'city:v429:harbor'),
+  'the Country government cannot offer a City residency registration delegated to another Faction');
+const cityRegistrarPlan = admission.buildFactionAdmissionPlan({
+  worldCountries: world,
+  factionId: registrar.id,
+  character,
+});
+assert.equal(cityRegistrarPlan.errors.length, 0);
+assert.ok(cityRegistrarPlan.territorial.some(row => row.kind === 'resident'
+  && row.territoryId === 'city:v429:harbor' && row.issuerFactionId === registrar.id),
+  'city residency is available only in the explicit local registrar faction admission plan');
 assert.equal(plan.membership.programKind, 'commercial-subscriber');
 assert.equal(plan.membership.programLabel, '商业会员');
 assert.equal(plan.jobs.length, 1);
