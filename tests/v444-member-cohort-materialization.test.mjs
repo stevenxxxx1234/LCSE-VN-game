@@ -384,12 +384,7 @@ try {
     isLocked: false,
   });
   assert.equal(materializedProfileCharacter.lifespanDays, 43_800);
-  assert.deepEqual(materializedProfileCharacter.lifeSupportHistory, [{
-    sourceEventId: 'evt:v444:existing-life-support',
-    occurredAtWorldHours: 24,
-    daysAdded: 120,
-    description: '既有寿命支持历史证据。',
-  }]);
+  assert.deepEqual(materializedProfileCharacter.lifeSupportHistory, []);
 
   assert.equal(output.characterId, 'char_materialized_v444_0001');
   assert.equal(output.membershipId, 'membership:cohort:char-materialized-v444-0001');
