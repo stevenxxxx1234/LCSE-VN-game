@@ -634,6 +634,14 @@ try {
     'COHORT_CHARACTER_COMBAT_STATS_UNASSESSED',
   ]) assert.ok(serviceSource.includes(guard), `materializer missing fail-closed guard ${guard}`);
   assert.ok(serviceSource.includes('COHORT_CHARACTER_PROFILE_READBACK_MISMATCH'));
+  assert.ok(serviceSource.includes('normalizeAbilityList(profile.skills'),
+    'the Character conversion must preserve complete canonical AbilityRecord data or fail closed');
+  assert.ok(serviceSource.includes('CANONICAL_ABILITY_RECORD_SNAPSHOTS'));
+  assert.ok(serviceSource.includes('validateTerritorialAffiliationWorldReferences'),
+    'A-layer territorial identity must reference real world territories/Factions');
+  assert.ok(serviceSource.includes('activeTechniqueLoadout')
+    && serviceSource.includes('territorialAffiliations'),
+    'active technique selections and A-layer identity must be restored and read back');
   assert.ok(!serviceSource.includes('lifespanDays: 36500'),
     'materialization must not invent a fixed Character lifespan');
   assert.ok(!serviceSource.includes('charm: profile.charmValue ?? 0'),
@@ -643,6 +651,11 @@ try {
     '寿命/延寿历史', '寿命按现有数值规则计算',
   ]) assert.ok(panelSource.includes(required), `materialization UI missing ${required}`);
   assert.ok(panelSource.includes('characterProfileDraft'));
+  for (const required of [
+    'activeTechniqueLoadoutJson', 'territorialAffiliationsJson',
+    'activeCultivationMethodId', 'activeSpiritMethodId',
+    'activeDefenseTechniqueId', 'activeMovementTechniqueId',
+  ]) assert.ok(panelSource.includes(required), `materialization UI missing runtime snapshot field ${required}`);
   assert.ok(panelSource.includes('characterSnapshot = {') && panelSource.includes('characterSnapshot,'),
     'the submitted snapshot must include the authored profile fields rather than display-only inputs');
   console.log('V444 MemberCohort single-person materialization, B membership restoration, C appointment readback, one-person decrement, idempotency and cross-store rollback — PASS');
