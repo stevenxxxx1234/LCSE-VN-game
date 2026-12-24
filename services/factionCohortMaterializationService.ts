@@ -18,6 +18,7 @@ import {
   type MemberCohortIndividualizationProfileV1,
   type MemberCohortV1,
   validateMemberCohort,
+  validateMemberCohortCharacterSnapshot,
 } from '../domain/factionCohortRules';
 import {
   restoreFactionMembershipRecordFromCohort,
@@ -103,6 +104,7 @@ export async function materializeMemberCohortIndividual(
       profileId: input.profileId,
       displayName: input.displayName,
       newCharacterId,
+      characterSnapshot: input.characterSnapshot || null,
     },
     mutate: async () => {
       const world = useWorldStore.getState();
@@ -219,17 +221,12 @@ export async function materializeMemberCohortIndividual(
       });
 
       useCharacterStore.getState()._internal_addOrUpdateCharacter(preview);
-    const profileCharacterReadback = useCharacterStore.getState().getAllCharacters()
-      .filter(row => row.characterId === preview.characterId);
-    if (profileCharacterReadback.length !== 1
-      || profileCharacterReadback[0].description !== preview.description
-      || profileCharacterReadback[0].personalityTraitsText !== preview.personalityTraitsText
-      || profileCharacterReadback[0].motivation !== preview.motivation
-      || JSON.stringify(profileCharacterReadback[0].preferences) !== JSON.stringify(preview.preferences)
-      || profileCharacterReadback[0].lifespanDays !== preview.lifespanDays
-      || profileCharacterReadback[0].height !== preview.height) {
-      throw new Error('COHORT_CHARACTER_PROFILE_READBACK_MISMATCH');
-    }
+      const profileCharacterReadback = useCharacterStore.getState().getAllCharacters()
+        .filter(row => row.characterId === preview.characterId);
+      if (profileCharacterReadback.length !== 1) {
+        throw new Error('COHORT_CHARACTER_PROFILE_READBACK_MISMATCH');
+      }
+      assertCharacterMatchesMemberProfile(profileCharacterReadback[0], profile);
 
       useCharacterInventoryStore.setState({ inventories: nextInventories });
       const committedCharacter = useCharacterStore.getState().getAllCharacters()
@@ -338,6 +335,11 @@ function assertMaterializableMemberProfile(
   if (profile.count !== 1) throw new Error('FACTION_MEMBER_COHORT_MATERIALIZATION_REQUIRES_COUNT_ONE_PROFILE');
   if (!profile.membershipSnapshot) throw new Error('FACTION_MEMBER_COHORT_MEMBERSHIP_LEDGER_SNAPSHOT_REQUIRED');
   if (!profile.characterSnapshot) throw new Error('FACTION_MEMBER_COHORT_COMPLETE_CHARACTER_VALUE_SNAPSHOT_REQUIRED');
+  const snapshotValidation = validateMemberCohortCharacterSnapshot(profile.characterSnapshot, profile.ageInDays);
+  if (!snapshotValidation.ok) {
+    throw new Error(`FACTION_MEMBER_COHORT_CHARACTER_SNAPSHOT_INVALID:${snapshotValidation.errors.join(';')}`);
+  }
+  if (profile.charmValue === null) throw new Error('FACTION_MEMBER_COHORT_CHARM_VALUE_UNASSESSED');
   if (profile.gender !== '男性' && profile.gender !== '女性') {
     throw new Error('FACTION_MEMBER_COHORT_MATERIALIZATION_REQUIRES_KNOWN_BINARY_SEX');
   }
@@ -345,6 +347,16 @@ function assertMaterializableMemberProfile(
   if (profile.ageInDays === null) throw new Error('FACTION_MEMBER_COHORT_MATERIALIZATION_REQUIRES_KNOWN_AGE');
   if (profile.cultivationSubTier === undefined || profile.spiritSubTier === undefined) {
     throw new Error('FACTION_MEMBER_COHORT_MATERIALIZATION_REQUIRES_PROGRESS_SUB_TIERS');
+  }
+  if (profile.cultivationTier < 1 || profile.spiritTier < 1) {
+    throw new Error('FACTION_MEMBER_COHORT_MATERIALIZATION_REQUIRES_ASSESSED_PROGRESSION_TIERS');
+  }
+  if (!profile.combatStats || Object.values(profile.combatStats).some(stat => !stat || stat.tier < 1)) {
+    throw new Error('FACTION_MEMBER_COHORT_MATERIALIZATION_REQUIRES_ASSESSED_COMBAT_STATS');
+  }
+  if (profile.gender === '男性' && !Object.values(MaleBodyType).includes(profile.bodyType as MaleBodyType)
+    || profile.gender === '女性' && !Object.values(FemaleBodyType).includes(profile.bodyType as FemaleBodyType)) {
+    throw new Error('FACTION_MEMBER_COHORT_MATERIALIZATION_REQUIRES_GENDER_COMPATIBLE_BODY_TYPE');
   }
   if (!profile.skillsAssessed || !profile.professionsAssessed) {
     throw new Error('FACTION_MEMBER_COHORT_MATERIALIZATION_REQUIRES_ASSESSED_SKILL_AND_PROFESSION_PROFILES');
@@ -458,6 +470,8 @@ function buildMaterializedCharacter(input: {
     age: Math.floor(ageInDays / 365),
     ageInDays,
     lifespanDays: characterSnapshot.lifespanDays,
+    lifespanBonusDays: characterSnapshot.lifespanBonusDays,
+    lifeSupportHistory: structuredClone(characterSnapshot.lifeSupportHistory),
     description: characterSnapshot.description,
     height: characterSnapshot.height,
     bodyType: profile.bodyType as Character['bodyType'],
@@ -488,6 +502,10 @@ function assertCharacterMatchesMemberProfile(
 ): void {
   const combat = character.combatStats;
   const expected = profile.combatStats;
+  if (character.gender !== profile.gender || character.ageInDays !== profile.ageInDays
+    || character.bodyType !== profile.bodyType) {
+    throw new Error('FACTION_MEMBER_COHORT_CHARACTER_IDENTITY_READBACK_MISMATCH');
+  }
   if (combat.cultivationLevel.tier !== profile.cultivationTier
     || combat.cultivationLevel.subTier !== profile.cultivationSubTier
     || combat.spirit.tier !== profile.spiritTier
@@ -522,21 +540,32 @@ function assertCharacterMatchesMemberProfile(
       throw new Error(`FACTION_MEMBER_COHORT_CHARACTER_APTITUDE_READBACK_MISMATCH:${profileKey}`);
     }
   }
-  if (profile.charmValue !== null && character.charm !== profile.charmValue) {
+  if (profile.charmValue === null || character.charm !== profile.charmValue) {
     throw new Error('FACTION_MEMBER_COHORT_CHARACTER_CHARM_READBACK_MISMATCH');
   }
-  const characterSnapshot = profile.characterSnapshot;
-  if (!characterSnapshot
-    || character.height !== characterSnapshot.height
-    || (character.location.countryName !== (characterSnapshot.location?.countryName || '未知国度'))
-    || (character.location.cityName !== (characterSnapshot.location?.cityName || '未登记'))
-    || JSON.stringify(character.assets) !== JSON.stringify(characterSnapshot.assets)) {
+  const snapshot = profile.characterSnapshot;
+  if (!snapshot
+    || character.description !== snapshot.description
+    || character.personalityTraitsText !== snapshot.personalityTraitsText
+    || character.motivation !== snapshot.motivation
+    || JSON.stringify(character.preferences) !== JSON.stringify(snapshot.preferences)
+    || character.height !== snapshot.height
+    || character.lifespanDays !== snapshot.lifespanDays
+    || (character as Character & { lifespanBonusDays?: number }).lifespanBonusDays !== snapshot.lifespanBonusDays
+    || JSON.stringify((character as Character & { lifeSupportHistory?: unknown }).lifeSupportHistory) !== JSON.stringify(snapshot.lifeSupportHistory)
+    || (character.location.countryName !== (snapshot.location?.countryName || '未知国度'))
+    || (character.location.cityName !== (snapshot.location?.cityName || '未登记'))
+    || JSON.stringify(character.assets) !== JSON.stringify(snapshot.assets)
+    || JSON.stringify(character.professionQualifications || []) !== JSON.stringify(profile.professions)) {
     throw new Error('FACTION_MEMBER_COHORT_CHARACTER_VALUE_SNAPSHOT_READBACK_MISMATCH');
   }
   const actualEquipmentIds = Object.fromEntries(Object.entries(character.equipment || {}).map(([slot, item]) => [slot, item?.id || null]));
-  const expectedEquipmentIds = Object.fromEntries(Object.entries(characterSnapshot.equipment || {}).map(([slot, item]) => [slot, item?.id || null]));
+  const expectedEquipmentIds = Object.fromEntries(Object.entries(snapshot.equipment || {}).map(([slot, item]) => [slot, item?.id || null]));
   if (JSON.stringify(actualEquipmentIds) !== JSON.stringify(expectedEquipmentIds)) {
     throw new Error('FACTION_MEMBER_COHORT_CHARACTER_EQUIPMENT_READBACK_MISMATCH');
+  }
+  if (JSON.stringify(character.skills) !== JSON.stringify(profile.skills)) {
+    throw new Error('FACTION_MEMBER_COHORT_CHARACTER_SKILL_READBACK_MISMATCH');
   }
 }
 
