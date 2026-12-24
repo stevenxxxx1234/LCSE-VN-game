@@ -83,6 +83,11 @@ on:
       - tests/v416-faction-membership-five-tier-rules.test.mjs
       - tests/v417-faction-membership-policy-configuration.test.mjs
       - tests/v418-faction-membership-application-integration.test.mjs
+      - tests/v419-faction-membership-departure-lifecycle.test.mjs
+      - domain/factionMembershipLifecycleRules.ts
+      - services/factionIdentityService.ts
+      - components/FactionOrganizationEditor.tsx
+      - components/OrganizationAffiliationPanel.tsx
       - domain/factionMembershipApplicationRules.ts
       - services/factionAcademyService.ts
       - services/factionIdentityService.ts
@@ -291,6 +296,9 @@ jobs:
 
       - name: Run V418 faction membership application integration
         run: npm run test:v418-faction-membership-application-integration
+
+      - name: Run V419 formal membership departure lifecycle
+        run: npm run test:v419-faction-membership-departure-lifecycle
 
       - name: Run V371 faction membership exit/application regression
         run: npm run test:v371-faction-membership-confirmation-ui
