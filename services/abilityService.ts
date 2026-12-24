@@ -20,6 +20,8 @@ import { buildInsightTechniqueDefinition, buildBookTechniqueDefinition, linkInsi
 import type { TechniqueDefinitionRecord } from '../domain/techniqueLibraryRules';
 import { validateNpcBookStudyGoalContract, type NpcBookStudyGoalContract } from '../domain/npcBookStudyRules';
 import { createNpcWorkShiftCommandIdentity, validateNpcWorkShiftContract, type NpcWorkShiftContract } from '../domain/npcWorkRules';
+import { applyFactionMembershipWorkShiftAttendance } from '../domain/factionMembershipContributionRules';
+import { allWorldFactions, mapWorldFactions } from '../domain/worldTerritory';
 import { appendRecordedCharacterEvent, ensureCharacterActivityTimeline } from '../domain/characterTimelineRules';
 import { appendLearningSource, createLearningSourceRecord } from '../domain/learningSourceRules';
 import { addTrainingProficiency, calculateAbilityTrainingProgression, buildAbilityLearningContext, buildTechniqueCapabilityContext, validateAbilityLearning, validateAbilitySlot, validateAbilityUse } from '../domain/abilityRules';
@@ -775,6 +777,45 @@ export async function executeNpcWorkShiftDuringWorldTick(input: {
       || finalReadback.combatStats.enlightenmentEP !== before.enlightenment || finalReadback.assets?.currency !== before.currency) {
       throw new Error('NPC_WORK_SHIFT_FINAL_READBACK_MISMATCH');
     }
+
+    // Employment remains independent from B-layer membership: only an explicitly
+    // opted-in employer policy and one existing active membership record can receive
+    // the one-shift attendance fact. This does not award service hours or wages.
+    const liveCountries = useWorldStore.getState().countries || [];
+    const employerRows = allWorldFactions(liveCountries).filter(row => row.id === contract.employerFactionId);
+    if (employerRows.length > 1) throw new Error('NPC_WORK_SHIFT_EMPLOYER_FACTION_ID_AMBIGUOUS');
+    const employerFaction = employerRows[0];
+    const membershipAttendance = employerFaction?.membershipPolicy?.enabled
+      ? applyFactionMembershipWorkShiftAttendance({
+        factionId: contract.employerFactionId,
+        characterId: contract.actorCharacterId,
+        contractId: contract.contractId,
+        sourceReferenceId: domainEventId,
+        occurredAtHours: input.worldTimeHours,
+        membershipRecords: employerFaction.membershipRecords,
+        policy: employerFaction.membershipPolicy,
+      })
+      : undefined;
+    if (membershipAttendance) {
+      if (membershipAttendance.changed) {
+        const nextCountries = mapWorldFactions(liveCountries, faction => faction.id === contract.employerFactionId
+          ? { ...faction, membershipRecords: membershipAttendance.membershipRecords }
+          : faction);
+        await useWorldStore.getState()._internal_setCountries(nextCountries);
+      }
+      const committedEmployerRows = allWorldFactions(useWorldStore.getState().countries || [])
+        .filter(row => row.id === contract.employerFactionId);
+      const committedRows = (committedEmployerRows[0]?.membershipRecords || [])
+        .filter(row => row.membershipId === membershipAttendance.updatedRecord.membershipId);
+      if (committedEmployerRows.length !== 1 || committedRows.length !== 1
+        || JSON.stringify(committedRows[0]) !== JSON.stringify(membershipAttendance.updatedRecord)
+        || !committedRows[0].contributionReceipts.some(row =>
+          row.receiptId === membershipAttendance.receipt.receiptId
+          && row.sourceReferenceId === domainEventId)) {
+        throw new Error('NPC_WORK_SHIFT_MEMBERSHIP_ATTENDANCE_READBACK_MISMATCH');
+      }
+    }
+
     return { actorCharacterId: contract.actorCharacterId, shiftStartWorldHours: contract.shiftStartWorldHours,
       shiftEndWorldHours: contract.shiftEndWorldHours, attendedAtWorldHours: input.worldTimeHours,
       contractId: contract.contractId, domainEventId, outcome: 'shift_attended' as const };
