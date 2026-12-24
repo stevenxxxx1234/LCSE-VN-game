@@ -490,6 +490,15 @@ const FactionOrganizationEditor: React.FC<{
                   <span className="block mt-1 text-[10px] text-gray-500">只对已经拥有本组织有效 B 层成员记录的角色生效；每个排班时段最多计一次。仅记一次到岗，不推算整班工时、生产产出、服务交付或工资，也不会因雇佣自动创建成员身份。学校学员的课程出勤单独核算，不能用工作到岗代替。</span>
                 </span>
               </label>
+              <label className="block text-xs text-gray-300">
+                每次经核验的组织岗位服务交付贡献点
+                <input className={fieldClass} type="number" min="0" max="1000000000" step="1"
+                  value={membershipPolicy.serviceDeliveryContributionPoints ?? 0} disabled={busy || !membershipPolicy.enabled}
+                  onChange={event => setMembershipPolicy(current => current ? {
+                    ...current, serviceDeliveryContributionPoints: Number(event.target.value),
+                  } : current)} />
+                <span className="block mt-1 text-[10px] text-gray-500">仅当服务者同时具有本组织活动 B 层成员记录和本组织活动 C 层 Profession 合同，且调用方明确标记本次服务属于该组织时计入。客户支付的服务费归服务者，不计入组织会员消费额；不推算服务工时或出勤。</span>
+              </label>
             </div>
             <div className="space-y-2">
               <div className="text-xs font-semibold text-gray-300">五级成员称号与说明</div>
@@ -605,6 +614,12 @@ const FactionOrganizationEditor: React.FC<{
                 <option value="current-eligibility">按当前贡献/履职资格计算，允许降阶</option>
                 <option value="highest-attained">保留历史最高达到等阶</option>
               </select>
+            </label>
+            <label className="block text-xs text-gray-400">每次经核验岗位服务交付贡献点
+              <input className={fieldClass} type="number" min="0" max="1000000000" step="1"
+                value={positionPolicy.serviceDeliveryContributionPoints ?? 0} disabled={busy}
+                onChange={event => updatePositionPolicy({ serviceDeliveryContributionPoints: Number(event.target.value) })} />
+              <span className="block mt-1 text-[10px] text-gray-500">仅当服务与明确选择的本组织活动 Profession 合同及其技能绑定一致时计分。此交易不表示服务耗时，不增加工时或出勤；0 表示关闭该来源。</span>
             </label>
             <p className="text-[10px] text-gray-500">五阶晋升依据由组织设置的贡献积分、真实服务工时与出勤门槛共同确定。门槛只是政策，不会凭输入或叙事自动生成履职证据；真实证据必须由后续权威工作/服务事件写入。</p>
           </div>
