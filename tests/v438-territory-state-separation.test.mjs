@@ -63,7 +63,7 @@ const governedCountry = territory.applyTerritoryStatePatch({
   characterIds,
   patch: {
     legalOwnerFactionId: ownerId,
-    controllerFactionId,
+    controllerFactionId: controllerId,
     sovereignFactionId: sovereignId,
     occupation: {
       status: 'occupied',
