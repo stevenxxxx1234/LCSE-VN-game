@@ -249,12 +249,15 @@ export function validateTerritorialAffiliationWorldReferences(
   }
 
   const territories = new Map<string, { kind: TerritorialRegionKind; countryId: string; currentName: string }>();
+  const territoryIds = new Set<string>();
   const factionIds = new Set<string>();
   for (const country of normalized) {
     territories.set(`country:${country.id}`, { kind: 'country', countryId: country.id, currentName: country.name });
+    territoryIds.add(country.id);
     for (const faction of country.factions || []) factionIds.add(faction.id);
     for (const city of country.cities || []) {
       territories.set(`city:${city.id}`, { kind: 'city', countryId: country.id, currentName: city.name });
+      territoryIds.add(city.id);
       for (const faction of city.factions || []) factionIds.add(faction.id);
     }
   }
@@ -266,7 +269,9 @@ export function validateTerritorialAffiliationWorldReferences(
       if (typeof row.affiliationId !== 'string' || typeof row.territoryId !== 'string') continue;
       const territory = territories.get(`${row.territoryKind}:${row.territoryId}`);
       if (!territory) {
-        errors.push(`TERRITORIAL_AFFILIATION_TERRITORY_NOT_FOUND:${row.affiliationId}`);
+        errors.push(territoryIds.has(row.territoryId)
+          ? `TERRITORIAL_AFFILIATION_TERRITORY_KIND_MISMATCH:${row.affiliationId}`
+          : `TERRITORIAL_AFFILIATION_TERRITORY_NOT_FOUND:${row.affiliationId}`);
         continue;
       }
       if (territory.kind !== row.territoryKind) {
