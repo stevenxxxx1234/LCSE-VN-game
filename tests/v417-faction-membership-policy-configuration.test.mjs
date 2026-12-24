@@ -113,7 +113,7 @@ assert.ok(editor.includes("membershipPolicy.programKind === 'school-student'"),
 assert.ok(editor.includes('学校学员的课程出勤单独核算，不能用工作到岗代替'));
 assert.ok(editor.includes('考试/绩效及其他服务时长仍须由各自权威事实入口接入'));
 assert.ok(editor.includes('课程 Enrollment 与雇佣合同仍保持独立'));
-assert.ok(editor.includes('只有有效 B 层成员记录'));
+assert.ok(editor.includes('已经拥有本组织有效 B 层成员记录'));
 assert.ok(editor.includes('validateFactionMembershipPolicy') === false,
   'policy validation remains centralized at the authoritative service boundary');
 assert.ok(factionScreen.includes('membershipPolicy: createDefaultFactionMembershipPolicy({ organizationType: newFaction.organizationType })'),
