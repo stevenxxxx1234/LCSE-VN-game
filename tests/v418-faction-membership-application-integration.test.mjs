@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 const require = createRequire(import.meta.url);
 const rules = require('../.test-build/domain/factionMembershipRules.js');
 const application = require('../.test-build/domain/factionMembershipApplicationRules.js');
+const academy = require('../.test-build/domain/factionAcademyRules.js');
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 
 const factionId = 'f:v418:sect:001';
@@ -63,6 +64,57 @@ assert.deepEqual(record.contributionReceipts, [],
 assert.deepEqual(record.qualificationEvidence, evidence,
   'initial qualification evidence is an explicit projection of existing facts');
 assert.equal(rules.validateFactionMembershipRecord(record, policy).length, 0);
+
+const persistedFaction = {
+  id: factionId,
+  name: 'V418成员记录保存测试组织',
+  tier: 4,
+  description: '验证世界 Store 净化不会丢弃正式成员记录。',
+  leader: '',
+  members: ['V418旧兼容成员'],
+  memberCharacterIds: ['c:v418:legacy-member'],
+  membershipPolicy: policy,
+  membershipRecords: [record],
+  enrollments: [{
+    characterId: 'c:v418:course-student',
+    joinedAtHours: 200,
+    annualStudyYear: 0,
+    annualStudyTierUsed: 2,
+  }],
+  applications: [],
+  assets: { currency: 1000 },
+  diplomacy: [],
+};
+const sanitizedFaction = academy.sanitizeFactionWorldContent(persistedFaction);
+assert.ok(sanitizedFaction);
+assert.deepEqual(sanitizedFaction.membershipRecords, [record],
+  'world store sanitation must preserve the B-layer membership record rather than dropping it');
+assert.deepEqual(sanitizedFaction.enrollments, persistedFaction.enrollments,
+  'membership record sanitation never rewrites independent course Enrollment budgets');
+assert.deepEqual(sanitizedFaction.memberCharacterIds, persistedFaction.memberCharacterIds);
+assert.deepEqual(sanitizedFaction.members, persistedFaction.members);
+
+const malformedHistoryFaction = {
+  ...persistedFaction,
+  membershipRecords: [null, record],
+};
+const malformedHistorySanitized = academy.sanitizeFactionWorldContent(malformedHistoryFaction);
+assert.ok(malformedHistorySanitized);
+assert.deepEqual(malformedHistorySanitized.membershipRecords, [null, record],
+  'malformed historical records are preserved for explicit recovery, not silently discarded by a sanitizer');
+
+const invalidPolicyHistoryFaction = {
+  ...persistedFaction,
+  membershipPolicy: { ...policy, tiers: policy.tiers.slice(0, 4) },
+  membershipRecords: [record],
+};
+const invalidPolicySanitized = academy.sanitizeFactionWorldContent(invalidPolicyHistoryFaction);
+assert.ok(invalidPolicySanitized);
+assert.equal(invalidPolicySanitized.membershipPolicy, undefined,
+  'an invalid optional policy is quarantined');
+assert.deepEqual(invalidPolicySanitized.membershipRecords, [record],
+  'quarantining an invalid policy never deletes the membership history it governed');
+
 
 assert.throws(() => application.createFactionMembershipRecordForApplication({
   mode: enabledMode,
@@ -181,6 +233,11 @@ assert.ok(identityService.includes('组织仍有有效或暂停中的正式成�
 assert.ok(identityService.includes('不能直接更换成员计划类型'));
 assert.ok(identityRules.includes('validateFactionMembershipRecord(record, membershipPolicy)'));
 assert.ok(identityRules.includes('membership-record'));
+const sanitizerSource = read('domain/factionAcademyRules.ts');
+assert.ok(sanitizerSource.includes('membershipRecordsPatch'));
+assert.ok(sanitizerSource.includes('成员贡献凭证说明'));
+assert.ok(sanitizerSource.includes('membershipRecords: Array.isArray(rawMembershipRecords)'));
+
 assert.ok(factionScreen.includes('membershipProgramDisabled'));
 assert.ok(factionScreen.includes('该组织不设正式成员制度'));
 assert.ok(factionScreen.includes('selectedFactionRosterLayers.members.find'));
