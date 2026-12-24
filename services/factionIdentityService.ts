@@ -252,9 +252,9 @@ export async function removeFactionRoleAssignment(input: {
         next = { ...next, roleAssignments: (next.roleAssignments || []).filter(row => !(row.characterId === character.characterId && row.roleKind === roleKind)) } as Faction;
       }
       if (roleKind === 'member') {
-        // A member-role assignment is a B-layer fact. Other C-layer appointments
-        // and employment contracts are independent and must not keep membership.
-        // A still-active student Enrollment remains a valid B-layer affiliation.
+        // Removing B-layer member assignment must not be retained by C-layer
+        // employment or ordinary manager/supervisor appointments. Enrollment
+        // remains a B-layer student relation until its own process ends it.
         const anotherMemberRole = (next.roleAssignments || []).some(row =>
           row.characterId === character.characterId && row.roleKind === 'member');
         const enrolled = (next.enrollments || []).some(row => row.characterId === character.characterId);
