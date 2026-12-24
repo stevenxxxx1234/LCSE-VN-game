@@ -393,3 +393,83 @@ export function getTerritoryPopulationSnapshot(input: {
 export function getTerritoryPopulationCount(state: TerritoryPopulationStateV1 | undefined): number {
   return state && isCount(state.totalPopulationCount) ? state.totalPopulationCount : 0;
 }
+
+
+export type TerritoryPopulationPatchV1 = Pick<TerritoryPopulationStateV1,
+  | 'totalPopulationCount'
+  | 'genderDistribution'
+  | 'ageInDaysDistribution'
+  | 'unassessedAgeCount'
+  | 'charmValueDistribution'
+  | 'unassessedCharmCount'
+  | 'cultivationTierDistribution'
+  | 'spiritTierDistribution'
+  | 'combatStatDistribution'
+  | 'aptitudeTierDistribution'
+  | 'skillProfileDistribution'
+  | 'unassessedSkillProfileCount'
+>;
+
+/** Pure, event-backed population adjustment; callers must provide reconciled new distributions. */
+export function applyTerritoryPopulationPatch(input: {
+  current: TerritoryPopulationStateV1;
+  patch: TerritoryPopulationPatchV1;
+  transitionType: Exclude<TerritoryPopulationTransitionV1['transitionType'], 'initialized'>;
+  actorCharacterId: string;
+  occurredAtWorldHours: number;
+  sourceEventId: string;
+}): TerritoryPopulationStateV1 {
+  const currentValidation = validateTerritoryPopulationState(input.current, {
+    territoryId: input.current.territoryId,
+    territoryKind: input.current.territoryKind,
+  });
+  if (!currentValidation.ok) {
+    throw new Error(`TERRITORY_POPULATION_CURRENT_INVALID:${currentValidation.errors.join(';')}`);
+  }
+  if (!isId(input.actorCharacterId) || !isWorldHour(input.occurredAtWorldHours)
+    || input.occurredAtWorldHours < input.current.updatedAtWorldHours || !isId(input.sourceEventId)) {
+    throw new Error('TERRITORY_POPULATION_PATCH_PROVENANCE_INVALID');
+  }
+  const allowed = [
+    'totalPopulationCount', 'genderDistribution', 'ageInDaysDistribution', 'unassessedAgeCount',
+    'charmValueDistribution', 'unassessedCharmCount', 'cultivationTierDistribution',
+    'spiritTierDistribution', 'combatStatDistribution', 'aptitudeTierDistribution',
+    'skillProfileDistribution', 'unassessedSkillProfileCount',
+  ];
+  const keys = Object.keys(input.patch);
+  if (!keys.length || keys.some(key => !allowed.includes(key))) {
+    throw new Error('TERRITORY_POPULATION_PATCH_FIELDS_INVALID');
+  }
+  const changed = keys.filter(key => JSON.stringify(
+    (input.current as unknown as Record<string, unknown>)[key] ?? null,
+  ) !== JSON.stringify((input.patch as unknown as Record<string, unknown>)[key] ?? null));
+  if (!changed.length) throw new Error('TERRITORY_POPULATION_PATCH_NO_CHANGE');
+
+  const nextRevision = input.current.revision + 1;
+  const transition: TerritoryPopulationTransitionV1 = {
+    transitionId: input.sourceEventId,
+    transitionType: input.transitionType,
+    fromRevision: input.current.revision,
+    toRevision: nextRevision,
+    actorCharacterId: input.actorCharacterId,
+    occurredAtWorldHours: input.occurredAtWorldHours,
+    sourceEventId: input.sourceEventId,
+  };
+  const next: TerritoryPopulationStateV1 = {
+    ...input.current,
+    ...input.patch,
+    revision: nextRevision,
+    updatedAtWorldHours: input.occurredAtWorldHours,
+    updatedByCharacterId: input.actorCharacterId,
+    sourceEventId: input.sourceEventId,
+    transitions: [...input.current.transitions, transition],
+  };
+  const validation = validateTerritoryPopulationState(next, {
+    territoryId: next.territoryId,
+    territoryKind: next.territoryKind,
+  });
+  if (!validation.ok) {
+    throw new Error(`TERRITORY_POPULATION_PATCH_INVALID:${validation.errors.join(';')}`);
+  }
+  return next;
+}
