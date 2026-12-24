@@ -78,7 +78,10 @@ export interface FactionMembershipContributionReceipt {
   serviceHours: number;
   attendanceCount: number;
   occurredAtHours: number;
+  /** Stable provenance key for the originating domain event. */
   sourceId?: string;
+  /** Optional authoritative transaction/ledger reference for direct reconciliation. */
+  sourceReferenceId?: string;
   description: string;
 }
 
@@ -510,6 +513,10 @@ function validateReceipt(value: unknown, joinedAtHours: number): string[] {
   try { safeText(row.description, '贡献收据说明'); } catch (error) { errors.push(error instanceof Error ? error.message : String(error)); }
   if (row.sourceId !== undefined && (typeof row.sourceId !== 'string' || !/^[a-zA-Z0-9:_-]{3,180}$/.test(row.sourceId))) {
     errors.push('FACTION_MEMBERSHIP_RECEIPT_SOURCE_ID_INVALID');
+  }
+  if (row.sourceReferenceId !== undefined
+    && (typeof row.sourceReferenceId !== 'string' || !/^[a-zA-Z0-9:_-]{3,180}$/.test(row.sourceReferenceId))) {
+    errors.push('FACTION_MEMBERSHIP_RECEIPT_SOURCE_REFERENCE_INVALID');
   }
   if ((Number(row.contributionPoints) || 0) === 0 && (Number(row.currencyAmount) || 0) === 0
     && (Number(row.serviceHours) || 0) === 0 && (Number(row.attendanceCount) || 0) === 0) {
