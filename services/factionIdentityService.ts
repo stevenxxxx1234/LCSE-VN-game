@@ -208,6 +208,7 @@ export async function assignExistingCharacterRole(input: {
     const currentCountries = [...useWorldStore.getState().countries];
     const beforeFaction = locateFaction(currentCountries, factionId).faction;
     const wasMember = (beforeFaction.memberCharacterIds || []).includes(character.characterId!);
+    const wasLegacyMemberName = (beforeFaction.members || []).includes(character.name);
     const nextCountries = updateFactionInCountries(currentCountries, factionId, faction =>
       assignFactionRole(faction, character, roleKind, title, useGameStore.getState().gameTimeInHours, 'manual', {
         membershipEffect: roleKind === 'member' ? 'add' : 'preserve',
@@ -216,9 +217,10 @@ export async function assignExistingCharacterRole(input: {
     const committed = locateFaction(useWorldStore.getState().countries, factionId).faction;
     const assignment = (committed.roleAssignments || []).find(row => row.characterId === character.characterId && row.roleKind === roleKind);
     const isMemberAfter = (committed.memberCharacterIds || []).includes(character.characterId!);
+    const hasLegacyMemberNameAfter = (committed.members || []).includes(character.name);
     if (!assignment || (roleKind === 'member' && !isMemberAfter)
-      || (roleKind !== 'member' && isMemberAfter !== wasMember)) {
-      throw new Error('组织职位写入改变了独立成员状态或成员身份未能提交，已回滚。');
+      || (roleKind !== 'member' && (isMemberAfter !== wasMember || hasLegacyMemberNameAfter !== wasLegacyMemberName))) {
+      throw new Error('组织职位写入改变了独立成员 ID/姓名状态或成员身份未能提交，已回滚。');
     }
     return assignment;
   });
@@ -276,9 +278,13 @@ export async function removeFactionRoleAssignment(input: {
       const stillHasMemberRole = (committed.roleAssignments || []).some(row =>
         row.characterId === character.characterId && row.roleKind === 'member');
       const stillEnrolled = (committed.enrollments || []).some(row => row.characterId === character.characterId);
-      if (!stillHasMemberRole && !stillEnrolled
-        && (committed.memberCharacterIds || []).includes(character.characterId!)) {
-        throw new Error('成员身份移除后仍残留成员 ID，已回滚。');
+      if (!stillHasMemberRole && !stillEnrolled) {
+        const sameNameCount = useCharacterStore.getState().getAllCharacters()
+          .filter(row => row.name.trim() === character.name.trim()).length;
+        if ((committed.memberCharacterIds || []).includes(character.characterId!)
+          || sameNameCount === 1 && (committed.members || []).includes(character.name)) {
+          throw new Error('成员身份移除后仍残留成员 ID/姓名投影，已回滚。');
+        }
       }
     }
     if (roleKind === 'owner' && committed.ownerCharacterId === character.characterId) throw new Error('所有者身份未能移除，已回滚。');
