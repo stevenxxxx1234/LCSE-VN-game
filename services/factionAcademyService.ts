@@ -148,6 +148,11 @@ class CommitWorldChangesAndFail extends Error {
 }
 
 async function inWorldTransaction<T>(label: string, run: () => Promise<T>): Promise<T> {
+  // When called by a larger authoritative command (e.g. the unified A/B/C
+  // admission reviewer), join that parent snapshot. Never attempt to open a
+  // second TurnSnapshot while an authoritative transaction is already active.
+  if (hasActiveTurnTransaction()) return await run();
+
   const transactionId = await beginTurnTransaction('story');
   try {
     const result = await run();
