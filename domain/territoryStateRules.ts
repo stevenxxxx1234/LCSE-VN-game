@@ -20,7 +20,7 @@ export const TERRITORY_STATE_RULESET_V1 = Object.freeze({
 
 export type TerritoryKind = 'country' | 'city';
 export type TerritoryOccupationStatus = 'none' | 'occupied';
-export type TerritoryClaimStatus = 'asserted' | 'recognized' | 'disputed' | 'withdrawn';
+export type TerritoryClaimStatus = 'asserted' | 'recognized' | 'disputed' | 'rejected' | 'withdrawn';
 export type TerritoryTransitionType =
   | 'initialized'
   | 'administration'
@@ -57,6 +57,8 @@ export interface TerritoryClaimRecordV1 {
   claimedAtWorldHours: number;
   sourceEventId: string;
   reason?: string;
+  reviewedByCharacterId?: CharacterId;
+  reviewedAtWorldHours?: number;
 }
 
 export interface TerritoryTaxPolicyV1 {
@@ -246,6 +248,7 @@ function validateClaims(value: unknown, errors: string[], factionIds?: ReadonlyS
   for (const raw of value) {
     if (!isRecord(raw) || Object.keys(raw).some(key => ![
       'claimId', 'claimantFactionId', 'status', 'claimedAtWorldHours', 'sourceEventId', 'reason',
+      'reviewedByCharacterId', 'reviewedAtWorldHours',
     ].includes(key))) {
       errors.push('TERRITORY_STATE_CLAIM_RECORD_INVALID');
       continue;
@@ -253,7 +256,7 @@ function validateClaims(value: unknown, errors: string[], factionIds?: ReadonlyS
     if (!isStableId(raw.claimId) || claimIds.has(raw.claimId)) errors.push('TERRITORY_STATE_CLAIM_ID_INVALID_OR_DUPLICATE');
     if (isStableId(raw.claimId)) claimIds.add(raw.claimId);
     checkFactionReference(errors, raw.claimantFactionId, 'CLAIMANT_FACTION', factionIds);
-    if (!['asserted', 'recognized', 'disputed', 'withdrawn'].includes(String(raw.status))) {
+    if (!['asserted', 'recognized', 'disputed', 'rejected', 'withdrawn'].includes(String(raw.status))) {
       errors.push('TERRITORY_STATE_CLAIM_STATUS_INVALID');
     }
     if (!isWorldHour(raw.claimedAtWorldHours) || !isStableId(raw.sourceEventId)) {
@@ -264,6 +267,14 @@ function validateClaims(value: unknown, errors: string[], factionIds?: ReadonlyS
       else {
         try { assertWorldTextAllowed(raw.reason, '领地宣称说明'); }
         catch { errors.push('TERRITORY_STATE_CLAIM_REASON_FORBIDDEN'); }
+      }
+    }
+    if (raw.status === 'asserted' && (raw.reviewedByCharacterId !== undefined || raw.reviewedAtWorldHours !== undefined)) {
+      errors.push('TERRITORY_STATE_UNREVIEWED_CLAIM_HAS_REVIEW_FACTS');
+    }
+    if (['recognized', 'disputed', 'rejected', 'withdrawn'].includes(String(raw.status))) {
+      if (!isValidCharacterId(raw.reviewedByCharacterId) || !isWorldHour(raw.reviewedAtWorldHours)) {
+        errors.push('TERRITORY_STATE_CLAIM_REVIEW_PROVENANCE_INVALID');
       }
     }
     if (['asserted', 'recognized', 'disputed'].includes(String(raw.status)) && isStableId(raw.claimantFactionId)) {
