@@ -51,6 +51,17 @@ export interface FactionRosterEntry {
   organizationPositionContributionPoints?: number;
   organizationPositionServiceHours?: number;
   organizationPositionAttendanceCount?: number;
+  /** Per-appointment grades; one character may hold multiple independent C-layer positions. */
+  organizationPositionAssignments?: Array<{
+    roleKind: FactionPositionRoleKind;
+    title: string;
+    tier: FactionPositionTier;
+    highestTierAttained: FactionPositionTier;
+    tierLabel: string;
+    contributionPoints: number;
+    serviceHours: number;
+    attendanceCount: number;
+  }>;
 }
 export interface FactionEmployeeRosterEntry {
   characterId: string;
