@@ -252,7 +252,6 @@ try {
   assert.deepEqual(cityProfile.charmValueDistribution, { '30': 20, '40': 10 });
 
   const cityCensusPatch = {
-    ...cityProfile,
     totalPopulationCount: 49,
     genderDistribution: { 男性: 0, 女性: 0, 未知: 49 },
     ageInDaysDistribution: {},
