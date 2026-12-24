@@ -401,6 +401,15 @@ const FactionOrganizationEditor: React.FC<{
       </section>
 
       <section className="space-y-2 border-t border-gray-700 pt-3">
+        <div><h4 className="font-semibold text-amber-200">组织任命与管理职务</h4><p className="text-xs text-gray-500">此处列出所有者、掌控人、主管及其他显式任命。任命是独立职位事实，可与正式成员或雇员身份并存；仅有任命记录不会在新读模型中自动推断成员资格。</p></div>
+        {liveRosterLayers.positions.length === 0 ? <p className="text-xs text-gray-500">当前没有独立任命记录。</p> : <div className="space-y-2">{liveRosterLayers.positions.map((row, index) => <div key={row.characterId || `legacy-position-${row.characterName}-${index}`} className="rounded border border-gray-800 bg-gray-950/70 p-2">
+          <div className="text-sm text-white">{row.characterName}</div>
+          <div className="flex flex-wrap gap-1">{row.roleTitles.map((title, roleIndex) => <span key={`${title}-${roleIndex}`} className="rounded bg-amber-900/70 px-2 py-0.5 text-[11px] text-amber-200">{title}</span>)}</div>
+          {row.unresolvedLegacy && <p className="text-[11px] text-amber-300">旧版职务身份无法唯一解析。</p>}
+        </div>)}</div>}
+      </section>
+
+      <section className="space-y-2 border-t border-gray-700 pt-3">
         <div><h4 className="font-semibold text-emerald-200">独立雇佣合同名册（C 层）</h4><p className="text-xs text-gray-500">该列表只依据 Character.professions 中绑定的 employerFactionId 读取。雇员可以同时是正式成员，也可以只有岗位合同；这两种状态不会相互推导。</p></div>
         {liveRosterLayers.employees.length === 0 ? <p className="text-xs text-gray-500">当前没有以稳定势力 ID 绑定的雇佣合同。</p> : <div className="space-y-2">{liveRosterLayers.employees.map(row => <div key={row.characterId} className="rounded border border-gray-800 bg-gray-950/70 p-2">
           <div className="flex flex-wrap items-center justify-between gap-2"><span className="text-sm text-white">{row.characterName}</span><span className="text-[11px] text-emerald-300">{row.activeContracts.length > 0 ? `在职 ${row.activeContracts.length} 份` : '无在职合同'}</span></div>
