@@ -112,8 +112,8 @@ const TerritorialGovernancePanel: React.FC<TerritorialGovernancePanelProps> = ({
       <p className="text-xs text-gray-300">建立一次性的 Country 根治理章程。执行人必须是本政府 Faction 当前唯一稳定 Controller。</p>
       <button type="button" disabled={busy || !actorCharacterId}
         onClick={() => void run(() => establishCountryTerritorialGovernanceCharter({
-          countryId, governingFactionId, actorCharacterId: actorCharacterId!, requestId: newRequestId('charter'),
-          expectedWorldVersion,
+          countryId, governingFactionId: governmentFactionId, actorCharacterId: actorCharacterId!, requestId: newRequestId('charter'),
+          expectedWorldVersion: worldVersion,
         }), '已建立国家领地治理章程；A 层签发权限仍需单独配置。')}
         className="rounded bg-emerald-700 px-3 py-2 text-xs text-white disabled:opacity-40">
         建立国家治理章程
@@ -157,7 +157,7 @@ const TerritorialGovernancePanel: React.FC<TerritorialGovernancePanelProps> = ({
             countryId,
             actorCharacterId: actorCharacterId!,
             requestId: newRequestId('country-authority'),
-            expectedWorldVersion,
+            expectedWorldVersion: worldVersion,
             selection: {
               citizenshipIssuerEnabled: citizenshipEnabled,
               residencyIssuerEnabled: residencyEnabled,
