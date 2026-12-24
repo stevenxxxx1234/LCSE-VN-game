@@ -104,6 +104,10 @@ export interface ServiceReceiptRecord {
   status: 'delivered';
   professionId?: string;
   minimumSkillTier?: number;
+  /** Exact committed domain event that settled this bilateral service transaction. */
+  sourceEventId?: string;
+  /** Explicit employer attribution; absent means this service is personal and not credited to an organization. */
+  contributionFactionId?: string;
 }
 
 declare module '../types' {
