@@ -9,6 +9,7 @@ import { assertGeneratedWorldPayload, assertFemaleDescriptionPayload, assertFema
 import { validateRelationshipProposals } from '../domain/relationshipPresentation';
 import { buildCharacterBehaviorProfile, ensureCharacterProfileMemory } from '../domain/characterProfileRules';
 import '../domain/v216ModelExtensions';
+import { assertWorldTextAllowed } from '../domain/worldContentPolicy';
 import { validateTechniqueDefinitionTextSuggestions, type TechniqueDefinitionSuggestionSeed, type TechniqueDefinitionTextSuggestion } from '../domain/techniqueLibraryImportRules';
 
 
@@ -209,6 +210,21 @@ export async function generateTechniqueDefinitionSuggestions(
 ): Promise<TechniqueDefinitionTextSuggestion[]> {
     if (!Array.isArray(seeds) || seeds.length < 1 || seeds.length > 20) {
         throw new Error('AI 功法完善每批仅支持 1–20 个模板候选。');
+    }
+    for (let index = 0; index < seeds.length; index += 1) {
+        const references = seeds[index].referenceExamples;
+        if (references === undefined) continue;
+        if (!Array.isArray(references) || references.length > 2) {
+            throw new Error(`TECHNIQUE_AI_REFERENCE_EXAMPLES_INVALID:${index}`);
+        }
+        for (const reference of references) {
+            if (!reference || typeof reference.name !== 'string' || !reference.name.trim() || reference.name.length > 100
+                || typeof reference.description !== 'string' || !reference.description.trim() || reference.description.length > 600) {
+                throw new Error(`TECHNIQUE_AI_REFERENCE_EXAMPLES_INVALID:${index}`);
+            }
+            assertWorldTextAllowed(reference.name, `AI 功法参考范例名称[${index}]`);
+            assertWorldTextAllowed(reference.description, `AI 功法参考范例说明[${index}]`);
+        }
     }
     const provider = getAiProvider(aiConfig);
     const candidates = await provider.generateTechniqueDefinitionSuggestions(seeds);
