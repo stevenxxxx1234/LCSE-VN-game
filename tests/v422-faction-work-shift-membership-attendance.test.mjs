@@ -52,9 +52,6 @@ const shift = {
 assert.throws(() => contribution.createFactionMembershipWorkShiftAttendanceReceipt(shift, {
   ...schoolPolicy, attendanceSources: ['work-shift'],
 }), /WORK_SHIFT_CANNOT_COUNT_AS_SCHOOL_ATTENDANCE/);
-assert.throws(() => contribution.createFactionMembershipWorkShiftAttendanceReceipt(shift, {
-  ...schoolPolicy, attendanceSources: ['work-shift'],
-}), /WORK_SHIFT_CANNOT_COUNT_AS_SCHOOL_ATTENDANCE/);
 
 assert.equal(contribution.createFactionMembershipWorkShiftAttendanceReceipt(shift, disabledSourcePolicy), undefined,
   'work attendance is fail-closed until the organization explicitly opts in');
