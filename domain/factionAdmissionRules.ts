@@ -5,7 +5,7 @@ import './v416ModelExtensions';
 import './v425ModelExtensions';
 import './v427ModelExtensions';
 import type { TerritorialAffiliationRecord, TerritorialAffiliationKind } from './territorialAffiliationRules';
-import { validateTerritorialAffiliationWorldReferences } from './territorialAffiliationRules';
+import { assertTerritorialAffiliationWorldReferences } from './territorialAffiliationRules';
 import { validateTerritorialAuthorityWorldGraph } from './territorialAuthorityRules';
 import { resolveFactionMembershipApplicationMode } from './factionMembershipApplicationRules';
 import { validateFactionJobOpening } from './professionRules';
@@ -133,10 +133,13 @@ export function buildFactionAdmissionPlan(input: {
 
   const activeAffiliations = (input.character.territorialAffiliations || [])
     .filter(row => row.status === 'active');
-  const referenceValidation = validateTerritorialAffiliationWorldReferences(
-    input.character.territorialAffiliations || [], input.worldCountries,
-  );
-  if (!referenceValidation.ok) errors.push(...referenceValidation.errors);
+  try {
+    assertTerritorialAffiliationWorldReferences(
+      input.character.territorialAffiliations || [], input.worldCountries,
+    );
+  } catch (error) {
+    errors.push(error instanceof Error ? error.message : 'FACTION_ADMISSION_EXISTING_TERRITORIAL_REFERENCES_INVALID');
+  }
 
   const authorityValidation = validateTerritorialAuthorityWorldGraph(input.worldCountries);
   if (!authorityValidation.ok) errors.push(...authorityValidation.errors);
