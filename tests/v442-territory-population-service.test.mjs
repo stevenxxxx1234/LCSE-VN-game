@@ -297,8 +297,14 @@ try {
   assert.ok(source.includes('export interface TerritoryPopulationProfileUpdateInput'));
   assert.ok(source.includes('TERRITORY_POPULATION_CENSUS_TOTAL_REQUIRED'));
   assert.ok(source.includes('TERRITORY_POPULATION_COMMIT_READBACK_MISMATCH'));
+  const panelSource = readFileSync(new URL('../components/TerritorialGovernancePanel.tsx', import.meta.url), 'utf8');
+  const factionScreenSource = readFileSync(new URL('../components/FactionScreen.tsx', import.meta.url), 'utf8');
+  assert.ok(panelSource.includes('建立人口普查基线'));
+  assert.ok(panelSource.includes('从现有 City.population 建立人口画像'));
+  assert.ok(panelSource.includes('initializeTerritoryPopulation'));
+  assert.ok(factionScreenSource.includes('<TerritorialGovernancePanel'));
 
-  console.log('V442 authoritative Country/City population initialization, Controller authorization, profile-only count immutability, census replacement, idempotency and City scalar readback — PASS');
+  console.log('V442 authoritative Country/City population initialization, Controller authorization, profile-only count immutability, census replacement, idempotency, City scalar readback and governance UI — PASS');
 } finally {
   Module._load = originalLoad;
 }
