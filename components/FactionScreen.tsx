@@ -16,6 +16,8 @@ import { applyToFaction, studyFactionOffer } from '../services/factionAcademySer
 import { purchaseFactionLibraryBook } from '../services/factionLibraryService';
 import { hireCharacterViaLcse } from '../services/lcse/professionHireEntry';
 import { createDefaultFactionLearningOffers, createDefaultFactionTechniqueOffers, createDefaultFactionAdmissionPolicy, describeFactionAdmissionPolicy, inferFactionOrganizationType, validateFactionHierarchy, splitLegacyFactionCatalogs, isFactionTechniqueOffer, resolveFactionAdmission } from '../domain/factionAcademyRules';
+import { createDefaultFactionMembershipPolicy } from '../domain/factionMembershipRules';
+import '../domain/v416ModelExtensions';
 import { createDefaultFactionLibraryOffers } from '../domain/factionLibraryRules';
 import { createDefaultFactionJobOpenings } from '../domain/professionRules';
 import type { FactionOrganizationType } from '../domain/v213ModelExtensions';
@@ -324,6 +326,7 @@ const FactionScreen: React.FC<FactionScreenProps> = ({ onClose }) => {
             administrativeLevel: Math.max(1, Math.min(5, Number(newFaction.administrativeLevel) || 1)),
             ...(headquartersFactionId ? { headquartersFactionId } : {}),
             admissionPolicy: createDefaultFactionAdmissionPolicy({ organizationType: newFaction.organizationType, factionName: name, tier: Number(newFaction.tier) || 1, administrativeLevel: Number(newFaction.administrativeLevel) || 1 }),
+            membershipPolicy: createDefaultFactionMembershipPolicy({ organizationType: newFaction.organizationType }),
             learningOffers: createDefaultFactionLearningOffers({ idPrefix: factionId, organizationType: newFaction.organizationType, factionName: name, factionDescription: newFaction.desc }),
             techniqueOffers: createDefaultFactionTechniqueOffers({ idPrefix: factionId, organizationType: newFaction.organizationType, factionName: name, factionDescription: newFaction.desc, factionTier: newFaction.tier, forceCultivation: useWorldStore.getState().cultivationWorldEnabled ?? Object.keys(useWorldStore.getState().cultivationSystemMap || {}).length > 0 }),
             libraryOffers: createDefaultFactionLibraryOffers({ idPrefix: factionId, learningOffers: [...createDefaultFactionLearningOffers({ idPrefix: factionId, organizationType: newFaction.organizationType, factionName: name, factionDescription: newFaction.desc }), ...createDefaultFactionTechniqueOffers({ idPrefix: factionId, organizationType: newFaction.organizationType, factionName: name, factionDescription: newFaction.desc, factionTier: newFaction.tier, forceCultivation: useWorldStore.getState().cultivationWorldEnabled ?? Object.keys(useWorldStore.getState().cultivationSystemMap || {}).length > 0 })] }),
