@@ -178,10 +178,13 @@ export function resolveTechniqueRuntimeState(
 
 /**
  * V2 deterministic progress candidate. The base calibration is 1 point/hour,
- * +10% for each enlightenment rank above one, +20% for each supported-rank
- * gap, and one point per newly credited successful active use. These are
- * versioned candidate coefficients; balance acceptance is separate from
- * deterministic correctness.
+ * +10% for each enlightenment rank above one, +20% for each rank between the
+ * technique's current runtime rank and the character's applicable capability
+ * rank (cultivation rank, or min(cultivation, spirit) for spirit techniques),
+ * and one point per newly credited successful active use. Technique potential
+ * is a separate upper ceiling and does not shrink this character-rank gap.
+ * These are versioned candidate coefficients; balance acceptance is separate
+ * from deterministic correctness.
  */
 export function calculateTechniqueProgression(input: {
   ability: TechniqueProgressionRecord;
@@ -232,8 +235,9 @@ export function calculateTechniqueProgression(input: {
   let tierUps = Math.max(0, state.effectiveRuntimeTier - state.storedRuntimeTier);
 
   // A 100-point bar advances rank with overflow carry, but only inside the
-  // effective ceiling. At the ceiling, a completed bar unlocks 超然境 and is
-  // retained until the character's supported ceiling rises.
+  // min(potential, character-capability) ceiling. A completed bar unlocks
+  // 超然境 only when that running rank equals the character's capability rank;
+  // a lower potential-only ceiling ends at 大圆满.
   let remaining = roundHundredth(progressGained);
   while (remaining > 0 && tier < state.effectiveCeiling) {
     const needed = Math.max(0, 100 - proficiency);
