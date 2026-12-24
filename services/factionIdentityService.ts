@@ -9,6 +9,9 @@ import { resolveFactionLibrarySourceOffer } from '../domain/factionLibraryRules'
 import type { FactionJobOpening } from '../domain/v215ModelExtensions';
 import type { FactionMembershipPolicy } from '../domain/factionMembershipRules';
 import { validateFactionMembershipPolicy } from '../domain/factionMembershipRules';
+import type { FactionPositionPolicy, FactionPositionRoleKind } from '../domain/factionPositionRules';
+import { validateFactionPositionPolicy } from '../domain/factionPositionRules';
+import '../domain/v427ModelExtensions';
 import { prepareFactionMembershipDeparture } from '../domain/factionMembershipLifecycleRules';
 import '../domain/v416ModelExtensions';
 import { assertWorldTextAllowed } from '../domain/worldContentPolicy';
@@ -90,6 +93,8 @@ export interface FactionEditorUpdate {
   admissionPolicy: FactionAdmissionPolicy;
   /** Omitted preserves a legacy faction's current policy state; null explicitly removes it. */
   membershipPolicy?: FactionMembershipPolicy | null;
+  /** Omitted preserves legacy position semantics; null explicitly removes only an unused policy. */
+  positionPolicy?: FactionPositionPolicy | null;
 }
 
 /** Save faction profile, leadership, ownership/controller identity and techniques as one rollback unit. */
@@ -112,6 +117,14 @@ export async function saveFactionOrganization(input: { factionId: string; update
     const membershipErrors = validateFactionMembershipPolicy(membershipPolicy);
     if (membershipErrors.length) {
       throw new Error(`五级成员计划设置无效：${membershipErrors.join('；')}`);
+    }
+  }
+  const positionPolicySpecified = Object.prototype.hasOwnProperty.call(input.update, 'positionPolicy');
+  const positionPolicy = input.update.positionPolicy;
+  if (positionPolicySpecified && positionPolicy !== null && positionPolicy !== undefined) {
+    const positionErrors = validateFactionPositionPolicy(positionPolicy);
+    if (positionErrors.length) {
+      throw new Error(`五级运营职位策略设置无效：${positionErrors.join('；')}`);
     }
   }
   const learningOffers = input.update.learningOffers.map(offer => ({
@@ -156,6 +169,35 @@ export async function saveFactionOrganization(input: { factionId: string; update
         }
       }
     }
+    if (positionPolicySpecified) {
+      const currentPositionAssignments = (currentFaction.roleAssignments || []).filter(row =>
+        row.roleKind !== 'member' && row.organizationPositionTier !== undefined);
+      const currentPositionContracts = useCharacterStore.getState().getAllCharacters()
+        .flatMap(character => character.professions || [])
+        .filter(profession => profession.employerFactionId === factionId
+          && profession.contractStatus !== 'terminated'
+          && profession.organizationPositionTier !== undefined);
+      if ((!positionPolicy || !positionPolicy.enabled)
+        && (currentPositionAssignments.length || currentPositionContracts.length)) {
+        throw new Error('组织仍有带五阶等级的有效任命/雇佣岗位，不能关闭或移除职位策略；请先完成显式迁移。');
+      }
+      if (positionPolicy?.enabled) {
+        for (const row of currentPositionAssignments) {
+          const baseline = positionPolicy.initialTierByRoleKind[row.roleKind as FactionPositionRoleKind];
+          if (!baseline || (row.organizationPositionTier || 0) < baseline
+            || (row.highestOrganizationPositionTier || 0) < (row.organizationPositionTier || 0)) {
+            throw new Error(`现有职位「${row.title}」的五阶等级低于新策略起始等级或历史最高等级，拒绝隐式降级/迁移。`);
+          }
+        }
+        for (const opening of jobOpenings) {
+          const roleKind = opening.organizationPositionRoleKind;
+          const grade = opening.organizationPositionTier;
+          if (!roleKind || !Number.isInteger(grade) || (grade || 0) < positionPolicy.initialTierByRoleKind[roleKind]) {
+            throw new Error(`招聘岗位「${opening.title}」必须明确设置五阶运营职位类别与等级，且不低于该类别起始等级。`);
+          }
+        }
+      }
+    }
     const unresolvedLegacyOwner = typeof (currentFaction as any).owner === 'string' && (currentFaction as any).owner.trim() && !currentFaction.ownerCharacterId && !owner;
     const unresolvedLegacyController = typeof (currentFaction as any).controller === 'string' && (currentFaction as any).controller.trim() && !currentFaction.controllerCharacterId && !controller;
     const unresolvedLegacyLeaderAssignment = (currentFaction.roleAssignments || []).some(row => row.roleKind === 'leader') && !controller;
@@ -173,6 +215,14 @@ export async function saveFactionOrganization(input: { factionId: string; update
         name: offer!.name, description: offer!.description, category: offer!.category,
         subCategory: offer!.subCategory, tier: offer!.tier, qualityTier: offer!.qualityTier }));
       let next: Faction = { ...current, name, tier: input.update.tier, description, admissionPolicy: { ...admissionPolicy }, learningOffers, techniqueOffers, jobOpenings, libraryOffers, owner: undefined, controller: undefined } as Faction;
+      if (positionPolicySpecified) {
+        if (!positionPolicy) delete (next as any).positionPolicy;
+        else (next as any).positionPolicy = {
+          ...positionPolicy,
+          initialTierByRoleKind: { ...positionPolicy.initialTierByRoleKind },
+          tiers: positionPolicy.tiers.map(row => ({ ...row, allOf: { ...row.allOf } })),
+        };
+      }
       if (membershipPolicySpecified) {
         if (membershipPolicy === null || membershipPolicy === undefined) delete (next as any).membershipPolicy;
         else (next as any).membershipPolicy = {
@@ -228,7 +278,9 @@ export async function saveFactionOrganization(input: { factionId: string; update
       || (!controller && committed.controllerCharacterId)
       || JSON.stringify(committed.admissionPolicy || {}) !== JSON.stringify(admissionPolicy)
       || membershipPolicySpecified && JSON.stringify((committed as any).membershipPolicy ?? null)
-        !== JSON.stringify(membershipPolicy ?? null)) {
+        !== JSON.stringify(membershipPolicy ?? null)
+      || positionPolicySpecified && JSON.stringify((committed as any).positionPolicy ?? null)
+        !== JSON.stringify(positionPolicy ?? null)) {
       throw new Error('势力编辑写入后的权威状态核验失败，已回滚。');
     }
     return committed;
