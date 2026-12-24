@@ -194,7 +194,7 @@ const editor = readFileSync(new URL('../components/FactionOrganizationEditor.tsx
 assert.ok(editor.includes('requiredAdmissionProfessionCategory'));
 assert.ok(editor.includes('requiredAdmissionProfessionSubCategory'));
 assert.ok(editor.includes('minimumAdmissionProfessionTier'));
-assert.ok(editor.includes('不限职业类别'));
+assert.ok(editor.includes('不限职业'));
 assert.ok(editor.includes('独立职业准入条件'));
 assert.ok(editor.includes("assertWorldTextAllowed(value, '职业准入专业方向')"));
 assert.ok(editor.includes('minimumProfessionTier'),
