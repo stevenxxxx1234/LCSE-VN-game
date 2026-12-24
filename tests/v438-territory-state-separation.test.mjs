@@ -132,7 +132,7 @@ assert.equal(governedCountry.supplyReach.coverageBasisPoints, 4_200);
 assert.equal(governedCountry.governanceCost.estimatedDailyMaintenanceCost, 250);
 assert.deepEqual(governedCountry.transitions.map(row => [row.fromRevision, row.toRevision]), [[0, 1], [1, 2]]);
 assert.deepEqual(governedCountry.transitions[1].changedFacets.sort(), [
-  'administrative-capacity', 'claims', 'faction-reach', 'governance-cost',
+  'administrative-capacity', 'claims', 'controller', 'faction-reach', 'governance-cost',
   'legal-owner', 'local-governor', 'occupation', 'sovereignty', 'supply-reach', 'tax-policy',
 ].sort());
 assert.equal(territory.validateTerritoryState(governedCountry, {
