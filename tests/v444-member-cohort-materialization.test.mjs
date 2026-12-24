@@ -429,6 +429,16 @@ try {
       }],
     },
   }, profile.ageInDays).errors.includes('CHARACTER_SNAPSHOT_ASSET_TEXT_FORBIDDEN'));
+  assert.ok(cohortRules.validateMemberCohortCharacterSnapshot({
+    ...profile.characterSnapshot,
+    inventoryItems: [{
+      id: 'item:v444:effect-forbidden',
+      name: '正常物品名称',
+      description: '正常物品说明。',
+      effects: { sceneText: '该物品带有克鲁苏相关的禁用描写。' },
+    }],
+  }, profile.ageInDays).errors.includes('CHARACTER_SNAPSHOT_CONTENT_FORBIDDEN'),
+  'nested Item effects and metadata must not bypass the global world-content scanner');
 
   const output = await service.materializeMemberCohortIndividual({
     factionId,
