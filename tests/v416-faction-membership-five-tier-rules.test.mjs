@@ -206,6 +206,26 @@ assert.ok(rules.validateFactionMembershipRecord({
   currentTier: 2,
 }, luxuryClub).includes('FACTION_MEMBERSHIP_TIER_RESOLUTION_MISMATCH'));
 assert.throws(() => rules.recordFactionMembershipContribution(subscriber, {
+  receiptId: 'receipt:v416:service-overflow',
+  kind: 'service',
+  contributionPoints: 0,
+  currencyAmount: 0,
+  serviceHours: rules.FACTION_MEMBERSHIP_RULESET_V1.maxServiceHours + 1,
+  attendanceCount: 0,
+  occurredAtHours: 2,
+  description: '超过服务时长上限。',
+}, luxuryClub), /RECEIPT_INVALID/);
+assert.throws(() => rules.recordFactionMembershipContribution(subscriber, {
+  receiptId: 'receipt:v416:currency-overflow',
+  kind: 'purchase',
+  contributionPoints: 0,
+  currencyAmount: Number.MAX_SAFE_INTEGER + 1,
+  serviceHours: 0,
+  attendanceCount: 0,
+  occurredAtHours: 2,
+  description: '超过货币安全整数范围。',
+}, luxuryClub), /RECEIPT_INVALID/);
+assert.throws(() => rules.recordFactionMembershipContribution(subscriber, {
   receiptId: 'receipt:v416:empty',
   kind: 'other',
   contributionPoints: 0,
