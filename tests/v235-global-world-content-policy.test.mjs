@@ -5,7 +5,7 @@ const policy = require('../.test-build/domain/worldContentPolicy.js');
 const { ecsManager } = require('../.test-build/services/ecsManager.js');
 
 // The user's explicitly cited leakage cases must be rejected character-by-character.
-for (const text of ['狐媚', '心猿意马', '龙蛇混杂', '蛛丝马迹', '狐狸精', '牲畜', '驴友', '羽化登仙', '尸体', '克苏鲁式恐怖']) {
+for (const text of ['狐媚', '心猿意马', '龙蛇混杂', '蛛丝马迹', '狐狸精', '牲畜', '驴友', '羽化登仙', '尸体', '克苏鲁式恐怖', '克鲁苏式恐怖', 'Cthulhu', '重口恶心', '猎奇场景']) {
   assert.throws(() => policy.assertWorldTextAllowed(text), error => error?.code === 'WORLD_CONTENT_POLICY_VIOLATION', `must reject: ${text}`);
 }
 assert.throws(() => policy.assertWorldTextAllowed('狐\u200B媚'), error => error?.code === 'WORLD_CONTENT_POLICY_VIOLATION', 'zero-width insertion must not bypass the scanner');
