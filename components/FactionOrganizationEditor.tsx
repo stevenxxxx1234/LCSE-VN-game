@@ -390,7 +390,7 @@ const FactionOrganizationEditor: React.FC<{
             </div>
             <div className="rounded border border-gray-800 bg-gray-950/50 p-2 space-y-2">
               <label className="flex items-start gap-2 text-xs text-gray-300">
-                <input type="checkbox" className="mt-0.5" disabled={busy || !membershipPolicy.enabled}
+                <input type="checkbox" className="mt-0.5" disabled={busy || !membershipPolicy.enabled || membershipPolicy.programKind === 'school-student'}
                   checked={(membershipPolicy.attendanceSources || []).includes('work-shift')}
                   onChange={event => setMembershipPolicy(current => current ? {
                     ...current,
@@ -400,7 +400,7 @@ const FactionOrganizationEditor: React.FC<{
                   } : current)} />
                 <span>
                   允许把本组织经劳动合同、排班、资格与地点复核的真实工作班次到岗记录计入成员出勤
-                  <span className="block mt-1 text-[10px] text-gray-500">只对已经拥有本组织有效 B 层成员记录的角色生效；每个排班时段最多计一次。仅记一次到岗，不推算整班工时、生产产出、服务交付或工资，也不会因雇佣自动创建成员身份。</span>
+                  <span className="block mt-1 text-[10px] text-gray-500">只对已经拥有本组织有效 B 层成员记录的角色生效；每个排班时段最多计一次。仅记一次到岗，不推算整班工时、生产产出、服务交付或工资，也不会因雇佣自动创建成员身份。学校学员的课程出勤单独核算，不能用工作到岗代替。</span>
                 </span>
               </label>
             </div>
