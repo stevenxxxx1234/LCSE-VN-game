@@ -1,0 +1,444 @@
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import Module from 'node:module';
+
+const require = createRequire(import.meta.url);
+const cohortRules = require('../.test-build/domain/factionCohortRules.js');
+const membershipRules = require('../.test-build/domain/factionMembershipRules.js');
+const { SkillType, MaleBodyType } = require('../.test-build/types.js');
+
+const factionId = 'faction:v444:north-government';
+const countryId = 'country:v444:north';
+const actorId = 'char_controller_v444_0001';
+const positionId = 'position:v444:supervisor';
+const worldEventId = 'evt:v444:member-cohort-created';
+const aptitudeKeys = [
+  'cultivation', 'spirit', 'enlightenment', 'strength', 'agility', 'constitution', 'charm',
+  'goldAffinity', 'woodAffinity', 'waterAffinity', 'fireAffinity', 'earthAffinity', 'windAffinity', 'thunderAffinity',
+];
+const combatKeys = [
+  'enlightenment', 'strength', 'agility', 'constitution',
+  'goldControl', 'woodControl', 'waterControl', 'fireControl', 'earthControl', 'windControl', 'thunderControl',
+];
+const membershipPolicy = membershipRules.createDefaultFactionMembershipPolicy({
+  programKind: 'generic-member',
+});
+const aptitudeDistribution = Object.fromEntries(aptitudeKeys.map(key => [
+  key, Object.fromEntries(Array.from({ length: 6 }, (_, tier) => [String(tier), tier === 1 ? 1 : 0])),
+]));
+const combatDistribution = Object.fromEntries(combatKeys.map(key => [key, { '0:0': 1 }]));
+const skills = [];
+const professions = [];
+const profile = {
+  profileId: 'member-profile:v444:001',
+  count: 1,
+  sourceEventId: 'evt:v444:member-profile-source',
+  createdAtWorldHours: 1,
+  gender: '男性',
+  ageInDays: 7200,
+  charmValue: null,
+  bodyType: MaleBodyType.NORMAL,
+  cultivationTier: 0,
+  cultivationSubTier: 0,
+  spiritTier: 0,
+  spiritSubTier: 0,
+  combatStats: Object.fromEntries(combatKeys.map(key => [key, { tier: 0, subTier: 0 }])),
+  aptitudes: Object.fromEntries(aptitudeKeys.map(key => [key, 1])),
+  skillsAssessed: true,
+  skills,
+  professionsAssessed: true,
+  professions,
+  membershipTier: 1,
+  membershipStatus: 'active',
+  joinedAtHours: 10,
+  membershipSnapshot: {
+    highestTierAttained: 1,
+    updatedAtHours: 10,
+    contributionPoints: 0,
+    lifetimeSpend: 0,
+    serviceHours: 0,
+    attendanceCount: 0,
+    qualificationEvidence: {},
+    contributionReceipts: [],
+  },
+  positionId,
+  positionSnapshot: {
+    roleKind: 'supervisor',
+    title: '北境事务主管',
+    assignedAtHours: 10,
+    source: 'migration',
+    organizationPositionTier: 2,
+    highestOrganizationPositionTier: 2,
+    organizationPositionPolicyVersion: 1,
+    organizationPositionContributionPoints: 0,
+    organizationPositionServiceHours: 0,
+    organizationPositionAttendanceCount: 0,
+  },
+  organizationUnitFactionId: factionId,
+};
+const cohort = {
+  schemaVersion: 1,
+  rulesetId: cohortRules.FACTION_COHORT_RULESET_V1.id,
+  cohortId: 'member-cohort:v444:north:001',
+  factionId,
+  organizationUnitFactionId: factionId,
+  programKind: 'generic-member',
+  memberKind: 'ordinary',
+  count: 1,
+  genderDistribution: { 男性: 1, 女性: 0, 未知: 0 },
+  membershipTierDistribution: { '1': 1, '2': 0, '3': 0, '4': 0, '5': 0 },
+  membershipStatusDistribution: { active: 1, suspended: 0 },
+  joinedAtHoursDistribution: { '10': 1 },
+  unassessedJoinedAtCount: 0,
+  cultivationTierDistribution: Object.fromEntries(Array.from({ length: 13 }, (_, i) => [String(i), i === 0 ? 1 : 0])),
+  spiritTierDistribution: Object.fromEntries(Array.from({ length: 13 }, (_, i) => [String(i), i === 0 ? 1 : 0])),
+  combatStatDistribution: combatDistribution,
+  ageInDaysDistribution: { '7200': 1 },
+  unassessedAgeCount: 0,
+  charmValueDistribution: {},
+  unassessedCharmCount: 1,
+  skillProfileDistribution: [{ profileId: 'skill-profile:v444:empty', count: 1, skills }],
+  unassessedSkillProfileCount: 0,
+  professionProfileDistribution: [{ profileId: 'profession-profile:v444:empty', count: 1, professions }],
+  unassessedProfessionProfileCount: 0,
+  individualizationProfiles: [profile],
+  unprofiledIndividualizationCount: 0,
+  aptitudeTierDistribution: aptitudeDistribution,
+  positionDistribution: [{
+    positionId,
+    titleSnapshot: '北境事务主管',
+    organizationUnitFactionId: factionId,
+    count: 1,
+  }],
+  unassignedPositionCount: 0,
+  contributionPointsTotal: 0,
+  contributionReceipts: [],
+  startedAtWorldHours: 1,
+  updatedAtWorldHours: 10,
+  updatedByCharacterId: actorId,
+  sourceEventId: worldEventId,
+  revision: 1,
+};
+const worldErrors = cohortRules.validateMemberCohort(cohort, {
+  hostFactionId: factionId,
+  factionIds: new Set([factionId]),
+  membershipPolicy,
+});
+assert.equal(worldErrors.ok, true, worldErrors.errors.join(';'));
+const reduced = cohortRules.decrementMemberCohortForMaterialization({
+  cohort,
+  profileId: profile.profileId,
+  factionIds: new Set([factionId]),
+  membershipPolicy,
+  occurredAtWorldHours: 20,
+  updatedByCharacterId: actorId,
+  sourceEventId: 'evt:v444:decrement-check',
+});
+assert.equal(reduced.cohort, null, 'materializing the sole member removes the empty cohort');
+assert.equal(reduced.removedCount, 1);
+
+const faction = {
+  id: factionId,
+  name: '北境政府',
+  tier: 2,
+  description: '北境根法域治理机关。',
+  leader: '',
+  controllerCharacterId: actorId,
+  ownerCharacterId: actorId,
+  members: [],
+  memberCharacterIds: [],
+  roleAssignments: [],
+  membershipPolicy,
+  membershipRecords: [],
+  memberCohorts: [structuredClone(cohort)],
+  assets: {},
+  diplomacy: [],
+};
+const countriesFixture = [{
+  id: countryId,
+  name: '北境共和国',
+  description: '',
+  factions: [faction],
+  cities: [],
+}];
+const actor = {
+  characterId: actorId,
+  name: '北境授权掌控者',
+  gender: '男性',
+  lifeStatus: 'alive',
+};
+let countries = structuredClone(countriesFixture);
+let characters = [actor];
+let cards = {};
+let worldVersion = 4;
+let gameTimeInHours = 20;
+let failWorldSet = false;
+const completed = new Map();
+let commandTypes = [];
+let characterWrites = 0;
+
+const useWorldStore = {
+  getState: () => ({
+    countries,
+    cultivationSystemMap: undefined,
+    async _internal_setCountries(next) {
+      if (failWorldSet) throw new Error('MOCK_WORLD_WRITE_FAILED');
+      countries = structuredClone(next);
+      worldVersion += 1;
+    },
+  }),
+};
+const useGameStore = {
+  getState: () => ({ worldVersion, gameTimeInHours }),
+};
+const useCharacterStore = {
+  getState: () => ({
+    getAllCharacters: () => characters,
+    sanitizeAndCalculateStats(input) {
+      return {
+        ...input,
+        charm: input.charm ?? 30,
+        combatStats: input.combatStats,
+      };
+    },
+    _internal_addOrUpdateCharacter(input) {
+      const row = this.sanitizeAndCalculateStats(input, {});
+      if (characters.some(character => character.name === row.name || character.characterId === row.characterId)) {
+        throw new Error('MOCK_DUPLICATE_CHARACTER');
+      }
+      characters = [...characters, row];
+      characterWrites += 1;
+    },
+  }),
+};
+const useEroticStatusStore = {
+  getState: () => ({
+    upsertCard(card) { cards = { ...cards, [card.name]: card }; },
+  }),
+};
+const findWorldFactionLocations = (inputWorld, factionKey) => {
+  const results = [];
+  for (const country of inputWorld) {
+    for (const row of country.factions || []) {
+      if (!factionKey || row.id === factionKey) results.push({ faction: row, country, isRootRegion: true });
+    }
+    for (const city of country.cities || []) for (const row of city.factions || []) {
+      if (!factionKey || row.id === factionKey) results.push({ faction: row, country, city, isRootRegion: false });
+    }
+  }
+  return results;
+};
+const mapWorldFactions = (inputWorld, mapper) => inputWorld.map(country => ({
+  ...country,
+  factions: (country.factions || []).map(faction => mapper(faction, { faction, country, isRootRegion: true })),
+  cities: (country.cities || []).map(city => ({
+    ...city,
+    factions: (city.factions || []).map(faction => mapper(faction, { faction, country, city, isRootRegion: false })),
+  })),
+}));
+const assignFactionRole = (current, character, roleKind, title, assignedAtHours, source, options = {}) => {
+  const roleAssignments = [...(current.roleAssignments || [])];
+  const next = {
+    characterId: character.characterId,
+    characterName: character.name,
+    roleKind,
+    title,
+    ...(assignedAtHours !== undefined ? { assignedAtHours } : {}),
+    source,
+  };
+  const index = roleAssignments.findIndex(row => row.characterId === character.characterId && row.roleKind === roleKind);
+  if (index >= 0) roleAssignments[index] = next;
+  else roleAssignments.push(next);
+  const membership = roleKind === 'member' || options.membershipEffect !== 'preserve';
+  return {
+    ...current,
+    roleAssignments,
+    members: membership ? [...new Set([...(current.members || []), character.name])] : [...(current.members || [])],
+    memberCharacterIds: membership ? [...new Set([...(current.memberCharacterIds || []), character.characterId])] : [...(current.memberCharacterIds || [])],
+  };
+};
+const originalLoad = Module._load;
+Module._load = function(request, parent, isMain) {
+  if (request === '../stores/useCharacterStore') return { useCharacterStore };
+  if (request === '../stores/useWorldStore') return { useWorldStore };
+  if (request === '../stores/useGameStore') return { useGameStore };
+  if (request === '../stores/useEroticStatusStore') return {
+    useEroticStatusStore,
+    createEmptyEroticCard: (name, values = {}) => ({ name, ...values }),
+  };
+  if (request === '../domain/worldTerritory') return { findWorldFactionLocations, mapWorldFactions };
+  if (request === '../domain/factionIdentityRules') return { assignFactionRole };
+  if (request === '../domain/characterIdentityRules') return {
+    assertUniqueCharacterDisplayName(rows, name) {
+      const normalized = String(name).trim().toLocaleLowerCase();
+      if (!normalized || rows.some(row => row.name.trim().toLocaleLowerCase() === normalized)) {
+        throw new Error('MOCK_DUPLICATE_DISPLAY_NAME');
+      }
+      return String(name).trim();
+    },
+  };
+  if (request === '../domain/characterIdentity') return {
+    createCharacterId: () => 'char_materialized_v444_0001',
+    isValidCharacterId: value => typeof value === 'string' && /^char_[A-Za-z0-9_-]{8,80}$/.test(value),
+  };
+  if (request === '../domain/aptitudeRules') return { calculateAptitudeDerivedEP: () => 0 };
+  if (request === './systemCalculator') return {
+    getEPForTier: (tier, subTier) => tier * 100 + subTier * 10,
+    generateTieredStatName: (tier, subTier) => tier === 0 ? '未入阶' : `${tier}阶${subTier}`,
+  };
+  if (request === './authoritativeMutation') return {
+    async executeAuthoritativeMutation(input) {
+      commandTypes.push(input.commandType);
+      const prior = completed.get(input.commandId);
+      if (prior) return structuredClone(prior);
+      assert.equal(input.actorId, actorId);
+      assert.equal(input.expectedWorldVersion, worldVersion);
+      assert.equal(input.commandType, 'faction.cohort.member.materialize');
+      const before = {
+        countries: structuredClone(countries),
+        characters: structuredClone(characters),
+        cards: structuredClone(cards),
+        worldVersion,
+        characterWrites,
+      };
+      try {
+        const value = await input.mutate();
+        completed.set(input.commandId, structuredClone(value));
+        return structuredClone(value);
+      } catch (error) {
+        countries = before.countries;
+        characters = before.characters;
+        cards = before.cards;
+        worldVersion = before.worldVersion;
+        characterWrites = before.characterWrites;
+        throw error;
+      }
+    },
+  };
+  return originalLoad.call(this, request, parent, isMain);
+};
+
+try {
+  const source = readFileSync(new URL('../services/factionCohortMaterializationService.ts', import.meta.url), 'utf8');
+  const ts = require('typescript');
+  const javascript = ts.transpileModule(source, {
+    compilerOptions: {
+      module: ts.ModuleKind.CommonJS,
+      target: ts.ScriptTarget.ES2022,
+      esModuleInterop: true,
+    },
+  }).outputText;
+  const filename = path.resolve(new URL('../.test-build/services/factionCohortMaterializationService.js', import.meta.url).pathname);
+  const serviceModule = new Module(filename);
+  serviceModule.filename = filename;
+  serviceModule.paths = Module._nodeModulePaths(path.dirname(filename));
+  serviceModule._compile(javascript, filename);
+  const service = serviceModule.exports;
+
+  const output = await service.materializeMemberCohortIndividual({
+    factionId,
+    cohortId: cohort.cohortId,
+    profileId: profile.profileId,
+    actorCharacterId: actorId,
+    displayName: '北境事务主管甲',
+    requestId: 'request:v444:materialize:001',
+  });
+  assert.equal(output.characterId, 'char_materialized_v444_0001');
+  assert.equal(output.membershipId, 'membership:cohort:char-materialized-v444-0001');
+  assert.equal(output.remainingCohortCount, 0);
+  assert.equal(characterWrites, 1);
+  assert.equal(characters.length, 2);
+  assert.ok(characters.some(row => row.characterId === output.characterId));
+  const hostAfter = findWorldFactionLocations(countries, factionId)[0].faction;
+  assert.equal(hostAfter.memberCohorts.length, 0);
+  assert.equal(hostAfter.membershipRecords.length, 1);
+  assert.equal(hostAfter.membershipRecords[0].characterId, output.characterId);
+  assert.equal(hostAfter.membershipRecords[0].status, 'active');
+  assert.ok(hostAfter.roleAssignments.some(row => row.characterId === output.characterId && row.roleKind === 'member'));
+  assert.ok(hostAfter.roleAssignments.some(row => row.characterId === output.characterId
+    && row.roleKind === 'supervisor' && row.title === '北境事务主管'));
+  const created = characters.find(row => row.characterId === output.characterId);
+  assert.deepEqual(created.professions, [],
+    'profession qualification snapshots must not create active C-layer employment contracts');
+  assert.equal(created.professionQualifications.length, 0);
+  assert.deepEqual(created.relationships, [],
+    'materialization must not invent interpersonal relationships from aggregate demographics');
+  assert.deepEqual(created.affinities, []);
+  assert.equal(created.location.countryName, '北境共和国');
+  assert.equal(created.location.cityName, '未登记');
+  assert.equal(commandTypes.length, 1);
+
+  // Idempotent replay must not create a second Character or decrement the cohort again.
+  const replay = await service.materializeMemberCohortIndividual({
+    factionId,
+    cohortId: cohort.cohortId,
+    profileId: profile.profileId,
+    actorCharacterId: actorId,
+    displayName: '北境事务主管甲',
+    requestId: 'request:v444:materialize:001',
+  });
+  assert.deepEqual(replay, output);
+  assert.equal(characterWrites, 1);
+  assert.equal(characters.length, 2);
+  assert.equal(commandTypes.length, 2,
+    'the command boundary may be reached again, but its durable idempotency projection prevents writes');
+
+  // Missing snapshots fail closed before either store is changed.
+  const beforeFailure = {
+    countries: structuredClone(countries),
+    characters: structuredClone(characters),
+    worldVersion,
+    characterWrites,
+  };
+  const invalidProfile = { ...profile, bodyType: undefined };
+  countries = [{
+    ...countries[0],
+    factions: [{
+      ...hostAfter,
+      memberCohorts: [{
+        ...cohort,
+        count: 1,
+        individualizationProfiles: [invalidProfile],
+      }],
+    }],
+  }];
+  const invalidSnapshotError = await assert.rejects(service.materializeMemberCohortIndividual({
+    factionId,
+    cohortId: cohort.cohortId,
+    profileId: profile.profileId,
+    actorCharacterId: actorId,
+    displayName: '缺失体型快照者',
+    requestId: 'request:v444:missing-snapshot',
+  }));
+  assert.match(String(invalidSnapshotError), /BODY_TYPE_SNAPSHOT_REQUIRED/);
+  assert.equal(characters.length, beforeFailure.characters.length);
+  assert.equal(characterWrites, beforeFailure.characterWrites);
+
+  // A late world-store failure rolls back the previously written Character and
+  // any other stores under the same outer transaction.
+  countries = structuredClone(countriesFixture);
+  characters = [actor];
+  worldVersion = 10;
+  characterWrites = 0;
+  cards = {};
+  failWorldSet = true;
+  await assert.rejects(service.materializeMemberCohortIndividual({
+    factionId,
+    cohortId: cohort.cohortId,
+    profileId: profile.profileId,
+    actorCharacterId: actorId,
+    displayName: '回滚验证者',
+    requestId: 'request:v444:rollback-check',
+  }), /MOCK_WORLD_WRITE_FAILED/);
+  assert.equal(characters.length, 1);
+  assert.equal(characterWrites, 0);
+  assert.equal(findWorldFactionLocations(countries, factionId)[0].faction.memberCohorts[0].count, 1);
+  assert.equal(worldVersion, 10);
+  failWorldSet = false;
+
+  console.log('V444 MemberCohort single-person materialization, B membership restoration, C appointment readback, one-person decrement, idempotency and cross-store rollback — PASS');
+} finally {
+  Module._load = originalLoad;
+}
