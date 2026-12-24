@@ -261,10 +261,10 @@ export function createProfessionHireTransitionSpecification(
       { readbackId: 'hire.readback.membership-unchanged.final', predicateRefId: membershipFact.id, source: 'AUTHORITATIVE_STORE', stage: 'POST_COMMIT', strength: 'AUTHORITATIVE_FINAL', implementationStatus: 'IMPLEMENTED_IN_ADAPTER', scope: '从权威 Faction Store 读取 memberCharacterIds 与兼容 members 名册，并与执行前快照逐项比较；聘用不得新增或删除成员身份。' },
       { readbackId: 'hire.readback.enrollment-unchanged.final', predicateRefId: enrollmentFact.id, source: 'AUTHORITATIVE_STORE', stage: 'POST_COMMIT', strength: 'AUTHORITATIVE_FINAL', implementationStatus: 'IMPLEMENTED_IN_ADAPTER', scope: '从权威 Faction Store 读取完整 enrollments 并与执行前快照比较；聘用不得自动注册学员。' },
       { readbackId: 'hire.readback.opening.stage', predicateRefId: openingFact.id, source: 'AUTHORITATIVE_STORE', stage: 'PRE_COMMIT', strength: 'STAGE_LOCAL', implementationStatus: 'IMPLEMENTED_IN_SERVICE', scope: 'beforeExecute 中读取 openingsRemaining，确认恰好扣减一次；仍属于事务内阶段回读。' },
-      { readbackId: 'hire.readback.profession.final', predicateRefId: professionFact.id, source: 'AUTHORITATIVE_STORE', stage: 'POST_COMMIT', strength: 'AUTHORITATIVE_FINAL', implementationStatus: 'NOT_ESTABLISHED', scope: '当前 mutate 返回 prepared.profession，但没有在事务提交后重新从 Character Store/ECS 独立读取 Profession 并核对字段。' },
+      { readbackId: 'hire.readback.profession.final', predicateRefId: professionFact.id, source: 'AUTHORITATIVE_STORE', stage: 'POST_COMMIT', strength: 'AUTHORITATIVE_FINAL', implementationStatus: 'IMPLEMENTED_IN_ADAPTER', scope: 'professionHireAdapter.readbackFor 在 LCSE 执行提交后重新从 Character Store 按 characterId/contractId 唯一回读并逐字段验证活动 Profession。' },
       
       
-      { readbackId: 'hire.readback.opening.final', predicateRefId: openingFact.id, source: 'AUTHORITATIVE_STORE', stage: 'POST_COMMIT', strength: 'AUTHORITATIVE_FINAL', implementationStatus: 'NOT_ESTABLISHED', scope: '当前只证明写入后、Profession mutate 前的事务内阶段回读；尚无事务提交后的最终回读。' },
+      { readbackId: 'hire.readback.opening.final', predicateRefId: openingFact.id, source: 'AUTHORITATIVE_STORE', stage: 'POST_COMMIT', strength: 'AUTHORITATIVE_FINAL', implementationStatus: 'IMPLEMENTED_IN_ADAPTER', scope: 'professionHireAdapter.readbackFor 在 LCSE 执行提交后重新读取岗位名额，并与执行前快照的剩余名额和 active 状态比较。' },
       { readbackId: 'hire.readback.command-event', predicateRefId: goalContract.result.successPredicate.id, source: 'DOMAIN_EVENT_JOURNAL', stage: 'POST_COMMIT', strength: 'CORRELATION_ONLY', implementationStatus: 'IMPLEMENTED', scope: '只能证明相关 GameCommand 的领域事件记录随事务提交；不能单独证明四项业务后置条件成立。' },
     ],
     snapshotBinding: {
