@@ -95,6 +95,10 @@ on:
       - tests/v424-territorial-affiliation-world-reference.test.mjs
       - domain/v425ModelExtensions.ts
       - domain/territorialAuthorityRules.ts
+      - domain/v437ModelExtensions.ts
+      - services/territorialGovernanceService.ts
+      - tests/v437-territorial-governance-charter-delegation.test.mjs
+      - docs/engineering/PRE_V20_72_PRE07_TERRITORIAL_GOVERNANCE_CHARTER_V437.md
       - tests/v425-territorial-authority-policy.test.mjs
       - services/territorialAffiliationService.ts
       - domain/gameCommand.ts
@@ -413,6 +417,9 @@ jobs:
 
       - name: Run V436 verified B/C professional service contribution
         run: npm run test:v436-professional-service-contribution
+
+      - name: Run V437 territorial governance charter and City delegation
+        run: npm run test:v437-territorial-governance-charter-delegation
 
       - name: Run V371 faction membership exit/application regression
         run: npm run test:v371-faction-membership-confirmation-ui
