@@ -48,7 +48,7 @@ assert.throws(() => rules.createFactionMembershipPolicy({
   programKind: 'generic-member',
   tiers: rules.createDefaultFactionMembershipPolicy({ programKind: 'generic-member' }).tiers.map((row, index) =>
     index === 1 ? { ...row, label: '动物主题会员' } : row),
-}), error => error?.name === 'WorldContentPolicyError');
+}), /FACTION_MEMBERSHIP_POLICY_INVALID/);
 
 const schoolRecord0 = rules.createFactionMembershipRecord({
   membershipId: 'membership:v416:school-001',
