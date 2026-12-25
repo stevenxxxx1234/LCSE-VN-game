@@ -273,7 +273,8 @@
     "test:v460-player-interview-round-result-hypotheses": "node tests/v460-player-interview-round-result-hypotheses.test.mjs",
     "test:v461-player-interview-round-decision": "node tests/v461-player-interview-round-decision.test.mjs",
     "test:v462a-player-interview-round-strategy-storage": "node tests/v462a-player-interview-round-strategy-storage.test.mjs",
-    "test:v462b-player-interview-round-strategy-assessment": "node tests/v462b-player-interview-round-strategy-assessment.test.mjs"
+    "test:v462b-player-interview-round-strategy-assessment": "node tests/v462b-player-interview-round-strategy-assessment.test.mjs",
+    "test:v463-player-interview-round-scene-dispatch": "node tests/v463-player-interview-round-scene-dispatch.test.mjs"
   },
   "dependencies": {
     "@google/genai": "^1.16.0",

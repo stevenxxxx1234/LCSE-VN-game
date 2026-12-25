@@ -291,8 +291,13 @@ export function FactionAdmissionInterviewPanel({ factionId, applicantCharacterId
   };
 
   const startInterviewRound = async () => {
-    if (busy || interview?.status !== 'interviewers-materialized'
-      || savedStrategy?.status !== 'locked' || !savedStrategy.evaluation || interview.roundProgress) return;
+    const roundNumber = activeRoundNumber;
+    const canStart = roundNumber === 1
+      ? interview?.status === 'interviewers-materialized' && !roundProgress
+      : interview?.status === 'interview-in-progress' && roundProgress?.status === 'continued'
+        && roundProgress.nextRoundNumber === roundNumber;
+    if (busy || !canStart || savedStrategy?.round !== roundNumber
+      || savedStrategy.status !== 'locked' || !savedStrategy.evaluation) return;
     setBusy(true);
     setError('');
     setMessage('');
@@ -302,13 +307,14 @@ export function FactionAdmissionInterviewPanel({ factionId, applicantCharacterId
         applicationId: application.applicationId,
         actorCharacterId: applicantCharacterId,
         requestId: makeRequestId('scene'),
+        roundNumber,
       });
-      setMessage('第 1 轮场景已提交，正在生成异步面试结果面板…');
+      setMessage(`第 ${roundNumber} 轮场景已通过当前模式提交，正在生成异步面试结果面板…`);
       await evaluatePlayerJobInterviewRoundForAdmission({
         factionId, applicationId: application.applicationId, actorCharacterId: applicantCharacterId,
         requestId: makeRequestId('scene-result'), aiConfig,
       });
-      setMessage('第 1 轮面试结果面板已生成。关系和职业匹配由系统规则计算；模拟心声为非权威 AI 假设。');
+      setMessage(`第 ${roundNumber} 轮面试结果面板已生成。关系和职业匹配由系统规则计算；模拟心声为非权威 AI 假设。`);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : String(reason));
     } finally {
@@ -488,8 +494,12 @@ export function FactionAdmissionInterviewPanel({ factionId, applicantCharacterId
             {savedStrategy.evaluation.aiReview.affectionOfferReview&&<p>情爱策略连贯性：{savedStrategy.evaluation.aiReview.affectionOfferReview.coherenceScore}/100 · {savedStrategy.evaluation.aiReview.affectionOfferReview.summary}</p>}
             {savedStrategy.evaluation.aiReview.riskFlags.length>0&&<p className="text-amber-300">风险提示：{savedStrategy.evaluation.aiReview.riskFlags.join('；')}</p>}
             <p className="text-[10px] text-amber-300">这是场景前策略评估，不是最终面试通过或录用结论。当前尚未生成面试场景、转移物品、扣除资金或改变关系。</p>
-            {activeRoundNumber === 1 && !interview.roundProgress && <div className="flex flex-wrap items-center gap-2 border-t border-gray-800 pt-2">
-              <p className="flex-1 text-[10px] text-gray-400">评估证据仍有效时，可开始第 1 轮。场景和轮次回执将同一事务提交；本轮不会直接判定最终录用。</p>
+            {savedStrategy?.status === 'locked' && savedStrategy.evaluation
+              && ((activeRoundNumber === 1 && interview.status === 'interviewers-materialized' && !roundProgress)
+                || (activeRoundNumber > 1 && interview.status === 'interview-in-progress'
+                  && roundProgress?.status === 'continued' && roundProgress.nextRoundNumber === activeRoundNumber))
+              && <div className="flex flex-wrap items-center gap-2 border-t border-gray-800 pt-2">
+              <p className="flex-1 text-[10px] text-gray-400">评估证据仍有效时，可开始第 {activeRoundNumber} 轮。场景和轮次回执将同一事务提交；本轮不会直接判定最终录用。</p>
               <button type="button" disabled={busy} onClick={startInterviewRound}
                 className="rounded bg-indigo-700 px-3 py-2 text-[10px] font-semibold text-white disabled:opacity-40">
                 {busy ? '场景生成中…' : `开始第 ${activeRoundNumber} 轮面试`}
