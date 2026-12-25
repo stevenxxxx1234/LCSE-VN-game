@@ -100,37 +100,38 @@ const aiDraft=makeQualification('qualification.ai.legal-proposal',{
   lifecycle:'proposed',
   provenance:{sourceKind:'ai-proposal',sourceId:'qualification.ai.legal-proposal',createdUnderSchemaVersion:1},
 });
-const afterAiDraft=create(afterCreate,[profession],{
+const professionWithAI={...profession,qualificationIds:[...profession.qualificationIds,aiDraft.id]};
+const afterAiDraft=create(afterCreate,[professionWithAI],{
   definition:aiDraft,source:'ai',createdAtWorldHours:110,
 });
-assert.equal(resolve(afterAiDraft,[profession]).find(row=>row.id===aiDraft.id).lifecycle,'proposed');
+assert.equal(resolve(afterAiDraft,[professionWithAI]).find(row=>row.id===aiDraft.id).lifecycle,'proposed');
 
-const current=resolve(afterAiDraft,[profession]).find(row=>row.id===qualificationId);
+const current=resolve(afterAiDraft,[professionWithAI]).find(row=>row.id===qualificationId);
 const next={...current,definitionVersion:2,displayName:'高级法律服务专业资格'};
 const afterUpdate=update({
-  state:afterAiDraft,professions:[profession],qualificationId,expectedVersion:1,
+  state:afterAiDraft,professions:[professionWithAI],qualificationId,expectedVersion:1,
   candidate:next,source:'manual',updatedAtWorldHours:120,
 });
 assert.equal(afterUpdate.revision,3);
 const history=afterUpdate.records.filter(row=>row.definition.id===qualificationId);
 assert.deepEqual(history.map(row=>row.definition.definitionVersion),[1,2]);
 assert.deepEqual(history.map(row=>row.changeKind),['create','update']);
-assert.deepEqual(validateState(afterUpdate,[profession]),[]);
+assert.deepEqual(validateState(afterUpdate,[professionWithAI]),[]);
 assert.throws(()=>update({
-  state:afterUpdate,professions:[profession],qualificationId,expectedVersion:1,
+  state:afterUpdate,professions:[professionWithAI],qualificationId,expectedVersion:1,
   candidate:{...next,definitionVersion:3},source:'manual',updatedAtWorldHours:121,
 }),/VERSION_CONFLICT/);
 assert.throws(()=>update({
-  state:afterUpdate,professions:[profession],qualificationId,expectedVersion:2,
+  state:afterUpdate,professions:[professionWithAI],qualificationId,expectedVersion:2,
   candidate:{...next,definitionVersion:3,lifecycle:'active'},source:'manual',updatedAtWorldHours:122,
 }),/ACTIVATION_REQUIRES_EVIDENCE_GATE/);
 assert.throws(()=>update({
-  state:afterUpdate,professions:[profession],qualificationId,expectedVersion:2,
+  state:afterUpdate,professions:[professionWithAI],qualificationId,expectedVersion:2,
   candidate:{...next,definitionVersion:3},source:'ai',updatedAtWorldHours:123,
 }),/AI_UPDATE_NOT_SUPPORTED/);
 
 const duplicateId='qualification.life.legal-services.advanced';
-const professionWithDuplicate={...profession,qualificationIds:[...profession.qualificationIds,duplicateId]};
+const professionWithDuplicate={...professionWithAI,qualificationIds:[...professionWithAI.qualificationIds,duplicateId]};
 const afterDuplicate=duplicate({
   state:afterUpdate,professions:[professionWithDuplicate],sourceQualificationId:qualificationId,
   newQualificationId:duplicateId,newDisplayName:'高级法律服务执业资格',createdAtWorldHours:130,
