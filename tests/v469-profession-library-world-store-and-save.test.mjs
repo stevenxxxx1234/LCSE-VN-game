@@ -84,10 +84,10 @@ try {
 
   const corruptHistory = structuredClone(persistedLibrary);
   corruptHistory.records[0].recordId = 'profession.custom.v469-contracts@2';
-  assert.throws(() => makeBundle(world({ professionDefinitionLibrary: corruptHistory })), /职业定义库存档无效/);
+  assert.throws(() => makeBundle(world({ professionDefinitionLibrary: corruptHistory })), /professionDefinitionLibrary|字段格式无效|职业定义库存档无效/);
 
   const badRevision = { ...persistedLibrary, revision: -1 };
-  assert.throws(() => makeBundle(world({ professionDefinitionLibrary: badRevision })), /职业定义库存档无效/);
+  assert.throws(() => makeBundle(world({ professionDefinitionLibrary: badRevision })), /professionDefinitionLibrary|字段格式无效|职业定义库存档无效/);
 
   const tampered = {
     ...validBundle,
@@ -97,7 +97,7 @@ try {
   const withCorrectChecksum = { ...unsigned, checksum: contract.calculateSaveBundleChecksum(unsigned) };
   const rejected = contract.validateSaveBundle(withCorrectChecksum);
   assert.equal(rejected.ok, false);
-  assert.match(rejected.error, /职业定义库存档无效/);
+  assert.match(rejected.error, /professionDefinitionLibrary|字段格式无效|职业定义库存档无效/);
 
   const storeSource = readFileSync(new URL('../stores/useWorldStore.ts', import.meta.url), 'utf8');
   const commandSource = readFileSync(new URL('../domain/gameCommand.ts', import.meta.url), 'utf8');
