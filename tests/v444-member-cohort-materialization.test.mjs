@@ -687,7 +687,7 @@ try {
     actorCharacterId: actorId,
     displayName: '缺失体型快照者',
     requestId: 'request:v444:missing-snapshot',
-  }), /BODY_TYPE_SNAPSHOT_REQUIRED/);
+  }), /FACTION_MEMBER_COHORT_MATERIALIZATION_REQUIRES_BODY_TYPE_SNAPSHOT/);
   assert.equal(characters.length, beforeFailure.characters.length);
   assert.equal(characterWrites, beforeFailure.characterWrites);
 
