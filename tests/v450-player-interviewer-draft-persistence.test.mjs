@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 const service = readFileSync(new URL('../services/playerJobInterviewCandidateService.ts', import.meta.url), 'utf8');
 const admission = readFileSync(new URL('../services/factionAdmissionService.ts', import.meta.url), 'utf8');
 const rules = readFileSync(new URL('../domain/factionAdmissionRules.ts', import.meta.url), 'utf8');
+const commands = readFileSync(new URL('../domain/gameCommand.ts', import.meta.url), 'utf8');
 const preview = readFileSync(new URL('../services/playerJobInterviewCandidateService.ts', import.meta.url), 'utf8');
 
 assert.ok(rules.includes('export interface FactionAdmissionInterviewerDraftV1'));
@@ -19,6 +20,8 @@ assert.ok(service.includes('faction.admission.interview.prepare'));
 assert.ok(service.includes('playerInterview: FactionAdmissionPlayerInterviewV1'));
 assert.ok(service.includes('selectedCandidateIds: []'));
 assert.ok(service.includes('PLAYER_JOB_INTERVIEW_DRAFTS_READBACK_MISMATCH'));
+assert.ok(commands.includes("| 'faction.admission.interview.prepare'"));
+assert.ok(commands.includes("'faction.admission.interview.prepare', 'faction.cohort.member.materialize'"));
 assert.ok(service.includes('_internal_setCountries(nextCountries)'));
 assert.ok(admission.includes('structuredClone(record.playerInterview)'));
 assert.ok(preview.includes('delete character.characterId'));

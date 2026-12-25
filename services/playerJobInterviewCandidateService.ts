@@ -220,7 +220,6 @@ function resolvePlayerInterviewSource(factionId: string, applicationId: string):
     || !['pending', 'partially-approved'].includes(application.status)) {
     throw new Error('PLAYER_JOB_INTERVIEW_C_APPLICATION_NOT_PENDING');
   }
-  if (application.playerInterview) throw new Error('PLAYER_JOB_INTERVIEW_DRAFTS_ALREADY_PREPARED');
   const characterRows = useCharacterStore.getState().getAllCharacters()
     .filter(row => row.characterId === application.applicantCharacterId);
   if (characterRows.length !== 1 || characterRows[0].lifeStatus === 'deceased') {
@@ -270,6 +269,7 @@ function resolvePlayerInterviewSource(factionId: string, applicationId: string):
     selectedJobOptions: application.selectedJobOptions,
     openings: openingRows,
     applicant: { characterId: applicant.characterId, entityVersion: applicant.entityVersion || 0, name: applicant.name, lifeStatus: applicant.lifeStatus },
+    existingCharacterNames: names,
   });
   return { factionId, applicantCharacterId: applicant.characterId!, factionName: faction.name, context, fingerprint, application };
 }
@@ -323,7 +323,7 @@ export async function preparePlayerJobInterviewForAdmission(input: {
     parameters: { factionId: input.factionId, applicationId: input.applicationId, requestId: input.requestId, sourceFingerprint: initial.fingerprint, candidateIds: drafts.map(row => row.candidateId) },
     beforeExecute: async () => {
       const latest = resolvePlayerInterviewSource(input.factionId, input.applicationId);
-      if (latest.applicantCharacterId !== input.actorCharacterId || latest.fingerprint !== initial.fingerprint) {
+      if (latest.application.playerInterview || latest.applicantCharacterId !== input.actorCharacterId || latest.fingerprint !== initial.fingerprint) {
         throw new Error('PLAYER_JOB_INTERVIEW_SOURCE_CHANGED_REQUIRES_RETRY');
       }
     },

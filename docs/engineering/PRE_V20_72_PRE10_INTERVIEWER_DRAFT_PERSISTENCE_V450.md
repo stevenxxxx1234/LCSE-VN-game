@@ -10,9 +10,9 @@ PRE-10 requires the three generated interviewers and their complete Character pa
 - Adds `preparePlayerJobInterviewForAdmission`: it is player-only, requires the application's C dimension to remain pending, re-builds the current A/B/C admission plan and revalidates the selected job/skill set before generating candidates.
 - Uses the existing `useSettingsStore.aiConfig` value passed by the caller via `aiConfig`, V447's bounded provider adapter and V448's full Character preview builder.
 - Binds candidate identity to the exact application and the sorted set of selected job openings. Multi-opening applications receive one joint interviewer panel with all selected job descriptions in the prompt context.
-- Captures a source fingerprint over the application selection, job options/openings, faction description/type and applicant identity/version. Before commit, the service re-reads authoritative state and rejects stale source evidence.
+- Captures a source fingerprint over the application selection, job options/openings, faction description/type, applicant identity/version and the complete current Character-name snapshot. Before commit, the service re-reads authoritative state and rejects stale source evidence or an already-prepared competing panel.
 - Persists exactly three full Character-shaped previews, each without CharacterId/entityVersion and with empty relationships, professions, skills and equipment. A later step must explicitly select and materialize candidate(s).
-- Wraps the Faction application update in `executeAuthoritativeMutation`, writes through the existing world store, and verifies the persisted preview set by readback.
+- Wraps the Faction application update in `executeAuthoritativeMutation` using the explicitly registered `faction.admission.interview.prepare` command type, writes through the existing world store, and verifies the persisted preview set by readback.
 - Deep-clones the optional PRE-10 state whenever the admission service returns an application record.
 
 ## Authority and compatibility boundaries
