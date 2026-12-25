@@ -86,9 +86,9 @@ try {
     },
     version:0,
   });
-  const makeBundle=worldRaw=>contract.createSaveBundle({
+  const makeBundle=worldPatch=>contract.createSaveBundle({
     data:{
-      visualNovelWorldState_v2:worldRaw,
+      visualNovelWorldState_v2:makeWorld(worldPatch),
       visualNovelGameState_v9:JSON.stringify({
         state:{storyHistory:[],gameTimeInHours:now,worldVersion:3},version:1,
       }),

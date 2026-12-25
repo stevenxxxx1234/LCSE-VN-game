@@ -28,3 +28,8 @@
 - Adds `test:v477-profession-qualification-world-store-save` and a feature-workflow step.
 - Test coverage includes valid linked Profession/Qualification libraries, authoritative command and readback wiring, same-envelope export/import round-trip, optional legacy omission, empty library, corrupt record rejection, and rejection of Profession Definition updates that detach a referenced qualification/course/book.
 - Feature CI includes strict TypeScript, production build, V467–V477 focused PRE-09 tests and inherited PRE regression suites. Browser E2E, Windows runtime and complete PRE-stage migration/replay acceptance remain open gates.
+
+
+## V477 post-commit CI repair
+
+The first full workflow run exposed a test-fixture error: `makeBundle` was passing a world-state patch object directly into the SaveBundle string API. It now serializes that patch through the already-defined `makeWorld` fixture helper. Production code is unchanged by this correction; the failure was in the test harness itself.
