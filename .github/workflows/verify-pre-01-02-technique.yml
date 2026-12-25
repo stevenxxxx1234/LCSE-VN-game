@@ -164,6 +164,9 @@ on:
       - components/ProfessionDefinitionLibraryPanel.tsx
       - tests/v481-profession-course-library-ui.test.mjs
       - docs/engineering/PRE_V20_72_PRE09_PROFESSION_COURSE_LIBRARY_UI_V481.md
+      - domain/professionFacilityCatalog.ts
+      - tests/v482-profession-facility-catalog.test.mjs
+      - docs/engineering/PRE_V20_72_PRE09_PROFESSION_FACILITY_CATALOG_V482.md
       - tests/v447-player-job-interviewer-ai-provider.test.mjs
       - tests/v448-player-job-interviewer-character-drafts.test.mjs
       - docs/engineering/PRE_V20_72_PRE10_INTERVIEWER_DRAFT_PERSISTENCE_V450.md
@@ -674,6 +677,9 @@ jobs:
 
       - name: Run V481 PRE-09 Profession Course browser library editor
         run: npm run test:v481-profession-course-library-ui
+
+      - name: Run V482 PRE-09 Profession Facility Blueprint catalog
+        run: npm run test:v482-profession-facility-catalog
 
       - name: Run V442 TerritoryPopulation demographics and profile validation
         run: npm run test:v442-territory-population-model
