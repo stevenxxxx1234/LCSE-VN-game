@@ -25,3 +25,8 @@
 ## Verification
 
 Adds `test:v482-profession-facility-catalog`, covering profession snapshot binding, skill/course reference validation, career-track checks, capacity rules, global content policy, append-only history, stale version rejection, activation evidence gate, AI locked fields, duplicate and retirement.
+
+
+## V482 duplicate-ID fixture correction
+
+The domain and editor intentionally require every Facility Blueprint ID to be pre-registered in the owning Profession Definition's `facilityIds`. The duplicate-path fixture now registers the copy ID in the Profession Definition before exercising the duplicate operation. The production gate remains unchanged; duplicating a blueprint does not bypass the profession-authoritative resource list.

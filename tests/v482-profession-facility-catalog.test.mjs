@@ -11,9 +11,10 @@ assert.ok(seed,'expected canonical profession seed');
 const professionId='profession.custom.v482-education';
 const facilityId='facility.life.v482-classroom';
 const courseId='course.life.v482-foundation';
+const duplicateFacilityId='facility.life.v482-classroom.copy';
 const professionDefinition={
  ...seed,id:professionId,definitionVersion:1,
- facilityIds:[facilityId],courseIds:[courseId],
+ facilityIds:[facilityId,duplicateFacilityId],courseIds:[courseId],
  provenance:{sourceKind:'player-authored',sourceId:professionId,createdUnderCatalogVersion:1},
 };
 const professionState=professionLibrary.createProfessionDefinitionV1(
@@ -86,10 +87,10 @@ assert.throws(()=>facility.updateProfessionFacilityDefinitionV1({
 
 const duplicate=facility.duplicateProfessionFacilityDefinitionV1({
  state:first,professions:professionState,sourceFacilityId:facilityId,
- newFacilityId:'facility.life.v482-classroom.copy',newDisplayName:'法律服务教学设施副本',createdAtWorldHours:70,
+ newFacilityId:duplicateFacilityId,newDisplayName:'法律服务教学设施副本',createdAtWorldHours:70,
 });
 assert.ok(facility.resolveCurrentProfessionFacilityCatalogV1(duplicate,professionState)
- .some(row=>row.id==='facility.life.v482-classroom.copy'));
+ .some(row=>row.id===duplicateFacilityId));
 const retired=facility.retireProfessionFacilityDefinitionV1({
  state:first,professions:professionState,facilityId,expectedVersion:1,retiredAtWorldHours:80,
 });
