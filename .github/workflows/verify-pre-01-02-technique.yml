@@ -177,6 +177,8 @@ on:
       - docs/engineering/PRE_V20_72_PRE10_INTERVIEW_STRATEGY_ASSESSMENT_V456.md
       - tests/v461-player-interview-round-decision.test.mjs
       - docs/engineering/PRE_V20_72_PRE10_INTERVIEW_ROUND_DECISION_V461.md
+      - tests/v462a-player-interview-round-strategy-storage.test.mjs
+      - docs/engineering/PRE_V20_72_PRE10_ROUND_STRATEGY_STORAGE_V462A.md
       - domain/factionAdmissionRules.ts
       - docs/engineering/PRE_V20_72_PRE10_INTERVIEWER_PREFERENCE_INPUT_V449.md
       - tests/v429-faction-explicit-admission-plan.test.mjs
@@ -552,6 +554,9 @@ jobs:
 
       - name: Run V461 PRE-10 round continue/finish decision state machine
         run: npm run test:v461-player-interview-round-decision
+
+      - name: Run V462A PRE-10 per-round strategy persistence
+        run: npm run test:v462a-player-interview-round-strategy-storage
 
       - name: Run V442 TerritoryPopulation demographics and profile validation
         run: npm run test:v442-territory-population-model

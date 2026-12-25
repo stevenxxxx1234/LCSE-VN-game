@@ -271,7 +271,8 @@
     "test:v458-interview-scene-dispatch-extension": "node tests/v458-interview-scene-dispatch-extension.test.mjs",
     "test:v459-player-interview-round-scene-transaction": "node tests/v459-player-interview-round-scene-transaction.test.mjs",
     "test:v460-player-interview-round-result-hypotheses": "node tests/v460-player-interview-round-result-hypotheses.test.mjs",
-    "test:v461-player-interview-round-decision": "node tests/v461-player-interview-round-decision.test.mjs"
+    "test:v461-player-interview-round-decision": "node tests/v461-player-interview-round-decision.test.mjs",
+    "test:v462a-player-interview-round-strategy-storage": "node tests/v462a-player-interview-round-strategy-storage.test.mjs"
   },
   "dependencies": {
     "@google/genai": "^1.16.0",

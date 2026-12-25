@@ -1,0 +1,31 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const domain=readFileSync(new URL('../domain/factionAdmissionRules.ts',import.meta.url),'utf8');
+const service=readFileSync(new URL('../services/factionAdmissionInterviewService.ts',import.meta.url),'utf8');
+const saveStart=service.indexOf('export async function savePlayerJobInterviewStrategyForAdmission(');
+const saveEnd=service.indexOf('interface PlayerJobInterviewStrategyAssessmentSnapshotV1',saveStart);
+const save=service.slice(saveStart,saveEnd);
+
+assert.ok(domain.includes('round: 1 | 2 | 3 | 4 | 5 | 6 | 7'));
+assert.ok(domain.includes('roundStrategies?: FactionAdmissionInterviewStrategyV1[]'));
+assert.ok(save.includes('roundNumber?: 1 | 2 | 3 | 4 | 5 | 6 | 7'));
+assert.ok(save.includes('const roundNumber = input.roundNumber ?? 1'));
+assert.ok(save.includes("initialInterview.status !== 'interview-in-progress'"));
+assert.ok(save.includes("initialProgress.status !== 'continued'"));
+assert.ok(save.includes('initialProgress.currentRound !== roundNumber - 1'));
+assert.ok(save.includes('initialProgress.nextRoundNumber !== roundNumber'));
+assert.ok(save.includes('PLAYER_JOB_INTERVIEW_STRATEGY_NEXT_ROUND_NOT_READY'));
+assert.ok(save.includes('const previousRoundStrategy = roundNumber === 1'));
+assert.ok(save.includes('liveProgress?.roundStrategies?.find(row => row.round === roundNumber)'));
+assert.ok(save.includes('liveProgress.revision === initialProgress?.revision'));
+assert.ok(save.includes('roundStrategies.push(committedStrategy)'));
+assert.ok(save.includes('roundStrategies.sort((a, b) => a.round - b.round)'));
+assert.ok(save.includes('revision: currentProgress.revision + 1'));
+assert.ok(save.includes("roundNumber, strategyRevision: strategy.revision"));
+assert.ok(save.includes('savedRoundStrategy'));
+assert.ok(save.includes('replayInterview.roundProgress?.roundStrategies?.find(row => row.round === roundNumber)'));
+assert.ok(save.includes("nextInterview = {\n          ...currentInterview,\n          strategy: committedStrategy"));
+assert.ok(!save.includes('transferItem('));
+assert.ok(!save.includes('transferCharacterCurrency('));
+console.log('V462A migration-safe per-round strategy storage, continued-only write gate, immutable locked round, transaction recheck/readback and no early settlement — PASS');
