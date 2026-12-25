@@ -72,7 +72,10 @@ assert.ok(service.includes("commandType: 'faction.admission.interview.salary.acc
 assert.ok(service.includes('PLAYER_JOB_INTERVIEW_SALARY_ACCEPTANCE_SOURCE_CHANGED_REQUIRES_REVIEW'));
 assert.ok(service.includes('resolveAcceptedPlayerJobInterviewSalaryQuotesForAdmission'));
 assert.ok(service.includes('PLAYER_JOB_INTERVIEW_SALARY_ACCEPTANCE_BINDING_MISMATCH'));
-assert.ok(admission.includes('resolveAcceptedPlayerJobInterviewSalaryQuotesForAdmission'));
+assert.ok(admission.includes('resolveAcceptedPlayerInterviewSalaryQuotesForApproval'));
+assert.ok(admission.includes('fingerprintPlayerJobInterviewSourceV1'));
+assert.ok(!admission.includes("from './factionAdmissionInterviewService'"),
+  'existing A/B/C service stays independently loadable in isolated test builds');
 assert.ok(admission.includes('annualSalary: acceptedSalaryQuote?.quotedAnnualSalary ?? opening.annualSalary'));
 assert.ok(hire.includes('isValidInterviewSalaryQuoteForHire'));
 assert.ok(hire.includes('latestSalaryBindingValid'));

@@ -7,6 +7,8 @@ import { allWorldFactions, mapWorldFactions } from '../domain/worldTerritory';
 import {
   buildFactionAdmissionPlan,
   validateFactionAdmissionSelection,
+  validateFactionAdmissionCSelection,
+  fingerprintPlayerJobInterviewSourceV1,
   type FactionAdmissionApplicationRecord,
   type FactionAdmissionSelection,
 } from '../domain/factionAdmissionRules';
@@ -17,7 +19,6 @@ import { applyToFaction } from './factionAcademyService';
 import { validateFactionJobOpening } from '../domain/professionRules';
 import { grantTerritorialAffiliation, endTerritorialAffiliation } from './territorialAffiliationService';
 import { hireCharacterToFaction } from './professionalService';
-import { resolveAcceptedPlayerJobInterviewSalaryQuotesForAdmission } from './factionAdmissionInterviewService';
 import type { FactionAdmissionDimension } from '../domain/factionAdmissionRules';
 
 const REQUEST_PATTERN = /^[a-zA-Z0-9:._-]{3,160}$/;
@@ -52,6 +53,109 @@ function findCharacter(characterId: string): Character {
     throw new Error(matches.length ? 'FACTION_ADMISSION_CHARACTER_ID_AMBIGUOUS' : 'FACTION_ADMISSION_CHARACTER_NOT_FOUND');
   }
   return matches[0];
+}
+
+function resolveAcceptedPlayerInterviewSalaryQuotesForApproval(
+  faction: Faction,
+  application: FactionAdmissionApplicationRecord,
+  applicant: Character,
+  countries: Country[],
+): Array<{
+  jobOpeningId: string;
+  resultRequestFingerprint: string;
+  baseAnnualSalary: number;
+  minimumAnnualSalary: number;
+  maximumAnnualSalary: number;
+  quotedAnnualSalary: number;
+  score: number;
+  roundNumber: number;
+  policyVersion: 'pre10-salary-quote-v1';
+}> {
+  const interview = application.playerInterview;
+  const progress = interview?.roundProgress;
+  const acceptance = interview?.salaryAcceptance;
+  if (!interview || interview.status !== 'completed' || !progress || progress.status !== 'passed' || !acceptance) {
+    throw new Error('PLAYER_JOB_INTERVIEW_SALARY_ACCEPTANCE_REQUIRED_BEFORE_HIRING');
+  }
+  const plan = buildFactionAdmissionPlan({ worldCountries: countries, factionId: faction.id, character: applicant });
+  const cSelection = {
+    jobOpeningIds: [...application.selection.jobOpeningIds],
+    jobSkillIdByOpeningId: { ...application.selection.jobSkillIdByOpeningId },
+    ...(application.selection.interviewerPreferenceText !== undefined
+      ? { interviewerPreferenceText: application.selection.interviewerPreferenceText } : {}),
+  };
+  const selectionValidation = validateFactionAdmissionCSelection(plan, cSelection);
+  if (!selectionValidation.ok) throw new Error('PLAYER_JOB_INTERVIEW_SALARY_ACCEPTANCE_C_SELECTION_STALE');
+  const openingRows = application.selectedJobOptions.map(option => {
+    const rows = (faction.jobOpenings || []).filter(row => row.id === option.jobOpeningId);
+    if (rows.length !== 1 || !rows[0].active || rows[0].openingsRemaining <= 0 || validateFactionJobOpening(rows[0]).length) {
+      throw new Error('PLAYER_JOB_INTERVIEW_SALARY_ACCEPTANCE_OPENING_STALE');
+    }
+    return rows[0];
+  }).sort((a, b) => a.id.localeCompare(b.id));
+  const sourceFingerprint = fingerprintPlayerJobInterviewSourceV1({
+    applicationId: application.applicationId,
+    factionId: faction.id,
+    factionName: faction.name,
+    factionDescription: faction.description,
+    organizationType: (faction as any).organizationType || null,
+    cDimensionStatus: application.dimensionStatuses?.C ?? 'pending',
+    cSelection: {
+      jobOpeningIds: [...cSelection.jobOpeningIds],
+      jobSkillIdByOpeningId: { ...cSelection.jobSkillIdByOpeningId },
+      interviewerPreferenceText: cSelection.interviewerPreferenceText || '',
+    },
+    selectedJobOptions: application.selectedJobOptions,
+    openings: openingRows,
+    applicant: { characterId: applicant.characterId, name: applicant.name, lifeStatus: applicant.lifeStatus },
+  });
+  if (sourceFingerprint !== interview.sourceFingerprint || acceptance.sourceFingerprint !== sourceFingerprint
+    || acceptance.acceptedByCharacterId !== applicant.characterId
+    || acceptance.policyVersion !== 'pre10-salary-acceptance-v1' || acceptance.schemaVersion !== 1
+    || !Number.isFinite(acceptance.acceptedAtWorldHours) || acceptance.acceptedAtWorldHours < 0
+    || !/^[a-zA-Z0-9:._-]{3,120}$/.test(acceptance.requestId || '')) {
+    throw new Error('PLAYER_JOB_INTERVIEW_SALARY_ACCEPTANCE_SOURCE_STALE');
+  }
+  const roundNumber = progress.currentRound;
+  const roundReceipts = progress.rounds.filter(row => row.roundNumber === roundNumber);
+  const roundDecisions = (progress.decisions || []).filter(row => row.roundNumber === roundNumber);
+  const result = roundReceipts[0]?.result;
+  const decision = roundDecisions[0];
+  if (progress.maximumRounds !== 7 || !Number.isInteger(roundNumber) || roundNumber < 1 || roundNumber > 7
+    || progress.rounds.length !== roundNumber || roundReceipts.length !== 1 || roundDecisions.length !== 1
+    || decision?.decision !== 'finish-now' || !decision.requestFingerprint
+    || !result || result.outcome !== 'passed' || result.threshold.finalOutcome !== true
+    || result.threshold.roundOutcome !== 'passed' || !result.requestFingerprint
+    || decision.resultRequestFingerprint !== result.requestFingerprint
+    || acceptance.roundNumber !== roundNumber || acceptance.resultRequestFingerprint !== result.requestFingerprint
+    || acceptance.decisionRequestFingerprint !== decision.requestFingerprint) {
+    throw new Error('PLAYER_JOB_INTERVIEW_SALARY_ACCEPTANCE_FINAL_ROUND_MISMATCH');
+  }
+  const expectedIds = openingRows.map(row => row.id);
+  const quoteIds = acceptance.quotes.map(row => row.jobOpeningId);
+  if (quoteIds.length !== expectedIds.length || quoteIds.some((id, index) => id !== expectedIds[index])
+    || new Set(quoteIds).size !== quoteIds.length
+    || acceptance.quotes.some(quote => quote.roundNumber !== roundNumber
+      || quote.resultRequestFingerprint !== result.requestFingerprint
+      || quote.score !== result.threshold.compositeScore
+      || quote.baseAnnualSalary !== openingRows.find(row => row.id === quote.jobOpeningId)?.annualSalary)) {
+    throw new Error('PLAYER_JOB_INTERVIEW_SALARY_ACCEPTANCE_JOB_BINDING_MISMATCH');
+  }
+  const fingerprintInput = {
+    policyVersion: 'pre10-salary-acceptance-v1',
+    requestId: acceptance.requestId,
+    sourceFingerprint,
+    acceptedByCharacterId: acceptance.acceptedByCharacterId,
+    acceptedAtWorldHours: acceptance.acceptedAtWorldHours,
+    roundNumber,
+    resultRequestFingerprint: result.requestFingerprint,
+    decisionRequestFingerprint: decision.requestFingerprint,
+    quotes: acceptance.quotes,
+  };
+  if (fingerprintPlayerJobInterviewSourceV1(fingerprintInput) !== acceptance.requestFingerprint) {
+    throw new Error('PLAYER_JOB_INTERVIEW_SALARY_ACCEPTANCE_FINGERPRINT_MISMATCH');
+  }
+  return structuredClone(acceptance.quotes);
 }
 
 function cloneSelection(selection: FactionAdmissionSelection): FactionAdmissionSelection {
@@ -510,11 +614,9 @@ export async function approveFactionAdmissionDimension(input: {
       } else {
         const currentFaction = findFaction(useWorldStore.getState().countries || [], faction.id);
         const acceptedSalaryQuotes = application.playerInterview
-          ? resolveAcceptedPlayerJobInterviewSalaryQuotesForAdmission({
-              factionId: currentFaction.id,
-              applicationId: application.applicationId,
-              applicantCharacterId: applicant.characterId!,
-            })
+          ? resolveAcceptedPlayerInterviewSalaryQuotesForApproval(
+              currentFaction, application, applicant, useWorldStore.getState().countries || [],
+            )
           : [];
         for (const job of application.selectedJobOptions) {
           const opening = (currentFaction.jobOpenings || []).find(row => row.id === job.jobOpeningId);

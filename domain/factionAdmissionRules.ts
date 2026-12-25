@@ -688,3 +688,14 @@ export function validateFactionAdmissionSelection(
     endedAffiliationIds: ended,
   };
 }
+
+
+/** Stable V1 fingerprint for a prepared player-interview source or acceptance receipt. */
+export function fingerprintPlayerJobInterviewSourceV1(value: unknown): string {
+  const source = JSON.stringify(value);
+  let hash = 0x811c9dc5;
+  for (let index = 0; index < source.length; index += 1) {
+    hash = Math.imul(hash ^ source.charCodeAt(index), 0x01000193) >>> 0;
+  }
+  return hash.toString(16).padStart(8, '0');
+}
