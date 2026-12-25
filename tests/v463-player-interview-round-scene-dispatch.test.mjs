@@ -40,7 +40,7 @@ assert.ok(resolver.includes('calculatePlayerJobInterviewThresholdPreviewV1('));
 assert.ok(panel.includes('const roundNumber = activeRoundNumber'));
 assert.ok(panel.includes('savedStrategy?.round !== roundNumber'));
 assert.ok(panel.includes('activeRoundNumber > 1'));
-assert.ok(panel.includes('roundProgress?.nextRoundNumber === roundNumber'));
+assert.ok(panel.includes('roundProgress.nextRoundNumber === roundNumber'));
 assert.ok(panel.includes('roundNumber,'));
 assert.ok(panel.includes('第 ${roundNumber} 轮场景已通过当前模式提交'));
 assert.ok(action.includes('await options.onNarrativePrepared?.({'));

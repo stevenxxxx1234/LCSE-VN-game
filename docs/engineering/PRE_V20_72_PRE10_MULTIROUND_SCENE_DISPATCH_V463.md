@@ -32,3 +32,6 @@ Adds `test:v463-player-interview-round-scene-dispatch` as a blocking workflow st
 
 
 CI historical assertion alignment: the shared panel template labels its button with `activeRoundNumber`; the V459 contract now checks that actual interpolated source expression while preserving its first-round coverage. No game behavior changed.
+
+
+V463 static guard alignment: the panel narrows `roundProgress` in the `canStart` branch and then uses the non-optional property access `roundProgress.nextRoundNumber`. The test now matches that correctly narrowed access; scene eligibility is unchanged.
