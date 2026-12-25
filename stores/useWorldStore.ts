@@ -79,6 +79,19 @@ import {
     type ProfessionCourseLibraryStateV1,
     type ProfessionCourseDefinitionV1,
 } from '../domain/professionCourseCatalog';
+import {
+    createEmptyProfessionJobProfileLibraryStateV1,
+    createProfessionJobProfileDefinitionV1 as applyProfessionJobProfileCreateV1,
+    createProfessionJobProfileDefinitionsBulkV1 as applyProfessionJobProfileBulkCreateV1,
+    updateProfessionJobProfileDefinitionV1 as applyProfessionJobProfileUpdateV1,
+    duplicateProfessionJobProfileDefinitionV1 as applyProfessionJobProfileDuplicateV1,
+    retireProfessionJobProfileDefinitionV1 as applyProfessionJobProfileRetireV1,
+    validateProfessionJobProfileLibraryStateV1,
+    type ProfessionJobProfileCreateInputV1,
+    type ProfessionJobProfileBulkCreateInputV1,
+    type ProfessionJobProfileLibraryStateV1,
+    type ProfessionJobProfileDefinitionV1,
+} from '../domain/professionJobProfileLibrary';
 
 const SAVE_GAME_KEY = 'visualNovelWorldState_v2';
 
@@ -150,6 +163,19 @@ interface WorldState {
     retireProfessionCourseDefinition: (input: {
         courseId: string; expectedVersion: number; retiredAtWorldHours: number;
     }) => Promise<ProfessionCourseLibraryStateV1>;
+    professionJobProfileLibrary: ProfessionJobProfileLibraryStateV1;
+    createProfessionJobProfileDefinition: (input: ProfessionJobProfileCreateInputV1) => Promise<ProfessionJobProfileLibraryStateV1>;
+    createProfessionJobProfileDefinitionsBulk: (input: ProfessionJobProfileBulkCreateInputV1) => Promise<ProfessionJobProfileLibraryStateV1>;
+    updateProfessionJobProfileDefinition: (input: {
+        profileId: string; expectedVersion: number; candidate: ProfessionJobProfileDefinitionV1;
+        source: 'manual' | 'ai'; updatedAtWorldHours: number;
+    }) => Promise<ProfessionJobProfileLibraryStateV1>;
+    duplicateProfessionJobProfileDefinition: (input: {
+        sourceProfileId: string; newProfileId: string; newDisplayName: string; createdAtWorldHours: number;
+    }) => Promise<ProfessionJobProfileLibraryStateV1>;
+    retireProfessionJobProfileDefinition: (input: {
+        profileId: string; expectedVersion: number; retiredAtWorldHours: number;
+    }) => Promise<ProfessionJobProfileLibraryStateV1>;
     professionFacilityLibrary: ProfessionFacilityLibraryStateV1;
     createProfessionFacilityDefinition: (input: ProfessionFacilityCreateInputV1) => Promise<ProfessionFacilityLibraryStateV1>;
     createProfessionFacilityDefinitionsBulk: (input: ProfessionFacilityBulkCreateInputV1) => Promise<ProfessionFacilityLibraryStateV1>;
@@ -207,6 +233,7 @@ const initialState = {
     professionQualificationLibrary: createEmptyProfessionQualificationLibraryStateV1(),
     professionCourseLibrary: createEmptyProfessionCourseLibraryStateV1(),
     professionFacilityLibrary: createEmptyProfessionFacilityLibraryStateV1(),
+    professionJobProfileLibrary: createEmptyProfessionJobProfileLibraryStateV1(),
     countries: [] as Country[],
     cultivationSystemMap: {} as Record<string, number>,
     cultivationWorldEnabled: undefined as boolean | undefined,
@@ -347,6 +374,40 @@ function commitProfessionFacilityLibraryMutation(
         const errors = validateProfessionFacilityLibraryStateV1(saved, savedProfessions);
         if (errors.length || saved.revision !== preview.revision || JSON.stringify(saved) !== JSON.stringify(result)) {
             throw new Error('PROFESSION_FACILITY_LIBRARY_READBACK_MISMATCH:' + errors.join('|'));
+        }
+        return structuredClone(saved);
+    });
+}
+
+function commitProfessionJobProfileLibraryMutation(
+    get: () => WorldState,
+    set: (partial: Partial<WorldState>) => void,
+    commandType: GameCommandType,
+    origin: string,
+    parameters: Record<string, unknown>,
+    apply: (current: ProfessionJobProfileLibraryStateV1, professions: ProfessionDefinitionLibraryStateV1) => ProfessionJobProfileLibraryStateV1,
+): Promise<ProfessionJobProfileLibraryStateV1> {
+    const current = get().professionJobProfileLibrary || createEmptyProfessionJobProfileLibraryStateV1();
+    const professionLibrary = get().professionDefinitionLibrary || createEmptyProfessionDefinitionLibraryStateV1();
+    const professionRevision = professionLibrary.revision;
+    const preview = apply(current, professionLibrary);
+    return commitWorldCommand(commandType, origin, {
+        ...parameters, expectedRevision: current.revision, expectedProfessionRevision: professionRevision,
+    }, () => {
+        const latest = get().professionJobProfileLibrary || createEmptyProfessionJobProfileLibraryStateV1();
+        const latestProfessions = get().professionDefinitionLibrary || createEmptyProfessionDefinitionLibraryStateV1();
+        if (latest.revision !== current.revision || latestProfessions.revision !== professionRevision) {
+            throw new Error('PROFESSION_JOB_PROFILE_LIBRARY_REVISION_CONFLICT');
+        }
+        const next = apply(latest, latestProfessions);
+        set({ professionJobProfileLibrary: next });
+        return next;
+    }).then(result => {
+        const saved = get().professionJobProfileLibrary || createEmptyProfessionJobProfileLibraryStateV1();
+        const savedProfessions = get().professionDefinitionLibrary || createEmptyProfessionDefinitionLibraryStateV1();
+        const errors = validateProfessionJobProfileLibraryStateV1(saved, savedProfessions);
+        if (errors.length || saved.revision !== preview.revision || JSON.stringify(saved) !== JSON.stringify(result)) {
+            throw new Error('PROFESSION_JOB_PROFILE_LIBRARY_READBACK_MISMATCH:' + errors.join('|'));
         }
         return structuredClone(saved);
     });
@@ -1233,6 +1294,42 @@ export const useWorldStore = create<WorldState>()(
                 'world-store:profession-facility:retire',
                 { facilityId: input.facilityId, expectedVersion: input.expectedVersion, retiredVersion: input.expectedVersion + 1 },
                 (state, professionState) => applyProfessionFacilityRetireV1({ state, professions: professionState, ...input }),
+            ),
+
+
+            createProfessionJobProfileDefinition: async input => commitProfessionJobProfileLibraryMutation(
+                get, set, 'world.profession-job-profile-library.create',
+                'world-store:profession-job-profile:create',
+                { profileId: input.definition.id, definitionVersion: input.definition.definitionVersion, source: input.source },
+                (state, professions) => applyProfessionJobProfileCreateV1(state, professions, input),
+            ),
+
+            createProfessionJobProfileDefinitionsBulk: async input => commitProfessionJobProfileLibraryMutation(
+                get, set, 'world.profession-job-profile-library.bulk-create',
+                'world-store:profession-job-profile:bulk-create',
+                { profileIds: input.definitions.map(row => row.id), definitionCount: input.definitions.length, source: input.source },
+                (state, professions) => applyProfessionJobProfileBulkCreateV1(state, professions, input),
+            ),
+
+            updateProfessionJobProfileDefinition: async input => commitProfessionJobProfileLibraryMutation(
+                get, set, 'world.profession-job-profile-library.update',
+                'world-store:profession-job-profile:update',
+                { profileId: input.profileId, expectedVersion: input.expectedVersion, nextVersion: input.candidate.definitionVersion, source: input.source },
+                (state, professions) => applyProfessionJobProfileUpdateV1({ state, professions, ...input }),
+            ),
+
+            duplicateProfessionJobProfileDefinition: async input => commitProfessionJobProfileLibraryMutation(
+                get, set, 'world.profession-job-profile-library.duplicate',
+                'world-store:profession-job-profile:duplicate',
+                { sourceProfileId: input.sourceProfileId, newProfileId: input.newProfileId },
+                (state, professions) => applyProfessionJobProfileDuplicateV1({ state, professions, ...input }),
+            ),
+
+            retireProfessionJobProfileDefinition: async input => commitProfessionJobProfileLibraryMutation(
+                get, set, 'world.profession-job-profile-library.retire',
+                'world-store:profession-job-profile:retire',
+                { profileId: input.profileId, expectedVersion: input.expectedVersion, retiredVersion: input.expectedVersion + 1 },
+                (state, professions) => applyProfessionJobProfileRetireV1({ state, professions, ...input }),
             ),
 
             reset: async () => {
