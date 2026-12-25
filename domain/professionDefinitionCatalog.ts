@@ -187,6 +187,14 @@ function collectProfessionTextPolicyErrors(value: unknown, path: string, errors:
   }
 }
 
+/** Reuse the complete profession text policy for every AI-authored display string. */
+export function validateProfessionDefinitionTextV1(value: string): string[] {
+  const errors: string[] = [];
+  if (typeof value !== 'string') return ['PROFESSION_DEFINITION:TEXT_NOT_STRING'];
+  collectProfessionTextPolicyErrors(value, 'professionText', errors);
+  return [...new Set(errors)];
+}
+
 function freezeRecursively<T>(value: T): T {
   if (!value || typeof value !== 'object' || Object.isFrozen(value)) return value;
   for (const child of Object.values(value as Record<string, unknown>)) freezeRecursively(child);

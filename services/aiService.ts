@@ -14,6 +14,12 @@ import { validatePlayerJobInterviewStrategyAssessmentContextV1, validatePlayerJo
 import { validatePlayerJobInterviewRoundThoughtContextV1, validatePlayerJobInterviewRoundThoughtSetV1, type PlayerJobInterviewRoundThoughtContextV1, type PlayerJobInterviewRoundThoughtSetV1 } from '../domain/playerJobInterviewRoundResultRules';
 import { validateTechniqueDefinitionTextSuggestions, type TechniqueDefinitionSuggestionSeed, type TechniqueDefinitionTextSuggestion } from '../domain/techniqueLibraryImportRules';
 import {
+    validateProfessionDefinitionSuggestionSeedsV1,
+    validateProfessionDefinitionTextSuggestionsV1,
+    type ProfessionDefinitionSuggestionSeedV1,
+    type ProfessionDefinitionTextSuggestionV1,
+} from '../domain/professionDefinitionAiProposalRules';
+import {
     validatePlayerJobInterviewGenerationContextV1,
     validatePlayerJobInterviewerCandidateSeedsV1,
     type PlayerJobInterviewGenerationContextV1,
@@ -223,6 +229,16 @@ export async function generatePlayerJobInterviewCandidateSeeds(
         'AI 玩家求职面试官候选响应',
     );
     return validatePlayerJobInterviewerCandidateSeedsV1(response, validatedContext);
+}
+
+export async function generateProfessionDefinitionSuggestionsV1(
+    seeds: ProfessionDefinitionSuggestionSeedV1[],
+    aiConfig: AIConfig,
+): Promise<ProfessionDefinitionTextSuggestionV1[]> {
+    const validatedSeeds = validateProfessionDefinitionSuggestionSeedsV1(seeds);
+    const provider = getAiProvider(aiConfig);
+    const raw = await provider.generateProfessionDefinitionSuggestionsV1(validatedSeeds);
+    return validateProfessionDefinitionTextSuggestionsV1(validatedSeeds, raw);
 }
 
 export async function generateTechniqueDefinitionSuggestions(

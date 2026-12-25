@@ -8,6 +8,12 @@ import {
 } from '../domain/professionDefinitionLibrary';
 import { useWorldStore } from '../stores/useWorldStore';
 import { useGameStore } from '../stores/useGameStore';
+import { useSettingsStore } from '../stores/useSettingsStore';
+import { generateProfessionDefinitionSuggestionsV1 } from '../services/aiService';
+import {
+  buildProfessionDefinitionAiProposalsV1,
+  type ProfessionDefinitionSuggestionSeedV1,
+} from '../domain/professionDefinitionAiProposalRules';
 
 interface ProfessionDefinitionLibraryPanelProps {
   onClose: () => void;
@@ -114,6 +120,12 @@ const ProfessionDefinitionLibraryPanel: React.FC<ProfessionDefinitionLibraryPane
   const [salaryPolicyJson, setSalaryPolicyJson] = useState('{}');
   const [uniquenessPolicyJson, setUniquenessPolicyJson] = useState('{}');
   const [privateServicePolicyJson, setPrivateServicePolicyJson] = useState('');
+  const [aiProposalCount, setAiProposalCount] = useState(6);
+  const [aiProposalBrief, setAiProposalBrief] = useState('');
+  const [aiProposalDrafts, setAiProposalDrafts] = useState<ProfessionDefinitionV1[]>([]);
+  const [aiProposalSourceId, setAiProposalSourceId] = useState('');
+  const [aiProposalSourceVersion, setAiProposalSourceVersion] = useState(0);
+  const aiConfig = useSettingsStore(state => state.aiConfig);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
@@ -246,6 +258,85 @@ const ProfessionDefinitionLibraryPanel: React.FC<ProfessionDefinitionLibraryPane
       setBatchText('');
       return result;
     }, '批量职业模板已创建；每条记录都已通过全局内容与唯一性校验。');
+  };
+
+  const generateAiProposalBatch = async () => {
+    if (busy) return;
+    if (validationErrors.length > 0 || !selectedTemplate) {
+      setError('职业定义库或来源模板未通过验证，暂不能生成 AI 提案。');
+      return;
+    }
+    const count = Number(aiProposalCount);
+    if (!Number.isInteger(count) || count < 1 || count > 20) {
+      setError('AI 职业提案每批数量必须为 1–20。');
+      return;
+    }
+    if (selectedTemplate.templateClass === 'female-erotic-reference') {
+      setError('女性情爱参考模板保留人工受控审阅，不开放自动职业生成。');
+      return;
+    }
+    setBusy(true); setError(''); setMessage('');
+    try {
+      const brief = aiProposalBrief.trim();
+      const subCategories = [...new Set(selectedTemplate.skillTree.nodes.map(node => node.skillSubCategory))];
+      const seeds: ProfessionDefinitionSuggestionSeedV1[] = Array.from({ length: count }, (_, index) => ({
+        index,
+        sourceDefinitionId: selectedTemplate.id,
+        sourceDisplayName: selectedTemplate.displayName,
+        sourceDescription: selectedTemplate.description,
+        careerTrack: selectedTemplate.careerTrack,
+        careerTierCap: selectedTemplate.careerTierCap,
+        templateClass: selectedTemplate.templateClass,
+        femaleOnly: selectedTemplate.femaleOnly,
+        skillSubCategories: subCategories,
+        hasPrivateServicePolicy: !!selectedTemplate.privateServicePolicy,
+        ...(brief ? { generationBrief: brief } : {}),
+      }));
+      const suggestions = await generateProfessionDefinitionSuggestionsV1(seeds, aiConfig);
+      const batchToken = Date.now().toString(36) + '.' + Math.floor(Math.random() * 0xffffff).toString(36);
+      const proposalIds = suggestions.map((_, index) =>
+        'profession.ai.' + selectedTemplate.careerTrack + '.' + batchToken + '.' + (index + 1));
+      const proposals = buildProfessionDefinitionAiProposalsV1({
+        templates: Array.from({ length: count }, () => selectedTemplate),
+        suggestions,
+        proposalIds,
+        existingDefinitions: definitions,
+      });
+      setAiProposalDrafts(proposals);
+      setAiProposalSourceId(selectedTemplate.id);
+      setAiProposalSourceVersion(selectedTemplate.definitionVersion);
+      setMessage('AI 已生成 ' + proposals.length + ' 个文本提案预览。尚未写入职业库；所有职业规则、数值、技能树、资格和契约字段均沿用模板。');
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : String(reason));
+      setAiProposalDrafts([]);
+      setAiProposalSourceId('');
+      setAiProposalSourceVersion(0);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const importAiProposalBatch = async () => {
+    if (busy || !aiProposalDrafts.length) return;
+    const liveSource = definitions.find(row => row.id === aiProposalSourceId);
+    if (!selectedTemplate || !liveSource || liveSource.definitionVersion !== aiProposalSourceVersion
+      || selectedTemplate.id !== aiProposalSourceId
+      || selectedTemplate.definitionVersion !== aiProposalSourceVersion) {
+      setError('来源职业模板已变化；为防止使用过期规则，请重新生成提案。');
+      return;
+    }
+    await run(async () => {
+      const result = await bulkCreate({
+        definitions: aiProposalDrafts,
+        source: 'ai',
+        createdAtWorldHours: worldHours,
+      });
+      setSelectedId(aiProposalDrafts[0].id);
+      setAiProposalDrafts([]);
+      setAiProposalSourceId('');
+      setAiProposalSourceVersion(0);
+      return result;
+    }, 'AI 职业提案已导入为 proposed 候选；尚未激活职业、授予资格或创建雇佣合同。');
   };
 
   const addSkillNode = () => {
@@ -399,7 +490,12 @@ const ProfessionDefinitionLibraryPanel: React.FC<ProfessionDefinitionLibraryPane
               <p className="mt-1 text-[10px] text-gray-400">复制会生成新的职业 ID、技能节点 ID 与独立历史；女性专属模板的性别门槛保留，全球唯一声明不会随模板复制。</p>
               <div className="mt-3 grid grid-cols-1 gap-2 md:grid-cols-2">
                 <label className="text-[10px] text-gray-400">基础模板
-                  <select value={templateId} onChange={event => setTemplateId(event.target.value)} className="mt-1 w-full rounded border border-gray-700 bg-gray-900 px-2 py-2 text-xs text-white">
+                  <select value={templateId} onChange={event => {
+                    setTemplateId(event.target.value);
+                    setAiProposalDrafts([]);
+                    setAiProposalSourceId('');
+                    setAiProposalSourceVersion(0);
+                  }} className="mt-1 w-full rounded border border-gray-700 bg-gray-900 px-2 py-2 text-xs text-white">
                     {templateChoices.map(row => <option key={row.id} value={row.id}>{row.displayName} · {row.id}</option>)}
                   </select>
                 </label>
@@ -417,6 +513,67 @@ const ProfessionDefinitionLibraryPanel: React.FC<ProfessionDefinitionLibraryPane
                 </label>
                 <button type="button" disabled={busy || validationErrors.length > 0 || !batchText.trim()} onClick={() => void createBatch()} className="mt-2 rounded border border-indigo-700 px-3 py-2 text-xs text-indigo-200 disabled:opacity-40">原子批量创建模板</button>
               </div>
+            </div>
+
+            <div className="rounded-lg border border-cyan-900/70 bg-cyan-950/20 p-3">
+              <h3 className="text-sm font-semibold text-cyan-200">AI 职业定义提案生成</h3>
+              <p className="mt-1 text-[10px] text-gray-400">
+                AI 只提出职业显示名称和说明。职业轨道、职业阶梯、技能树、准入资格、性别门槛、薪资晋升、唯一性与私人服务约束全部从所选模板复制并由本地规则校验；生成后先预览，只有明确导入才会保存为 proposed 候选。
+              </p>
+              <div className="mt-3 grid grid-cols-1 gap-2 md:grid-cols-2">
+                <label className="text-[10px] text-gray-400">每批候选数量（1–20）
+                  <input type="number" min={1} max={20} value={aiProposalCount}
+                    onChange={event => setAiProposalCount(Number(event.target.value))}
+                    className="mt-1 w-full rounded border border-gray-700 bg-gray-900 px-2 py-2 text-xs text-white" />
+                </label>
+                <label className="text-[10px] text-gray-400">当前来源模板
+                  <div className="mt-1 rounded border border-gray-800 bg-gray-900 px-2 py-2 text-xs text-gray-300">
+                    {selectedTemplate ? selectedTemplate.displayName + ' · ' + (selectedTemplate.careerTrack === 'life' ? '生活职业' : '修行职业') + (selectedTemplate.femaleOnly ? ' · 女性专属' : '') : '未选择'}
+                  </div>
+                </label>
+                <label className="text-[10px] text-gray-400 md:col-span-2">可选生成方向（最多 400 字；仍受全局内容禁令）
+                  <textarea rows={2} value={aiProposalBrief} onChange={event => setAiProposalBrief(event.target.value)}
+                    placeholder="例如：生成行政管理、信息系统维护、公共设施工程等人类职业方向。"
+                    className="mt-1 w-full rounded border border-gray-700 bg-gray-900 px-2 py-2 text-xs text-white" />
+                </label>
+              </div>
+              {selectedTemplate?.templateClass === 'female-erotic-reference' && <p className="mt-2 text-[10px] text-amber-300">该女性参考模板仅供人工受控编辑，不开放 AI 自动生成或模式切换。</p>}
+              <button type="button"
+                disabled={busy || validationErrors.length > 0 || !selectedTemplate || selectedTemplate.templateClass === 'female-erotic-reference'}
+                onClick={() => void generateAiProposalBatch()}
+                className="mt-3 rounded bg-cyan-800 px-3 py-2 text-xs font-semibold text-cyan-50 disabled:opacity-40">
+                {busy ? '处理中…' : 'AI 生成职业提案（仅预览）'}
+              </button>
+              {aiProposalDrafts.length > 0 && <div className="mt-3 space-y-2 border-t border-cyan-900/70 pt-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-[11px] font-semibold text-cyan-200">待审阅提案 · {aiProposalDrafts.length} 项 · {aiProposalSourceId} v{aiProposalSourceVersion}</span>
+                  <button type="button" disabled={busy} onClick={() => {
+                    setAiProposalDrafts([]);
+                    setAiProposalSourceId('');
+                    setAiProposalSourceVersion(0);
+                  }} className="rounded border border-gray-700 px-2 py-1 text-[10px] text-gray-300">丢弃预览</button>
+                </div>
+                <div className="max-h-72 space-y-2 overflow-y-auto">
+                  {aiProposalDrafts.map(proposal => <article key={proposal.id} className="rounded border border-gray-800 bg-gray-950/60 p-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <strong className="text-xs text-gray-100">{proposal.displayName}</strong>
+                      <span className="rounded bg-amber-950 px-2 py-0.5 text-[9px] text-amber-200">proposed · 未激活</span>
+                      {proposal.femaleOnly && <span className="rounded bg-pink-950 px-2 py-0.5 text-[9px] text-pink-200">女性专属门槛继承</span>}
+                      <span className="text-[9px] text-gray-500">{proposal.careerTrack === 'life' ? '生活职业 5 阶' : '修行职业 12 阶'} · {proposal.skillTree.nodes.length} 个沿用并重映射的技能节点</span>
+                    </div>
+                    <p className="mt-1 text-[10px] leading-relaxed text-gray-300">{proposal.description}</p>
+                    {proposal.privateServicePolicy && <p className="mt-1 text-[9px] text-amber-300">精确单一服务对象约束与关系阈值原样继承；尚未绑定具体对象。</p>}
+                    <p className="mt-1 break-all text-[9px] text-gray-600">{proposal.id}</p>
+                  </article>)}
+                </div>
+                <button type="button" disabled={busy || validationErrors.length > 0
+                  || !selectedTemplate || selectedTemplate.id !== aiProposalSourceId
+                  || selectedTemplate.definitionVersion !== aiProposalSourceVersion}
+                  onClick={() => void importAiProposalBatch()}
+                  className="rounded bg-emerald-800 px-3 py-2 text-xs font-semibold text-emerald-100 disabled:opacity-40">
+                  明确导入全部提案（保留为 proposed）
+                </button>
+              </div>}
             </div>
 
             {selected && (

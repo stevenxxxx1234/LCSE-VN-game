@@ -134,6 +134,9 @@ on:
       - tests/v471-profession-skill-tree-editor.test.mjs
       - tests/v472-profession-requirement-and-resource-editor.test.mjs
       - tests/v473-profession-career-and-contract-policy-editor.test.mjs
+      - domain/professionDefinitionAiProposalRules.ts
+      - tests/v474-profession-ai-proposals.test.mjs
+      - docs/engineering/PRE_V20_72_PRE09_PROFESSION_AI_PROPOSALS_V474.md
       - tests/v447-player-job-interviewer-ai-provider.test.mjs
       - tests/v448-player-job-interviewer-character-drafts.test.mjs
       - docs/engineering/PRE_V20_72_PRE10_INTERVIEWER_DRAFT_PERSISTENCE_V450.md
@@ -620,6 +623,9 @@ jobs:
 
       - name: Run V473 PRE-09 profession career and contract policy editor
         run: npm run test:v473-profession-career-and-contract-policy-editor
+
+      - name: Run V474 PRE-09 bounded AI profession proposal and proposed-only import
+        run: npm run test:v474-profession-ai-proposals
 
       - name: Run V442 TerritoryPopulation demographics and profile validation
         run: npm run test:v442-territory-population-model
