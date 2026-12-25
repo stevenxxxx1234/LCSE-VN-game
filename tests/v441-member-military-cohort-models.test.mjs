@@ -440,7 +440,7 @@ assert.ok(rules.validateMemberCohort({
   ...memberCohort,
   aptitudeTierDistribution: {
     ...memberCohort.aptitudeTierDistribution,
-    thunderAffinity: rangeMap(0, 5, { 0: 0, 1: 0, 2: 0, 3: 3 }),
+    thunderAffinity: rangeMap(0, 5, { 0: 0, 1: 0, 2: 0, 3: 2 }),
   },
 }, context).errors.includes('FACTION_COHORT_MEMBER_THUNDERAFFINITY_DISTRIBUTION_TOTAL_MISMATCH'),
 'all 14 aptitudes are tracked and each profile sums to cohort count');
