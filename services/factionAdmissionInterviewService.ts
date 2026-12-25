@@ -1,4 +1,4 @@
-import type { AIConfig, Character } from '../types';
+import type { AIConfig, Character, Item } from '../types';
 import { normalizeCharacterDisplayName, assertUniqueCharacterDisplayName } from '../domain/characterIdentityRules';
 import { preparePlayerJobInterviewerCharacterDrafts } from './playerJobInterviewCandidateService';
 import { generatePlayerJobInterviewCandidateSeeds } from './aiService';
@@ -9,8 +9,12 @@ import { allWorldFactions, mapWorldFactions } from '../domain/worldTerritory';
 import { buildFactionAdmissionPlan, validateFactionAdmissionCSelection, type FactionAdmissionApplicationRecord, type FactionAdmissionPlayerInterviewV1 } from '../domain/factionAdmissionRules';
 import { validatePlayerJobInterviewerSelectionV1 } from '../domain/playerJobInterviewRules';
 import { validateFactionJobOpening } from '../domain/professionRules';
-import { assertGeneratedWorldPayload, assertFemaleDescriptionPayload } from '../domain/worldContentPolicy';
+import { assertGeneratedWorldPayload, assertFemaleDescriptionPayload, assertWorldTextAllowed } from '../domain/worldContentPolicy';
 import { useCharacterStore } from '../stores/useCharacterStore';
+import { useInventoryStore } from '../stores/useInventoryStore';
+import { useCharacterInventoryStore } from '../stores/useCharacterInventoryStore';
+import { useSystemInventoryStore } from '../stores/useSystemInventoryStore';
+import { normalizeInventoryItems, validateUniqueItemOwnership } from '../domain/itemOwnership';
 
 const INTERVIEW_PREPARATION_REQUEST_PATTERN = /^[a-zA-Z0-9:._-]{3,120}$/;
 
@@ -508,6 +512,344 @@ export async function materializeSelectedPlayerJobInterviewersForAdmission(input
     if (rows.length !== 1 || !state || !['interviewers-materialized','interview-in-progress','completed','cancelled'].includes(state.status)
       || !selection.selectedCandidateIds.every(id => { const candidate = state.candidates.find(row => row.candidateId === id); return !!candidate?.materializedCharacterId && ids.has(candidate.materializedCharacterId); })) {
       throw new Error('PLAYER_JOB_INTERVIEW_MATERIALIZATION_POST_COMMIT_READBACK_MISMATCH');
+    }
+    return structuredClone(rows[0]);
+  }
+  return structuredClone(committed);
+}
+
+
+export interface SavePlayerJobInterviewStrategyInput {
+  factionId: string;
+  applicationId: string;
+  actorCharacterId: string;
+  requestId: string;
+  generalText: string;
+  generalLocked: boolean;
+  itemOffer?: {
+    itemIds: string[];
+    targetKind: 'faction' | 'interviewer';
+    targetCharacterId?: string;
+    description: string;
+    locked: boolean;
+  };
+  cashOffer?: {
+    amount: number;
+    purpose: 'bribe' | 'capital-injection' | 'equity-investment';
+    description: string;
+    locked: boolean;
+  };
+  affectionOffer?: { description: string; locked: boolean };
+  lockStrategy: boolean;
+}
+
+/**
+ * Persist the applicant's PRE-10 interview strategy without executing its offers.
+ * Item and cash ownership remain unchanged. A later interview-settlement command
+ * must revalidate ownership, balance, target eligibility and the locked strategy.
+ */
+export async function savePlayerJobInterviewStrategyForAdmission(
+  input: SavePlayerJobInterviewStrategyInput,
+): Promise<FactionAdmissionApplicationRecord> {
+  if (!input || !INTERVIEW_PREPARATION_REQUEST_PATTERN.test(input.requestId || '')) {
+    throw new Error('PLAYER_JOB_INTERVIEW_STRATEGY_REQUEST_ID_INVALID');
+  }
+  if (!input.factionId?.trim() || !input.applicationId?.trim() || !input.actorCharacterId?.trim()) {
+    throw new Error('PLAYER_JOB_INTERVIEW_STRATEGY_INPUT_INVALID');
+  }
+  const protagonistId = useCharacterStore.getState().getProtagonist()?.characterId;
+  if (!protagonistId || protagonistId !== input.actorCharacterId) {
+    throw new Error('PLAYER_JOB_INTERVIEW_STRATEGY_PLAYER_ONLY');
+  }
+  const initial = resolvePlayerInterviewSource(input.factionId, input.applicationId);
+  if (initial.applicantCharacterId !== input.actorCharacterId) {
+    throw new Error('PLAYER_JOB_INTERVIEW_STRATEGY_APPLICANT_MISMATCH');
+  }
+  const initialInterview = initial.application.playerInterview;
+  if (!initialInterview || initialInterview.status !== 'interviewers-materialized') {
+    throw new Error('PLAYER_JOB_INTERVIEW_STRATEGY_REQUIRES_MATERIALIZED_INTERVIEWERS');
+  }
+  if (initialInterview.strategy?.status === 'locked') {
+    throw new Error('PLAYER_JOB_INTERVIEW_STRATEGY_ALREADY_LOCKED');
+  }
+
+  const selectedIds = [...initialInterview.selectedCandidateIds];
+  if (selectedIds.length < 1 || selectedIds.length > 3 || new Set(selectedIds).size !== selectedIds.length) {
+    throw new Error('PLAYER_JOB_INTERVIEW_STRATEGY_SELECTED_SET_INVALID');
+  }
+  const candidateRows = selectedIds.map(candidateId => {
+    const matches = initialInterview.candidates.filter(row => row.candidateId === candidateId);
+    if (matches.length !== 1 || !matches[0].materializedCharacterId) {
+      throw new Error('PLAYER_JOB_INTERVIEW_STRATEGY_CANDIDATE_ID_MISSING');
+    }
+    return matches[0];
+  });
+  const allCharacters = useCharacterStore.getState().getAllCharacters();
+  const selectedCharacters = candidateRows.map(candidate => {
+    const matches = allCharacters.filter(row => row.characterId === candidate.materializedCharacterId);
+    if (matches.length !== 1 || matches[0].lifeStatus === 'deceased'
+      || matches[0].age < 18 || matches[0].ageInDays < 18 * 365) {
+      throw new Error('PLAYER_JOB_INTERVIEW_STRATEGY_INTERVIEWER_NOT_AVAILABLE');
+    }
+    return matches[0];
+  });
+  const femaleTargetIds = selectedCharacters
+    .filter(character => character.gender === '女性')
+    .map(character => character.characterId!);
+
+  const normalizeStrategyText = (value: unknown, label: string, maximum: number, required: boolean): string => {
+    if (typeof value !== 'string') throw new Error(label + '必须为文本');
+    const normalized = assertWorldTextAllowed(value.trim(), label);
+    if ((required && !normalized) || normalized.length > maximum) {
+      throw new Error(label + (required ? '不能为空' : '') + '且不得超过 ' + maximum + ' 字');
+    }
+    return normalized;
+  };
+  const generalText = normalizeStrategyText(input.generalText, '面试总策略', 4000, true);
+  const generalLocked = input.generalLocked === true;
+  if (input.lockStrategy && !generalLocked) {
+    throw new Error('PLAYER_JOB_INTERVIEW_GENERAL_STRATEGY_NOT_LOCKED');
+  }
+
+  const player = useCharacterStore.getState().getAllCharacters()
+    .filter(character => character.characterId === protagonistId);
+  if (player.length !== 1 || player[0].lifeStatus === 'deceased') {
+    throw new Error('PLAYER_JOB_INTERVIEW_STRATEGY_PROTAGONIST_NOT_AVAILABLE');
+  }
+  const currencyBalance = player[0].assets?.currency;
+  if (!Number.isSafeInteger(currencyBalance) || currencyBalance < 0) {
+    throw new Error('PLAYER_JOB_INTERVIEW_STRATEGY_CURRENCY_BALANCE_INVALID');
+  }
+
+  const itemIds = input.itemOffer?.itemIds ?? [];
+  let itemOffer: FactionAdmissionPlayerInterviewStrategyV1['itemOffer'];
+  if (!Array.isArray(itemIds) || itemIds.length > 10 || new Set(itemIds).size !== itemIds.length
+    || itemIds.some(id => typeof id !== 'string' || !id.trim())) {
+    throw new Error('PLAYER_JOB_INTERVIEW_STRATEGY_ITEM_SET_INVALID');
+  }
+  if (itemIds.length > 0) {
+    const rawInventory = useInventoryStore.getState().inventory;
+    const normalizedInventory = normalizeInventoryItems(rawInventory);
+    if (!normalizedInventory.ok || normalizedInventory.removedDuplicateIds.length > 0) {
+      throw new Error(normalizedInventory.error || '主角背包存在重复物品身份，不能用于面试投入。');
+    }
+    const characterInventories = useCharacterInventoryStore.getState().inventories;
+    const systemInventory = useSystemInventoryStore.getState().inventory;
+    const ownership = validateUniqueItemOwnership(
+      normalizedInventory.items, allCharacters, characterInventories, systemInventory,
+    );
+    if (!ownership.ok) throw new Error(ownership.error || '全局物品所有权状态无效，拒绝面试投入。');
+    const snapshots: Array<{ itemId: string; name: string; category: Item['category']; type: Item['type']; grade: Item['grade']; value: number }> = [];
+    for (const itemId of itemIds) {
+      const matches = normalizedInventory.items.filter(item => item.id === itemId);
+      if (matches.length !== 1) throw new Error('PLAYER_JOB_INTERVIEW_STRATEGY_ITEM_NOT_OWNED:' + itemId);
+      const item = matches[0];
+      if (!Number.isFinite(item.value) || item.value < 0) throw new Error('PLAYER_JOB_INTERVIEW_STRATEGY_ITEM_VALUE_INVALID:' + itemId);
+      snapshots.push({
+        itemId: item.id, name: item.name, category: item.category, type: item.type,
+        grade: item.grade, value: item.value,
+      });
+    }
+    const targetKind = input.itemOffer?.targetKind;
+    const targetCharacterId = input.itemOffer?.targetCharacterId;
+    if (targetKind !== 'faction' && targetKind !== 'interviewer') {
+      throw new Error('PLAYER_JOB_INTERVIEW_STRATEGY_ITEM_TARGET_INVALID');
+    }
+    if (targetKind === 'interviewer' && (!targetCharacterId || !selectedIds.some(id =>
+      candidateRows.some(candidate => candidate.materializedCharacterId === id) && id === targetCharacterId))) {
+      throw new Error('PLAYER_JOB_INTERVIEW_STRATEGY_ITEM_INTERVIEWER_TARGET_INVALID');
+    }
+    if (targetKind === 'faction' && targetCharacterId) {
+      throw new Error('PLAYER_JOB_INTERVIEW_STRATEGY_FACTION_TARGET_MUST_NOT_HAVE_CHARACTER_ID');
+    }
+    const description = normalizeStrategyText(input.itemOffer?.description, '物品投入策略', 2000, true);
+    const locked = input.itemOffer?.locked === true;
+    if (input.lockStrategy && !locked) throw new Error('PLAYER_JOB_INTERVIEW_ITEM_BRANCH_NOT_LOCKED');
+    itemOffer = {
+      itemIds: [...itemIds], items: snapshots, targetKind,
+      ...(targetKind === 'interviewer' ? { targetCharacterId } : {}),
+      description, locked, executionStatus: 'not-executed',
+    };
+  } else if (input.itemOffer && (input.itemOffer.description?.trim() || input.itemOffer.locked)) {
+    throw new Error('PLAYER_JOB_INTERVIEW_STRATEGY_ITEM_BRANCH_WITHOUT_ITEMS');
+  }
+
+  let cashOffer: FactionAdmissionPlayerInterviewStrategyV1['cashOffer'];
+  const cashAmount = input.cashOffer?.amount ?? 0;
+  if (!Number.isSafeInteger(cashAmount) || cashAmount < 0) {
+    throw new Error('PLAYER_JOB_INTERVIEW_STRATEGY_CASH_AMOUNT_INVALID');
+  }
+  if (cashAmount > 0) {
+    if (cashAmount > currencyBalance) throw new Error('PLAYER_JOB_INTERVIEW_STRATEGY_CASH_EXCEEDS_CURRENT_BALANCE');
+    const purpose = input.cashOffer?.purpose;
+    if (purpose !== 'bribe' && purpose !== 'capital-injection' && purpose !== 'equity-investment') {
+      throw new Error('PLAYER_JOB_INTERVIEW_STRATEGY_CASH_PURPOSE_INVALID');
+    }
+    const description = normalizeStrategyText(input.cashOffer?.description, '资金投入策略', 2000, true);
+    const locked = input.cashOffer?.locked === true;
+    if (input.lockStrategy && !locked) throw new Error('PLAYER_JOB_INTERVIEW_CASH_BRANCH_NOT_LOCKED');
+    cashOffer = {
+      amount: cashAmount, purpose, description, locked,
+      balanceSnapshot: currencyBalance, executionStatus: 'not-executed',
+    };
+  } else if (input.cashOffer && (input.cashOffer.description?.trim() || input.cashOffer.locked || input.cashOffer.purpose !== undefined)) {
+    throw new Error('PLAYER_JOB_INTERVIEW_STRATEGY_CASH_BRANCH_WITHOUT_AMOUNT');
+  }
+
+  let affectionOffer: FactionAdmissionPlayerInterviewStrategyV1['affectionOffer'];
+  const affectionText = normalizeStrategyText(
+    input.affectionOffer?.description ?? '', '情爱交互策略', 2000, false,
+  );
+  const affectionLocked = input.affectionOffer?.locked === true;
+  if (affectionText || affectionLocked) {
+    if (femaleTargetIds.length === 0) throw new Error('PLAYER_JOB_INTERVIEW_AFFECTION_BRANCH_REQUIRES_SELECTED_FEMALE');
+    if (affectionLocked && !affectionText) throw new Error('PLAYER_JOB_INTERVIEW_AFFECTION_BRANCH_TEXT_REQUIRED');
+    if (input.lockStrategy && affectionText && !affectionLocked) {
+      throw new Error('PLAYER_JOB_INTERVIEW_AFFECTION_BRANCH_MUST_BE_LOCKED_OR_CLEARED');
+    }
+    affectionOffer = {
+      targetCharacterIds: femaleTargetIds, description: affectionText,
+      locked: affectionLocked,
+    };
+  }
+  const mode = affectionOffer?.locked ? 'erotic' : 'story';
+  const status = input.lockStrategy ? 'locked' : 'draft';
+  const now = useGameStore.getState().gameTimeInHours;
+  const requestFingerprint = interviewFingerprint({
+    applicationId: input.applicationId, factionId: input.factionId, actorCharacterId: input.actorCharacterId,
+    generalText, generalLocked, itemOffer: input.itemOffer ?? null,
+    cashOffer: input.cashOffer ?? null, affectionOffer: input.affectionOffer ?? null,
+    lockStrategy: input.lockStrategy, selectedIds,
+  });
+  const strategy: FactionAdmissionPlayerInterviewStrategyV1 = {
+    schemaVersion: 1, status, round: 1, requestId: input.requestId, requestFingerprint,
+    selectedInterviewerIds: selectedIds,
+    general: { text: generalText, locked: generalLocked },
+    ...(itemOffer ? { itemOffer } : {}),
+    ...(cashOffer ? { cashOffer } : {}),
+    ...(affectionOffer ? { affectionOffer } : {}),
+    mode, executionStatus: 'not-executed',
+    revision: (initialInterview.strategy?.revision || 0) + 1,
+    createdAtWorldHours: initialInterview.strategy?.createdAtWorldHours ?? now,
+    updatedAtWorldHours: now,
+    ...(input.lockStrategy ? { lockedAtWorldHours: now } : {}),
+  };
+
+  const expectedWorldVersion = useGameStore.getState().worldVersion || 0;
+  const commandId = 'cmd:faction-admission:interview-strategy:' + input.requestId;
+  const eventId = 'evt:faction-admission:interview-strategy:' + input.requestId;
+  let committed: FactionAdmissionApplicationRecord | null = null;
+  await executeAuthoritativeMutation({
+    mode: 'story', commandType: 'faction.admission.interview.strategy.configure',
+    actorId: input.actorCharacterId, targetId: input.actorCharacterId,
+    commandId, eventId, origin: 'faction-admission:player-interview-strategy',
+    expectedWorldVersion,
+    parameters: {
+      factionId: input.factionId, applicationId: input.applicationId,
+      requestId: input.requestId, sourceFingerprint: initial.fingerprint,
+      strategyRevision: strategy.revision, strategyStatus: strategy.status,
+      selectedInterviewerIds: selectedIds, itemIds: strategy.itemOffer?.itemIds || [],
+      cashAmount: strategy.cashOffer?.amount || 0, mode,
+      requestFingerprint,
+    },
+    beforeExecute: async () => {
+      const latest = resolvePlayerInterviewSource(input.factionId, input.applicationId);
+      const current = latest.application.playerInterview;
+      if (latest.applicantCharacterId !== input.actorCharacterId || latest.fingerprint !== initial.fingerprint
+        || !current || current.status !== 'interviewers-materialized'
+        || current.revision !== initialInterview.revision
+        || current.generationRequestId !== initialInterview.generationRequestId
+        || current.selectedCandidateIds.join('|') !== selectedIds.join('|')
+        || current.strategy?.status === 'locked'
+        || JSON.stringify(current.strategy || null) !== JSON.stringify(initialInterview.strategy || null)) {
+        throw new Error('PLAYER_JOB_INTERVIEW_STRATEGY_SOURCE_CHANGED_REQUIRES_RETRY');
+      }
+    },
+    mutate: async () => {
+      const countries = useWorldStore.getState().countries || [];
+      const factions = allWorldFactions(countries).filter(row => row.id === input.factionId);
+      if (factions.length !== 1) throw new Error('PLAYER_JOB_INTERVIEW_STRATEGY_FACTION_NOT_FOUND');
+      const applications = factions[0].factionAdmissionApplications || [];
+      const rows = applications.filter(row => row.applicationId === input.applicationId);
+      if (rows.length !== 1 || !rows[0].playerInterview
+        || rows[0].playerInterview.status !== 'interviewers-materialized'
+        || rows[0].playerInterview.revision !== initialInterview.revision
+        || rows[0].playerInterview.selectedCandidateIds.join('|') !== selectedIds.join('|')
+        || rows[0].playerInterview.strategy?.status === 'locked'
+        || JSON.stringify(rows[0].playerInterview.strategy || null) !== JSON.stringify(initialInterview.strategy || null)) {
+        throw new Error('PLAYER_JOB_INTERVIEW_STRATEGY_APPLICATION_CHANGED');
+      }
+
+      // The write boundary rechecks the selected identities, global item ownership
+      // and wallet snapshot. This remains an intent record; it does not transfer.
+      const liveCharacters = useCharacterStore.getState().getAllCharacters();
+      for (const candidate of candidateRows) {
+        const matches = liveCharacters.filter(character => character.characterId === candidate.materializedCharacterId);
+        if (matches.length !== 1 || matches[0].lifeStatus === 'deceased' || matches[0].age < 18) {
+          throw new Error('PLAYER_JOB_INTERVIEW_STRATEGY_INTERVIEWER_CHANGED');
+        }
+      }
+      const latestPlayer = liveCharacters.filter(character => character.characterId === protagonistId);
+      if (latestPlayer.length !== 1 || latestPlayer[0].lifeStatus === 'deceased'
+        || !Number.isSafeInteger(latestPlayer[0].assets?.currency) || latestPlayer[0].assets.currency < 0) {
+        throw new Error('PLAYER_JOB_INTERVIEW_STRATEGY_PLAYER_CHANGED');
+      }
+      if (strategy.cashOffer && strategy.cashOffer.amount > latestPlayer[0].assets.currency) {
+        throw new Error('PLAYER_JOB_INTERVIEW_STRATEGY_CASH_BALANCE_CHANGED');
+      }
+      if (strategy.itemOffer) {
+        const raw = normalizeInventoryItems(useInventoryStore.getState().inventory);
+        if (!raw.ok || raw.removedDuplicateIds.length) throw new Error(raw.error || '提交时主角背包身份无效。');
+        const ownership = validateUniqueItemOwnership(
+          raw.items, liveCharacters, useCharacterInventoryStore.getState().inventories,
+          useSystemInventoryStore.getState().inventory,
+        );
+        if (!ownership.ok) throw new Error(ownership.error || '提交时全局物品所有权无效。');
+        for (const itemId of strategy.itemOffer.itemIds) {
+          if (raw.items.filter(item => item.id === itemId).length !== 1) {
+            throw new Error('PLAYER_JOB_INTERVIEW_STRATEGY_ITEM_OWNERSHIP_CHANGED:' + itemId);
+          }
+        }
+      }
+      const nowAtCommit = useGameStore.getState().gameTimeInHours;
+      const committedStrategy = {
+        ...strategy,
+        updatedAtWorldHours: nowAtCommit,
+        ...(input.lockStrategy ? { lockedAtWorldHours: nowAtCommit } : {}),
+      };
+      const currentInterview = rows[0].playerInterview;
+      const nextInterview: FactionAdmissionPlayerInterviewV1 = {
+        ...currentInterview,
+        strategy: committedStrategy,
+        revision: currentInterview.revision + 1,
+      };
+      const nextCountries = mapWorldFactions(countries, faction => faction.id === input.factionId ? {
+        ...faction,
+        factionAdmissionApplications: applications.map(application => application.applicationId === input.applicationId
+          ? { ...application, playerInterview: nextInterview } : application),
+      } : faction);
+      await useWorldStore.getState()._internal_setCountries(nextCountries);
+      const committedFaction = allWorldFactions(useWorldStore.getState().countries || [])
+        .find(faction => faction.id === input.factionId);
+      const committedRows = (committedFaction?.factionAdmissionApplications || [])
+        .filter(application => application.applicationId === input.applicationId);
+      if (committedRows.length !== 1
+        || JSON.stringify(committedRows[0].playerInterview?.strategy) !== JSON.stringify(committedStrategy)
+        || committedRows[0].playerInterview?.revision !== nextInterview.revision) {
+        throw new Error('PLAYER_JOB_INTERVIEW_STRATEGY_READBACK_MISMATCH');
+      }
+      committed = committedRows[0];
+      return committedRows[0];
+    },
+  });
+
+  if (!committed) {
+    const faction = allWorldFactions(useWorldStore.getState().countries || []).find(row => row.id === input.factionId);
+    const rows = (faction?.factionAdmissionApplications || []).filter(row => row.applicationId === input.applicationId);
+    const replayStrategy = rows[0]?.playerInterview?.strategy;
+    if (rows.length !== 1 || !replayStrategy || replayStrategy.requestId !== input.requestId
+      || replayStrategy.requestFingerprint !== requestFingerprint) {
+      throw new Error('PLAYER_JOB_INTERVIEW_STRATEGY_POST_COMMIT_READBACK_MISMATCH');
     }
     return structuredClone(rows[0]);
   }

@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Character } from '../types';
 import type { FactionAdmissionApplicationRecord, FactionAdmissionInterviewerDraftV1 } from '../domain/factionAdmissionRules';
-import { preparePlayerJobInterviewForAdmission, selectPlayerJobInterviewersForAdmission, materializeSelectedPlayerJobInterviewersForAdmission } from '../services/factionAdmissionInterviewService';
+import { useInventoryStore } from '../stores/useInventoryStore';
+import { preparePlayerJobInterviewForAdmission, selectPlayerJobInterviewersForAdmission, materializeSelectedPlayerJobInterviewersForAdmission, savePlayerJobInterviewStrategyForAdmission } from '../services/factionAdmissionInterviewService';
 import { useCharacterStore } from '../stores/useCharacterStore';
 import { useSettingsStore } from '../stores/useSettingsStore';
 
@@ -22,7 +23,7 @@ const CHARACTER_FIELD_LABELS: Record<string, string> = {
   combatStatus: '战斗状态', currentActivity: '当前活动', lastWorldSimulationAt: '最近模拟时间',
 };
 
-function makeRequestId(action: 'prepare' | 'select' | 'materialize'): string {
+function makeRequestId(action: 'prepare' | 'select' | 'materialize' | 'strategy'): string {
   const cryptoApi = globalThis.crypto;
   const nonce = cryptoApi && typeof cryptoApi.randomUUID === 'function'
     ? cryptoApi.randomUUID()
@@ -100,10 +101,45 @@ export function FactionAdmissionInterviewPanel({ factionId, applicantCharacterId
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
+  const inventory = useInventoryStore(state => state.inventory);
+  const protagonist = useCharacterStore(state => state.getProtagonist());
+  const savedStrategy = interview?.strategy;
+  const [generalStrategyText, setGeneralStrategyText] = useState(savedStrategy?.general.text || '');
+  const [generalStrategyLocked, setGeneralStrategyLocked] = useState(savedStrategy?.general.locked || false);
+  const [offeredItemIds, setOfferedItemIds] = useState<string[]>(savedStrategy?.itemOffer?.itemIds || []);
+  const [itemTargetKind, setItemTargetKind] = useState<'faction' | 'interviewer'>(savedStrategy?.itemOffer?.targetKind || 'faction');
+  const [itemTargetCharacterId, setItemTargetCharacterId] = useState(savedStrategy?.itemOffer?.targetCharacterId || '');
+  const [itemStrategyText, setItemStrategyText] = useState(savedStrategy?.itemOffer?.description || '');
+  const [itemStrategyLocked, setItemStrategyLocked] = useState(savedStrategy?.itemOffer?.locked || false);
+  const [cashAmount, setCashAmount] = useState(savedStrategy?.cashOffer?.amount ? String(savedStrategy.cashOffer.amount) : '');
+  const [cashPurpose, setCashPurpose] = useState<'bribe' | 'capital-injection' | 'equity-investment'>(savedStrategy?.cashOffer?.purpose || 'bribe');
+  const [cashStrategyText, setCashStrategyText] = useState(savedStrategy?.cashOffer?.description || '');
+  const [cashStrategyLocked, setCashStrategyLocked] = useState(savedStrategy?.cashOffer?.locked || false);
+  const [affectionStrategyText, setAffectionStrategyText] = useState(savedStrategy?.affectionOffer?.description || '');
+  const [affectionStrategyLocked, setAffectionStrategyLocked] = useState(savedStrategy?.affectionOffer?.locked || false);
+  const [confirmStrategyLock, setConfirmStrategyLock] = useState(false);
 
   useEffect(() => {
     setSelectedIds((interview?.selectedCandidateIds || []).filter(id => candidateIds.has(id)));
   }, [application.applicationId, interview?.generationRequestId, interview?.revision, candidateIds]);
+
+  useEffect(() => {
+    const saved = interview?.strategy;
+    setGeneralStrategyText(saved?.general.text || '');
+    setGeneralStrategyLocked(saved?.general.locked || false);
+    setOfferedItemIds(saved?.itemOffer?.itemIds || []);
+    setItemTargetKind(saved?.itemOffer?.targetKind || 'faction');
+    setItemTargetCharacterId(saved?.itemOffer?.targetCharacterId || '');
+    setItemStrategyText(saved?.itemOffer?.description || '');
+    setItemStrategyLocked(saved?.itemOffer?.locked || false);
+    setCashAmount(saved?.cashOffer?.amount ? String(saved.cashOffer.amount) : '');
+    setCashPurpose(saved?.cashOffer?.purpose || 'bribe');
+    setCashStrategyText(saved?.cashOffer?.description || '');
+    setCashStrategyLocked(saved?.cashOffer?.locked || false);
+    setAffectionStrategyText(saved?.affectionOffer?.description || '');
+    setAffectionStrategyLocked(saved?.affectionOffer?.locked || false);
+    setConfirmStrategyLock(false);
+  }, [application.applicationId, interview?.revision, interview?.strategy?.revision]);
 
   const toggleCandidate = (candidateId: string, checked: boolean) => {
     setSelectedIds(current => {
@@ -146,6 +182,58 @@ export function FactionAdmissionInterviewPanel({ factionId, applicantCharacterId
       setMessage('已将选中的面试官登记为真实游戏人物。没有授予组织成员或雇佣身份，也没有转移物品或资金。');
     } catch (reason) { setError(reason instanceof Error ? reason.message : String(reason)); }
     finally { setBusy(false); }
+  };
+
+  const selectedFemaleTargets = candidates.filter(candidate =>
+    selectedIds.includes(candidate.candidateId)
+    && candidate.materializedCharacterId
+    && candidate.character.gender === '女性'
+  );
+  const strategyIsLocked = interview?.strategy?.status === 'locked';
+
+  const saveStrategy = async (lockStrategy: boolean) => {
+    if (busy || strategyIsLocked || interview?.status !== 'interviewers-materialized') return;
+    setBusy(true);
+    setError('');
+    setMessage('');
+    try {
+      const parsedCash = cashAmount.trim() ? Number(cashAmount) : 0;
+      if (!Number.isSafeInteger(parsedCash) || parsedCash < 0) throw new Error('资金投入必须为非负整数。');
+      await savePlayerJobInterviewStrategyForAdmission({
+        factionId,
+        applicationId: application.applicationId,
+        actorCharacterId: applicantCharacterId,
+        requestId: makeRequestId('strategy'),
+        generalText: generalStrategyText,
+        generalLocked: generalStrategyLocked,
+        itemOffer: offeredItemIds.length ? {
+          itemIds: offeredItemIds,
+          targetKind: itemTargetKind,
+          ...(itemTargetKind === 'interviewer' ? { targetCharacterId: itemTargetCharacterId } : {}),
+          description: itemStrategyText,
+          locked: itemStrategyLocked,
+        } : undefined,
+        cashOffer: parsedCash > 0 ? {
+          amount: parsedCash,
+          purpose: cashPurpose,
+          description: cashStrategyText,
+          locked: cashStrategyLocked,
+        } : undefined,
+        affectionOffer: selectedFemaleTargets.length ? {
+          description: affectionStrategyText,
+          locked: affectionStrategyLocked,
+        } : undefined,
+        lockStrategy,
+      });
+      setConfirmStrategyLock(false);
+      setMessage(lockStrategy
+        ? '本轮面试策略已锁定。此步骤只保存投入意向，尚未转移物品、扣除资金或推进场景。'
+        : '面试策略草稿已保存。投入意向尚未执行，仍可修改后再次保存。');
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : String(reason));
+    } finally {
+      setBusy(false);
+    }
   };
 
   const saveSelection = async () => {
@@ -216,6 +304,115 @@ export function FactionAdmissionInterviewPanel({ factionId, applicantCharacterId
         </button>
       </div>}
       {interview.status === 'interviewers-materialized' && <p className="text-[10px] text-emerald-300">面试阵容已建立：{interview.selectedCandidateIds.length} 名真实人物可供后续场景引用。尚未建立组织成员身份或雇佣合同。</p>}
+      {interview.status === 'interviewers-materialized' && <div className="space-y-3 rounded border border-sky-900/60 bg-gray-950/40 p-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div className="text-xs font-semibold text-sky-200">PRE-10 · 第 1 轮面试策略</div>
+            <p className="text-[10px] text-gray-400">可提交物品研究成果/礼物意向、资金方案和（有女性面试官时）情爱互动策略。仅记录意向，不会在锁定时扣款或转移物品。</p>
+          </div>
+          <span className="text-[10px] text-gray-400">{strategyIsLocked ? '本轮策略已锁定' : savedStrategy ? '草稿已保存，可继续编辑' : '尚未保存策略'}</span>
+        </div>
+        {strategyIsLocked ? <div className="space-y-1 text-[10px] text-gray-300">
+          <p>策略线路：{savedStrategy?.mode === 'erotic' ? '情爱交互模式' : '剧情互动模式'}</p>
+          <p>总策略：{savedStrategy?.general.text}</p>
+          {savedStrategy?.itemOffer && <p>物品投入意向：{savedStrategy.itemOffer.items.map(item => item.name).join('、')}；目标：{savedStrategy.itemOffer.targetKind === 'faction' ? '组织' : '面试官'}；未执行。</p>}
+          {savedStrategy?.cashOffer && <p>资金投入意向：{savedStrategy.cashOffer.amount}；用途：{savedStrategy.cashOffer.purpose}；未执行。</p>}
+          {savedStrategy?.affectionOffer?.locked && <p>情爱分支已锁定，目标：{savedStrategy.affectionOffer.targetCharacterIds.length} 名女性面试官。</p>}
+        </div> : <>
+          <div className="space-y-1">
+            <label className="text-[10px] font-semibold text-gray-300">物品栏投入（可选，仅限主角当前持有物品）</label>
+            <div className="max-h-40 space-y-1 overflow-y-auto rounded border border-gray-800 p-2">
+              {inventory.length === 0 ? <p className="text-[10px] text-gray-500">主角背包暂无可选物品。</p> : inventory.map(item => <label key={item.id} className="flex items-center gap-2 text-[10px] text-gray-300">
+                <input type="checkbox" checked={offeredItemIds.includes(item.id)} disabled={busy || strategyIsLocked || (!offeredItemIds.includes(item.id) && offeredItemIds.length >= 10)}
+                  onChange={event => {
+                    setOfferedItemIds(current => event.target.checked
+                      ? [...current, item.id]
+                      : current.filter(id => id !== item.id));
+                    setItemStrategyLocked(false); setConfirmStrategyLock(false);
+                  }} />
+                <span>{item.name} · {item.category}/{item.type} · 价值 {item.value}</span>
+              </label>)}
+            </div>
+            {offeredItemIds.length > 0 && <div className="space-y-2 rounded border border-gray-800 p-2">
+              <label className="block text-[10px] text-gray-300">投入对象
+                <select className="ml-2 rounded bg-gray-800 p-1" value={itemTargetKind} onChange={event => {
+                  setItemTargetKind(event.target.value as 'faction' | 'interviewer'); setItemStrategyLocked(false); setConfirmStrategyLock(false);
+                }}>
+                  <option value="faction">提交给组织作为研究/业务成果</option>
+                  <option value="interviewer">赠予一名已选面试官</option>
+                </select>
+              </label>
+              {itemTargetKind === 'interviewer' && <label className="block text-[10px] text-gray-300">面试官
+                <select className="ml-2 rounded bg-gray-800 p-1" value={itemTargetCharacterId} onChange={event => {
+                  setItemTargetCharacterId(event.target.value); setItemStrategyLocked(false); setConfirmStrategyLock(false);
+                }}>
+                  <option value="">选择已选面试官</option>
+                  {candidates.filter(candidate => selectedIds.includes(candidate.candidateId) && candidate.materializedCharacterId)
+                    .map(candidate => <option key={candidate.candidateId} value={candidate.materializedCharacterId}>{candidate.character.name}</option>)}
+                </select>
+              </label>}
+              <label className="block text-[10px] text-gray-300">物品投入分支策略</label>
+              <textarea className="w-full rounded border border-gray-700 bg-gray-900 p-2 text-xs" rows={3}
+                value={itemStrategyText} onChange={event => { setItemStrategyText(event.target.value); setItemStrategyLocked(false); setConfirmStrategyLock(false); }}
+                placeholder="说明每件物品的价值、用途，以及为什么适合组织或对应面试官。" />
+              <button type="button" disabled={busy || !itemStrategyText.trim()} onClick={() => setItemStrategyLocked(value => !value)}
+                className="rounded border border-gray-700 px-2 py-1 text-[10px]">{itemStrategyLocked ? '取消物品分支锁定' : '锁定物品分支'}</button>
+            </div>}
+          </div>
+          <div className="space-y-2 rounded border border-gray-800 p-2">
+            <label className="block text-[10px] font-semibold text-gray-300">资金投入（可选） · 当前可用余额：{protagonist?.assets?.currency ?? 0}</label>
+            <input type="number" min="0" step="1" className="w-full rounded border border-gray-700 bg-gray-900 p-2 text-xs"
+              value={cashAmount} onChange={event => { setCashAmount(event.target.value); setCashStrategyLocked(false); setConfirmStrategyLock(false); }}
+              placeholder="输入贿赂/资本投入金额；留空表示不投入" />
+            {Number(cashAmount) > 0 && <div className="space-y-2">
+              <label className="text-[10px] text-gray-300">资金用途
+                <select className="ml-2 rounded bg-gray-800 p-1" value={cashPurpose} onChange={event => {
+                  setCashPurpose(event.target.value as 'bribe' | 'capital-injection' | 'equity-investment');
+                  setCashStrategyLocked(false); setConfirmStrategyLock(false);
+                }}>
+                  <option value="bribe">贿赂/礼金意向</option>
+                  <option value="capital-injection">资本投入/项目注资意向</option>
+                  <option value="equity-investment">入股/争取公司权力岗位意向</option>
+                </select>
+              </label>
+              <textarea className="w-full rounded border border-gray-700 bg-gray-900 p-2 text-xs" rows={3}
+                value={cashStrategyText} onChange={event => { setCashStrategyText(event.target.value); setCashStrategyLocked(false); setConfirmStrategyLock(false); }}
+                placeholder="说明资金用途、条件、预期回报或与岗位职责的关联。" />
+              <button type="button" disabled={busy || !cashStrategyText.trim()} onClick={() => setCashStrategyLocked(value => !value)}
+                className="rounded border border-gray-700 px-2 py-1 text-[10px]">{cashStrategyLocked ? '取消资金分支锁定' : '锁定资金分支'}</button>
+            </div>}
+          </div>
+          {selectedFemaleTargets.length > 0 && <div className="space-y-2 rounded border border-fuchsia-900/50 p-2">
+            <label className="block text-[10px] font-semibold text-fuchsia-200">情爱交互分支 · 已选女性面试官 {selectedFemaleTargets.length} 名</label>
+            <p className="text-[10px] text-gray-400">只有锁定此分支后，本轮才进入现有情爱交互模式；未锁定时仍走剧情互动模式。</p>
+            <textarea className="w-full rounded border border-gray-700 bg-gray-900 p-2 text-xs" rows={3}
+              value={affectionStrategyText} onChange={event => { setAffectionStrategyText(event.target.value); setAffectionStrategyLocked(false); setConfirmStrategyLock(false); }}
+              placeholder="描述希望展开的情感/亲密互动策略；实际场景仍受现有双模式规则与内容禁令约束。" />
+            <button type="button" disabled={busy || !affectionStrategyText.trim()} onClick={() => setAffectionStrategyLocked(value => !value)}
+              className="rounded border border-fuchsia-900/60 px-2 py-1 text-[10px]">{affectionStrategyLocked ? '取消情爱分支锁定' : '锁定情爱交互分支'}</button>
+          </div>}
+          <div className="space-y-2 rounded border border-gray-800 p-2">
+            <label className="block text-[10px] font-semibold text-gray-300">总策略描述（最后填写）</label>
+            <textarea className="w-full rounded border border-gray-700 bg-gray-900 p-2 text-xs" rows={4}
+              value={generalStrategyText} onChange={event => { setGeneralStrategyText(event.target.value); setGeneralStrategyLocked(false); setConfirmStrategyLock(false); }}
+              placeholder="综合岗位要求、面试官可见信息、物品投入及资金方案，说明整体策略、因果逻辑和预期贡献。" />
+            <button type="button" disabled={busy || !generalStrategyText.trim()} onClick={() => setGeneralStrategyLocked(value => !value)}
+              className="rounded border border-gray-700 px-2 py-1 text-[10px]">{generalStrategyLocked ? '取消总策略锁定' : '锁定总策略'}</button>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" disabled={busy || !generalStrategyText.trim()} onClick={() => saveStrategy(false)}
+              className="rounded bg-sky-800 px-3 py-2 text-[10px] font-semibold text-white disabled:opacity-40">{busy ? '保存中…' : '保存策略草稿'}</button>
+            {!confirmStrategyLock
+              ? <button type="button" disabled={busy || !generalStrategyText.trim()} onClick={() => setConfirmStrategyLock(true)}
+                  className="rounded bg-emerald-700 px-3 py-2 text-[10px] font-semibold text-white disabled:opacity-40">准备锁定本轮策略</button>
+              : <><span className="text-[10px] text-amber-300">锁定后本轮策略不可修改；此时仍不会扣款或转移物品。</span>
+                <button type="button" disabled={busy} onClick={() => saveStrategy(true)}
+                  className="rounded bg-emerald-700 px-3 py-2 text-[10px] font-semibold text-white disabled:opacity-40">确认并锁定本轮策略</button>
+                <button type="button" disabled={busy} onClick={() => setConfirmStrategyLock(false)}
+                  className="rounded border border-gray-700 px-3 py-2 text-[10px]">返回修改</button></>}
+          </div>
+        </>}
+      </div>}
       <p className="text-[10px] text-gray-500">选人与建立人物是两个独立确认步骤；建立人物不会转移物品/资金、改变关系或授予职位。</p>
     </>}
     {message && <p className="text-[10px] text-emerald-300">{message}</p>}

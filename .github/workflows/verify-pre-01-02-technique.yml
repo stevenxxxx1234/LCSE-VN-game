@@ -161,6 +161,8 @@ on:
       - components/FactionScreen.tsx
       - tests/v427-faction-position-five-tier.test.mjs
       - tests/v428-profession-position-work-shift-attendance.test.mjs
+      - tests/v455-player-interview-strategy-locking.test.mjs
+      - docs/engineering/PRE_V20_72_PRE10_INTERVIEW_STRATEGY_LOCKING_V455.md
       - domain/factionAdmissionRules.ts
       - docs/engineering/PRE_V20_72_PRE10_INTERVIEWER_PREFERENCE_INPUT_V449.md
       - tests/v429-faction-explicit-admission-plan.test.mjs
@@ -515,6 +517,9 @@ jobs:
 
       - name: Run V454 PRE-10 selected interviewer Character materialization
         run: npm run test:v454-player-interviewer-materialization
+
+      - name: Run V455 PRE-10 interview strategy branches and locking
+        run: npm run test:v455-player-interview-strategy-locking
 
       - name: Run V442 TerritoryPopulation demographics and profile validation
         run: npm run test:v442-territory-population-model

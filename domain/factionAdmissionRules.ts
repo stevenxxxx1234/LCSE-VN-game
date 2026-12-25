@@ -1,4 +1,4 @@
-import type { Character, Country, Faction } from '../types';
+import type { Character, Item, Country, Faction } from '../types';
 import './v213ModelExtensions';
 import './v215ModelExtensions';
 import './v416ModelExtensions';
@@ -36,6 +36,55 @@ export interface FactionAdmissionInterviewerDraftV1 {
   materializedCharacterId?: string;
 }
 
+export type FactionAdmissionInterviewCashPurposeV1 = 'bribe' | 'capital-injection' | 'equity-investment';
+
+export interface FactionAdmissionInterviewItemSnapshotV1 {
+  itemId: string;
+  name: string;
+  category: Item['category'];
+  type: Item['type'];
+  grade: Item['grade'];
+  value: number;
+}
+
+export interface FactionAdmissionInterviewStrategyV1 {
+  schemaVersion: 1;
+  status: 'draft' | 'locked';
+  round: 1;
+  requestId: string;
+  requestFingerprint: string;
+  selectedInterviewerIds: string[];
+  general: { text: string; locked: boolean };
+  itemOffer?: {
+    itemIds: string[];
+    items: FactionAdmissionInterviewItemSnapshotV1[];
+    targetKind: 'faction' | 'interviewer';
+    targetCharacterId?: string;
+    description: string;
+    locked: boolean;
+    executionStatus: 'not-executed';
+  };
+  cashOffer?: {
+    amount: number;
+    purpose: FactionAdmissionInterviewCashPurposeV1;
+    description: string;
+    locked: boolean;
+    balanceSnapshot: number;
+    executionStatus: 'not-executed';
+  };
+  affectionOffer?: {
+    targetCharacterIds: string[];
+    description: string;
+    locked: boolean;
+  };
+  mode: 'story' | 'erotic';
+  executionStatus: 'not-executed';
+  revision: number;
+  createdAtWorldHours: number;
+  updatedAtWorldHours: number;
+  lockedAtWorldHours?: number;
+}
+
 export interface FactionAdmissionPlayerInterviewV1 {
   schemaVersion: 1;
   status: 'candidate-drafts-ready' | 'interviewers-selected' | 'interviewers-materialized' | 'interview-in-progress' | 'completed' | 'cancelled';
@@ -48,6 +97,8 @@ export interface FactionAdmissionPlayerInterviewV1 {
   candidates: FactionAdmissionInterviewerDraftV1[];
   selectedCandidateIds: string[];
   revision: number;
+  /** PRE-10 player-authored strategy; absent in earlier saves until configured. */
+  strategy?: FactionAdmissionInterviewStrategyV1;
 }
 export interface FactionAdmissionApplicationRecord {
   schemaVersion: 1;
