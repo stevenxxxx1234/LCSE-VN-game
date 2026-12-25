@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import ProfessionQualificationLibraryPanel from './ProfessionQualificationLibraryPanel';
 import type { ProfessionDefinitionV1, ProfessionTrackV1, ProfessionSkillNodeV1 } from '../domain/professionDefinitionCatalog';
 import { ABILITY_CATEGORY_CATALOG } from '../domain/abilityCatalog';
 import {
@@ -120,6 +121,7 @@ const ProfessionDefinitionLibraryPanel: React.FC<ProfessionDefinitionLibraryPane
   const [salaryPolicyJson, setSalaryPolicyJson] = useState('{}');
   const [uniquenessPolicyJson, setUniquenessPolicyJson] = useState('{}');
   const [privateServicePolicyJson, setPrivateServicePolicyJson] = useState('');
+  const [qualificationLibraryVisible, setQualificationLibraryVisible] = useState(false);
   const [aiProposalCount, setAiProposalCount] = useState(6);
   const [aiProposalBrief, setAiProposalBrief] = useState('');
   const [aiProposalDrafts, setAiProposalDrafts] = useState<ProfessionDefinitionV1[]>([]);
@@ -443,6 +445,8 @@ const ProfessionDefinitionLibraryPanel: React.FC<ProfessionDefinitionLibraryPane
           </div>
           <div className="flex items-center gap-3 text-xs text-gray-400">
             <span>可用 {activeCount} · 已退役 {retiredCount}</span>
+            <button type="button" onClick={() => setQualificationLibraryVisible(true)}
+              className="rounded border border-emerald-800 px-2 py-1 text-[10px] text-emerald-200 hover:bg-emerald-950/50">资格定义库</button>
             <button type="button" onClick={onClose} className="text-2xl leading-none hover:text-white">&times;</button>
           </div>
         </div>
@@ -778,6 +782,7 @@ const ProfessionDefinitionLibraryPanel: React.FC<ProfessionDefinitionLibraryPane
           <span>职业技能等级、职业阶梯、组织职位等级互相独立</span>
         </div>
       </div>
+      {qualificationLibraryVisible && <ProfessionQualificationLibraryPanel onClose={() => setQualificationLibraryVisible(false)} />}
     </div>
   );
 };

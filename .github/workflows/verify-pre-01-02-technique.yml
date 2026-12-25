@@ -148,6 +148,10 @@ on:
       - domain/saveBundleContract.ts
       - tests/v477-profession-qualification-world-store-save.test.mjs
       - docs/engineering/PRE_V20_72_PRE09_PROFESSION_QUALIFICATION_WORLD_STORE_SAVE_V477.md
+      - components/ProfessionQualificationLibraryPanel.tsx
+      - components/ProfessionDefinitionLibraryPanel.tsx
+      - tests/v478-profession-qualification-library-ui.test.mjs
+      - docs/engineering/PRE_V20_72_PRE09_PROFESSION_QUALIFICATION_LIBRARY_UI_V478.md
       - tests/v447-player-job-interviewer-ai-provider.test.mjs
       - tests/v448-player-job-interviewer-character-drafts.test.mjs
       - docs/engineering/PRE_V20_72_PRE10_INTERVIEWER_DRAFT_PERSISTENCE_V450.md
@@ -646,6 +650,9 @@ jobs:
 
       - name: Run V477 PRE-09 qualification library WorldStore and SaveBundle integration
         run: npm run test:v477-profession-qualification-world-store-save
+
+      - name: Run V478 PRE-09 Profession Qualification browser library
+        run: npm run test:v478-profession-qualification-library-ui
 
       - name: Run V442 TerritoryPopulation demographics and profile validation
         run: npm run test:v442-territory-population-model
