@@ -102,6 +102,9 @@ on:
       - docs/engineering/PRE_V20_72_PRE07_TERRITORY_STATE_SEPARATION_V438.md
       - components/TerritorialGovernancePanel.tsx
       - components/FactionScreen.tsx
+      - components/FactionUnitCohortPanel.tsx
+      - tests/v445-unit-cohort-readonly-ui.test.mjs
+      - docs/engineering/PRE_V20_72_PRE07_UNIT_COHORT_READONLY_UI_V445.md
       - services/territorialGovernanceService.ts
       - services/territoryPopulationService.ts
       - services/factionCohortMaterializationService.ts
@@ -465,6 +468,9 @@ jobs:
 
       - name: Run V444 transactional MemberCohort materialization
         run: npm run test:v444-member-cohort-materialization
+
+      - name: Run V445 UnitCohort read-only roster and joint-profile UI
+        run: npm run test:v445-unit-cohort-readonly-ui
 
       - name: Run V442 TerritoryPopulation demographics and profile validation
         run: npm run test:v442-territory-population-model
