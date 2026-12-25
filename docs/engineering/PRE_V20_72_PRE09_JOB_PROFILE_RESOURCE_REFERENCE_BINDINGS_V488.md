@@ -49,3 +49,8 @@ The Job Profile catalog revision snapshot and PREVIEW reference check now execut
 ## V488 TypeScript import correction
 
 `ProfessionJobProfileDefinitionV1` is declared in `professionJobProfileRules.ts`; the reference resolver now imports the type from that owning module. Runtime reference semantics are unchanged.
+
+
+## V488 update API test correction
+
+The Profession Definition library update command accepts `definitionId`, not `professionId`. The historical-snapshot fixture now invokes the existing exact API shape. Production resolver and transaction behavior are unchanged.

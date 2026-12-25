@@ -43,7 +43,7 @@ try{
  for(const [kind,id] of [['qualification',qid],['course',cid],['facility',fid],['book','book.life.v488'],['tool','tool.life.v488']])
   assert.equal(find(kind,id).resolution,'UNKNOWN',kind+' absent target is UNKNOWN');
  assert.deepEqual(binding.validateProfessionJobProfileReferencesV1(base),[]);
- const p2=p.updateProfessionDefinitionV1({state:ps,professionId:pid,expectedVersion:1,
+ const p2=p.updateProfessionDefinitionV1({state:ps,definitionId:pid,expectedVersion:1,
   candidate:{...pdef,definitionVersion:2,description:'新版本职业定义。'},source:'manual',updatedAtWorldHours:3});
  const stale=binding.inspectProfessionJobProfileReferencesV1({...base,professionDefinitionLibrary:p2});
  assert.equal(stale.find(x=>x.targetKind==='job-profile'&&x.targetId===jid).resolution,'UNKNOWN');
