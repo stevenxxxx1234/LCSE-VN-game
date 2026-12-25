@@ -146,7 +146,7 @@ export function validatePlayerJobInterviewerCandidateSeedsV1(
   const candidates = value.map((raw): RawPlayerJobInterviewerCandidateV1 => {
     if (!isRecord(raw)) throw new Error('PLAYER_JOB_INTERVIEW_CANDIDATE_INVALID');
     const allowed = [
-      'index', 'name', 'gender', 'interviewRole', 'departmentPerspective', 'profileSeed', 'selectionRationale',
+      'index', 'name', 'gender', 'age', 'interviewRole', 'departmentPerspective', 'profileSeed', 'selectionRationale',
     ];
     if (Object.keys(raw).some(key => !allowed.includes(key))) {
       throw new Error('PLAYER_JOB_INTERVIEW_CANDIDATE_UNKNOWN_FIELD');
