@@ -35,3 +35,6 @@ CI historical assertion alignment: the shared panel template labels its button w
 
 
 V463 static guard alignment: the panel narrows `roundProgress` in the `canStart` branch and then uses the non-optional property access `roundProgress.nextRoundNumber`. The test now matches that correctly narrowed access; scene eligibility is unchanged.
+
+
+CI V463 assertion repair: the prompt check now searches for the literal TypeScript concatenation expression used in the source (`'第 ' + roundNumber + ' 轮正式场景`) instead of evaluating an undefined test variable. No service behavior changed.

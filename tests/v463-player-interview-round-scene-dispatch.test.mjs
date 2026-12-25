@@ -21,7 +21,7 @@ assert.ok(start.includes("priorProgress.status !== 'continued'"));
 assert.ok(start.includes('priorProgress.nextRoundNumber !== roundNumber'));
 assert.ok(start.includes('resolvePlayerJobInterviewStrategyAssessmentSnapshotV1({ ...input, roundNumber })'));
 assert.ok(start.includes('evaluation.roundNumber !== roundNumber'));
-assert.ok(start.includes('第 ' + roundNumber + ' 轮正式场景'));
+assert.ok(start.includes("第 ' + roundNumber + ' 轮正式场景"));
 assert.ok(start.includes("source: 'faction-interview-panel'"));
 assert.ok(start.includes('turnTransactionId: transactionId'));
 assert.ok(start.includes('onNarrativePrepared: async receipt =>'));
