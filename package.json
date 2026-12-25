@@ -277,7 +277,8 @@
     "test:v463-player-interview-round-scene-dispatch": "node tests/v463-player-interview-round-scene-dispatch.test.mjs",
     "test:v464-player-interview-salary-policy": "node tests/prepare-test-build.mjs && tsc --target ES2022 --module commonjs --moduleResolution node --lib ES2022,DOM --strict --skipLibCheck --rootDir . --outDir .test-build domain/playerJobInterviewSalaryPolicy.ts && node tests/v464-player-interview-salary-policy.test.mjs",
     "test:v465-interview-salary-binding": "node tests/prepare-test-build.mjs && tsc --target ES2022 --module commonjs --moduleResolution node --lib ES2022,DOM --strict --skipLibCheck --rootDir . --outDir .test-build domain/playerJobInterviewSalaryPolicy.ts && node tests/v465-interview-salary-binding.test.mjs",
-    "test:v467-profession-definition-catalog": "node tests/prepare-test-build.mjs && tsc --target ES2022 --module commonjs --moduleResolution node --lib ES2022,DOM --strict --skipLibCheck --rootDir . --outDir .test-build domain/professionDefinitionCatalog.ts && node tests/v467-profession-definition-catalog.test.mjs"
+    "test:v467-profession-definition-catalog": "node tests/prepare-test-build.mjs && tsc --target ES2022 --module commonjs --moduleResolution node --lib ES2022,DOM --strict --skipLibCheck --rootDir . --outDir .test-build domain/professionDefinitionCatalog.ts && node tests/v467-profession-definition-catalog.test.mjs",
+    "test:v468-profession-definition-library": "node tests/prepare-test-build.mjs && tsc --target ES2022 --module commonjs --moduleResolution node --lib ES2022,DOM --strict --skipLibCheck --rootDir . --outDir .test-build domain/professionDefinitionCatalog.ts domain/professionDefinitionLibrary.ts && node tests/v468-profession-definition-library.test.mjs"
   },
   "dependencies": {
     "@google/genai": "^1.16.0",

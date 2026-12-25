@@ -119,6 +119,9 @@ on:
       - domain/professionDefinitionCatalog.ts
       - tests/v467-profession-definition-catalog.test.mjs
       - docs/engineering/PRE_V20_72_PRE09_PROFESSION_DEFINITION_CATALOG_V467.md
+      - domain/professionDefinitionLibrary.ts
+      - tests/v468-profession-definition-library.test.mjs
+      - docs/engineering/PRE_V20_72_PRE09_PROFESSION_DEFINITION_LIBRARY_V468.md
       - tests/v447-player-job-interviewer-ai-provider.test.mjs
       - tests/v448-player-job-interviewer-character-drafts.test.mjs
       - docs/engineering/PRE_V20_72_PRE10_INTERVIEWER_DRAFT_PERSISTENCE_V450.md
@@ -587,6 +590,9 @@ jobs:
 
       - name: Run V467 PRE-09 Profession Definition/Career Catalog
         run: npm run test:v467-profession-definition-catalog
+
+      - name: Run V468 PRE-09 versioned Profession Definition Library rules
+        run: npm run test:v468-profession-definition-library
 
       - name: Run V442 TerritoryPopulation demographics and profile validation
         run: npm run test:v442-territory-population-model
