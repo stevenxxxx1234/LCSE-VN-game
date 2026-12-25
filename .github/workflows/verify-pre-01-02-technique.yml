@@ -160,6 +160,10 @@ on:
       - domain/saveBundleContract.ts
       - tests/v480-profession-course-library-world-store-save.test.mjs
       - docs/engineering/PRE_V20_72_PRE09_PROFESSION_COURSE_LIBRARY_STORE_SAVE_V480.md
+      - components/ProfessionCourseLibraryPanel.tsx
+      - components/ProfessionDefinitionLibraryPanel.tsx
+      - tests/v481-profession-course-library-ui.test.mjs
+      - docs/engineering/PRE_V20_72_PRE09_PROFESSION_COURSE_LIBRARY_UI_V481.md
       - tests/v447-player-job-interviewer-ai-provider.test.mjs
       - tests/v448-player-job-interviewer-character-drafts.test.mjs
       - docs/engineering/PRE_V20_72_PRE10_INTERVIEWER_DRAFT_PERSISTENCE_V450.md
@@ -667,6 +671,9 @@ jobs:
 
       - name: Run V480 PRE-09 Profession Course Library WorldStore and SaveBundle
         run: npm run test:v480-profession-course-library-world-store-save
+
+      - name: Run V481 PRE-09 Profession Course browser library editor
+        run: npm run test:v481-profession-course-library-ui
 
       - name: Run V442 TerritoryPopulation demographics and profile validation
         run: npm run test:v442-territory-population-model
