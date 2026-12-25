@@ -17,7 +17,7 @@ assert.ok(service.includes('beforeExecute: async () =>'));
 assert.ok(service.includes('PLAYER_JOB_INTERVIEW_SOURCE_CHANGED_REQUIRES_RETRY'));
 assert.ok(service.includes('executeAuthoritativeMutation({'));
 assert.ok(service.includes('faction.admission.interview.prepare'));
-assert.ok(service.includes('playerInterview: FactionAdmissionPlayerInterviewV1'));
+assert.ok(service.includes('const playerInterview: FactionAdmissionPlayerInterviewV1 = {'));
 assert.ok(service.includes('selectedCandidateIds: []'));
 assert.ok(service.includes('PLAYER_JOB_INTERVIEW_DRAFTS_READBACK_MISMATCH'));
 assert.ok(commands.includes("| 'faction.admission.interview.prepare'"));

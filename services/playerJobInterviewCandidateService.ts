@@ -164,7 +164,7 @@ export async function preparePlayerJobInterviewerCharacterDrafts(input: {
   return drafts;
 }
 
-import type { AIConfig, Character, FactionJobOpening } from '../types';
+import type { AIConfig, Character } from '../types';
 import { generatePlayerJobInterviewCandidateSeeds } from './aiService';
 import { preparePlayerJobInterviewerCharacterDrafts } from './playerJobInterviewCandidateService';
 import { useWorldStore } from '../stores/useWorldStore';

@@ -21,7 +21,7 @@ V450 creates no interviewer Character entities and no relationships, membership,
 
 ## Verification
 
-Adds `test:v450-player-interviewer-draft-persistence` for application model presence, AI/preview wiring, optimistic source revalidation, authoritative transaction/readback and the no-Character-write boundary. Full TypeScript/build validation compiles the new service.
+Adds `test:v450-player-interviewer-draft-persistence` for application model presence, the registered GameCommand type, AI/preview wiring, optimistic source revalidation, authoritative transaction/readback and the no-Character-write boundary. Full TypeScript/build validation compiles the new service.
 
 ## Status
 
