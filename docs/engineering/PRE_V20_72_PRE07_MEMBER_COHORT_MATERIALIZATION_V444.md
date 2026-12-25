@@ -72,3 +72,12 @@ Faction 的 MemberCohort 面板复用 V443 联合画像筛选器，列出已画�
 ## 不变量
 
 V444 不改变双模式互动入口/场景规则，不更换 shared CharacterId 或既有关系 SSOT，不将 Member/UnitCohort 人数写进 TerritoryPopulation，不把职业资格变成 employment contract，不从 Location 推断 A 层身份，不削弱 Owner/Controller 权限，不把未知数值当作零值，不改变性别限制/双修规则，不绕过全局内容禁令，不凭空生成 NPC 人物关系或个人经历。
+
+
+## V444 snapshot text normalization correction (2026-12-25)
+
+The exact CI predicate diagnostic showed only `description` mismatched: the raw profile used a full-width Chinese comma while `assertWorldTextAllowed` returned the canonical ASCII comma form. The Character candidate had copied raw description but the readback contract compared it to the canonical form. All other snapshot/readback predicates matched.
+
+Candidate construction now canonicalizes description, personality, motivation, location, preferences, profession qualifications, and employment-contract text. The same helper projections are shared with readback validation, preventing a second independently maintained normalization implementation. The temporary CI diagnostic instrumentation has been removed; the V444 fixture now asserts the canonical stored description.
+
+No gameplay, A/B/C identity, membership/appointment authority, salary cursor/fractional remainder, schedule, relationship, dual-mode, global content prohibition, transaction, rollback, or idempotency rule is changed. Exact-head CI remains required before V444 acceptance.

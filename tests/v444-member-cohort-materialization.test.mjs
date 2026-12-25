@@ -422,83 +422,7 @@ try {
   assert.ok(cohortPanel.includes('profile.count !== 1'));
   assert.ok(factionScreen.includes('<FactionMemberCohortPanel'));
   const ts = require('typescript');
-  const mismatchMarker = "throw new Error('FACTION_MEMBER_COHORT_CHARACTER_VALUE_SNAPSHOT_READBACK_MISMATCH');";
-  const diagnosticSource = source.replace(mismatchMarker, `console.error('V444 snapshot mismatch fields', {
-    description: [character.description, snapshot?.description],
-    personalityTraitsText: [character.personalityTraitsText, snapshot?.personalityTraitsText],
-    motivation: [character.motivation, snapshot?.motivation],
-    preferences: [character.preferences, expectedPreferences],
-    height: [character.height, snapshot?.height],
-    lifespanDays: [character.lifespanDays, character.ageInDays],
-    lifespanBonusDays: [character.lifespanBonusDays, snapshot?.lifespanBonusDays],
-    lifeSupportHistory: [character.lifeSupportHistory, snapshot?.lifeSupportHistory],
-    activeMethodIds: [
-      character.activeCultivationMethodId, snapshot?.activeCultivationMethodId,
-      character.activeSpiritMethodId, snapshot?.activeSpiritMethodId,
-      character.activeDefenseTechniqueId, snapshot?.activeDefenseTechniqueId,
-      character.activeMovementTechniqueId, snapshot?.activeMovementTechniqueId,
-    ],
-    activeTechniqueLoadout: [character.activeTechniqueLoadout, snapshot?.activeTechniqueLoadout],
-    territorialAffiliations: [character.territorialAffiliations, snapshot?.territorialAffiliations],
-    location: [character.location, snapshot?.location],
-    professionQualifications: [character.professionQualifications, normalizedProfessionQualifications],
-    professions: [character.professions, normalizedEmploymentContracts],
-    objectEquality: {
-      preferences: JSON.stringify(character.preferences) === JSON.stringify(expectedPreferences),
-      lifeSupportHistory: JSON.stringify(character.lifeSupportHistory) === JSON.stringify(snapshot?.lifeSupportHistory),
-      activeTechniqueLoadout: JSON.stringify(character.activeTechniqueLoadout) === JSON.stringify(normalizeTechniqueLoadout(snapshot?.activeTechniqueLoadout, profile.skills, {
-        activeCultivationMethodId: snapshot?.activeCultivationMethodId,
-        activeDefenseTechniqueId: snapshot?.activeDefenseTechniqueId,
-        activeMovementTechniqueId: snapshot?.activeMovementTechniqueId,
-      })),
-      territorialAffiliations: JSON.stringify(character.territorialAffiliations || []) === JSON.stringify(snapshot?.territorialAffiliations),
-      professionQualifications: JSON.stringify(character.professionQualifications || []) === JSON.stringify(normalizedProfessionQualifications),
-      professions: JSON.stringify(character.professions || []) === JSON.stringify(normalizedEmploymentContracts),
-    },
-    conditionFlags: {
-      snapshotMissing: !snapshot,
-      description: character.description !== assertWorldTextAllowed(snapshot?.description || '', '角色简介'),
-      personalityTraitsText: character.personalityTraitsText !== assertWorldTextAllowed(snapshot?.personalityTraitsText || '', '人物性格'),
-      motivation: character.motivation !== assertWorldTextAllowed(snapshot?.motivation || '', '人物动机'),
-      preferences: JSON.stringify(character.preferences) !== JSON.stringify(expectedPreferences),
-      height: character.height !== snapshot?.height,
-      lifespanNotAboveAge: character.lifespanDays <= character.ageInDays,
-      lifespanBonusDays: character.lifespanBonusDays !== snapshot?.lifespanBonusDays,
-      lifeSupportHistory: JSON.stringify(character.lifeSupportHistory) !== JSON.stringify(snapshot?.lifeSupportHistory),
-      activeCultivationMethodId: character.activeCultivationMethodId !== snapshot?.activeCultivationMethodId,
-      activeSpiritMethodId: character.activeSpiritMethodId !== snapshot?.activeSpiritMethodId,
-      activeDefenseTechniqueId: character.activeDefenseTechniqueId !== snapshot?.activeDefenseTechniqueId,
-      activeMovementTechniqueId: character.activeMovementTechniqueId !== snapshot?.activeMovementTechniqueId,
-      activeTechniqueLoadout: JSON.stringify(character.activeTechniqueLoadout) !== JSON.stringify(normalizeTechniqueLoadout(snapshot?.activeTechniqueLoadout, profile.skills, {
-        activeCultivationMethodId: snapshot?.activeCultivationMethodId,
-        activeDefenseTechniqueId: snapshot?.activeDefenseTechniqueId,
-        activeMovementTechniqueId: snapshot?.activeMovementTechniqueId,
-      })),
-      territorialAffiliations: snapshot?.territorialAffiliations !== undefined && JSON.stringify(character.territorialAffiliations || []) !== JSON.stringify(snapshot.territorialAffiliations),
-      locationCountry: character.location.countryName !== assertWorldTextAllowed(snapshot?.location?.countryName || '未知国度', '角色国家/区域'),
-      locationCity: character.location.cityName !== assertWorldTextAllowed(snapshot?.location?.cityName || '未登记', '角色城市'),
-      professionQualifications: JSON.stringify(character.professionQualifications || []) !== JSON.stringify(normalizedProfessionQualifications),
-      professions: JSON.stringify(character.professions || []) !== JSON.stringify(normalizedEmploymentContracts),
-    },
-    normalizedText: {
-      description: [snapshot?.description, snapshot ? assertWorldTextAllowed(snapshot.description, '角色简介') : undefined],
-      personalityTraitsText: [snapshot?.personalityTraitsText, snapshot ? assertWorldTextAllowed(snapshot.personalityTraitsText, '人物性格') : undefined],
-      motivation: [snapshot?.motivation, snapshot ? assertWorldTextAllowed(snapshot.motivation, '人物动机') : undefined],
-      locationCountry: [snapshot?.location?.countryName, snapshot ? assertWorldTextAllowed(snapshot.location?.countryName || '未知国度', '角色国家/区域') : undefined],
-      locationCity: [snapshot?.location?.cityName, snapshot ? assertWorldTextAllowed(snapshot.location?.cityName || '未登记', '角色城市') : undefined],
-    },
-    professionsJson: {
-      actual: JSON.stringify(character.professions),
-      expected: JSON.stringify(normalizedEmploymentContracts),
-    },
-    lifeSupportHistoryJson: {
-      actual: JSON.stringify(character.lifeSupportHistory),
-      expected: JSON.stringify(snapshot?.lifeSupportHistory),
-    },
-  });
-  throw new Error('FACTION_MEMBER_COHORT_CHARACTER_VALUE_SNAPSHOT_READBACK_MISMATCH');`);
-  assert.ok(diagnosticSource !== source, 'test diagnostic must instrument the snapshot readback assertion');
-  const javascript = ts.transpileModule(diagnosticSource, {
+  const javascript = ts.transpileModule(source, {
     compilerOptions: {
       module: ts.ModuleKind.CommonJS,
       target: ts.ScriptTarget.ES2022,
@@ -552,7 +476,7 @@ try {
   const materializedProfileCharacter = characters.find(row =>
     row.characterId === (output.characterId || output.character?.characterId));
   assert.ok(materializedProfileCharacter, 'materialization must insert exactly one Character through the existing CharacterStore path');
-  assert.equal(materializedProfileCharacter.description, '在北境边境长大的组织成员，长期参与城防与行政工作。');
+  assert.equal(materializedProfileCharacter.description, '在北境边境长大的组织成员,长期参与城防与行政工作。', 'stored Character description must use canonical world-content text');
   assert.equal(materializedProfileCharacter.personalityTraitsText, '谨慎、守信、务实。');
   assert.equal(materializedProfileCharacter.motivation, '希望通过组织服务改善边境居民生活。');
   assert.equal(materializedProfileCharacter.charm, 32);
