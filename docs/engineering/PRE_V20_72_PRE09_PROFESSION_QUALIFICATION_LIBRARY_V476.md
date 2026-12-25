@@ -27,5 +27,5 @@
 ## Verification
 
 - Adds `test:v476-profession-qualification-library` and a matching feature-workflow step.
-- Tests cover empty-state resolution, linked definition creation, invalid profession/reference rejection, AI proposed-only creation boundary, version history and optimistic conflicts, no direct activation, duplicate/bulk operations, prerequisite cross-references, filtering, retirement and corrupt-history rejection.
+- Tests cover empty-state resolution, linked definition creation, invalid profession/reference rejection, AI proposed-only creation boundary, version history and optimistic conflicts, no direct activation, duplicate/bulk operations, prerequisite cross-references, filtering, retirement and corrupt-history rejection. Duplicate-batch tests use a profession definition that explicitly links the candidate qualification ID, so they reach and test the batch duplicate-ID guard rather than the earlier referential-integrity guard.
 - This is a domain library foundation only; WorldStore/SaveBundle persistence, credential storage on the existing Character authority, and real issuer/assessment transactions remain subsequent units.

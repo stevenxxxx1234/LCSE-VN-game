@@ -164,8 +164,10 @@ assert.equal(batch.revision,6);
 assert.equal(batch.records.length,7,
   'the batch appends two independent immutable qualification-definition snapshots');
 assert.deepEqual(validateState(batch,[professionWithBatch]),[]);
-assert.throws(()=>bulkCreate(batch,[professionWithBatch],{
-  definitions:[makeQualification('qualification.life.legal-services.overflow'),makeQualification('qualification.life.legal-services.overflow')],
+const overflowId='qualification.life.legal-services.overflow';
+const professionWithOverflow={...professionWithBatch,qualificationIds:[...professionWithBatch.qualificationIds,overflowId]};
+assert.throws(()=>bulkCreate(batch,[professionWithOverflow],{
+  definitions:[makeQualification(overflowId),makeQualification(overflowId)],
   source:'manual',createdAtWorldHours:151,
 }),/BULK_DUPLICATE_ID/);
 assert.throws(()=>bulkCreate(batch,[professionWithBatch],{
