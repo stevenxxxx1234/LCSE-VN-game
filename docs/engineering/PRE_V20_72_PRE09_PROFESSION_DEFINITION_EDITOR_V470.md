@@ -24,3 +24,8 @@ The provider-backed one-click AI profession completion/proposal pipeline is not 
 
 - Adds `test:v470-profession-definition-library-editor` for navigation, filters, authoritative edit/bulk/duplicate/retire wiring, lifecycle safety text and no direct store mutation.
 - The feature workflow runs full TypeScript and browser production build, then V467–V470 domain/persistence/editor checks and the existing PRE regression suites.
+
+
+## V470 safety hardening
+
+The editor now validates the persisted library state before enabling mutation controls and catches invalid state during list filtering. Corrupt library state fails closed rather than crashing the screen or allowing edits against an untrusted catalog.

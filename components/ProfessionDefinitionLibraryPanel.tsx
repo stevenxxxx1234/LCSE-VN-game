@@ -3,6 +3,7 @@ import type { ProfessionDefinitionV1, ProfessionTrackV1 } from '../domain/profes
 import {
   filterProfessionDefinitionCatalogV1,
   resolveCurrentProfessionDefinitionCatalogV1,
+  validateProfessionDefinitionLibraryStateV1,
 } from '../domain/professionDefinitionLibrary';
 import { useWorldStore } from '../stores/useWorldStore';
 import { useGameStore } from '../stores/useGameStore';
@@ -68,7 +69,6 @@ function parseBatchLines(value: string): Array<{ id: string; name: string }> {
 
 const ProfessionDefinitionLibraryPanel: React.FC<ProfessionDefinitionLibraryPanelProps> = ({ onClose }) => {
   const library = useWorldStore(state => state.professionDefinitionLibrary);
-  const createDefinition = useWorldStore(state => state.createProfessionDefinition);
   const bulkCreate = useWorldStore(state => state.createProfessionDefinitionsBulk);
   const updateDefinition = useWorldStore(state => state.updateProfessionDefinition);
   const duplicateDefinition = useWorldStore(state => state.duplicateProfessionDefinition);
@@ -91,15 +91,17 @@ const ProfessionDefinitionLibraryPanel: React.FC<ProfessionDefinitionLibraryPane
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
 
-  const stateErrors = useMemo(() => {
-    if (!library) return [];
-    return useWorldStore.getState().professionDefinitionLibrary
-      ? [] : ['职业定义库状态尚未初始化'];
+  const validationErrors = useMemo(() => {
+    try {
+      return validateProfessionDefinitionLibraryStateV1(library);
+    } catch {
+      return ['职业定义库状态无法读取'];
+    }
   }, [library]);
   const definitions = useMemo(() => {
     try {
       return resolveCurrentProfessionDefinitionCatalogV1(library, { includeRetired: true });
-    } catch (reason) {
+    } catch {
       return [];
     }
   }, [library]);
@@ -108,16 +110,20 @@ const ProfessionDefinitionLibraryPanel: React.FC<ProfessionDefinitionLibraryPane
     || definitions.find(row => row.lifecycle !== 'retired')
     || null;
   const filtered = useMemo(() => {
-    const base = filterProfessionDefinitionCatalogV1(library, {
-      ...(trackFilter !== 'all' ? { careerTrack: trackFilter } : {}),
-      ...(femaleFilter === 'female' ? { femaleOnly: true } : {}),
-      ...(femaleFilter === 'standard' ? { femaleOnly: false } : {}),
-      includeRetired: showRetired,
-    });
-    const needle = search.trim().toLocaleLowerCase();
-    return base.filter(row => !needle || [
-      row.id, row.displayName, row.description, ...row.tags,
-    ].join(' ').toLocaleLowerCase().includes(needle));
+    try {
+      const base = filterProfessionDefinitionCatalogV1(library, {
+        ...(trackFilter !== 'all' ? { careerTrack: trackFilter } : {}),
+        ...(femaleFilter === 'female' ? { femaleOnly: true } : {}),
+        ...(femaleFilter === 'standard' ? { femaleOnly: false } : {}),
+        includeRetired: showRetired,
+      });
+      const needle = search.trim().toLocaleLowerCase();
+      return base.filter(row => !needle || [
+        row.id, row.displayName, row.description, ...row.tags,
+      ].join(' ').toLocaleLowerCase().includes(needle));
+    } catch {
+      return [];
+    }
   }, [library, trackFilter, femaleFilter, showRetired, search]);
 
   useEffect(() => {
@@ -273,6 +279,9 @@ const ProfessionDefinitionLibraryPanel: React.FC<ProfessionDefinitionLibraryPane
           </section>
 
           <section className="min-h-[520px] space-y-4 overflow-y-auto rounded-lg border border-gray-700 bg-gray-950/40 p-3 xl:min-h-0">
+            {validationErrors.length > 0 && <div className="rounded border border-red-800 bg-red-950/50 p-3 text-[10px] text-red-200">
+              职业定义库校验失败：{validationErrors.join('；')}。当前修改操作已停用。
+            </div>}
             <div className="rounded-lg border border-indigo-900/70 bg-indigo-950/20 p-3">
               <h3 className="text-sm font-semibold text-indigo-200">从职业模板新增</h3>
               <p className="mt-1 text-[10px] text-gray-400">复制会生成新的职业 ID、技能节点 ID 与独立历史；女性专属模板的性别门槛保留，全球唯一声明不会随模板复制。</p>
@@ -294,7 +303,7 @@ const ProfessionDefinitionLibraryPanel: React.FC<ProfessionDefinitionLibraryPane
                 <label className="text-[10px] text-gray-400">批量职业列表（每行：职业 ID | 显示名称，最多 100 条）
                   <textarea rows={3} value={batchText} onChange={event => setBatchText(event.target.value)} placeholder={'profession.custom.planner|供应链规划师\nprofession.custom.engineer|设施工程师'} className="mt-1 w-full rounded border border-gray-700 bg-gray-900 px-2 py-2 font-mono text-xs text-white" />
                 </label>
-                <button type="button" disabled={busy || !batchText.trim()} onClick={() => void createBatch()} className="mt-2 rounded border border-indigo-700 px-3 py-2 text-xs text-indigo-200 disabled:opacity-40">原子批量创建模板</button>
+                <button type="button" disabled={busy || validationErrors.length > 0 || !batchText.trim()} onClick={() => void createBatch()} className="mt-2 rounded border border-indigo-700 px-3 py-2 text-xs text-indigo-200 disabled:opacity-40">原子批量创建模板</button>
               </div>
             </div>
 
@@ -306,7 +315,7 @@ const ProfessionDefinitionLibraryPanel: React.FC<ProfessionDefinitionLibraryPane
                     <p className="text-[10px] text-gray-500">{selected.id} · v{selected.definitionVersion} · {selected.provenance.sourceKind}</p>
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    <button type="button" disabled={busy || selected.lifecycle === 'retired'} onClick={() => void retire()} className="rounded border border-amber-800 px-3 py-1.5 text-[10px] text-amber-200 disabled:opacity-40">退役（保留历史）</button>
+                    <button type="button" disabled={busy || validationErrors.length > 0 || selected.lifecycle === 'retired'} onClick={() => void retire()} className="rounded border border-amber-800 px-3 py-1.5 text-[10px] text-amber-200 disabled:opacity-40">退役（保留历史）</button>
                     <button type="button" disabled={busy} onClick={() => { setTemplateId(selected.id); setNewId(''); setNewName(''); }} className="rounded border border-gray-600 px-3 py-1.5 text-[10px] text-gray-200">以此为模板</button>
                   </div>
                 </div>
@@ -357,7 +366,7 @@ const ProfessionDefinitionLibraryPanel: React.FC<ProfessionDefinitionLibraryPane
                   <p className="mt-1 text-[10px] text-gray-500">AI 生成/完善提案入口尚未接入。本面板不会伪装成 AI 已执行；未来 AI 提案仍须通过当前定义的锁字段校验。</p>
                 </div>
                 <div className="flex flex-wrap items-center justify-end gap-2">
-                  <button type="button" disabled={busy || selected.lifecycle === 'retired' || !editName.trim() || !editDescription.trim()}
+                  <button type="button" disabled={busy || validationErrors.length > 0 || selected.lifecycle === 'retired' || !editName.trim() || !editDescription.trim()}
                     onClick={() => void saveEdit()} className="rounded bg-emerald-700 px-4 py-2 text-xs font-semibold text-white disabled:opacity-40">保存新版本</button>
                 </div>
               </div>

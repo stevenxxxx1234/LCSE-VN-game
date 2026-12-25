@@ -31,3 +31,7 @@ assert.ok(!panel.includes('setProfessionDefinitionLibrary'));
 assert.ok(!panel.includes('_internal_setCountries'));
 assert.ok(rules.includes('createProfessionDefinitionsBulkV1'));
 console.log('V470 Profession Definition Library editor navigation, filters, versioned edits and atomic batch UI contract — PASS');
+
+assert.ok(panel.includes('validateProfessionDefinitionLibraryStateV1'));
+assert.ok(panel.includes('validationErrors.length > 0'));
+assert.ok(panel.includes('try {\n      const base = filterProfessionDefinitionCatalogV1'));
