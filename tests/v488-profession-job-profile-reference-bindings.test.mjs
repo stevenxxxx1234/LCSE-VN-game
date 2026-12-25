@@ -18,7 +18,7 @@ try{
  const f=require('../.test-build/domain/professionFacilityCatalog.js');
  const j=require('../.test-build/domain/professionJobProfileLibrary.js');
  const defs=require('../.test-build/domain/professionDefinitionCatalog.js').PROFESSION_DEFINITION_CATALOG_V1;
- const seed=defs.find(x=>x.id==='profession.life.legal-services'),otherSeed=defs.find(x=>x.id==='profession.life.academic-education');
+ const seed=defs.find(x=>x.id==='profession.life.legal-services'),otherSeed=defs.find(x=>x.id==='profession.life.educator');
  assert.ok(seed&&otherSeed);
  const pid='profession.custom.v488',jid='job-profile.life.v488',qid='qualification.life.v488',cid='course.life.v488',fid='facility.life.v488';
  const pdef={...seed,id:pid,definitionVersion:1,jobProfileIds:[jid],qualificationIds:[qid],courseIds:[cid],

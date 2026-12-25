@@ -34,3 +34,8 @@ The reference-resolver fixture registers its Book and Tool IDs in the owning Pro
 ## V488 transaction helper newline correction
 
 The first V488 run exposed malformed source line breaks in the WorldStore helper injection. The affected helper block has been rewritten as normal TypeScript functions; preview/commit/readback guards are preserved in the correct transaction positions. No rules or runtime behavior were relaxed.
+
+
+## V488 alternate-profession fixture correction
+
+The conflict test now selects the repository's actual canonical `profession.life.educator` seed ID. The resolver behavior is unchanged; this only corrects a test fixture identifier to match the live profession catalog.
