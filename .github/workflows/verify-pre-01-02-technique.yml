@@ -163,6 +163,9 @@ on:
       - tests/v428-profession-position-work-shift-attendance.test.mjs
       - tests/v455-player-interview-strategy-locking.test.mjs
       - docs/engineering/PRE_V20_72_PRE10_INTERVIEW_STRATEGY_LOCKING_V455.md
+      - tests/v460-player-interview-round-result-hypotheses.test.mjs
+      - domain/playerJobInterviewRoundResultRules.ts
+      - docs/engineering/PRE_V20_72_PRE10_POST_SCENE_ROUND_RESULT_V460.md
       - tests/v459-player-interview-round-scene-transaction.test.mjs
       - docs/engineering/PRE_V20_72_PRE10_FIRST_ROUND_SCENE_TRANSACTION_V459.md
       - tests/v458-interview-scene-dispatch-extension.test.mjs
@@ -541,6 +544,9 @@ jobs:
 
       - name: Run V459 PRE-10 first-round scene transaction
         run: npm run test:v459-player-interview-round-scene-transaction
+
+      - name: Run V460 PRE-10 post-scene result and AI hypothesis panel
+        run: npm run test:v460-player-interview-round-result-hypotheses
 
       - name: Run V442 TerritoryPopulation demographics and profile validation
         run: npm run test:v442-territory-population-model

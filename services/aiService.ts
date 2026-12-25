@@ -11,6 +11,7 @@ import { buildCharacterBehaviorProfile, ensureCharacterProfileMemory } from '../
 import '../domain/v216ModelExtensions';
 import { assertWorldTextAllowed } from '../domain/worldContentPolicy';
 import { validatePlayerJobInterviewStrategyAssessmentContextV1, validatePlayerJobInterviewStrategyTextAssessmentV1, type PlayerJobInterviewStrategyAssessmentContextV1, type PlayerJobInterviewStrategyTextAssessmentV1 } from '../domain/playerJobInterviewAssessmentRules';
+import { validatePlayerJobInterviewRoundThoughtContextV1, validatePlayerJobInterviewRoundThoughtSetV1, type PlayerJobInterviewRoundThoughtContextV1, type PlayerJobInterviewRoundThoughtSetV1 } from '../domain/playerJobInterviewRoundResultRules';
 import { validateTechniqueDefinitionTextSuggestions, type TechniqueDefinitionSuggestionSeed, type TechniqueDefinitionTextSuggestion } from '../domain/techniqueLibraryImportRules';
 import {
     validatePlayerJobInterviewGenerationContextV1,
@@ -364,4 +365,20 @@ export async function generatePlayerJobInterviewStrategyTextAssessment(
   const raw=await provider.generateJsonWithSystem(systemPrompt,JSON.stringify({strategyRequestFingerprint,context}));
   const safe=validateAiResponse(raw,'AI 玩家求职面试策略评估完整响应');
   return validatePlayerJobInterviewStrategyTextAssessmentV1(safe,context,strategyRequestFingerprint);
+}
+
+
+export async function generatePlayerJobInterviewRoundThoughtHypotheses(
+ contextInput:PlayerJobInterviewRoundThoughtContextV1,aiConfig:AIConfig,
+):Promise<PlayerJobInterviewRoundThoughtSetV1>{
+ const context=validatePlayerJobInterviewRoundThoughtContextV1(contextInput);
+ const provider=getAiProvider(aiConfig) as any;
+ if(typeof provider.generateJsonWithSystem!=='function')throw new Error('当前 AI 提供方不支持结构化面试心声假设生成。');
+ const systemPrompt=`你是叙事辅助模型，只为已经发生的面试场景生成每位面试官的“可能内心想法”，用于虚拟主体拟合的文学表现。
+这些内容必须是 AI_HYPOTHESIS：非权威、非事实、非持久的人物心理假设，不代表 NPC 的真实意识、已形成记忆、长期信念或关系变化。必须谨慎，允许写“目前无法确定”。
+只能依据输入的面试官面板资料和当前 sceneText，不得补写未发生的场景。
+禁止输出：好感度/关系数值、技能/属性数值、金钱、物品所有权、薪资、股权、组织成员身份、就业/录用结论、权限或任何世界状态变化。不得建议写入或修改 NPC 的 memory、personality、preferences、relationships。
+严格 JSON：schemaVersion=1、applicationId、roundNumber、sceneSegmentId、thoughts 数组。每位输入面试官恰好一条，元素包含 characterId、kind:"AI_HYPOTHESIS"、hypothesisText（≤1000字）、evidenceQuotes（1–3条，必须逐字复制当前 sceneText 的连续片段）、epistemicNotice:"non-authoritative-fictional-hypothesis"。不得输出额外字段。不得输出面试通过/失败或轮次决策；这些由确定性规则计算。`;
+ const raw=await provider.generateJsonWithSystem(systemPrompt,JSON.stringify(context));
+ return validatePlayerJobInterviewRoundThoughtSetV1(raw,context);
 }

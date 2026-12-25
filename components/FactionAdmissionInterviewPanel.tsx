@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { Character } from '../types';
 import type { FactionAdmissionApplicationRecord, FactionAdmissionInterviewerDraftV1 } from '../domain/factionAdmissionRules';
 import { useInventoryStore } from '../stores/useInventoryStore';
-import { preparePlayerJobInterviewForAdmission, selectPlayerJobInterviewersForAdmission, materializeSelectedPlayerJobInterviewersForAdmission, savePlayerJobInterviewStrategyForAdmission, evaluatePlayerJobInterviewStrategyForAdmission, startPlayerJobInterviewRoundForAdmission } from '../services/factionAdmissionInterviewService';
+import { preparePlayerJobInterviewForAdmission, selectPlayerJobInterviewersForAdmission, materializeSelectedPlayerJobInterviewersForAdmission, savePlayerJobInterviewStrategyForAdmission, evaluatePlayerJobInterviewStrategyForAdmission, startPlayerJobInterviewRoundForAdmission, evaluatePlayerJobInterviewRoundForAdmission } from '../services/factionAdmissionInterviewService';
 import { useCharacterStore } from '../stores/useCharacterStore';
 import { useSettingsStore } from '../stores/useSettingsStore';
 
@@ -23,7 +23,7 @@ const CHARACTER_FIELD_LABELS: Record<string, string> = {
   combatStatus: '战斗状态', currentActivity: '当前活动', lastWorldSimulationAt: '最近模拟时间',
 };
 
-function makeRequestId(action: 'prepare' | 'select' | 'materialize' | 'strategy' | 'strategy-review' | 'scene'): string {
+function makeRequestId(action: 'prepare' | 'select' | 'materialize' | 'strategy' | 'strategy-review' | 'scene' | 'scene-result'): string {
   const cryptoApi = globalThis.crypto;
   const nonce = cryptoApi && typeof cryptoApi.randomUUID === 'function'
     ? cryptoApi.randomUUID()
@@ -249,6 +249,19 @@ export function FactionAdmissionInterviewPanel({ factionId, applicantCharacterId
     finally { setBusy(false); }
   };
 
+  const evaluateRoundResult = async () => {
+    if (busy || interview?.status !== 'interview-in-progress' || interview.roundProgress?.status !== 'awaiting-round-result') return;
+    setBusy(true); setError(''); setMessage('');
+    try {
+      await evaluatePlayerJobInterviewRoundForAdmission({
+        factionId, applicationId: application.applicationId, actorCharacterId: applicantCharacterId,
+        requestId: makeRequestId('scene-result'), aiConfig,
+      });
+      setMessage('本轮异步结果面板已生成：关系与职业匹配由系统规则计算，模拟心声已标记为 AI 假设。');
+    } catch (reason) { setError(reason instanceof Error ? reason.message : String(reason)); }
+    finally { setBusy(false); }
+  };
+
   const startInterviewRound = async () => {
     if (busy || interview?.status !== 'interviewers-materialized'
       || savedStrategy?.status !== 'locked' || !savedStrategy.evaluation || interview.roundProgress) return;
@@ -262,7 +275,12 @@ export function FactionAdmissionInterviewPanel({ factionId, applicantCharacterId
         actorCharacterId: applicantCharacterId,
         requestId: makeRequestId('scene'),
       });
-      setMessage('第 1 轮面试场景已通过现有互动模式生成并提交；本轮结果将在后续异步面试结果面板中评估。');
+      setMessage('第 1 轮场景已提交，正在生成异步面试结果面板…');
+      await evaluatePlayerJobInterviewRoundForAdmission({
+        factionId, applicationId: application.applicationId, actorCharacterId: applicantCharacterId,
+        requestId: makeRequestId('scene-result'), aiConfig,
+      });
+      setMessage('第 1 轮面试结果面板已生成。关系和职业匹配由系统规则计算；模拟心声为非权威 AI 假设。');
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : String(reason));
     } finally {
@@ -338,11 +356,48 @@ export function FactionAdmissionInterviewPanel({ factionId, applicantCharacterId
         </button>
       </div>}
       {interview.status === 'interviewers-materialized' && <p className="text-[10px] text-emerald-300">面试阵容已建立：{interview.selectedCandidateIds.length} 名真实人物可供后续场景引用。尚未建立组织成员身份或雇佣合同。</p>}
-      {interview.status === 'interview-in-progress' && interview.roundProgress?.status === 'awaiting-round-result' && <div className="space-y-1 rounded border border-amber-900/60 bg-gray-950/60 p-3">
+      {interview.status === 'interview-in-progress' && interview.roundProgress?.status === 'awaiting-round-result' && <div className="space-y-2 rounded border border-amber-900/60 bg-gray-950/60 p-3">
         <p className="text-xs font-semibold text-amber-200">第 {interview.roundProgress.currentRound}/7 轮场景已提交</p>
         <p className="text-[10px] text-gray-300">场景记录：{interview.roundProgress.rounds[interview.roundProgress.rounds.length - 1]?.sceneSegmentId}</p>
-        <p className="text-[10px] text-gray-400">正在等待本轮异步面试结果评估。场景生成不等于通过、录用、入职或授予组织身份。</p>
+        <p className="text-[10px] text-gray-400">场景已安全存档，等待异步结果评估。AI 模拟心声不会写入 NPC 记忆或真实人物状态。</p>
+        <button type="button" disabled={busy} onClick={evaluateRoundResult} className="rounded bg-amber-800 px-3 py-2 text-[10px] font-semibold text-white disabled:opacity-40">
+          {busy ? '评估中…' : '生成 / 重试本轮面试结果'}
+        </button>
       </div>}
+      {interview.status === 'interview-in-progress' && interview.roundProgress?.status === 'round-result-ready'
+        && interview.roundProgress.rounds[interview.roundProgress.rounds.length - 1]?.result && (() => {
+          const result=interview.roundProgress.rounds[interview.roundProgress.rounds.length - 1].result!;
+          return <div className="space-y-3 rounded border border-indigo-900/60 bg-gray-950/60 p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs font-semibold text-indigo-200">第 {interview.roundProgress.currentRound}/7 轮面试结果</p>
+              <span className={result.outcome==='passed'?'text-emerald-300':'text-amber-300'}>{result.outcome==='passed'?'达到本轮参考阈值':'未达到本轮参考阈值'}</span>
+            </div>
+            <p className="text-[10px] text-gray-400">本轮结果只代表当前一轮评估，不是最终录用、雇佣合同或正式成员身份。</p>
+            <div className="space-y-1 text-[10px] text-gray-300">
+              <p className="font-semibold text-gray-200">面试官有向关系（面试官→主角为阈值依据）</p>
+              {result.reviewers.map(row=><p key={row.characterId}>{row.name}：面试官→主角 {row.interviewerToApplicantAffinity} · 主角→面试官 {row.applicantToInterviewerAffinity}{row.thresholdSelected?' · 纳入阈值计算':''}</p>)}
+            </div>
+            <div className="space-y-1 text-[10px] text-gray-300">
+              <p className="font-semibold text-gray-200">职业技能匹配度 {result.professionFit.overallScore}%</p>
+              {result.professionFit.jobs.map(row=><p key={row.jobOpeningId}>{row.title}：{row.skillName}（{row.skillTier}/{row.positionTier} 阶）· {row.matchScore}%</p>)}
+            </div>
+            <p className="text-[10px] text-gray-300">阈值：{result.threshold.signal==='direct-threshold'?'直接阈值达成':result.threshold.signal==='composite-threshold'?'综合补偿阈值达成':'未达综合参考阈值'}
+              （关系均值 {result.threshold.averageInterviewerToApplicantAffinity}；综合分 {result.threshold.compositeScore}/100；门槛 {result.threshold.compositeThreshold}）
+            </p>
+            <div className="space-y-2 border-t border-gray-800 pt-2">
+              <p className="text-xs font-semibold text-fuchsia-200">AI 模拟心声（假设，不是权威 NPC 内心事实）</p>
+              {result.aiThoughts.thoughts.map(thought=>{
+                const character=interview.candidates.find(candidate=>candidate.materializedCharacterId===thought.characterId)?.character;
+                return <div key={thought.characterId} className="rounded border border-gray-800 p-2">
+                  <p className="text-[10px] font-semibold text-fuchsia-100">{character?.name||thought.characterId}</p>
+                  <p className="text-[10px] text-gray-300">{thought.hypothesisText}</p>
+                  <p className="text-[9px] text-gray-500">场景证据：“{thought.evidenceQuotes.join('” / “')}”</p>
+                  <p className="text-[9px] text-amber-300">AI_HYPOTHESIS · 不写入角色记忆、人格、偏好、关系或权威世界状态</p>
+                </div>;
+              })}
+            </div>
+          </div>;
+        })()}
       {interview.status === 'interviewers-materialized' && <div className="space-y-3 rounded border border-sky-900/60 bg-gray-950/40 p-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>

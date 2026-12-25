@@ -9,6 +9,7 @@ import { assertTerritorialAffiliationWorldReferences } from './territorialAffili
 import { validateTerritorialAuthorityWorldGraph } from './territorialAuthorityRules';
 import { resolveFactionMembershipApplicationMode } from './factionMembershipApplicationRules';
 import type { PlayerJobInterviewStrategyTextAssessmentV1, PlayerJobInterviewProfessionFitV1, PlayerJobInterviewInterviewerRelationV1, PlayerJobInterviewThresholdPreviewV1 } from './playerJobInterviewAssessmentRules';
+import type { PlayerJobInterviewRoundThoughtSetV1 } from './playerJobInterviewRoundResultRules';
 import { validateFactionJobOpening } from './professionRules';
 import { validateFactionPositionPolicy, type FactionPositionRoleKind, type FactionPositionTier } from './factionPositionRules';
 import { findWorldFactionLocations } from './worldTerritory';
@@ -109,6 +110,15 @@ export interface FactionAdmissionInterviewStrategyV1 {
   evaluation?: FactionAdmissionInterviewEvaluationV1;
 }
 
+export interface FactionAdmissionInterviewRoundResultV1 {
+  schemaVersion:1;status:'result-ready';requestId:string;requestFingerprint:string;sourceFingerprint:string;
+  sceneSegmentId:string;sceneTextFingerprint:string;sourceWorldVersion:number;evaluatedAtWorldHours:number;
+  outcome:'passed'|'failed';
+  reviewers:Array<PlayerJobInterviewInterviewerRelationV1 & {thresholdSelected:boolean}>;
+  professionFit:PlayerJobInterviewProfessionFitV1;
+  threshold:Omit<PlayerJobInterviewThresholdPreviewV1,'finalOutcome'> & {finalOutcome:true;roundOutcome:'passed'|'failed'};
+  aiThoughts:PlayerJobInterviewRoundThoughtSetV1;
+}
 export interface FactionAdmissionInterviewRoundReceiptV1 {
   schemaVersion: 1;
   roundNumber: 1 | 2 | 3 | 4 | 5 | 6 | 7;
@@ -126,6 +136,7 @@ export interface FactionAdmissionInterviewRoundReceiptV1 {
   sceneTargetCharacterIds: string[];
   startedAtWorldHours: number;
   sceneCommittedAtWorldHours: number;
+  result?: FactionAdmissionInterviewRoundResultV1;
 }
 
 export interface FactionAdmissionInterviewProgressV1 {

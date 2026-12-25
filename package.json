@@ -269,7 +269,8 @@
     "test:v456-player-interview-strategy-assessment": "node tests/v456-player-interview-strategy-assessment.test.mjs",
     "test:v457-player-interview-threshold-compensation": "node tests/prepare-test-build.mjs && tsc --target ES2022 --module commonjs --moduleResolution node --lib ES2022,DOM --strict --skipLibCheck --rootDir . --outDir .test-build types.ts domain/genderRules.ts domain/worldContentPolicy.ts domain/playerJobInterviewAssessmentRules.ts && node tests/v457-player-interview-threshold-compensation.test.mjs",
     "test:v458-interview-scene-dispatch-extension": "node tests/v458-interview-scene-dispatch-extension.test.mjs",
-    "test:v459-player-interview-round-scene-transaction": "node tests/v459-player-interview-round-scene-transaction.test.mjs"
+    "test:v459-player-interview-round-scene-transaction": "node tests/v459-player-interview-round-scene-transaction.test.mjs",
+    "test:v460-player-interview-round-result-hypotheses": "node tests/v460-player-interview-round-result-hypotheses.test.mjs"
   },
   "dependencies": {
     "@google/genai": "^1.16.0",

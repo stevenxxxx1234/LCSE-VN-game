@@ -29,7 +29,7 @@ assert.ok(persistence.includes('const playerInterview: FactionAdmissionPlayerInt
 assert.ok(persistence.includes('selectedCandidateIds: []'));
 assert.ok(persistence.includes('PLAYER_JOB_INTERVIEW_DRAFTS_READBACK_MISMATCH'));
 assert.ok(commands.includes("| 'faction.admission.interview.prepare'"));
-assert.ok(commands.includes("'faction.admission.interview.prepare', 'faction.admission.interview.select', 'faction.admission.interview.materialize', 'faction.admission.interview.strategy.configure', 'faction.admission.interview.evaluate', 'faction.admission.interview.scene.commit', 'faction.cohort.member.materialize'"));
+assert.ok(commands.includes("'faction.admission.interview.prepare', 'faction.admission.interview.select', 'faction.admission.interview.materialize', 'faction.admission.interview.strategy.configure', 'faction.admission.interview.evaluate', 'faction.admission.interview.scene.commit', 'faction.admission.interview.result.record', 'faction.cohort.member.materialize'"));
 assert.ok(persistence.includes('_internal_setCountries(nextCountries)'));
 assert.ok(admission.includes('structuredClone(record.playerInterview)'));
 assert.ok(preview.includes('export async function preparePlayerJobInterviewerCharacterDrafts('));
