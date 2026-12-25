@@ -24,12 +24,22 @@ assert.ok(seed,'expected canonical life-profession seed');
 const courseAId='course.life.legal-foundation';
 const courseBId='course.life.legal-research';
 const courseCId='course.life.legal-compliance';
-const profession={
+const professionId='profession.custom.legal-academy.v479';
+const professionDefinition={
   ...seed,
-  courseIds:[courseAId,courseBId,courseCId],
+  id:professionId,
+  definitionVersion:1,
+  courseIds:[courseAId,courseBId,courseCId,'course.life.legal-foundation.copy'],
   skillTree:{nodes:seed.skillTree.nodes.map(row=>({...row}))},
+  provenance:{sourceKind:'player-authored',sourceId:professionId,createdUnderCatalogVersion:1},
 };
-const professionState=professionLibrary.createEmptyProfessionDefinitionLibraryStateV1();
+const professionState=professionLibrary.createProfessionDefinitionV1(
+  professionLibrary.createEmptyProfessionDefinitionLibraryStateV1(),
+  {definition:professionDefinition,source:'manual',createdAtWorldHours:1},
+);
+const profession=professionLibrary.resolveCurrentProfessionDefinitionCatalogV1(professionState)
+  .find(row=>row.id===professionId);
+assert.ok(profession,'profession snapshot must be persisted in its authoritative versioned library');
 
 const makeCourse=(id,patch={})=>({
   schemaVersion:1,definitionVersion:1,id,displayName:'法律服务基础课程',

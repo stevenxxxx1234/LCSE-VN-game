@@ -26,3 +26,8 @@
 ## Verification
 
 Adds `test:v479-profession-course-catalog` for profession snapshot binding, skill-tree membership, track/career bounds, global content, curriculum references, append-only history, optimistic concurrency, AI lock enforcement, prerequisite-cycle rejection and dependent-retirement protection.
+
+
+## V479 test fixture hardening
+
+The catalog test now creates and versions its custom Profession Definition in the actual Profession Definition Library before validating course snapshots. This exercises the same authoritative historical-snapshot resolver used in production instead of testing against an unpersisted in-memory profession copy.
