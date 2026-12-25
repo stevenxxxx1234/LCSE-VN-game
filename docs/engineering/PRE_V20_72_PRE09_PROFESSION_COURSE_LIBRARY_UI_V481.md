@@ -34,3 +34,8 @@ The course-library panel now guards the history-count display against a malforme
 ## V481 UI contract assertion correction
 
 The contract test now asserts the actual Chinese warning/confirmation strings shown by the component. The production UI already displayed the pre-registration warning and disabled creation unless the ID exists in the selected Profession Definition; only the stale wording in the static assertion was corrected.
+
+
+## V481 UI assertion alignment
+
+The static UI contract matches the actual Chinese course-ID registration warning and creation gate shown by the component; this corrects test text only, not production behavior.
