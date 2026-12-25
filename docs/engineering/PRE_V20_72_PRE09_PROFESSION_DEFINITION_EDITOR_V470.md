@@ -29,3 +29,8 @@ The provider-backed one-click AI profession completion/proposal pipeline is not 
 ## V470 safety hardening
 
 The editor now validates the persisted library state before enabling mutation controls and catches invalid state during list filtering. Corrupt library state fails closed rather than crashing the screen or allowing edits against an untrusted catalog.
+
+
+## V471 extension — editable profession skill-tree nodes
+
+The editor now supports adding, removing and revising profession skill-tree nodes, including category-appropriate subcategories, minimum Ability skill rank, core/supporting role and prerequisite-node edges. The career track determines the only legal Ability category (`life_profession` versus `cultivation_profession`), and rank options use that existing category's own max rank. Saving still creates a new immutable Profession Definition version through the existing WorldStore command. This remains a profession-definition graph; it does not directly grant skills to a Character or change existing Ability ranks.

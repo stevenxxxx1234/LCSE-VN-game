@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import type { ProfessionDefinitionV1, ProfessionTrackV1 } from '../domain/professionDefinitionCatalog';
+import type { ProfessionDefinitionV1, ProfessionTrackV1, ProfessionSkillNodeV1 } from '../domain/professionDefinitionCatalog';
+import { ABILITY_CATEGORY_CATALOG } from '../domain/abilityCatalog';
 import {
   filterProfessionDefinitionCatalogV1,
   resolveCurrentProfessionDefinitionCatalogV1,
@@ -87,6 +88,11 @@ const ProfessionDefinitionLibraryPanel: React.FC<ProfessionDefinitionLibraryPane
   const [editName, setEditName] = useState('');
   const [editDescription, setEditDescription] = useState('');
   const [editTags, setEditTags] = useState('');
+  const [skillNodesDraft, setSkillNodesDraft] = useState<ProfessionSkillNodeV1[]>([]);
+  const [newSkillSubCategory, setNewSkillSubCategory] = useState('');
+  const [newSkillTier, setNewSkillTier] = useState(1);
+  const [newSkillRole, setNewSkillRole] = useState<'core' | 'supporting'>('supporting');
+  const [newSkillPrerequisites, setNewSkillPrerequisites] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
@@ -131,7 +137,12 @@ const ProfessionDefinitionLibraryPanel: React.FC<ProfessionDefinitionLibraryPane
     setEditName(selected.displayName);
     setEditDescription(selected.description);
     setEditTags(selected.tags.join('、'));
-  }, [selected?.id, selected?.definitionVersion, selected?.displayName, selected?.description, selected?.tags]);
+    setSkillNodesDraft(structuredClone(selected.skillTree.nodes));
+    setNewSkillSubCategory(selected.skillTree.nodes[0]?.skillSubCategory || '');
+    setNewSkillTier(1);
+    setNewSkillRole('supporting');
+    setNewSkillPrerequisites([]);
+  }, [selected?.id, selected?.definitionVersion, selected?.displayName, selected?.description, selected?.tags, selected?.skillTree]);
 
   useEffect(() => {
     if (!templateChoices.length) return;
@@ -139,6 +150,9 @@ const ProfessionDefinitionLibraryPanel: React.FC<ProfessionDefinitionLibraryPane
   }, [templateChoices, templateId]);
 
   const selectedTemplate = templateChoices.find(row => row.id === templateId) || null;
+  const skillCategoryId = selected?.careerTrack === 'life' ? 'life_profession' : 'cultivation_profession';
+  const skillCategory = ABILITY_CATEGORY_CATALOG.find(row => row.id === skillCategoryId);
+  const allowedSkillSubCategories = skillCategory?.subCategories || [];
   const lifeGrades = selected?.careerTrack === 'life' ? selected.careerGrades : [];
   const cultivationGrades = selected?.careerTrack === 'cultivation' ? selected.careerGrades : [];
 
@@ -196,6 +210,38 @@ const ProfessionDefinitionLibraryPanel: React.FC<ProfessionDefinitionLibraryPane
     }, '批量职业模板已创建；每条记录都已通过全局内容与唯一性校验。');
   };
 
+  const addSkillNode = () => {
+    if (!selected || !allowedSkillSubCategories.includes(newSkillSubCategory)) {
+      setError('请先选择当前职业轨道允许的技能子类。');
+      return;
+    }
+    const nodeId = selected.id + '.skill.v' + (selected.definitionVersion + 1) + '.' + (skillNodesDraft.length + 1);
+    if (!/^[a-zA-Z0-9][a-zA-Z0-9._:-]{2,119}$/u.test(nodeId)
+      || skillNodesDraft.some(node => node.nodeId === nodeId)) {
+      setError('技能节点 ID 无效或重复；请先保存/调整当前职业版本。');
+      return;
+    }
+    setSkillNodesDraft(rows => [...rows, {
+      nodeId,
+      skillCategory: skillCategoryId as ProfessionSkillNodeV1['skillCategory'],
+      skillSubCategory: newSkillSubCategory,
+      minimumSkillTier: newSkillTier,
+      role: newSkillRole,
+      prerequisiteNodeIds: newSkillPrerequisites.filter(id => rows.some(row => row.nodeId === id)),
+    }]);
+    setNewSkillPrerequisites([]);
+  };
+
+  const removeSkillNode = (nodeId: string) => {
+    setSkillNodesDraft(rows => rows
+      .filter(row => row.nodeId !== nodeId)
+      .map(row => ({ ...row, prerequisiteNodeIds: row.prerequisiteNodeIds.filter(id => id !== nodeId) })));
+  };
+
+  const updateSkillNode = (nodeId: string, patch: Partial<ProfessionSkillNodeV1>) => {
+    setSkillNodesDraft(rows => rows.map(row => row.nodeId === nodeId ? { ...row, ...patch } : row));
+  };
+
   const saveEdit = async () => {
     if (!selected) return;
     const tags = [...new Set(editTags.split(/[、,，]/u).map(value => value.trim()).filter(Boolean))];
@@ -206,6 +252,7 @@ const ProfessionDefinitionLibraryPanel: React.FC<ProfessionDefinitionLibraryPane
         displayName: editName.trim(),
         description: editDescription.trim(),
         tags,
+        skillTree: { nodes: structuredClone(skillNodesDraft) },
       };
       return updateDefinition({
         definitionId: selected.id,
@@ -341,10 +388,69 @@ const ProfessionDefinitionLibraryPanel: React.FC<ProfessionDefinitionLibraryPane
                     <p className="mt-1 text-[10px] text-gray-400">{(selected.careerTrack === 'life' ? lifeGrades : cultivationGrades).map(row => row.tier + '. ' + row.label).join('　')}</p>
                     <p className="mt-2 text-[10px] text-amber-300">职业阶梯与角色当前技能等级是两种不同数据，不会在此界面相互覆盖。</p>
                   </div>
-                  <div className="rounded border border-gray-800 p-3">
-                    <div className="text-[11px] font-semibold text-gray-200">技能树节点</div>
-                    <div className="mt-1 space-y-1">
-                      {selected.skillTree.nodes.map(node => <p key={node.nodeId} className="text-[10px] text-gray-400">{node.role === 'core' ? '核心' : '辅助'} · {node.skillSubCategory} · 技能最低等级 {node.minimumSkillTier} · {node.nodeId}</p>)}
+                  <div className="rounded border border-gray-800 p-3 md:col-span-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="text-[11px] font-semibold text-gray-200">职业技能树编辑</div>
+                      <span className="text-[10px] text-gray-500">{skillCategoryId} · {skillNodesDraft.length} 节点</span>
+                    </div>
+                    <p className="mt-1 text-[10px] text-gray-400">技能节点关联既有 Ability 技能分类；职业阶梯不覆盖角色技能等级。节点、依赖与子类会由领域校验器检查，不能越过全局禁令。</p>
+                    <div className="mt-2 space-y-2">
+                      {skillNodesDraft.map(node => (
+                        <div key={node.nodeId} className="grid grid-cols-1 gap-2 rounded border border-gray-800 bg-gray-900/70 p-2 md:grid-cols-[1.4fr_1fr_0.7fr_0.7fr_auto]">
+                          <div className="min-w-0">
+                            <div className="text-[10px] font-semibold text-gray-200">{node.skillSubCategory}</div>
+                            <div className="break-all text-[9px] text-gray-500">{node.nodeId}</div>
+                          </div>
+                          <select value={node.skillSubCategory} onChange={event => updateSkillNode(node.nodeId,{skillSubCategory:event.target.value})}
+                            className="rounded border border-gray-700 bg-gray-950 px-2 py-1 text-[10px] text-white">
+                            {allowedSkillSubCategories.map(value => <option key={value} value={value}>{value}</option>)}
+                          </select>
+                          <select value={node.minimumSkillTier} onChange={event => updateSkillNode(node.nodeId,{minimumSkillTier:Number(event.target.value)})}
+                            className="rounded border border-gray-700 bg-gray-950 px-2 py-1 text-[10px] text-white">
+                            {Array.from({length:skillCategory?.maxTier || 1},(_,index)=>index+1).map(value=><option key={value} value={value}>技能 {value} 级</option>)}
+                          </select>
+                          <select value={node.role} onChange={event => updateSkillNode(node.nodeId,{role:event.target.value as 'core'|'supporting'})}
+                            className="rounded border border-gray-700 bg-gray-950 px-2 py-1 text-[10px] text-white">
+                            <option value="core">核心</option><option value="supporting">辅助</option>
+                          </select>
+                          <button type="button" disabled={busy || validationErrors.length > 0} onClick={()=>removeSkillNode(node.nodeId)}
+                            className="rounded border border-red-900 px-2 py-1 text-[10px] text-red-300 disabled:opacity-40">移除</button>
+                          <label className="text-[9px] text-gray-500 md:col-span-5">前置节点
+                            <select multiple value={node.prerequisiteNodeIds} onChange={event=>updateSkillNode(node.nodeId,{prerequisiteNodeIds:Array.from(event.target.selectedOptions).map(option=>option.value)})}
+                              className="mt-1 min-h-12 w-full rounded border border-gray-800 bg-gray-950 px-2 py-1 text-[10px] text-white">
+                              {skillNodesDraft.filter(other=>other.nodeId!==node.nodeId).map(other=><option key={other.nodeId} value={other.nodeId}>{other.skillSubCategory} · {other.nodeId}</option>)}
+                            </select>
+                          </label>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="mt-3 grid grid-cols-1 gap-2 border-t border-gray-800 pt-3 md:grid-cols-[1.4fr_0.8fr_0.8fr_1.4fr_auto]">
+                      <label className="text-[9px] text-gray-500">新增技能子类
+                        <select value={newSkillSubCategory} onChange={event=>setNewSkillSubCategory(event.target.value)}
+                          className="mt-1 w-full rounded border border-gray-700 bg-gray-950 px-2 py-1.5 text-[10px] text-white">
+                          {allowedSkillSubCategories.map(value=><option key={value} value={value}>{value}</option>)}
+                        </select>
+                      </label>
+                      <label className="text-[9px] text-gray-500">最低技能等级
+                        <select value={newSkillTier} onChange={event=>setNewSkillTier(Number(event.target.value))}
+                          className="mt-1 w-full rounded border border-gray-700 bg-gray-950 px-2 py-1.5 text-[10px] text-white">
+                          {Array.from({length:skillCategory?.maxTier || 1},(_,index)=>index+1).map(value=><option key={value} value={value}>{value}</option>)}
+                        </select>
+                      </label>
+                      <label className="text-[9px] text-gray-500">节点类型
+                        <select value={newSkillRole} onChange={event=>setNewSkillRole(event.target.value as 'core'|'supporting')}
+                          className="mt-1 w-full rounded border border-gray-700 bg-gray-950 px-2 py-1.5 text-[10px] text-white">
+                          <option value="core">核心</option><option value="supporting">辅助</option>
+                        </select>
+                      </label>
+                      <label className="text-[9px] text-gray-500">前置节点
+                        <select multiple value={newSkillPrerequisites} onChange={event=>setNewSkillPrerequisites(Array.from(event.target.selectedOptions).map(option=>option.value))}
+                          className="mt-1 min-h-10 w-full rounded border border-gray-800 bg-gray-950 px-2 py-1 text-[10px] text-white">
+                          {skillNodesDraft.map(node=><option key={node.nodeId} value={node.nodeId}>{node.skillSubCategory} · {node.nodeId}</option>)}
+                        </select>
+                      </label>
+                      <button type="button" disabled={busy || validationErrors.length > 0 || !newSkillSubCategory}
+                        onClick={addSkillNode} className="self-end rounded border border-indigo-700 px-3 py-2 text-[10px] text-indigo-200 disabled:opacity-40">新增节点</button>
                     </div>
                   </div>
                   <div className="rounded border border-gray-800 p-3">

@@ -35,3 +35,14 @@ console.log('V470 Profession Definition Library editor navigation, filters, vers
 assert.ok(panel.includes('validateProfessionDefinitionLibraryStateV1'));
 assert.ok(panel.includes('validationErrors.length > 0'));
 assert.ok(panel.includes('try {\n      const base = filterProfessionDefinitionCatalogV1'));
+
+assert.ok(panel.includes('ProfessionSkillNodeV1'));
+assert.ok(panel.includes('ABILITY_CATEGORY_CATALOG'));
+assert.ok(panel.includes('skillNodesDraft'));
+assert.ok(panel.includes('const addSkillNode ='));
+assert.ok(panel.includes('const removeSkillNode ='));
+assert.ok(panel.includes('const updateSkillNode ='));
+assert.ok(panel.includes('skillTree: { nodes: structuredClone(skillNodesDraft) }'));
+assert.ok(panel.includes('skillCategory?.maxTier'));
+assert.ok(panel.includes('prerequisiteNodeIds'));
+assert.ok(panel.includes("skillCategoryId = selected?.careerTrack === 'life' ? 'life_profession' : 'cultivation_profession'"));
