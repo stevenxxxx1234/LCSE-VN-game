@@ -227,12 +227,20 @@ export function calculatePlayerJobInterviewThresholdPreviewV1(interviewers:reado
   const average=considered.reduce((sum,row)=>sum+row.interviewerToApplicantAffinity,0)/considered.length;
   const relationshipDirectThresholdMet=considered.every(row=>row.interviewerToApplicantAffinity>=50);
   const professionDirectThresholdMet=professionMatchScore>=70;
-  const normalizedRelationshipScore=Math.round(Math.max(0,Math.min(100,average/50*100)));
+  // Affinity is a signed -100..100 relationship value; map it linearly to
+  // the same 0..100 scale as profession fit before combining the two domains.
+  const normalizedRelationshipScore=Math.round(Math.max(0,Math.min(100,(average+100)/2)));
   const compositeScore=Math.round((normalizedRelationshipScore+professionMatchScore)/2);
-  const signal=relationshipDirectThresholdMet||professionDirectThresholdMet?'direct-threshold':compositeScore>=85?'composite-threshold':'below-preview-threshold';
+  // PRE-10 explicitly allows a relationship in the 30s plus a profession fit
+  // in the 50s to pass when their combined evidence is sufficient. A threshold
+  // of 60 makes that compensatory branch reachable while preserving both direct
+  // gates (affinity >= 50 or profession fit >= 70) above.
+  const compositeThreshold=60;
+  const signal=relationshipDirectThresholdMet||professionDirectThresholdMet?'direct-threshold'
+    :compositeScore>=compositeThreshold?'composite-threshold':'below-preview-threshold';
   return {ruleVersion:'pre10-interview-threshold-preview-v1',finalOutcome:false,consideredInterviewerIds:considered.map(x=>x.characterId),
     averageInterviewerToApplicantAffinity:Math.round(average*100)/100,relationshipDirectThresholdMet,professionDirectThresholdMet,normalizedRelationshipScore,
-    professionMatchScore,compositeScore,compositeThreshold:85,signal};
+    professionMatchScore,compositeScore,compositeThreshold,signal};
 }
 export function calculatePlayerJobInterviewStrategyQualityScoreV1(review:PlayerJobInterviewStrategyTextAssessmentV1):{strategyQualityScore:number;branchQualityScore:number|null}{
   const interviewerAverage=review.interviewerReviews.reduce((sum,row)=>sum+row.targetingScore,0)/review.interviewerReviews.length;

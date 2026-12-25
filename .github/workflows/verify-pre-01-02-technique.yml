@@ -163,6 +163,8 @@ on:
       - tests/v428-profession-position-work-shift-attendance.test.mjs
       - tests/v455-player-interview-strategy-locking.test.mjs
       - docs/engineering/PRE_V20_72_PRE10_INTERVIEW_STRATEGY_LOCKING_V455.md
+      - tests/v457-player-interview-threshold-compensation.test.mjs
+      - docs/engineering/PRE_V20_72_PRE10_INTERVIEW_THRESHOLD_COMPENSATION_V457.md
       - tests/v456-player-interview-strategy-assessment.test.mjs
       - domain/playerJobInterviewAssessmentRules.ts
       - docs/engineering/PRE_V20_72_PRE10_INTERVIEW_STRATEGY_ASSESSMENT_V456.md
@@ -526,6 +528,9 @@ jobs:
 
       - name: Run V456 PRE-10 pre-scene strategy assessment
         run: npm run test:v456-player-interview-strategy-assessment
+
+      - name: Run V457 PRE-10 relationship/profession threshold compensation
+        run: npm run test:v457-player-interview-threshold-compensation
 
       - name: Run V442 TerritoryPopulation demographics and profile validation
         run: npm run test:v442-territory-population-model

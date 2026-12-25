@@ -266,7 +266,8 @@
     "test:v453-player-interviewer-panel": "node tests/v453-player-interviewer-panel.test.mjs",
     "test:v454-player-interviewer-materialization": "node tests/v454-player-interviewer-materialization.test.mjs",
     "test:v455-player-interview-strategy-locking": "node tests/v455-player-interview-strategy-locking.test.mjs",
-    "test:v456-player-interview-strategy-assessment": "node tests/v456-player-interview-strategy-assessment.test.mjs"
+    "test:v456-player-interview-strategy-assessment": "node tests/v456-player-interview-strategy-assessment.test.mjs",
+    "test:v457-player-interview-threshold-compensation": "node tests/prepare-test-build.mjs && tsc --target ES2022 --module commonjs --moduleResolution node --lib ES2022,DOM --strict --skipLibCheck --rootDir . --outDir .test-build types.ts domain/genderRules.ts domain/worldContentPolicy.ts domain/playerJobInterviewAssessmentRules.ts && node tests/v457-player-interview-threshold-compensation.test.mjs"
   },
   "dependencies": {
     "@google/genai": "^1.16.0",
