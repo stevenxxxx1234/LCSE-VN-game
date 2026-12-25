@@ -1,0 +1,34 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const domain=readFileSync(new URL('../domain/factionAdmissionRules.ts',import.meta.url),'utf8');
+const service=readFileSync(new URL('../services/factionAdmissionInterviewService.ts',import.meta.url),'utf8');
+const panel=readFileSync(new URL('../components/FactionAdmissionInterviewPanel.tsx',import.meta.url),'utf8');
+const command=readFileSync(new URL('../domain/gameCommand.ts',import.meta.url),'utf8');
+
+assert.ok(domain.includes('FactionAdmissionInterviewRoundDecisionV1'));
+assert.ok(domain.includes("decision: 'continue' | 'finish-now'"));
+assert.ok(domain.includes('nextRoundNumber?: 2 | 3 | 4 | 5 | 6 | 7'));
+assert.ok(domain.includes('decisions?: FactionAdmissionInterviewRoundDecisionV1[]'));
+assert.ok(service.includes("terminalRoundFailure=outcome==='failed'&&initial.progress.currentRound===7"));
+assert.ok(service.includes("status:terminalRoundFailure?'failed':'round-result-ready'"));
+assert.ok(service.includes('export async function decidePlayerJobInterviewRoundForAdmission('));
+assert.ok(service.includes("commandType:'faction.admission.interview.round.decision'"));
+assert.ok(service.includes("input.decision==='finish-now'&&!passed"));
+assert.ok(service.includes("input.decision==='continue'&&progress.currentRound>=7"));
+assert.ok(service.includes("status:input.decision==='continue'?'continued':'passed'"));
+assert.ok(service.includes('nextRoundNumber:(liveProgress.currentRound+1) as 2|3|4|5|6|7'));
+assert.ok(service.includes('PLAYER_JOB_INTERVIEW_ROUND_DECISION_SOURCE_CHANGED_REQUIRES_REVIEW'));
+assert.ok(service.includes('PLAYER_JOB_INTERVIEW_ROUND_DECISION_READBACK_MISMATCH'));
+assert.ok(!service.slice(service.indexOf('export async function decidePlayerJobInterviewRoundForAdmission(')).includes('hireCharacterToFaction('));
+assert.ok(!service.slice(service.indexOf('export async function decidePlayerJobInterviewRoundForAdmission(')).includes('transferItem('));
+assert.ok(!service.slice(service.indexOf('export async function decidePlayerJobInterviewRoundForAdmission(')).includes('transferCharacterCurrency('));
+assert.ok(panel.includes('确认本轮通过并结束面试'));
+assert.ok(panel.includes('继续下一轮，争取更高薪资'));
+assert.ok(panel.includes('继续下一轮面试'));
+assert.ok(panel.includes('第七轮仍未达到面试通过阈值'));
+assert.ok(panel.includes('C 层授权审核决定'));
+assert.ok(panel.includes('roundProgress.nextRoundNumber'));
+assert.ok(command.includes("| 'faction.admission.interview.round.decision'"));
+assert.ok(command.includes("'faction.admission.interview.result.record', 'faction.admission.interview.round.decision', 'faction.cohort.member.materialize'"));
+console.log('V461 persisted interview round continue/finish state machine, seven-round terminal failure, idempotent decision audit and no-hire/no-settlement boundary — PASS');

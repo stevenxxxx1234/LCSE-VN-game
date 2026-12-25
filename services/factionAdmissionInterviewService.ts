@@ -1559,10 +1559,16 @@ export async function evaluatePlayerJobInterviewRoundForAdmission(input:{
    const latest=await resolvePlayerJobInterviewRoundResultSnapshotV1(input);
    if(latest.fingerprint!==initial.fingerprint)throw new Error('PLAYER_JOB_INTERVIEW_ROUND_RESULT_COMMIT_SNAPSHOT_CHANGED');
    const nextReceipt:FactionAdmissionInterviewRoundReceiptV1={...currentReceipt,result};
-   const nextProgress:FactionAdmissionInterviewProgressV1={...liveInterview.roundProgress,status:'round-result-ready',
+   const terminalRoundFailure=outcome==='failed'&&initial.progress.currentRound===7;
+   const resultRecordedAtWorldHours=useGameStore.getState().gameTimeInHours;
+   const nextProgress:FactionAdmissionInterviewProgressV1={...liveInterview.roundProgress,
+    status:terminalRoundFailure?'failed':'round-result-ready',
     rounds:liveInterview.roundProgress.rounds.map(row=>row.roundNumber===currentReceipt.roundNumber?nextReceipt:row),
-    revision:liveInterview.roundProgress.revision+1,updatedAtWorldHours:useGameStore.getState().gameTimeInHours};
-   const nextInterview:FactionAdmissionPlayerInterviewV1={...liveInterview,roundProgress:nextProgress,revision:liveInterview.revision+1};
+    revision:liveInterview.roundProgress.revision+1,updatedAtWorldHours:resultRecordedAtWorldHours,
+    ...(terminalRoundFailure?{completedAtWorldHours:resultRecordedAtWorldHours}:{})};
+   const nextInterview:FactionAdmissionPlayerInterviewV1={...liveInterview,
+    ...(terminalRoundFailure?{status:'completed' as const}:{}),
+    roundProgress:nextProgress,revision:liveInterview.revision+1};
    const nextCountries=mapWorldFactions(countries,faction=>faction.id===input.factionId?{
     ...faction,factionAdmissionApplications:liveApplications.map(application=>application.applicationId===input.applicationId
      ?{...application,playerInterview:nextInterview}:application),
@@ -1573,7 +1579,8 @@ export async function evaluatePlayerJobInterviewRoundForAdmission(input:{
    const savedInterview=savedRows[0]?.playerInterview,savedProgress=savedInterview?.roundProgress;
    const savedReceipt=savedProgress?.rounds.find(row=>row.roundNumber===currentReceipt.roundNumber);
    if(savedRows.length!==1||savedInterview?.revision!==nextInterview.revision||savedProgress?.revision!==nextProgress.revision
-    ||savedProgress.status!=='round-result-ready'||JSON.stringify(savedReceipt?.result)!==JSON.stringify(result))
+    ||savedProgress.status!==nextProgress.status||savedInterview?.status!==nextInterview.status
+    ||JSON.stringify(savedReceipt?.result)!==JSON.stringify(result))
     throw new Error('PLAYER_JOB_INTERVIEW_ROUND_RESULT_READBACK_MISMATCH');
    committed=savedRows[0];return savedRows[0];
   },
@@ -1586,6 +1593,138 @@ export async function evaluatePlayerJobInterviewRoundForAdmission(input:{
    ||receipt.result.requestFingerprint!==requestFingerprint||receipt.result.sceneSegmentId!==initial.receipt.sceneSegmentId)
    throw new Error('PLAYER_JOB_INTERVIEW_ROUND_RESULT_POST_COMMIT_READBACK_MISMATCH');
   return structuredClone(rows[0]);
+ }
+ return structuredClone(committed);
+}
+
+
+
+export async function decidePlayerJobInterviewRoundForAdmission(input:{
+ factionId:string;
+ applicationId:string;
+ actorCharacterId:string;
+ requestId:string;
+ decision:'continue'|'finish-now';
+}):Promise<FactionAdmissionApplicationRecord>{
+ if(!input||!INTERVIEW_PREPARATION_REQUEST_PATTERN.test(input.requestId||''))throw new Error('PLAYER_JOB_INTERVIEW_ROUND_DECISION_REQUEST_ID_INVALID');
+ if(!input.factionId?.trim()||!input.applicationId?.trim()||!input.actorCharacterId?.trim()
+  ||(input.decision!=='continue'&&input.decision!=='finish-now'))throw new Error('PLAYER_JOB_INTERVIEW_ROUND_DECISION_INPUT_INVALID');
+ const protagonistId=useCharacterStore.getState().getProtagonist()?.characterId;
+ if(!protagonistId||protagonistId!==input.actorCharacterId)throw new Error('PLAYER_JOB_INTERVIEW_ROUND_DECISION_PLAYER_ONLY');
+ const initial=resolvePlayerInterviewSource(input.factionId,input.applicationId);
+ if(initial.applicantCharacterId!==input.actorCharacterId)throw new Error('PLAYER_JOB_INTERVIEW_ROUND_DECISION_APPLICANT_MISMATCH');
+ const interview=initial.application.playerInterview,progress=interview?.roundProgress;
+ if(!interview||!progress)throw new Error('PLAYER_JOB_INTERVIEW_ROUND_DECISION_PROGRESS_MISSING');
+ const latestReceipt=progress.rounds.find(row=>row.roundNumber===progress.currentRound);
+ if(!latestReceipt?.result||latestReceipt.roundNumber!==progress.currentRound)throw new Error('PLAYER_JOB_INTERVIEW_ROUND_DECISION_RESULT_MISSING');
+ const requestFingerprint=interviewFingerprint({
+  requestId:input.requestId,applicationId:input.applicationId,roundNumber:progress.currentRound,
+  resultRequestFingerprint:latestReceipt.result.requestFingerprint,decision:input.decision,
+ });
+ const priorRequest=progress.decisions?.find(row=>row.requestId===input.requestId);
+ if(priorRequest){
+  if(priorRequest.decision!==input.decision||priorRequest.roundNumber!==progress.currentRound
+   ||priorRequest.requestFingerprint!==requestFingerprint)throw new Error('PLAYER_JOB_INTERVIEW_ROUND_DECISION_REPLAY_MISMATCH');
+  return structuredClone(initial.application);
+ }
+ if(interview.status!=='interview-in-progress'||progress.status!=='round-result-ready')throw new Error('PLAYER_JOB_INTERVIEW_ROUND_DECISION_NOT_AVAILABLE');
+ if(progress.rounds.length!==progress.currentRound||progress.currentRound<1||progress.currentRound>7
+  ||progress.maximumRounds!==7)throw new Error('PLAYER_JOB_INTERVIEW_ROUND_DECISION_PROGRESS_INVALID');
+ if(progress.decisions?.some(row=>row.roundNumber===progress.currentRound))throw new Error('PLAYER_JOB_INTERVIEW_ROUND_DECISION_ALREADY_RECORDED');
+ const passed=latestReceipt.result.outcome==='passed';
+ if(input.decision==='finish-now'&&!passed)throw new Error('PLAYER_JOB_INTERVIEW_ROUND_DECISION_CANNOT_FINISH_FAILED_ROUND');
+ if(input.decision==='continue'&&progress.currentRound>=7)throw new Error('PLAYER_JOB_INTERVIEW_ROUND_DECISION_MAXIMUM_REACHED');
+ if(latestReceipt.result.outcome!=='passed'&&latestReceipt.result.outcome!=='failed')throw new Error('PLAYER_JOB_INTERVIEW_ROUND_DECISION_RESULT_INVALID');
+
+ const expectedWorldVersion=useGameStore.getState().worldVersion||0;
+ const decisionRecord:FactionAdmissionInterviewRoundDecisionV1={
+  schemaVersion:1,roundNumber:progress.currentRound,decision:input.decision,
+  requestId:input.requestId,requestFingerprint,sourceFingerprint:initial.fingerprint,
+  resultRequestFingerprint:latestReceipt.result.requestFingerprint,
+  decidedAtWorldHours:useGameStore.getState().gameTimeInHours,
+ };
+ const commandId='cmd:faction-admission:interview-round-decision:'+input.requestId;
+ const eventId='evt:faction-admission:interview-round-decision:'+input.requestId;
+ let committed:FactionAdmissionApplicationRecord|null=null;
+ await executeAuthoritativeMutation({
+  mode:latestReceipt.mode==='erotic'?'interaction':'story',
+  commandType:'faction.admission.interview.round.decision',
+  actorId:input.actorCharacterId,targetId:input.actorCharacterId,commandId,eventId,
+  origin:'faction-admission:player-interview-round-decision',
+  expectedWorldVersion,
+  parameters:{factionId:input.factionId,applicationId:input.applicationId,requestId:input.requestId,
+   decision:input.decision,roundNumber:progress.currentRound,progressRevision:progress.revision,
+   resultRequestFingerprint:latestReceipt.result.requestFingerprint,decisionRequestFingerprint:requestFingerprint},
+  beforeExecute:async()=>{
+   const latest=resolvePlayerInterviewSource(input.factionId,input.applicationId);
+   const latestInterview=latest.application.playerInterview,latestProgress=latestInterview?.roundProgress;
+   const latestReceipt=latestProgress?.rounds.find(row=>row.roundNumber===progress.currentRound);
+   if(latest.fingerprint!==initial.fingerprint||latest.applicantCharacterId!==input.actorCharacterId
+    ||latestInterview?.status!=='interview-in-progress'||latestProgress?.status!=='round-result-ready'
+    ||latestProgress.revision!==progress.revision||!latestReceipt?.result
+    ||latestReceipt.result.requestFingerprint!==decisionRecord.resultRequestFingerprint
+    ||latestProgress.decisions?.some(row=>row.roundNumber===progress.currentRound)){
+    throw new Error('PLAYER_JOB_INTERVIEW_ROUND_DECISION_SOURCE_CHANGED_REQUIRES_REVIEW');
+   }
+  },
+  mutate:async()=>{
+   const countries=useWorldStore.getState().countries||[];
+   const factions=allWorldFactions(countries).filter(row=>row.id===input.factionId);
+   if(factions.length!==1)throw new Error('PLAYER_JOB_INTERVIEW_ROUND_DECISION_FACTION_NOT_FOUND');
+   const applications=factions[0].factionAdmissionApplications||[];
+   const rows=applications.filter(row=>row.applicationId===input.applicationId);
+   const liveInterview=rows[0]?.playerInterview,liveProgress=liveInterview?.roundProgress;
+   if(rows.length!==1||rows[0].applicantCharacterId!==input.actorCharacterId
+    ||liveInterview?.status!=='interview-in-progress'||!liveProgress
+    ||liveProgress.status!=='round-result-ready'||liveProgress.revision!==progress.revision
+    ||liveProgress.currentRound!==progress.currentRound||liveProgress.maximumRounds!==7){
+    throw new Error('PLAYER_JOB_INTERVIEW_ROUND_DECISION_APPLICATION_CHANGED');
+   }
+   const currentReceipt=liveProgress.rounds.find(row=>row.roundNumber===progress.currentRound);
+   if(!currentReceipt?.result||currentReceipt.result.requestFingerprint!==decisionRecord.resultRequestFingerprint
+    ||liveProgress.decisions?.some(row=>row.roundNumber===progress.currentRound)){
+    throw new Error('PLAYER_JOB_INTERVIEW_ROUND_DECISION_RESULT_CHANGED');
+   }
+   if(input.decision==='finish-now'&&currentReceipt.result.outcome!=='passed')throw new Error('PLAYER_JOB_INTERVIEW_ROUND_DECISION_FINISH_GATE_CHANGED');
+   if(input.decision==='continue'&&liveProgress.currentRound>=7)throw new Error('PLAYER_JOB_INTERVIEW_ROUND_DECISION_MAXIMUM_REACHED');
+   const committedAt=useGameStore.getState().gameTimeInHours;
+   const nextProgress:FactionAdmissionInterviewProgressV1={
+    ...liveProgress,
+    status:input.decision==='continue'?'continued':'passed',
+    ...(input.decision==='continue'?{nextRoundNumber:(liveProgress.currentRound+1) as 2|3|4|5|6|7}:{nextRoundNumber:undefined,completedAtWorldHours:committedAt}),
+    decisions:[...(liveProgress.decisions||[]),{...decisionRecord,decidedAtWorldHours:committedAt}],
+    revision:liveProgress.revision+1,updatedAtWorldHours:committedAt,
+   };
+   const nextInterview:FactionAdmissionPlayerInterviewV1={
+    ...liveInterview,
+    ...(input.decision==='finish-now'?{status:'completed' as const}:{}),
+    roundProgress:nextProgress,revision:liveInterview.revision+1,
+   };
+   const nextCountries=mapWorldFactions(countries,faction=>faction.id===input.factionId?{
+    ...faction,factionAdmissionApplications:applications.map(application=>application.applicationId===input.applicationId
+     ?{...application,playerInterview:nextInterview}:application),
+   }:faction);
+   await useWorldStore.getState()._internal_setCountries(nextCountries);
+   const committedFaction=allWorldFactions(useWorldStore.getState().countries||[]).find(row=>row.id===input.factionId);
+   const savedRows=(committedFaction?.factionAdmissionApplications||[]).filter(row=>row.applicationId===input.applicationId);
+   const savedInterview=savedRows[0]?.playerInterview,savedProgress=savedInterview?.roundProgress;
+   const savedDecision=savedProgress?.decisions?.find(row=>row.requestId===input.requestId);
+   if(savedRows.length!==1||savedInterview?.revision!==nextInterview.revision||savedInterview?.status!==nextInterview.status
+    ||savedProgress?.revision!==nextProgress.revision||savedProgress?.status!==nextProgress.status
+    ||savedProgress?.nextRoundNumber!==nextProgress.nextRoundNumber
+    ||JSON.stringify(savedDecision)!==JSON.stringify(nextProgress.decisions?.[nextProgress.decisions.length-1])){
+    throw new Error('PLAYER_JOB_INTERVIEW_ROUND_DECISION_READBACK_MISMATCH');
+   }
+   committed=savedRows[0];return savedRows[0];
+  },
+ });
+ if(!committed){
+  const latest=resolvePlayerInterviewSource(input.factionId,input.applicationId);
+  const savedDecision=latest.application.playerInterview?.roundProgress?.decisions?.find(row=>row.requestId===input.requestId);
+  if(!savedDecision||savedDecision.requestFingerprint!==requestFingerprint||savedDecision.decision!==input.decision){
+   throw new Error('PLAYER_JOB_INTERVIEW_ROUND_DECISION_POST_COMMIT_READBACK_MISMATCH');
+  }
+  return structuredClone(latest.application);
  }
  return structuredClone(committed);
 }

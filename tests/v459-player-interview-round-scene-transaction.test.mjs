@@ -34,7 +34,7 @@ assert.ok(panel.includes('开始第 1 轮面试'));
 assert.ok(panel.includes('第 {interview.roundProgress.currentRound}/7 轮场景已提交'));
 assert.ok(panel.includes("['interviewers-materialized', 'interview-in-progress', 'completed', 'cancelled'].includes(interview.status)"));
 assert.ok(command.includes("| 'faction.admission.interview.scene.commit'"));
-assert.ok(command.includes("'faction.admission.interview.evaluate', 'faction.admission.interview.scene.commit', 'faction.admission.interview.result.record', 'faction.cohort.member.materialize'"));
+assert.ok(command.includes("'faction.admission.interview.evaluate', 'faction.admission.interview.scene.commit', 'faction.admission.interview.result.record', 'faction.admission.interview.round.decision', 'faction.cohort.member.materialize'"));
 assert.ok(action.includes('await options.onNarrativePrepared?.({'));
 assert.ok(action.includes('await commitTurnTransaction(transactionId!)'));
 assert.ok(workflow.includes('Run V459 PRE-10 first-round scene transaction'));

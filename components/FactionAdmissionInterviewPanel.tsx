@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { Character } from '../types';
 import type { FactionAdmissionApplicationRecord, FactionAdmissionInterviewerDraftV1 } from '../domain/factionAdmissionRules';
 import { useInventoryStore } from '../stores/useInventoryStore';
-import { preparePlayerJobInterviewForAdmission, selectPlayerJobInterviewersForAdmission, materializeSelectedPlayerJobInterviewersForAdmission, savePlayerJobInterviewStrategyForAdmission, evaluatePlayerJobInterviewStrategyForAdmission, startPlayerJobInterviewRoundForAdmission, evaluatePlayerJobInterviewRoundForAdmission } from '../services/factionAdmissionInterviewService';
+import { preparePlayerJobInterviewForAdmission, selectPlayerJobInterviewersForAdmission, materializeSelectedPlayerJobInterviewersForAdmission, savePlayerJobInterviewStrategyForAdmission, evaluatePlayerJobInterviewStrategyForAdmission, startPlayerJobInterviewRoundForAdmission, evaluatePlayerJobInterviewRoundForAdmission, decidePlayerJobInterviewRoundForAdmission } from '../services/factionAdmissionInterviewService';
 import { useCharacterStore } from '../stores/useCharacterStore';
 import { useSettingsStore } from '../stores/useSettingsStore';
 
@@ -23,7 +23,7 @@ const CHARACTER_FIELD_LABELS: Record<string, string> = {
   combatStatus: '战斗状态', currentActivity: '当前活动', lastWorldSimulationAt: '最近模拟时间',
 };
 
-function makeRequestId(action: 'prepare' | 'select' | 'materialize' | 'strategy' | 'strategy-review' | 'scene' | 'scene-result'): string {
+function makeRequestId(action: 'prepare' | 'select' | 'materialize' | 'strategy' | 'strategy-review' | 'scene' | 'scene-result' | 'round-decision'): string {
   const cryptoApi = globalThis.crypto;
   const nonce = cryptoApi && typeof cryptoApi.randomUUID === 'function'
     ? cryptoApi.randomUUID()
@@ -249,6 +249,22 @@ export function FactionAdmissionInterviewPanel({ factionId, applicantCharacterId
     finally { setBusy(false); }
   };
 
+  const decideRound = async (decision: 'continue' | 'finish-now') => {
+    if (busy || interview?.status !== 'interview-in-progress'
+      || interview.roundProgress?.status !== 'round-result-ready') return;
+    setBusy(true); setError(''); setMessage('');
+    try {
+      await decidePlayerJobInterviewRoundForAdmission({
+        factionId, applicationId: application.applicationId, actorCharacterId: applicantCharacterId,
+        requestId: makeRequestId('round-decision'), decision,
+      });
+      setMessage(decision === 'finish-now'
+        ? '已确认以当前轮面试结果结束本次面试。后续仍需通过原有 C 层授权审核及正式雇佣流程。'
+        : '已确认继续面试，下一轮策略阶段已开启；当前尚未生成下一轮场景。');
+    } catch (reason) { setError(reason instanceof Error ? reason.message : String(reason)); }
+    finally { setBusy(false); }
+  };
+
   const evaluateRoundResult = async () => {
     if (busy || interview?.status !== 'interview-in-progress' || interview.roundProgress?.status !== 'awaiting-round-result') return;
     setBusy(true); setError(''); setMessage('');
@@ -364,7 +380,8 @@ export function FactionAdmissionInterviewPanel({ factionId, applicantCharacterId
           {busy ? '评估中…' : '生成 / 重试本轮面试结果'}
         </button>
       </div>}
-      {interview.status === 'interview-in-progress' && interview.roundProgress?.status === 'round-result-ready'
+      {(interview.status === 'interview-in-progress' || interview.status === 'completed')
+        && ['round-result-ready', 'passed', 'failed'].includes(interview.roundProgress?.status || '')
         && interview.roundProgress.rounds[interview.roundProgress.rounds.length - 1]?.result && (() => {
           const result=interview.roundProgress.rounds[interview.roundProgress.rounds.length - 1].result!;
           return <div className="space-y-3 rounded border border-indigo-900/60 bg-gray-950/60 p-3">
@@ -384,6 +401,24 @@ export function FactionAdmissionInterviewPanel({ factionId, applicantCharacterId
             <p className="text-[10px] text-gray-300">阈值：{result.threshold.signal==='direct-threshold'?'直接阈值达成':result.threshold.signal==='composite-threshold'?'综合补偿阈值达成':'未达综合参考阈值'}
               （关系均值 {result.threshold.averageInterviewerToApplicantAffinity}；综合分 {result.threshold.compositeScore}/100；门槛 {result.threshold.compositeThreshold}）
             </p>
+            {interview.roundProgress.status === 'round-result-ready' && <div className="flex flex-wrap items-center gap-2 border-t border-gray-800 pt-2">
+              {result.outcome === 'passed' && <button type="button" disabled={busy} onClick={() => decideRound('finish-now')}
+                className="rounded bg-emerald-700 px-3 py-2 text-[10px] font-semibold text-white disabled:opacity-40">
+                {busy ? '提交中…' : '确认本轮通过并结束面试'}
+              </button>}
+              {interview.roundProgress.currentRound < 7 && <button type="button" disabled={busy} onClick={() => decideRound('continue')}
+                className="rounded bg-indigo-700 px-3 py-2 text-[10px] font-semibold text-white disabled:opacity-40">
+                {busy ? '提交中…' : result.outcome === 'passed' ? '继续下一轮，争取更高薪资' : '继续下一轮面试'}
+              </button>}
+              {interview.roundProgress.currentRound === 7 && result.outcome === 'passed'
+                && <p className="text-[10px] text-gray-400">已达到第七轮阈值，可确认结束面试；不能继续超过七轮。</p>}
+            </div>}
+            {interview.roundProgress.status === 'passed' && <p className="border-t border-emerald-900/60 pt-2 text-[10px] text-emerald-300">
+              已按玩家选择以第 {interview.roundProgress.currentRound} 轮通过结果结束面试。正式录用仍由 C 层授权审核决定。
+            </p>}
+            {interview.roundProgress.status === 'failed' && <p className="border-t border-red-900/60 pt-2 text-[10px] text-red-300">
+              第七轮仍未达到面试通过阈值，本次面试已按规则终止。没有自动生成雇佣、成员或薪资事实。
+            </p>}
             <div className="space-y-2 border-t border-gray-800 pt-2">
               <p className="text-xs font-semibold text-fuchsia-200">AI 模拟心声（假设，不是权威 NPC 内心事实）</p>
               {result.aiThoughts.thoughts.map(thought=>{
@@ -398,6 +433,11 @@ export function FactionAdmissionInterviewPanel({ factionId, applicantCharacterId
             </div>
           </div>;
         })()}
+      {interview.status === 'interview-in-progress' && interview.roundProgress?.status === 'continued'
+        && interview.roundProgress.nextRoundNumber && <div className="space-y-1 rounded border border-indigo-900/60 bg-gray-950/60 p-3">
+          <p className="text-xs font-semibold text-indigo-200">已确认继续面试 · 下一轮：第 {interview.roundProgress.nextRoundNumber}/7 轮</p>
+          <p className="text-[10px] text-gray-400">上一轮结果和继续决定已持久化。下一步将依据当前面试官关系与职业匹配状态配置新一轮策略；当前尚未生成下一轮场景。</p>
+        </div>}
       {interview.status === 'interviewers-materialized' && <div className="space-y-3 rounded border border-sky-900/60 bg-gray-950/40 p-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>

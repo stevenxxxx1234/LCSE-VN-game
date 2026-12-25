@@ -30,7 +30,7 @@ assert.ok(service.includes('sceneTextFingerprint!==receipt.sceneTextFingerprint'
 assert.ok(service.includes('getDirectedAffinity(character.name,applicant.name)'));
 assert.ok(service.includes('calculatePlayerJobInterviewProfessionFitV1('));
 assert.ok(service.includes('calculatePlayerJobInterviewThresholdPreviewV1('));
-assert.ok(service.includes("status:'round-result-ready'"));
+assert.ok(service.includes("status:terminalRoundFailure?'failed':'round-result-ready'"));
 assert.ok(service.includes('PLAYER_JOB_INTERVIEW_ROUND_RESULT_SOURCE_CHANGED_REQUIRES_REVIEW'));
 assert.ok(service.includes('PLAYER_JOB_INTERVIEW_ROUND_RESULT_READBACK_MISMATCH'));
 const evaluator=service.slice(service.indexOf('export async function evaluatePlayerJobInterviewRoundForAdmission('));
@@ -42,7 +42,7 @@ assert.ok(panel.includes('不写入角色记忆、人格、偏好、关系或权
 assert.ok(panel.includes("makeRequestId('scene-result')"));
 assert.ok(panel.includes('第 {interview.roundProgress.currentRound}/7 轮面试结果'));
 assert.ok(command.includes("| 'faction.admission.interview.result.record'"));
-assert.ok(command.includes("'faction.admission.interview.scene.commit', 'faction.admission.interview.result.record', 'faction.cohort.member.materialize'"));
+assert.ok(command.includes("'faction.admission.interview.scene.commit', 'faction.admission.interview.result.record', 'faction.admission.interview.round.decision', 'faction.cohort.member.materialize'"));
 assert.ok(archive.includes('export async function getStoryArchiveSceneById('));
 assert.ok(relation.includes('export function getDirectedAffinity(from: string, to: string): number'));
 console.log('V460 archived-scene readback, deterministic round result, strict AI_HYPOTHESIS and no-NPC-state mutation — PASS');

@@ -139,6 +139,17 @@ export interface FactionAdmissionInterviewRoundReceiptV1 {
   result?: FactionAdmissionInterviewRoundResultV1;
 }
 
+export interface FactionAdmissionInterviewRoundDecisionV1 {
+  schemaVersion: 1;
+  roundNumber: 1 | 2 | 3 | 4 | 5 | 6 | 7;
+  decision: 'continue' | 'finish-now';
+  requestId: string;
+  requestFingerprint: string;
+  sourceFingerprint: string;
+  resultRequestFingerprint: string;
+  decidedAtWorldHours: number;
+}
+
 export interface FactionAdmissionInterviewProgressV1 {
   schemaVersion: 1;
   status: 'awaiting-round-result' | 'round-result-ready' | 'passed' | 'failed' | 'continued' | 'completed' | 'cancelled';
@@ -147,6 +158,11 @@ export interface FactionAdmissionInterviewProgressV1 {
   rounds: FactionAdmissionInterviewRoundReceiptV1[];
   revision: number;
   updatedAtWorldHours: number;
+  /** Next round becomes actionable only after an explicit continue decision. */
+  nextRoundNumber?: 2 | 3 | 4 | 5 | 6 | 7;
+  /** Optional so V459/V460 saves without decision history remain readable. */
+  decisions?: FactionAdmissionInterviewRoundDecisionV1[];
+  completedAtWorldHours?: number;
 }
 
 export interface FactionAdmissionPlayerInterviewV1 {
