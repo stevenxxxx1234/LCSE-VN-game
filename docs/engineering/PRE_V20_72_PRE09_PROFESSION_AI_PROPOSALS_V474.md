@@ -34,3 +34,8 @@ V474 adds AI template text proposals, not a proof that the generated roles are g
 - The test covers request bounds, prompt/context validation, exact response keys, index/order checks, banned content, title uniqueness, 5/12 track preservation, node/reference remapping, female-only/private-service inheritance, uniqueness reset, non-active proposal lifecycle and provider/UI/store authority boundaries.
 - A post-push review tightened the two negative fixtures so they reach their intended validation branches: the unchanged-name fixture now uses unique, correctly ordered indices, and the catalog-name-collision fixture passes the explicitly named existing catalog fixture array.
 - The feature workflow continues to run strict TypeScript, production build and all existing PRE-01–12 plus technique/NPC/mode/persistence regression checks.
+
+
+## V474 negative-content test repair
+
+The complete workflow reached V474 after strict TypeScript/build and prior PRE tests passed. A negative test supplied a banned animal-training description shorter than the validator's 20-character minimum, so the length gate fired before the global-content gate. The fixture now uses a sufficiently long description to assert the intended global/profession content prohibition. No production validation rule was weakened.

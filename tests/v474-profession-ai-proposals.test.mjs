@@ -67,7 +67,7 @@ assert.throws(() => validateSuggestions(seeds, [
   unordered[0], { ...unordered[1], displayName: '厨师' },
 ]), /PROHIBITED_OCCUPATION_CONTENT/);
 assert.throws(() => validateSuggestions(seeds, [
-  unordered[0], { ...unordered[1], description: '动物训练相关岗位。' },
+  unordered[0], { ...unordered[1], description: '这个职业负责动物训练、动物管理及相关训练业务工作，不符合本世界职业内容范围。' },
 ]), /GLOBAL_CONTENT_POLICY|PROHIBITED_OCCUPATION_CONTENT/);
 assert.throws(() => validateSuggestions(seeds, [
   { index:0, displayName:life.displayName, description:'用于验证名称不变时拒绝 AI 提案，并保留完整的输入索引绑定。' },
