@@ -15,7 +15,7 @@ for(const key of [
  'courseIds: parseIdList(courseIdsDraft)','bookIds: parseIdList(bookIdsDraft)',
  'jobProfileIds: parseIdList(jobProfileIdsDraft)',
 ]) assert.ok(panel.includes(key),key);
-assert.ok(panel.includes('const parseIdList ='));
+assert.ok(panel.includes('function parseIdList(value: string): string[]'));
 assert.ok(panel.includes('职业定义关联的资格 ID'));
 assert.ok(panel.includes('准入所需资格 ID'));
 assert.ok(panel.includes('准入所需技能节点'));

@@ -30,3 +30,8 @@ These values are references and entry constraints on a profession definition. Th
 - Adds `test:v472-profession-requirement-and-resource-editor` in the PRE-09 CI sequence.
 - Checks the editor's update payload and controls for qualifications, prerequisite IDs, thresholds, skill-node references and the tool/facility/course/book/job reference sets.
 - The feature workflow retains strict TypeScript, production build and the preceding V467–V471 checks.
+
+
+## V472 test-boundary repair
+
+The prior combined verification exposed that V472 qualification/resource assertions had been appended to the V471 skill-tree test file, and that the V472 test expected a `const` declaration while the actual pure parser is a function declaration. The test responsibilities are now separated: V471 tests only skill-tree editing; V472 owns qualification/resource editing and asserts the actual parser declaration. Runtime parsing semantics are unchanged.
