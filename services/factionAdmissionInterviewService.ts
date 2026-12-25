@@ -6,7 +6,7 @@ import { useWorldStore } from '../stores/useWorldStore';
 import { useGameStore } from '../stores/useGameStore';
 import { executeAuthoritativeMutation } from './authoritativeMutation';
 import { allWorldFactions, mapWorldFactions } from '../domain/worldTerritory';
-import { buildFactionAdmissionPlan, validateFactionAdmissionCSelection, type FactionAdmissionApplicationRecord, type FactionAdmissionPlayerInterviewV1 } from '../domain/factionAdmissionRules';
+import { buildFactionAdmissionPlan, validateFactionAdmissionCSelection, type FactionAdmissionApplicationRecord, type FactionAdmissionPlayerInterviewV1, type FactionAdmissionPlayerInterviewStrategyV1 } from '../domain/factionAdmissionRules';
 import { validatePlayerJobInterviewerSelectionV1 } from '../domain/playerJobInterviewRules';
 import { validateFactionJobOpening } from '../domain/professionRules';
 import { assertGeneratedWorldPayload, assertFemaleDescriptionPayload, assertWorldTextAllowed } from '../domain/worldContentPolicy';
@@ -655,8 +655,8 @@ export async function savePlayerJobInterviewStrategyForAdmission(
     if (targetKind !== 'faction' && targetKind !== 'interviewer') {
       throw new Error('PLAYER_JOB_INTERVIEW_STRATEGY_ITEM_TARGET_INVALID');
     }
-    if (targetKind === 'interviewer' && (!targetCharacterId || !selectedIds.some(id =>
-      candidateRows.some(candidate => candidate.materializedCharacterId === id) && id === targetCharacterId))) {
+    if (targetKind === 'interviewer' && (!targetCharacterId
+      || !selectedCharacters.some(character => character.characterId === targetCharacterId))) {
       throw new Error('PLAYER_JOB_INTERVIEW_STRATEGY_ITEM_INTERVIEWER_TARGET_INVALID');
     }
     if (targetKind === 'faction' && targetCharacterId) {

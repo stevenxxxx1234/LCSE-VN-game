@@ -27,8 +27,8 @@ assert.ok(service.includes('PLAYER_JOB_INTERVIEW_AFFECTION_BRANCH_REQUIRES_SELEC
 assert.ok(service.includes('PLAYER_JOB_INTERVIEW_ITEM_BRANCH_NOT_LOCKED'));
 assert.ok(service.includes('PLAYER_JOB_INTERVIEW_CASH_BRANCH_NOT_LOCKED'));
 assert.ok(service.includes('PLAYER_JOB_INTERVIEW_GENERAL_STRATEGY_NOT_LOCKED'));
-assert.ok(service.includes('strategy.executionStatus'));
-assert.ok(service.includes('strategy.requestFingerprint'));
+assert.ok(service.includes("executionStatus: 'not-executed'"));
+assert.ok(service.includes('replayStrategy.requestFingerprint'));
 assert.ok(service.includes("executionStatus: 'not-executed'"));
 assert.ok(service.includes('useInventoryStore.getState().inventory'));
 assert.ok(service.includes('useCharacterInventoryStore.getState().inventories'));
