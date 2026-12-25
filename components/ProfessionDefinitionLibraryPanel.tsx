@@ -108,6 +108,12 @@ const ProfessionDefinitionLibraryPanel: React.FC<ProfessionDefinitionLibraryPane
   const [jobProfileIdsDraft, setJobProfileIdsDraft] = useState('');
   const [minimumAptitudeTierDraft, setMinimumAptitudeTierDraft] = useState('');
   const [minimumCultivationTierDraft, setMinimumCultivationTierDraft] = useState('');
+  const [promotionRulesJson, setPromotionRulesJson] = useState('[]');
+  const [careerTransitionsJson, setCareerTransitionsJson] = useState('[]');
+  const [retirementPolicyJson, setRetirementPolicyJson] = useState('{}');
+  const [salaryPolicyJson, setSalaryPolicyJson] = useState('{}');
+  const [uniquenessPolicyJson, setUniquenessPolicyJson] = useState('{}');
+  const [privateServicePolicyJson, setPrivateServicePolicyJson] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
@@ -168,6 +174,12 @@ const ProfessionDefinitionLibraryPanel: React.FC<ProfessionDefinitionLibraryPane
     setJobProfileIdsDraft(selected.jobProfileIds.join('、'));
     setMinimumAptitudeTierDraft(selected.entryRequirements.minimumAptitudeTier?.toString() || '');
     setMinimumCultivationTierDraft(selected.entryRequirements.minimumCultivationTier?.toString() || '');
+    setPromotionRulesJson(JSON.stringify(selected.promotionRules, null, 2));
+    setCareerTransitionsJson(JSON.stringify(selected.careerTransitions, null, 2));
+    setRetirementPolicyJson(JSON.stringify(selected.retirementPolicy, null, 2));
+    setSalaryPolicyJson(JSON.stringify(selected.salaryPolicy, null, 2));
+    setUniquenessPolicyJson(JSON.stringify(selected.uniquenessPolicy, null, 2));
+    setPrivateServicePolicyJson(selected.privateServicePolicy ? JSON.stringify(selected.privateServicePolicy, null, 2) : '');
   }, [selected?.id, selected?.definitionVersion, selected?.displayName, selected?.description, selected?.tags, selected?.skillTree]);
 
   useEffect(() => {
@@ -298,6 +310,14 @@ const ProfessionDefinitionLibraryPanel: React.FC<ProfessionDefinitionLibraryPane
           requiredQualificationIds,
           prerequisiteProfessionDefinitionIds: parseIdList(prerequisiteProfessionIdsDraft),
         },
+        promotionRules: JSON.parse(promotionRulesJson),
+        careerTransitions: JSON.parse(careerTransitionsJson),
+        retirementPolicy: JSON.parse(retirementPolicyJson),
+        salaryPolicy: JSON.parse(salaryPolicyJson),
+        uniquenessPolicy: JSON.parse(uniquenessPolicyJson),
+        ...(privateServicePolicyJson.trim()
+          ? { privateServicePolicy: JSON.parse(privateServicePolicyJson) }
+          : { privateServicePolicy: undefined }),
       };
       return updateDefinition({
         definitionId: selected.id,
@@ -549,7 +569,32 @@ const ProfessionDefinitionLibraryPanel: React.FC<ProfessionDefinitionLibraryPane
                         <textarea rows={2} value={jobProfileIdsDraft} onChange={event=>setJobProfileIdsDraft(event.target.value)} className="mt-1 w-full rounded border border-gray-800 bg-gray-950 px-2 py-1.5 text-[10px] text-white" />
                       </label>
                     </div>
-                    <p className="mt-2 text-[10px] text-gray-500">晋升规则 {selected.promotionRules.length} · 转职路径 {selected.careerTransitions.length} · 退役资格 {selected.retirementPolicy.requiredQualificationIds.length}（结构化规则编辑将在后续单元接入）</p>
+                    <div className="mt-3 grid grid-cols-1 gap-3 border-t border-gray-800 pt-3">
+                      <label className="text-[9px] text-gray-500">职业晋升规则 JSON
+                        <textarea rows={5} value={promotionRulesJson} onChange={event=>setPromotionRulesJson(event.target.value)}
+                          spellCheck={false} className="mt-1 w-full rounded border border-gray-800 bg-gray-950 px-2 py-1.5 font-mono text-[10px] text-white" />
+                      </label>
+                      <label className="text-[9px] text-gray-500">转职/职业演化路径 JSON
+                        <textarea rows={4} value={careerTransitionsJson} onChange={event=>setCareerTransitionsJson(event.target.value)}
+                          spellCheck={false} className="mt-1 w-full rounded border border-gray-800 bg-gray-950 px-2 py-1.5 font-mono text-[10px] text-white" />
+                      </label>
+                      <label className="text-[9px] text-gray-500">薪酬策略 JSON（雇主定义或固定年度薪资范围）
+                        <textarea rows={4} value={salaryPolicyJson} onChange={event=>setSalaryPolicyJson(event.target.value)}
+                          spellCheck={false} className="mt-1 w-full rounded border border-gray-800 bg-gray-950 px-2 py-1.5 font-mono text-[10px] text-white" />
+                      </label>
+                      <label className="text-[9px] text-gray-500">退役策略 JSON
+                        <textarea rows={4} value={retirementPolicyJson} onChange={event=>setRetirementPolicyJson(event.target.value)}
+                          spellCheck={false} className="mt-1 w-full rounded border border-gray-800 bg-gray-950 px-2 py-1.5 font-mono text-[10px] text-white" />
+                      </label>
+                      <label className="text-[9px] text-gray-500">职业唯一性策略 JSON（唯一职业/唯一能力由后续世界预留门控制）
+                        <textarea rows={4} value={uniquenessPolicyJson} onChange={event=>setUniquenessPolicyJson(event.target.value)}
+                          spellCheck={false} className="mt-1 w-full rounded border border-gray-800 bg-gray-950 px-2 py-1.5 font-mono text-[10px] text-white" />
+                      </label>
+                      {selected.privateServicePolicy && <label className="text-[9px] text-gray-500">专属服务约束 JSON（仅定义模板规则，不绑定具体服务对象）
+                        <textarea rows={3} value={privateServicePolicyJson} onChange={event=>setPrivateServicePolicyJson(event.target.value)}
+                          spellCheck={false} className="mt-1 w-full rounded border border-gray-800 bg-gray-950 px-2 py-1.5 font-mono text-[10px] text-white" />
+                      </label>}
+                    </div>
                     <p className="mt-1 text-[10px] text-gray-400">薪资政策：{selected.salaryPolicy.kind} · 唯一策略：{selected.uniquenessPolicy.scope}</p>
                     {selected.privateServicePolicy && <p className="mt-1 text-[10px] text-amber-200">专属服务：目标数 = 1 · 关系低于 {selected.privateServicePolicy.relationshipThresholdForResignationReview} 时触发离职评估（非自动解除合同）</p>}
                   </div>
