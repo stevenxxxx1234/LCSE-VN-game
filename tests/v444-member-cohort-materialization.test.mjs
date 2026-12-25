@@ -768,10 +768,10 @@ try {
 
   const serviceSource = readFileSync(new URL('../services/factionCohortMaterializationService.ts', import.meta.url), 'utf8');
   const panelSource = readFileSync(new URL('../components/FactionMemberCohortPanel.tsx', import.meta.url), 'utf8');
-  assert.ok(/description:\s*[\w$.]+\.description/.test(serviceSource));
-  assert.ok(/personalityTraitsText:\s*[\w$.]+\.personalityTraitsText/.test(serviceSource));
-  assert.ok(/motivation:\s*[\w$.]+\.motivation/.test(serviceSource));
-  assert.ok(/preferences:\s*\{\s*\.\.\.[\w$.]+\.preferences/.test(serviceSource));
+  assert.ok(serviceSource.includes("description: assertWorldTextAllowed(characterSnapshot.description, '角色简介')"));
+  assert.ok(serviceSource.includes("personalityTraitsText: assertWorldTextAllowed(characterSnapshot.personalityTraitsText, '人物性格')"));
+  assert.ok(serviceSource.includes("motivation: assertWorldTextAllowed(characterSnapshot.motivation, '人物动机')"));
+  assert.ok(serviceSource.includes('preferences: normalizeMemberProfilePreferences(characterSnapshot)'));
   assert.ok(serviceSource.includes('calculateLifespan(candidate)'),
     'the existing numeric rule pack must derive total lifespan from the preserved inputs');
   assert.ok(/lifeSupportHistory:\s*(?:structuredClone\()?[\w$.]+\.lifeSupportHistory/.test(serviceSource));
