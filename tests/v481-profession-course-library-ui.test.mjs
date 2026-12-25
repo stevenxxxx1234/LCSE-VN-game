@@ -21,7 +21,7 @@ for(const field of [
 ])assert.ok(panel.includes(field),field);
 for(const label of [
  '职业课程定义库','全部课程类型','课程结构 JSON','创建课程定义（draft，不开课）',
- '先在该职业定义中登记此课程 ID','复制为新课程','课程定义不执行开课、报名或技能授予',
+ '尚未在该职业定义中登记此课程 ID','请先在对应职业定义的“课程 ID”列表中登记该课程 ID','复制为新课程','课程定义不执行开课、报名或技能授予',
  '现有势力 Learning Offer 的学费和学习流程保持独立',
 ])assert.ok(panel.includes(label),label);
 assert.ok(panel.includes('validateProfessionCourseLibraryStateV1'));

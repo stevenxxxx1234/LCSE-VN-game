@@ -29,3 +29,8 @@ Adds `test:v481-profession-course-library-ui`, checking navigation, all key cour
 ## V481 fail-closed rendering hardening
 
 The course-library panel now guards the history-count display against a malformed persisted `records` field. Catalog validation continues to disable writes, and the panel no longer risks throwing while rendering the header before it can show the validation error.
+
+
+## V481 UI contract assertion correction
+
+The contract test now asserts the actual Chinese warning/confirmation strings shown by the component. The production UI already displayed the pre-registration warning and disabled creation unless the ID exists in the selected Profession Definition; only the stale wording in the static assertion was corrected.
