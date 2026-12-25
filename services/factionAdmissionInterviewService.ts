@@ -985,12 +985,15 @@ function resolvePlayerJobInterviewStrategyAssessmentSnapshotV1(input: {
       ...(itemOfferContext?{itemOffer:itemOfferContext}:{}),...(cashOfferContext?{cashOffer:cashOfferContext}:{}),
       ...(affectionOfferContext?{affectionOffer:affectionOfferContext}:{})},
   };
+  // This is a semantic evidence fingerprint, not a storage-version fingerprint.
+  // The evaluation transaction itself increments interview.revision and worldVersion;
+  // including either here would make a freshly committed evaluation self-invalidating.
   const fingerprint=interviewFingerprint({
-    sourceFingerprint:source.fingerprint,interviewRevision:interview.revision,
+    sourceFingerprint:source.fingerprint,
     strategyRequestFingerprint:strategy.requestFingerprint,selectedInterviewerIds:selectedIds,
     interviewerProfiles:selectedCharacters.map(row=>({characterId:row.characterId,name:row.name,gender:row.gender,age:row.age,
       description:row.description,personalityTraitsText:row.personalityTraitsText,motivation:row.motivation,preferences:row.preferences?.text||''})),
-    reviewerRelations,professionFit,context,playerBalance,worldVersion,
+    reviewerRelations,professionFit,context,playerBalance,
   });
   return {source,interview,strategy,reviewerRelations,thresholdSelectedIds,professionFit,thresholdPreview,context,fingerprint,
     sourceWorldVersion:worldVersion,evaluatedAtWorldHours:now};

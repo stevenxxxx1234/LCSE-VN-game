@@ -21,6 +21,10 @@ PRE-10 requires system + AI evaluation of the locked player strategy before any 
 - Uses the existing authoritative mutation transaction, idempotent request ID, application readback and stale-source rejection. The new evaluation is persisted within the existing A/B/C application record.
 - Adds a separate UI step and read-only report of AI evidence, directed affinities, skill-fit breakdown and threshold reference. It does not generate a story or erotic scene.
 
+## Evaluation fingerprint lifecycle correction
+
+The assessment fingerprint intentionally covers the semantic evidence snapshot (source application/job fingerprint, locked strategy fingerprint, selected interviewer identities/profiles, current directed affinities, exact profession fit, strategy context and cash/item evidence). It does **not** include the interview record revision or global worldVersion: committing the evaluation itself increments those storage/concurrency counters. Including either counter would make the stored evaluation stale immediately after its own successful write. The source worldVersion remains captured separately in the evaluation for audit, and the authoritative write still uses the original expectedWorldVersion and rechecks the complete semantic fingerprint before commit.
+
 ## Protected boundaries
 
 No story/erotic dispatcher or target lists are changed. No scene text is generated; no relationship is created/changed; no item is transferred; no currency is deducted/transferred; no stock/shareholding, faction capital, B membership, employment, permission or hiring fact is created. A later PRE-10 unit must dispatch the actual scene through the existing mode-specific action pipeline.
@@ -38,3 +42,4 @@ CI #784 compile repair: the service import now includes `FactionAdmissionIntervi
 
 
 CI #785 wording repair: the panel disclaimer was clarified to use the explicit phrase “尚未生成面试场景”, aligning its wording with the V456 no-scene-dispatch assertion. No evaluation, transaction or gameplay behavior changed.
+\n\nCI recovery fix: `V456` semantic assessment fingerprint no longer includes the `interviewers` record revision or global `worldVersion`, preventing the evaluation write from invalidating its own snapshot. The dedicated regression asserts the metadata exclusion while preserving independent optimistic concurrency and the stored source version.\n
