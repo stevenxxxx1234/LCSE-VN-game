@@ -29,3 +29,6 @@ Adds `test:v463-player-interview-round-scene-dispatch` as a blocking workflow st
 ## Status
 
 `IMPLEMENTED / BLOCKING_CI_PENDING / PRE10_PARTIAL`; after the full suite validates rounds 2–7, V464 remains to calculate a range-bounded salary outcome from the round history and implement negotiation without bypassing existing C-layer approval or authoritative hire/contract flows.
+
+
+CI historical assertion alignment: the shared panel template labels its button with `activeRoundNumber`; the V459 contract now checks that actual interpolated source expression while preserving its first-round coverage. No game behavior changed.

@@ -33,7 +33,7 @@ assert.ok(service.includes('rounds: [...liveProgress!.rounds, roundReceipt]'));
 assert.ok(service.includes('nextRoundNumber: undefined'));
 assert.ok(!service.slice(service.indexOf('export async function startPlayerJobInterviewRoundForAdmission(')).includes('hireCharacterToFaction('));
 assert.ok(panel.includes("makeRequestId('scene')"));
-assert.ok(panel.includes('开始第 ${roundNumber} 轮面试'));
+assert.ok(panel.includes('开始第 ${activeRoundNumber} 轮面试'));
 assert.ok(panel.includes('roundNumber,'));
 assert.ok(panel.includes('第 {interview.roundProgress.currentRound}/7 轮场景已提交'));
 assert.ok(panel.includes("['interviewers-materialized', 'interview-in-progress', 'completed', 'cancelled'].includes(interview.status)"));
