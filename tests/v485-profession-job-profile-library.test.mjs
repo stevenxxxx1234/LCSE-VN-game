@@ -33,7 +33,7 @@ assert.deepEqual(updated.records.map(x=>x.definition.definitionVersion),[1,2]);
 assert.throws(()=>lib.updateProfessionJobProfileDefinitionV1({state:updated,professions:p1,profileId:ids.main,expectedVersion:1,
  candidate:{...d,definitionVersion:3},source:'manual',updatedAtWorldHours:4}),/VERSION_CONFLICT/);
 assert.throws(()=>lib.updateProfessionJobProfileDefinitionV1({state:first,professions:p1,profileId:ids.main,expectedVersion:1,
- candidate:{...d,definitionVersion:2,lifecycle:'active'},source:'manual',updatedAtWorldHours:4}),/ACTIVATION_REQUIRES_VACANCY_BINDING_GATE/);
+ candidate:{...d,definitionVersion:2,lifecycle:'active'},source:'manual',updatedAtWorldHours:4}),/LIFECYCLE_CHANGE_REQUIRES_EXPLICIT_TRANSITION/);
 const dup=lib.duplicateProfessionJobProfileDefinitionV1({state:first,professions:p1,sourceProfileId:ids.main,newProfileId:ids.copy,
  newDisplayName:'岗位标准副本',createdAtWorldHours:5});
 assert.ok(lib.resolveCurrentProfessionJobProfileCatalogV1(dup,p1).some(x=>x.id===ids.copy));

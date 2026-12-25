@@ -27,3 +27,8 @@ Adds `test:v485-profession-job-profile-library` for create/bulk-create atomicity
 ## V485 exact Profession fixture selection correction
 
 The Profession Definition resolver returns the whole current catalog, including canonical seed definitions. The V485 fixture now selects its custom Profession Definition by exact ID instead of using the first sorted row. The production snapshot validation is unchanged.
+
+
+## V485 activation lifecycle assertion sync
+
+V491 formalizes activation as an explicit append-only transition. The earlier V485 regression now asserts the generic update path rejects any lifecycle change with `LIFECYCLE_CHANGE_REQUIRES_EXPLICIT_TRANSITION`, rather than expecting the older activation-only error. The stricter generic lifecycle lock is unchanged.
