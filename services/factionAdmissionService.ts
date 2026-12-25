@@ -59,6 +59,7 @@ function cloneSelection(selection: FactionAdmissionSelection): FactionAdmissionS
     requestMembership: selection.requestMembership,
     jobOpeningIds: [...selection.jobOpeningIds],
     jobSkillIdByOpeningId: { ...selection.jobSkillIdByOpeningId },
+    ...(selection.interviewerPreferenceText !== undefined ? { interviewerPreferenceText: selection.interviewerPreferenceText } : {}),
     retainExistingTerritorialAffiliationIds: [...selection.retainExistingTerritorialAffiliationIds],
     endExistingTerritorialAffiliationIds: [...selection.endExistingTerritorialAffiliationIds],
   };

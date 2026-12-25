@@ -154,6 +154,7 @@ on:
       - tests/v427-faction-position-five-tier.test.mjs
       - tests/v428-profession-position-work-shift-attendance.test.mjs
       - domain/factionAdmissionRules.ts
+      - docs/engineering/PRE_V20_72_PRE10_INTERVIEWER_PREFERENCE_INPUT_V449.md
       - tests/v429-faction-explicit-admission-plan.test.mjs
       - domain/factionOrganizationStructureRules.ts
       - domain/v430ModelExtensions.ts

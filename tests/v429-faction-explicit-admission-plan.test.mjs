@@ -129,6 +129,7 @@ const allThree = admission.validateFactionAdmissionSelection(plan, {
   jobSkillIdByOpeningId: { [gradedOpening.id]: 'skill:v429:operations' },
   retainExistingTerritorialAffiliationIds: [priorSouth.affiliationId],
   endExistingTerritorialAffiliationIds: [],
+  interviewerPreferenceText: '希望面试官熟悉运营流程与成本控制。',
 });
 assert.equal(allThree.ok, true);
 assert.deepEqual(allThree.selectedDimensions, ['A', 'B', 'C']);
@@ -307,5 +308,25 @@ assert.ok(admission.validateFactionAdmissionSelection(plan, {
   retainExistingTerritorialAffiliationIds: [],
   endExistingTerritorialAffiliationIds: [],
 }).errors.includes('FACTION_ADMISSION_MEMBERSHIP_SELECTION_INVALID'));
+
+assert.ok(admission.validateFactionAdmissionSelection(plan, {
+  territorialOptionIds: [], requestMembership: false, jobOpeningIds: [gradedOpening.id],
+  jobSkillIdByOpeningId: { [gradedOpening.id]: 'skill:v429:operations' },
+  retainExistingTerritorialAffiliationIds: [], endExistingTerritorialAffiliationIds: [],
+  interviewerPreferenceText: 'x'.repeat(1201),
+}).errors.includes('FACTION_ADMISSION_INTERVIEW_PREFERENCE_INVALID'));
+
+assert.ok(admission.validateFactionAdmissionSelection(plan, {
+  territorialOptionIds: [], requestMembership: true, jobOpeningIds: [],
+  retainExistingTerritorialAffiliationIds: [], endExistingTerritorialAffiliationIds: [],
+  interviewerPreferenceText: '希望面试官熟悉运营。',
+}).errors.includes('FACTION_ADMISSION_INTERVIEW_PREFERENCE_WITHOUT_C_APPLICATION'));
+
+assert.ok(admission.validateFactionAdmissionSelection(plan, {
+  territorialOptionIds: [], requestMembership: false, jobOpeningIds: [gradedOpening.id],
+  jobSkillIdByOpeningId: { [gradedOpening.id]: 'skill:v429:operations' },
+  retainExistingTerritorialAffiliationIds: [], endExistingTerritorialAffiliationIds: [],
+  interviewerPreferenceText: '妖兽背景面试官',
+}).errors.includes('FACTION_ADMISSION_INTERVIEW_PREFERENCE_CONTENT_FORBIDDEN'));
 
 console.log('V429 explicit A/B/C admission plan, territorial issuer scoping, B policy, C openings, nationality retention and no automatic migration — PASS');

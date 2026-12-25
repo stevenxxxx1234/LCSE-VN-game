@@ -163,6 +163,9 @@ export function FactionAdmissionReviewPanel({
                 ? application.selectedJobOptions.map(row =>
                   `${row.title} · 技能门槛 ${row.skillTier}/12${row.organizationPositionTier ? ` · C 层第 ${row.organizationPositionTier} 阶` : ' · 旧版未分级'}`)
                 : [];
+              const interviewerPreferenceSummary = dimension === 'C' && application.selection.interviewerPreferenceText?.trim()
+                ? ['申请者面试官偏好：' + application.selection.interviewerPreferenceText]
+                : [];
               return (
                 <div key={dimension} className="rounded border border-gray-800 bg-gray-900/60 p-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -172,7 +175,7 @@ export function FactionAdmissionReviewPanel({
                     </span>
                   </div>
                   <div className="mt-1 space-y-1 text-[11px] text-gray-400">
-                    {[...territorialSummary, ...membershipSummary, ...jobSummary].map((summary, index) =>
+                    {[...territorialSummary, ...membershipSummary, ...jobSummary, ...interviewerPreferenceSummary].map((summary, index) =>
                       <div key={index}>{summary}</div>)}
                   </div>
                   {pending && (

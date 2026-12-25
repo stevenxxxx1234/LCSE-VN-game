@@ -11,6 +11,7 @@ import { resolveFactionMembershipApplicationMode } from './factionMembershipAppl
 import { validateFactionJobOpening } from './professionRules';
 import { validateFactionPositionPolicy, type FactionPositionRoleKind, type FactionPositionTier } from './factionPositionRules';
 import { findWorldFactionLocations } from './worldTerritory';
+import { assertWorldTextAllowed } from './worldContentPolicy';
 
 export type FactionAdmissionApplicationStatus = 'pending' | 'partially-approved' | 'approved' | 'rejected' | 'withdrawn';
 export type FactionAdmissionDimensionStatus = 'pending' | 'approved' | 'rejected';
@@ -105,6 +106,8 @@ export interface FactionAdmissionSelection {
   jobOpeningIds: string[];
   /** Applicant-selected existing skill ID per opening; hiring never guesses among multiple skills. */
   jobSkillIdByOpeningId: Record<string, string>;
+  /** Optional untrusted interviewer preference for a player C-layer application only. */
+  interviewerPreferenceText?: string;
   /** Required only when requesting a new A-layer identity and prior A identities exist. */
   retainExistingTerritorialAffiliationIds: string[];
   /** Voluntary renunciation of selected resident/citizen records; military discharge is never self-service. */
@@ -372,6 +375,15 @@ export function validateFactionAdmissionSelection(
     }
   }
   if (typeof selection.requestMembership !== 'boolean') errors.push('FACTION_ADMISSION_MEMBERSHIP_SELECTION_INVALID');
+  if (selection.interviewerPreferenceText !== undefined) {
+    if (typeof selection.interviewerPreferenceText !== 'string' || selection.interviewerPreferenceText.length > 1200) {
+      errors.push('FACTION_ADMISSION_INTERVIEW_PREFERENCE_INVALID');
+    } else if (selection.interviewerPreferenceText.trim()) {
+      if (selectedJobs.length === 0) errors.push('FACTION_ADMISSION_INTERVIEW_PREFERENCE_WITHOUT_C_APPLICATION');
+      try { assertWorldTextAllowed(selection.interviewerPreferenceText, '求职面试官偏好说明'); }
+      catch { errors.push('FACTION_ADMISSION_INTERVIEW_PREFERENCE_CONTENT_FORBIDDEN'); }
+    }
+  }
   if (selection.requestMembership && !plan.membership) errors.push('FACTION_ADMISSION_MEMBERSHIP_NOT_AVAILABLE');
   if (selection.requestMembership && plan.existingActiveMembership) errors.push('FACTION_ADMISSION_MEMBERSHIP_ALREADY_ACTIVE');
   if (selectedJobs.some(row => plan.existingActiveEmploymentJobOpeningIds.includes(row.jobOpeningId))) {

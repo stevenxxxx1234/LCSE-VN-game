@@ -52,6 +52,7 @@ export function FactionAdmissionPanel({ factionId, applicantCharacterId: request
   const [requestMembership, setRequestMembership] = useState(false);
   const [jobOpeningIds, setJobOpeningIds] = useState<string[]>([]);
   const [jobSkillIdByOpeningId, setJobSkillIdByOpeningId] = useState<Record<string, string>>({});
+  const [interviewerPreferenceText, setInterviewerPreferenceText] = useState('');
   const [retainedAffiliationIds, setRetainedAffiliationIds] = useState<string[]>([]);
   const [endedAffiliationIds, setEndedAffiliationIds] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
@@ -75,6 +76,7 @@ export function FactionAdmissionPanel({ factionId, applicantCharacterId: request
       setRequestMembership(false);
       setJobOpeningIds([]);
       setJobSkillIdByOpeningId({});
+      setInterviewerPreferenceText('');
       setRetainedAffiliationIds([]);
       setEndedAffiliationIds([]);
       setError(nextPlan.errors.join('；'));
@@ -116,6 +118,7 @@ export function FactionAdmissionPanel({ factionId, applicantCharacterId: request
       delete next[jobOpeningId];
       return next;
     });
+    if (!checked && jobOpeningIds.length === 1) setInterviewerPreferenceText('');
   };
   const decideExistingAffiliation = (affiliationId: string, keep: boolean) => {
     setRetainedAffiliationIds(current => keep
@@ -137,6 +140,7 @@ export function FactionAdmissionPanel({ factionId, applicantCharacterId: request
         requestMembership,
         jobOpeningIds,
         jobSkillIdByOpeningId,
+        ...(jobOpeningIds.length > 0 && interviewerPreferenceText.trim() ? { interviewerPreferenceText: interviewerPreferenceText.trim() } : {}),
         retainExistingTerritorialAffiliationIds: retainedAffiliationIds,
         endExistingTerritorialAffiliationIds: endedAffiliationIds,
       };
@@ -254,6 +258,14 @@ export function FactionAdmissionPanel({ factionId, applicantCharacterId: request
             </select>
           </label>}
         </div>)}
+      {jobOpeningIds.length > 0 && <label className="ml-6 block text-[10px] text-gray-400">
+        面试官偏好（可选，最多 1200 字）
+        <textarea value={interviewerPreferenceText} maxLength={1200} rows={3} disabled={busy}
+          onChange={event => setInterviewerPreferenceText(event.target.value)}
+          placeholder="描述希望面试官熟悉的岗位经验、部门视角或评估重点。此处仅记录偏好，不代表面试官已经生成、应聘已通过或获得职位权限。"
+          className="mt-1 w-full rounded border border-gray-700 bg-gray-950 p-2 text-xs text-gray-200" />
+        <span className="text-[10px] text-gray-600">{interviewerPreferenceText.length}/1200 · 此文本仅用于后续面试官候选视角参考，不会创建人物或授权。</span>
+      </label>}
     </div>
 
     {pendingApplications.length > 0 && <div className="space-y-1 border-t border-gray-800 pt-2">
