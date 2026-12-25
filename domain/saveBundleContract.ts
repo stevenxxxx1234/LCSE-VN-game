@@ -10,10 +10,7 @@ import {
   resolveCurrentProfessionDefinitionCatalogV1,
   validateProfessionDefinitionLibraryStateV1,
 } from './professionDefinitionLibrary';
-import {
-  createEmptyProfessionQualificationLibraryStateV1,
-  validateProfessionQualificationLibraryStateV1,
-} from './professionQualificationLibrary';
+import { validateProfessionQualificationLibraryStateV1 } from './professionQualificationLibrary';
 import { isValidStoryArchiveSegments, MAX_STORY_ARCHIVE_SEGMENTS, isValidStoryArchiveManifest, isValidStoryArchiveEmbeddedPayload, isValidStoryArchiveLocalReference, type StoryArchiveSavePayload } from './storyArchiveRules';
 
 /** Contract for complete game-state backups. API credentials and media blobs are excluded. */
