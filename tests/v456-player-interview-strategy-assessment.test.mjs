@@ -60,7 +60,7 @@ assert.ok(panel.includes('场景前评估'));
 assert.ok(panel.includes('不是最终面试通过或录用结论'));
 assert.ok(panel.includes('尚未生成面试场景'));
 assert.ok(command.includes("| 'faction.admission.interview.evaluate'"));
-assert.ok(command.includes("'faction.admission.interview.strategy.configure', 'faction.admission.interview.evaluate', 'faction.admission.interview.scene.commit', 'faction.admission.interview.result.record', 'faction.cohort.member.materialize'"));
+assert.ok(command.includes("'faction.admission.interview.strategy.configure', 'faction.admission.interview.evaluate', 'faction.admission.interview.scene.commit', 'faction.admission.interview.result.record', 'faction.admission.interview.round.decision', 'faction.cohort.member.materialize'"));
 assert.ok(relation.includes('export function getDirectedAffinity(from: string, to: string): number'));
 assert.ok(ownership.includes('export function validateUniqueItemOwnership('));
 console.log('V456 evidence-grounded pre-scene AI review, deterministic relation/profession fit, transaction recheck/readback and no-world-mutation boundary — PASS');

@@ -41,3 +41,6 @@ CI #799 compile wiring repair: explicitly imports the new `FactionAdmissionInter
 
 
 CI #799 JSX narrowing repair: the result panel now uses a local `roundProgress` snapshot in the outer presence/result guard and a narrowed `resultProgress` alias inside the renderer. The continuation summary uses the same optional snapshot. This changes only TypeScript control-flow safety; the decision model and gameplay gates are unchanged.
+
+
+CI #801 historical contract synchronization: the V456 command-registry sequence assertion now includes the V461 `faction.admission.interview.round.decision` command. Production command ordering is unchanged; this only aligns the older static test with the append-only command registry.
