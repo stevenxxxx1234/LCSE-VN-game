@@ -260,18 +260,26 @@ async function commitWorldCommand<T>(commandType: GameCommandType, origin: strin
 
 function assertProfessionJobProfileReferences(
     get: () => WorldState,
-    override: Partial<Pick<WorldState,'professionDefinitionLibrary'|'professionQualificationLibrary'|'professionCourseLibrary'|'professionFacilityLibrary'|'professionJobProfileLibrary'>> = {},
-    phase: 'PREVIEW'|'COMMIT'|'READBACK' = 'COMMIT',
+    override: Partial<Pick<WorldState,
+        | 'professionDefinitionLibrary'
+        | 'professionQualificationLibrary'
+        | 'professionCourseLibrary'
+        | 'professionFacilityLibrary'
+        | 'professionJobProfileLibrary'
+    >> = {},
+    phase: 'PREVIEW' | 'COMMIT' | 'READBACK' = 'COMMIT',
 ): void {
-    const state=get();
-    const errors=validateProfessionJobProfileReferencesV1({
-        professionDefinitionLibrary:override.professionDefinitionLibrary??state.professionDefinitionLibrary,
-        professionQualificationLibrary:override.professionQualificationLibrary??state.professionQualificationLibrary,
-        professionCourseLibrary:override.professionCourseLibrary??state.professionCourseLibrary,
-        professionFacilityLibrary:override.professionFacilityLibrary??state.professionFacilityLibrary,
-        professionJobProfileLibrary:override.professionJobProfileLibrary??state.professionJobProfileLibrary,
+    const state = get();
+    const errors = validateProfessionJobProfileReferencesV1({
+        professionDefinitionLibrary: override.professionDefinitionLibrary ?? state.professionDefinitionLibrary,
+        professionQualificationLibrary: override.professionQualificationLibrary ?? state.professionQualificationLibrary,
+        professionCourseLibrary: override.professionCourseLibrary ?? state.professionCourseLibrary,
+        professionFacilityLibrary: override.professionFacilityLibrary ?? state.professionFacilityLibrary,
+        professionJobProfileLibrary: override.professionJobProfileLibrary ?? state.professionJobProfileLibrary,
     });
-    if(errors.length)throw new Error('PROFESSION_JOB_PROFILE_REFERENCE_'+phase+'_CONFLICT:'+errors.join('|'));
+    if (errors.length) {
+        throw new Error('PROFESSION_JOB_PROFILE_REFERENCE_' + phase + '_CONFLICT:' + errors.join('|'));
+    }
 }
 
 function commitProfessionQualificationLibraryMutation(
@@ -290,6 +298,7 @@ function commitProfessionQualificationLibraryMutation(
     const professionRevision = professionLibrary.revision;
     const professions = resolveCurrentWorldProfessionDefinitions(professionLibrary);
     const preview = apply(current, professions);
+    assertProfessionJobProfileReferences(get, { professionQualificationLibrary: preview }, 'PREVIEW');
     return commitWorldCommand(commandType, origin, {
         ...parameters,
         expectedRevision: current.revision,
@@ -302,6 +311,7 @@ function commitProfessionQualificationLibraryMutation(
         }
         const liveProfessions = resolveCurrentWorldProfessionDefinitions(latestProfessionLibrary);
         const next = apply(latest, liveProfessions);
+        assertProfessionJobProfileReferences(get, { professionQualificationLibrary: next }, 'COMMIT');
         set({ professionQualificationLibrary: next });
         return next;
     }).then(result => {
@@ -313,10 +323,10 @@ function commitProfessionQualificationLibraryMutation(
         if (errors.length || saved.revision !== preview.revision || JSON.stringify(saved) !== JSON.stringify(result)) {
             throw new Error('PROFESSION_QUALIFICATION_LIBRARY_READBACK_MISMATCH:' + errors.join('|'));
         }
-        assertProfessionJobProfileReferences(get,{},'READBACK');\n        return structuredClone(saved);
+        assertProfessionJobProfileReferences(get, {}, 'READBACK');
+        return structuredClone(saved);
     });
-\n        assertProfessionJobProfileReferences(get,{professionQualificationLibrary:next},'COMMIT');\n    assertProfessionJobProfileReferences(get,{professionQualificationLibrary:preview},'PREVIEW');}
-
+}
 
 function commitProfessionCourseLibraryMutation(
     get: () => WorldState,
@@ -333,6 +343,7 @@ function commitProfessionCourseLibraryMutation(
     const professionLibrary = get().professionDefinitionLibrary || createEmptyProfessionDefinitionLibraryStateV1();
     const professionRevision = professionLibrary.revision;
     const preview = apply(current, professionLibrary);
+    assertProfessionJobProfileReferences(get, { professionCourseLibrary: preview }, 'PREVIEW');
     return commitWorldCommand(commandType, origin, {
         ...parameters,
         expectedRevision: current.revision,
@@ -344,6 +355,7 @@ function commitProfessionCourseLibraryMutation(
             throw new Error('PROFESSION_COURSE_LIBRARY_REVISION_CONFLICT');
         }
         const next = apply(latest, latestProfessions);
+        assertProfessionJobProfileReferences(get, { professionCourseLibrary: next }, 'COMMIT');
         set({ professionCourseLibrary: next });
         return next;
     }).then(result => {
@@ -353,9 +365,10 @@ function commitProfessionCourseLibraryMutation(
         if (errors.length || saved.revision !== preview.revision || JSON.stringify(saved) !== JSON.stringify(result)) {
             throw new Error('PROFESSION_COURSE_LIBRARY_READBACK_MISMATCH:' + errors.join('|'));
         }
-        assertProfessionJobProfileReferences(get,{},'READBACK');\n        return structuredClone(saved);
+        assertProfessionJobProfileReferences(get, {}, 'READBACK');
+        return structuredClone(saved);
     });
-\n        assertProfessionJobProfileReferences(get,{professionCourseLibrary:next},'COMMIT');\n    assertProfessionJobProfileReferences(get,{professionCourseLibrary:preview},'PREVIEW');}
+}
 
 function commitProfessionFacilityLibraryMutation(
     get: () => WorldState,
@@ -372,6 +385,7 @@ function commitProfessionFacilityLibraryMutation(
     const professionLibrary = get().professionDefinitionLibrary || createEmptyProfessionDefinitionLibraryStateV1();
     const professionRevision = professionLibrary.revision;
     const preview = apply(current, professionLibrary);
+    assertProfessionJobProfileReferences(get, { professionFacilityLibrary: preview }, 'PREVIEW');
     return commitWorldCommand(commandType, origin, {
         ...parameters,
         expectedRevision: current.revision,
@@ -383,6 +397,7 @@ function commitProfessionFacilityLibraryMutation(
             throw new Error('PROFESSION_FACILITY_LIBRARY_REVISION_CONFLICT');
         }
         const next = apply(latest, latestProfessions);
+        assertProfessionJobProfileReferences(get, { professionFacilityLibrary: next }, 'COMMIT');
         set({ professionFacilityLibrary: next });
         return next;
     }).then(result => {
@@ -392,9 +407,10 @@ function commitProfessionFacilityLibraryMutation(
         if (errors.length || saved.revision !== preview.revision || JSON.stringify(saved) !== JSON.stringify(result)) {
             throw new Error('PROFESSION_FACILITY_LIBRARY_READBACK_MISMATCH:' + errors.join('|'));
         }
-        assertProfessionJobProfileReferences(get,{},'READBACK');\n        return structuredClone(saved);
+        assertProfessionJobProfileReferences(get, {}, 'READBACK');
+        return structuredClone(saved);
     });
-\n        assertProfessionJobProfileReferences(get,{professionFacilityLibrary:next},'COMMIT');\n    assertProfessionJobProfileReferences(get,{professionFacilityLibrary:preview},'PREVIEW');}
+}
 
 function commitProfessionJobProfileLibraryMutation(
     get: () => WorldState,
@@ -402,14 +418,20 @@ function commitProfessionJobProfileLibraryMutation(
     commandType: GameCommandType,
     origin: string,
     parameters: Record<string, unknown>,
-    apply: (current: ProfessionJobProfileLibraryStateV1, professions: ProfessionDefinitionLibraryStateV1) => ProfessionJobProfileLibraryStateV1,
+    apply: (
+        current: ProfessionJobProfileLibraryStateV1,
+        professions: ProfessionDefinitionLibraryStateV1,
+    ) => ProfessionJobProfileLibraryStateV1,
 ): Promise<ProfessionJobProfileLibraryStateV1> {
     const current = get().professionJobProfileLibrary || createEmptyProfessionJobProfileLibraryStateV1();
     const professionLibrary = get().professionDefinitionLibrary || createEmptyProfessionDefinitionLibraryStateV1();
     const professionRevision = professionLibrary.revision;
     const preview = apply(current, professionLibrary);
+    assertProfessionJobProfileReferences(get, { professionJobProfileLibrary: preview }, 'PREVIEW');
     return commitWorldCommand(commandType, origin, {
-        ...parameters, expectedRevision: current.revision, expectedProfessionRevision: professionRevision,
+        ...parameters,
+        expectedRevision: current.revision,
+        expectedProfessionRevision: professionRevision,
     }, () => {
         const latest = get().professionJobProfileLibrary || createEmptyProfessionJobProfileLibraryStateV1();
         const latestProfessions = get().professionDefinitionLibrary || createEmptyProfessionDefinitionLibraryStateV1();
@@ -417,6 +439,7 @@ function commitProfessionJobProfileLibraryMutation(
             throw new Error('PROFESSION_JOB_PROFILE_LIBRARY_REVISION_CONFLICT');
         }
         const next = apply(latest, latestProfessions);
+        assertProfessionJobProfileReferences(get, { professionJobProfileLibrary: next }, 'COMMIT');
         set({ professionJobProfileLibrary: next });
         return next;
     }).then(result => {
@@ -426,9 +449,10 @@ function commitProfessionJobProfileLibraryMutation(
         if (errors.length || saved.revision !== preview.revision || JSON.stringify(saved) !== JSON.stringify(result)) {
             throw new Error('PROFESSION_JOB_PROFILE_LIBRARY_READBACK_MISMATCH:' + errors.join('|'));
         }
-        assertProfessionJobProfileReferences(get,{},'READBACK');\n        return structuredClone(saved);
+        assertProfessionJobProfileReferences(get, {}, 'READBACK');
+        return structuredClone(saved);
     });
-\n        assertProfessionJobProfileReferences(get,{professionJobProfileLibrary:next},'COMMIT');\n    assertProfessionJobProfileReferences(get,{professionJobProfileLibrary:preview},'PREVIEW');}
+}
 
 function legacyEventId(event: WorldEvent, index: number): string {
     return event.id || `legacy-${index}-${event.turn}-${(event.description || '').slice(0, 24)}`;
@@ -1090,7 +1114,8 @@ export const useWorldStore = create<WorldState>()(
                 }
                 return structuredClone(saved);
             },
-\n                const profileLibrary=get().professionJobProfileLibrary||createEmptyProfessionJobProfileLibraryStateV1();
+
+                const profileLibrary=get().professionJobProfileLibrary||createEmptyProfessionJobProfileLibraryStateV1();
                 const expectedJobProfileRevision=profileLibrary.revision;
                 assertProfessionJobProfileReferences(get,{professionDefinitionLibrary:preview},'PREVIEW');
             createProfessionDefinitionsBulk: async input => {
@@ -1127,7 +1152,8 @@ export const useWorldStore = create<WorldState>()(
                 }
                 return structuredClone(saved);
             },
-\n                const profileLibrary=get().professionJobProfileLibrary||createEmptyProfessionJobProfileLibraryStateV1();
+
+                const profileLibrary=get().professionJobProfileLibrary||createEmptyProfessionJobProfileLibraryStateV1();
                 const expectedJobProfileRevision=profileLibrary.revision;
                 assertProfessionJobProfileReferences(get,{professionDefinitionLibrary:preview},'PREVIEW');
             updateProfessionDefinition: async input => {
@@ -1165,7 +1191,8 @@ export const useWorldStore = create<WorldState>()(
                 }
                 return structuredClone(saved);
             },
-\n                const profileLibrary=get().professionJobProfileLibrary||createEmptyProfessionJobProfileLibraryStateV1();
+
+                const profileLibrary=get().professionJobProfileLibrary||createEmptyProfessionJobProfileLibraryStateV1();
                 const expectedJobProfileRevision=profileLibrary.revision;
                 assertProfessionJobProfileReferences(get,{professionDefinitionLibrary:preview},'PREVIEW');
             duplicateProfessionDefinition: async input => {
@@ -1201,7 +1228,8 @@ export const useWorldStore = create<WorldState>()(
                 }
                 return structuredClone(saved);
             },
-\n                const profileLibrary=get().professionJobProfileLibrary||createEmptyProfessionJobProfileLibraryStateV1();
+
+                const profileLibrary=get().professionJobProfileLibrary||createEmptyProfessionJobProfileLibraryStateV1();
                 const expectedJobProfileRevision=profileLibrary.revision;
                 assertProfessionJobProfileReferences(get,{professionDefinitionLibrary:preview},'PREVIEW');
             retireProfessionDefinition: async input => {
@@ -1238,7 +1266,8 @@ export const useWorldStore = create<WorldState>()(
                 }
                 return structuredClone(saved);
             },
-\n                const profileLibrary=get().professionJobProfileLibrary||createEmptyProfessionJobProfileLibraryStateV1();
+
+                const profileLibrary=get().professionJobProfileLibrary||createEmptyProfessionJobProfileLibraryStateV1();
                 const expectedJobProfileRevision=profileLibrary.revision;
                 assertProfessionJobProfileReferences(get,{professionDefinitionLibrary:preview},'PREVIEW');
             createProfessionQualificationDefinition: async input => commitProfessionQualificationLibraryMutation(

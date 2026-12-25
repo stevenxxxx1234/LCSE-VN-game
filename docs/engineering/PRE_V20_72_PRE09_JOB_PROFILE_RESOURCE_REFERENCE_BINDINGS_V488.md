@@ -29,3 +29,8 @@ Adds `test:v488-profession-job-profile-reference-bindings` for tri-state semanti
 ## V488 fixture resource registration correction
 
 The reference-resolver fixture registers its Book and Tool IDs in the owning Profession Definition before constructing the Job Profile. This matches the existing Job Profile domain rule that every resource ID must be declared by the exact profession snapshot; no production validation was relaxed.
+
+
+## V488 transaction helper newline correction
+
+The first V488 run exposed malformed source line breaks in the WorldStore helper injection. The affected helper block has been rewritten as normal TypeScript functions; preview/commit/readback guards are preserved in the correct transaction positions. No rules or runtime behavior were relaxed.
