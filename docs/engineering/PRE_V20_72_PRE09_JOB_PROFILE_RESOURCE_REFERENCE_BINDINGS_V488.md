@@ -39,3 +39,8 @@ The first V488 run exposed malformed source line breaks in the WorldStore helper
 ## V488 alternate-profession fixture correction
 
 The conflict test now selects the repository's actual canonical `profession.life.educator` seed ID. The resolver behavior is unchanged; this only corrects a test fixture identifier to match the live profession catalog.
+
+
+## V488 Profession Definition command preflight placement correction
+
+The Job Profile catalog revision snapshot and PREVIEW reference check now execute inside each Profession Definition create/bulk/update/duplicate/retire action, immediately after the domain preview. The prior insertion had left these declarations outside the action bodies; this source-only structural repair keeps the intended cross-catalog optimistic revision and readback checks intact.

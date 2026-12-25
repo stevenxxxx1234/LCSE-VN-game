@@ -1083,6 +1083,9 @@ export const useWorldStore = create<WorldState>()(
             createProfessionDefinition: async input => {
                 const current = get().professionDefinitionLibrary || createEmptyProfessionDefinitionLibraryStateV1();
                 const preview = applyProfessionDefinitionCreateV1(current, input);
+                const profileLibrary = get().professionJobProfileLibrary || createEmptyProfessionJobProfileLibraryStateV1();
+                const expectedJobProfileRevision = profileLibrary.revision;
+                assertProfessionJobProfileReferences(get, { professionDefinitionLibrary: preview }, 'PREVIEW');
                 assertProfessionQualificationLibraryCompatible(get().professionQualificationLibrary, preview);
                 const result = await commitWorldCommand(
                     'world.profession-library.create',
@@ -1115,12 +1118,12 @@ export const useWorldStore = create<WorldState>()(
                 return structuredClone(saved);
             },
 
-                const profileLibrary=get().professionJobProfileLibrary||createEmptyProfessionJobProfileLibraryStateV1();
-                const expectedJobProfileRevision=profileLibrary.revision;
-                assertProfessionJobProfileReferences(get,{professionDefinitionLibrary:preview},'PREVIEW');
             createProfessionDefinitionsBulk: async input => {
                 const current = get().professionDefinitionLibrary || createEmptyProfessionDefinitionLibraryStateV1();
                 const preview = applyProfessionDefinitionBulkCreateV1(current, input);
+                const profileLibrary = get().professionJobProfileLibrary || createEmptyProfessionJobProfileLibraryStateV1();
+                const expectedJobProfileRevision = profileLibrary.revision;
+                assertProfessionJobProfileReferences(get, { professionDefinitionLibrary: preview }, 'PREVIEW');
                 assertProfessionQualificationLibraryCompatible(get().professionQualificationLibrary, preview);
                 const result = await commitWorldCommand(
                     'world.profession-library.bulk-create',
@@ -1153,12 +1156,12 @@ export const useWorldStore = create<WorldState>()(
                 return structuredClone(saved);
             },
 
-                const profileLibrary=get().professionJobProfileLibrary||createEmptyProfessionJobProfileLibraryStateV1();
-                const expectedJobProfileRevision=profileLibrary.revision;
-                assertProfessionJobProfileReferences(get,{professionDefinitionLibrary:preview},'PREVIEW');
             updateProfessionDefinition: async input => {
                 const current = get().professionDefinitionLibrary || createEmptyProfessionDefinitionLibraryStateV1();
                 const preview = applyProfessionDefinitionUpdateV1({ state: current, ...input });
+                const profileLibrary = get().professionJobProfileLibrary || createEmptyProfessionJobProfileLibraryStateV1();
+                const expectedJobProfileRevision = profileLibrary.revision;
+                assertProfessionJobProfileReferences(get, { professionDefinitionLibrary: preview }, 'PREVIEW');
                 assertProfessionQualificationLibraryCompatible(get().professionQualificationLibrary, preview);
                 const result = await commitWorldCommand(
                     'world.profession-library.update',
@@ -1192,12 +1195,12 @@ export const useWorldStore = create<WorldState>()(
                 return structuredClone(saved);
             },
 
-                const profileLibrary=get().professionJobProfileLibrary||createEmptyProfessionJobProfileLibraryStateV1();
-                const expectedJobProfileRevision=profileLibrary.revision;
-                assertProfessionJobProfileReferences(get,{professionDefinitionLibrary:preview},'PREVIEW');
             duplicateProfessionDefinition: async input => {
                 const current = get().professionDefinitionLibrary || createEmptyProfessionDefinitionLibraryStateV1();
                 const preview = applyProfessionDefinitionDuplicateV1({ state: current, ...input });
+                const profileLibrary = get().professionJobProfileLibrary || createEmptyProfessionJobProfileLibraryStateV1();
+                const expectedJobProfileRevision = profileLibrary.revision;
+                assertProfessionJobProfileReferences(get, { professionDefinitionLibrary: preview }, 'PREVIEW');
                 assertProfessionQualificationLibraryCompatible(get().professionQualificationLibrary, preview);
                 const result = await commitWorldCommand(
                     'world.profession-library.duplicate',
@@ -1229,12 +1232,12 @@ export const useWorldStore = create<WorldState>()(
                 return structuredClone(saved);
             },
 
-                const profileLibrary=get().professionJobProfileLibrary||createEmptyProfessionJobProfileLibraryStateV1();
-                const expectedJobProfileRevision=profileLibrary.revision;
-                assertProfessionJobProfileReferences(get,{professionDefinitionLibrary:preview},'PREVIEW');
             retireProfessionDefinition: async input => {
                 const current = get().professionDefinitionLibrary || createEmptyProfessionDefinitionLibraryStateV1();
                 const preview = applyProfessionDefinitionRetireV1({ state: current, ...input });
+                const profileLibrary = get().professionJobProfileLibrary || createEmptyProfessionJobProfileLibraryStateV1();
+                const expectedJobProfileRevision = profileLibrary.revision;
+                assertProfessionJobProfileReferences(get, { professionDefinitionLibrary: preview }, 'PREVIEW');
                 assertProfessionQualificationLibraryCompatible(get().professionQualificationLibrary, preview);
                 const result = await commitWorldCommand(
                     'world.profession-library.retire',
@@ -1267,9 +1270,6 @@ export const useWorldStore = create<WorldState>()(
                 return structuredClone(saved);
             },
 
-                const profileLibrary=get().professionJobProfileLibrary||createEmptyProfessionJobProfileLibraryStateV1();
-                const expectedJobProfileRevision=profileLibrary.revision;
-                assertProfessionJobProfileReferences(get,{professionDefinitionLibrary:preview},'PREVIEW');
             createProfessionQualificationDefinition: async input => commitProfessionQualificationLibraryMutation(
                 get, set, 'world.profession-qualification-library.create',
                 'world-store:profession-qualification:create',
