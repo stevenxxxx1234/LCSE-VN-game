@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import ProfessionQualificationLibraryPanel from './ProfessionQualificationLibraryPanel';
 import ProfessionCourseLibraryPanel from './ProfessionCourseLibraryPanel';
+import ProfessionJobProfileLibraryPanel from './ProfessionJobProfileLibraryPanel';
 import type { ProfessionDefinitionV1, ProfessionTrackV1, ProfessionSkillNodeV1 } from '../domain/professionDefinitionCatalog';
 import { ABILITY_CATEGORY_CATALOG } from '../domain/abilityCatalog';
 import {
@@ -124,6 +125,7 @@ const ProfessionDefinitionLibraryPanel: React.FC<ProfessionDefinitionLibraryPane
   const [privateServicePolicyJson, setPrivateServicePolicyJson] = useState('');
   const [qualificationLibraryVisible, setQualificationLibraryVisible] = useState(false);
   const [courseLibraryVisible, setCourseLibraryVisible] = useState(false);
+  const [jobProfileLibraryVisible, setJobProfileLibraryVisible] = useState(false);
   const [aiProposalCount, setAiProposalCount] = useState(6);
   const [aiProposalBrief, setAiProposalBrief] = useState('');
   const [aiProposalDrafts, setAiProposalDrafts] = useState<ProfessionDefinitionV1[]>([]);
@@ -451,6 +453,8 @@ const ProfessionDefinitionLibraryPanel: React.FC<ProfessionDefinitionLibraryPane
               className="rounded border border-emerald-800 px-2 py-1 text-[10px] text-emerald-200 hover:bg-emerald-950/50">资格定义库</button>
             <button type="button" onClick={() => setCourseLibraryVisible(true)}
               className="rounded border border-sky-800 px-2 py-1 text-[10px] text-sky-200 hover:bg-sky-950/50">课程定义库</button>
+            <button type="button" onClick={() => setJobProfileLibraryVisible(true)}
+              className="rounded border border-violet-800 px-2 py-1 text-[10px] text-violet-200 hover:bg-violet-950/50">岗位标准库</button>
             <button type="button" onClick={onClose} className="text-2xl leading-none hover:text-white">&times;</button>
           </div>
         </div>
@@ -788,6 +792,7 @@ const ProfessionDefinitionLibraryPanel: React.FC<ProfessionDefinitionLibraryPane
       </div>
       {qualificationLibraryVisible && <ProfessionQualificationLibraryPanel onClose={() => setQualificationLibraryVisible(false)} />}
       {courseLibraryVisible && <ProfessionCourseLibraryPanel onClose={() => setCourseLibraryVisible(false)} />}
+      {jobProfileLibraryVisible && <ProfessionJobProfileLibraryPanel onClose={() => setJobProfileLibraryVisible(false)} />}
     </div>
   );
 };
