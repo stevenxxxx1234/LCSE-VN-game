@@ -40,7 +40,7 @@ assert.ok(panel.includes('生成 / 重试本轮面试结果'));
 assert.ok(panel.includes('AI 模拟心声（假设，不是权威 NPC 内心事实）'));
 assert.ok(panel.includes('不写入角色记忆、人格、偏好、关系或权威世界状态'));
 assert.ok(panel.includes("makeRequestId('scene-result')"));
-assert.ok(panel.includes('第 {interview.roundProgress.currentRound}/7 轮面试结果'));
+assert.ok(panel.includes('第 {resultProgress.currentRound}/7 轮面试结果'));
 assert.ok(command.includes("| 'faction.admission.interview.result.record'"));
 assert.ok(command.includes("'faction.admission.interview.scene.commit', 'faction.admission.interview.result.record', 'faction.admission.interview.round.decision', 'faction.cohort.member.materialize'"));
 assert.ok(archive.includes('export async function getStoryArchiveSceneById('));

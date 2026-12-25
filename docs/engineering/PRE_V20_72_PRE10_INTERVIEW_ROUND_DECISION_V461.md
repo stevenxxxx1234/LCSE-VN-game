@@ -44,3 +44,6 @@ CI #799 JSX narrowing repair: the result panel now uses a local `roundProgress` 
 
 
 CI #801 historical contract synchronization: the V456 command-registry sequence assertion now includes the V461 `faction.admission.interview.round.decision` command. Production command ordering is unchanged; this only aligns the older static test with the append-only command registry.
+
+
+CI #802 historical UI contract synchronization: after V461 terminal result rendering introduced a locally narrowed `resultProgress` alias, the V460 source assertion was updated to reference that alias. The visible round number and result content are unchanged.
