@@ -15,7 +15,7 @@ assert.ok(action.includes('turnTransactionId: input.turnTransactionId'));
 assert.ok(action.includes('onNarrativePrepared: input.onNarrativePrepared'));
 const callback=action.indexOf('await options.onNarrativePrepared?.({');
 const commit=action.indexOf('await commitTurnTransaction(transactionId!)',callback);
-assert.ok(callback>=0 && commit>callback,'interview receipt must be written before the scene's parent transaction commits');
+assert.ok(callback>=0 && commit>callback,"interview receipt must be written before the scene parent transaction commits");
 const schedule=action.indexOf('function schedulePostCommitEroticStatusRefresh');
 const remember=action.indexOf('eroticStatusRefreshBySegment.set(refresh.segmentId, completion)',schedule);
 assert.ok(schedule>=0 && remember>schedule);

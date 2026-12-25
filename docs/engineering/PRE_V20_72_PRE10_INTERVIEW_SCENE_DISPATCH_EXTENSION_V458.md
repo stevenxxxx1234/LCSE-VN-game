@@ -24,3 +24,6 @@ No second scene-generation route is added. No global saved story/erotic target s
 ## Status
 
 `IMPLEMENTED / BLOCKING_CI_PENDING / PRE10_PARTIAL`; the next unit will implement persisted seven-round state and use this interface to begin a scene while atomically recording the created scene segment. Post-scene AI result-panel synthesis, relationship/offer resolution, pass/continue/fail decisions, salary adjustment, final authorized C-layer approval and protagonist-only exceptional application remain subsequent units.
+
+
+CI #790 repair: the V458 source-guard assertion message now avoids an unescaped apostrophe in a single-quoted JavaScript string. No production implementation or gameplay behavior changed.
