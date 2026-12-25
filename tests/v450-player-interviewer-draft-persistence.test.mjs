@@ -27,6 +27,8 @@ assert.ok(admission.includes('structuredClone(record.playerInterview)'));
 assert.ok(preview.includes('export async function preparePlayerJobInterviewerCharacterDrafts('));
 assert.ok(preview.includes('delete character.characterId'));
 assert.ok(preview.includes('delete character.entityVersion'));
+assert.ok(!preview.includes('executeAuthoritativeMutation'));
+assert.ok(persistence.includes("from './playerJobInterviewCandidateService'"));
 
 // Preparing drafts is an application-state write only. It must never add interviewer
 // Characters or relationship edges; those require a later selected-candidate command.

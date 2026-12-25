@@ -18,7 +18,7 @@ PRE-10 requires the three generated interviewers and their complete Character pa
 
 ## Authority and compatibility boundaries
 
-V450 creates no interviewer Character entities and no relationships, membership, Profession contracts, salary, items, cash or permissions. It only persists the already content-checked preview snapshots inside the applicant's existing C-layer admission application. It does not change NPC self-job application/review, existing direct-hire paths, A/B/C approval semantics, story/erotic mode dispatch or save-bundle keys.
+V448's full Character preview builder remains a separate, read-only `services/playerJobInterviewCandidateService.ts` module. The V450 application service imports that builder and only persists its returned preview snapshots.\n\nV450 creates no interviewer Character entities and no relationships, membership, Profession contracts, salary, items, cash or permissions. It only persists the already content-checked preview snapshots inside the applicant's existing C-layer admission application. It does not change NPC self-job application/review, existing direct-hire paths, A/B/C approval semantics, story/erotic mode dispatch or save-bundle keys.
 
 ## Verification
 
