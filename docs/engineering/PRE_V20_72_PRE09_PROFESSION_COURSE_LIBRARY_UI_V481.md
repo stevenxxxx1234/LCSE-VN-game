@@ -39,3 +39,8 @@ The contract test now asserts the actual Chinese warning/confirmation strings sh
 ## V481 UI assertion alignment
 
 The static UI contract matches the actual Chinese course-ID registration warning and creation gate shown by the component; this corrects test text only, not production behavior.
+
+
+## V481 assertion wording correction
+
+The contract test checks the exact registration warning strings displayed by the browser component; no production behavior changed.
