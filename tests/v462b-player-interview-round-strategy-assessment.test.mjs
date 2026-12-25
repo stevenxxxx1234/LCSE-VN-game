@@ -27,5 +27,5 @@ assert.ok(panel.includes('roundProgress?.roundStrategies?.find(row => row.round 
 assert.ok(panel.includes('activeRoundNumber > 1'));
 assert.ok(panel.includes('PRE-10 · 第 {activeRoundNumber} 轮面试策略'));
 assert.ok(panel.includes("roundNumber: activeRoundNumber as 1 | 2 | 3 | 4 | 5 | 6 | 7"));
-assert.ok(panel.includes("interview.status === 'interview-in-progress' || (interview.status === 'interviewers-materialized'"));
+assert.ok(panel.includes("interview.status === 'interviewers-materialized' || (interview.status === 'interview-in-progress'"));
 console.log('V462B round-scoped evidence and AI assessment, correct progress revision/readback, same strategy editor for rounds 2–7 — PASS');

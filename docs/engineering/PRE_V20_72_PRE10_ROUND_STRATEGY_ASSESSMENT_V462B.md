@@ -29,3 +29,6 @@ Adds `test:v462b-player-interview-round-strategy-assessment` as a blocking workf
 ## Status
 
 `IMPLEMENTED / BLOCKING_CI_PENDING / V462_IN_PROGRESS`; V463 will extend the existing scene start and result-reader functions to select the matching round strategy/evaluation, commit rounds 2–7 via the same TurnTransaction, and append exact round receipts.
+
+
+V462B test assertion alignment: the strategy panel guard is authored with the valid first-round status first and the continued-round status second. The static assertion now checks that exact ordering; UI and workflow logic are unchanged.
