@@ -51,8 +51,8 @@ import {
     type ProfessionQualificationCreateInputV1,
     type ProfessionQualificationBulkCreateInputV1,
     type ProfessionQualificationLibraryStateV1,
-    type ProfessionQualificationDefinitionV1,
 } from '../domain/professionQualificationLibrary';
+import type { ProfessionQualificationDefinitionV1 } from '../domain/professionQualificationRules';
 
 const SAVE_GAME_KEY = 'visualNovelWorldState_v2';
 
