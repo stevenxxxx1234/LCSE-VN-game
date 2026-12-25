@@ -24,6 +24,7 @@ assert.ok(save.includes('roundStrategies.sort((a, b) => a.round - b.round)'));
 assert.ok(save.includes('revision: currentProgress.revision + 1'));
 assert.ok(save.includes("roundNumber, strategyRevision: strategy.revision"));
 assert.ok(save.includes('savedRoundStrategy'));
+assert.ok(save.includes("if (!currentInterview) throw new Error('PLAYER_JOB_INTERVIEW_STRATEGY_APPLICATION_INTERVIEW_MISSING')"));
 assert.ok(save.includes('replayInterview.roundProgress?.roundStrategies?.find(row => row.round === roundNumber)'));
 assert.ok(save.includes("nextInterview = {\n          ...currentInterview,\n          strategy: committedStrategy"));
 assert.ok(!save.includes('transferItem('));

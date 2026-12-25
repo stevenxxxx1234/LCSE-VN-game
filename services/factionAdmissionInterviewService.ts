@@ -856,7 +856,8 @@ export async function savePlayerJobInterviewStrategyForAdmission(
         updatedAtWorldHours: nowAtCommit,
         ...(input.lockStrategy ? { lockedAtWorldHours: nowAtCommit } : {}),
       };
-      const currentInterview = rows[0].playerInterview;
+      const currentInterview = rows[0]?.playerInterview;
+      if (!currentInterview) throw new Error('PLAYER_JOB_INTERVIEW_STRATEGY_APPLICATION_INTERVIEW_MISSING');
       let nextInterview: FactionAdmissionPlayerInterviewV1;
       if (roundNumber === 1) {
         nextInterview = {

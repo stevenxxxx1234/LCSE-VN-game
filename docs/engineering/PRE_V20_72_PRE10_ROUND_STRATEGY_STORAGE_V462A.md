@@ -27,3 +27,6 @@ Adds `test:v462a-player-interview-round-strategy-storage` to the blocking PRE-01
 ## Status
 
 `IMPLEMENTED / BLOCKING_CI_PENDING / V462_IN_PROGRESS`. V462B extends the existing V456 assessment service and UI to evaluate each newly saved round strategy against fresh current relation/profession evidence. V463 then reuses the existing V458/V459 scene dispatcher and transaction for rounds 2–7.
+
+
+CI #805 compile repair: the write transaction now explicitly rejects a missing `playerInterview` before constructing either the round-one or later-round update. This narrows the optional persisted record at the mutation boundary without a type assertion.
