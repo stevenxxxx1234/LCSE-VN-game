@@ -1308,7 +1308,7 @@ export async function startPlayerJobInterviewRoundForAdmission(input: {
               currentRound: 1,
               maximumRounds: 7,
               rounds: [roundReceipt],
-              revision: (liveInterview.roundProgress?.revision || 0) + 1,
+              revision: 1,
               updatedAtWorldHours: committedAtWorldHours,
             };
             const nextInterview: FactionAdmissionPlayerInterviewV1 = {

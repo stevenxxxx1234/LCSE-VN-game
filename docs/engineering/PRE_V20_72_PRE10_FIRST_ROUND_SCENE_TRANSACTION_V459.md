@@ -34,3 +34,6 @@ Pre-CI review repair: the round runner imports its versioned progress/receipt co
 
 
 CI #793 TypeScript repair: the shared strategy-assessment snapshot now explicitly returns the already-resolved applicant and selected live interviewer Characters for round prompt construction. The scene callback's committed application is read through an explicit post-dispatch typed snapshot because assignment is made inside an async callback and is not visible to TypeScript control-flow analysis. Runtime/transaction logic is unchanged.
+
+
+CI #794 type repair: the initial round-progress record starts at revision 1. The service rejects any existing roundProgress before constructing this first record, so there is no prior progress revision to increment.
