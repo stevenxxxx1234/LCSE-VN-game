@@ -21,7 +21,8 @@ try{
  const seed=defs.find(x=>x.id==='profession.life.legal-services'),otherSeed=defs.find(x=>x.id==='profession.life.academic-education');
  assert.ok(seed&&otherSeed);
  const pid='profession.custom.v488',jid='job-profile.life.v488',qid='qualification.life.v488',cid='course.life.v488',fid='facility.life.v488';
- const pdef={...seed,id:pid,definitionVersion:1,jobProfileIds:[jid],qualificationIds:[qid],courseIds:[cid],facilityIds:[fid],
+ const pdef={...seed,id:pid,definitionVersion:1,jobProfileIds:[jid],qualificationIds:[qid],courseIds:[cid],
+  bookIds:['book.life.v488'],toolIds:['tool.life.v488'],facilityIds:[fid],
   provenance:{sourceKind:'player-authored',sourceId:pid,createdUnderCatalogVersion:1}};
  const ps=p.createProfessionDefinitionV1(p.createEmptyProfessionDefinitionLibraryStateV1(),{definition:pdef,source:'manual',createdAtWorldHours:1});
  const jd={schemaVersion:1,definitionVersion:1,id:jid,displayName:'岗位标准',description:'职业岗位能力标准。',lifecycle:'draft',

@@ -24,3 +24,8 @@ This unit validates definitions only. It does not create course sessions, learne
 ## Verification
 
 Adds `test:v488-profession-job-profile-reference-bindings` for tri-state semantics, historical snapshots, owner/retirement conflicts, SaveBundle compatibility and WorldStore transaction gates.
+
+
+## V488 fixture resource registration correction
+
+The reference-resolver fixture registers its Book and Tool IDs in the owning Profession Definition before constructing the Job Profile. This matches the existing Job Profile domain rule that every resource ID must be declared by the exact profession snapshot; no production validation was relaxed.
