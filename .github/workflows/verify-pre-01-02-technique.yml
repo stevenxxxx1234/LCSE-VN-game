@@ -116,6 +116,9 @@ on:
       - domain/playerJobInterviewSalaryPolicy.ts
       - tests/v466-player-interview-salary-acceptance.test.mjs
       - docs/engineering/PRE_V20_72_PRE10_INTERVIEW_SALARY_ACCEPTANCE_AND_HIRE_BINDING_V466.md
+      - domain/professionDefinitionCatalog.ts
+      - tests/v467-profession-definition-catalog.test.mjs
+      - docs/engineering/PRE_V20_72_PRE09_PROFESSION_DEFINITION_CATALOG_V467.md
       - tests/v447-player-job-interviewer-ai-provider.test.mjs
       - tests/v448-player-job-interviewer-character-drafts.test.mjs
       - docs/engineering/PRE_V20_72_PRE10_INTERVIEWER_DRAFT_PERSISTENCE_V450.md
@@ -581,6 +584,9 @@ jobs:
         run: |
           npx tsc --target ES2022 --module commonjs --moduleResolution node --lib ES2022,DOM --strict --skipLibCheck --rootDir . --outDir .test-build domain/playerJobInterviewSalaryPolicy.ts
           node tests/v466-player-interview-salary-acceptance.test.mjs
+
+      - name: Run V467 PRE-09 Profession Definition/Career Catalog
+        run: npm run test:v467-profession-definition-catalog
 
       - name: Run V442 TerritoryPopulation demographics and profile validation
         run: npm run test:v442-territory-population-model
