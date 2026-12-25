@@ -152,18 +152,27 @@ const afterPrerequisite=bulkCreate(afterDuplicate,[professionWithThree],{
 });
 assert.equal(afterPrerequisite.revision,5);
 assert.deepEqual(validateState(afterPrerequisite,[professionWithThree]),[]);
-assert.equal(getReferences(afterPrerequisite,[professionWithThree],qualificationId).length,2);
+assert.equal(getReferences(afterPrerequisite,[professionWithThree],qualificationId).length,1);
 
-const batchIds=['qualification.life.legal-services.compliance','qualification.life.legal-services.research'];
+const batchIds=[
+  'qualification.life.legal-services.compliance',
+  'qualification.life.legal-services.research',
+  'qualification.life.legal-services.advanced',
+];
 const professionWithBatch={...professionWithThree,qualificationIds:[...professionWithThree.qualificationIds,...batchIds]};
 const batch=bulkCreate(afterPrerequisite,[professionWithBatch],{
-  definitions:batchIds.map((id,index)=>makeQualification(id,{displayName:'法律专业拓展资格'+index})),
+  definitions:batchIds.map((id,index)=>makeQualification(id,{
+    displayName:'法律专业拓展资格'+index,
+    ...(index===2 ? {prerequisiteQualificationIds:[qualificationId]} : {}),
+  })),
   source:'manual',createdAtWorldHours:150,
 });
 assert.equal(batch.revision,6);
-assert.equal(batch.records.length,7,
-  'the batch appends two independent immutable qualification-definition snapshots');
+assert.equal(batch.records.length,8,
+  'the atomic batch appends three independent immutable qualification-definition snapshots');
 assert.deepEqual(validateState(batch,[professionWithBatch]),[]);
+assert.equal(getReferences(batch,[professionWithBatch],qualificationId).length,2,
+  'two distinct qualification definitions may reference the same prerequisite');
 const overflowId='qualification.life.legal-services.overflow';
 const professionWithOverflow={...professionWithBatch,qualificationIds:[...professionWithBatch.qualificationIds,overflowId]};
 assert.throws(()=>bulkCreate(batch,[professionWithOverflow],{
