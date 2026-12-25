@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { Character } from '../types';
 import type { FactionAdmissionApplicationRecord, FactionAdmissionInterviewerDraftV1 } from '../domain/factionAdmissionRules';
 import { useInventoryStore } from '../stores/useInventoryStore';
-import { preparePlayerJobInterviewForAdmission, selectPlayerJobInterviewersForAdmission, materializeSelectedPlayerJobInterviewersForAdmission, savePlayerJobInterviewStrategyForAdmission } from '../services/factionAdmissionInterviewService';
+import { preparePlayerJobInterviewForAdmission, selectPlayerJobInterviewersForAdmission, materializeSelectedPlayerJobInterviewersForAdmission, savePlayerJobInterviewStrategyForAdmission, evaluatePlayerJobInterviewStrategyForAdmission } from '../services/factionAdmissionInterviewService';
 import { useCharacterStore } from '../stores/useCharacterStore';
 import { useSettingsStore } from '../stores/useSettingsStore';
 
@@ -236,6 +236,19 @@ export function FactionAdmissionInterviewPanel({ factionId, applicantCharacterId
     }
   };
 
+  const evaluateStrategy = async () => {
+    if (busy || interview?.status !== 'interviewers-materialized' || interview.strategy?.status !== 'locked' || interview.strategy.evaluation) return;
+    setBusy(true); setError(''); setMessage('');
+    try {
+      await evaluatePlayerJobInterviewStrategyForAdmission({
+        factionId, applicationId: application.applicationId, actorCharacterId: applicantCharacterId,
+        requestId: makeRequestId('strategy-review'), aiConfig,
+      });
+      setMessage('策略文本与系统数值评估已保存。当前仍未生成面试场景、扣除资金、转移物品或改变关系；最终结果要在场景轮次结束后判定。');
+    } catch (reason) { setError(reason instanceof Error ? reason.message : String(reason)); }
+    finally { setBusy(false); }
+  };
+
   const saveSelection = async () => {
     if (busy || selectedIds.length < 1 || selectedIds.length > 3) return;
     setBusy(true);
@@ -312,12 +325,35 @@ export function FactionAdmissionInterviewPanel({ factionId, applicantCharacterId
           </div>
           <span className="text-[10px] text-gray-400">{strategyIsLocked ? '本轮策略已锁定' : savedStrategy ? '草稿已保存，可继续编辑' : '尚未保存策略'}</span>
         </div>
-        {strategyIsLocked ? <div className="space-y-1 text-[10px] text-gray-300">
+        {strategyIsLocked ? <div className="space-y-2 text-[10px] text-gray-300">
           <p>策略线路：{savedStrategy?.mode === 'erotic' ? '情爱交互模式' : '剧情互动模式'}</p>
           <p>总策略：{savedStrategy?.general.text}</p>
           {savedStrategy?.itemOffer && <p>物品投入意向：{savedStrategy.itemOffer.items.map(item => item.name).join('、')}；目标：{savedStrategy.itemOffer.targetKind === 'faction' ? '组织' : '面试官'}；未执行。</p>}
           {savedStrategy?.cashOffer && <p>资金投入意向：{savedStrategy.cashOffer.amount}；用途：{savedStrategy.cashOffer.purpose}；未执行。</p>}
           {savedStrategy?.affectionOffer?.locked && <p>情爱分支已锁定，目标：{savedStrategy.affectionOffer.targetCharacterIds.length} 名女性面试官。</p>}
+          {!savedStrategy?.evaluation && <div className="flex flex-wrap items-center gap-2 rounded border border-sky-900/50 p-2">
+            <p className="flex-1 text-[10px] text-gray-400">锁定后先评估策略因果、岗位目标与面试官针对性，并读取当前有向关系值和技能匹配度。评估不会生成剧情或改变世界状态。</p>
+            <button type="button" disabled={busy} onClick={evaluateStrategy} className="rounded bg-sky-700 px-3 py-2 text-[10px] font-semibold text-white disabled:opacity-40">{busy ? '评估中…' : '评估本轮面试策略'}</button>
+          </div>}
+          {savedStrategy?.evaluation && <div className="space-y-2 rounded border border-sky-900/60 bg-gray-950/60 p-2">
+            <div className="flex flex-wrap items-center justify-between gap-2"><span className="font-semibold text-sky-200">场景前评估 · 策略质量 {savedStrategy.evaluation.strategyQualityScore}/100</span><span className="text-gray-500">世界版本 {savedStrategy.evaluation.sourceWorldVersion}</span></div>
+            <p>{savedStrategy.evaluation.aiReview.overall.summary}</p>
+            <p>逻辑 {savedStrategy.evaluation.aiReview.overall.logicScore} · 因果 {savedStrategy.evaluation.aiReview.overall.causalScore} · 岗位目标 {savedStrategy.evaluation.aiReview.overall.jobAlignmentScore} · 针对性 {savedStrategy.evaluation.aiReview.overall.targetSpecificityScore}</p>
+            <div className="space-y-1"><p className="font-semibold text-gray-200">面试官关系（面试官对主角的值用于阈值参考）</p>
+              {savedStrategy.evaluation.system.reviewers.map(row => <p key={row.characterId}>{row.name}：面试官→主角 {row.interviewerToApplicantAffinity} · 主角→面试官 {row.applicantToInterviewerAffinity}{row.thresholdSelected?' · 纳入阈值参考':''}</p>)}
+            </div>
+            <div className="space-y-1"><p className="font-semibold text-gray-200">岗位技能匹配度：{savedStrategy.evaluation.system.professionFit.overallScore}%</p>
+              {savedStrategy.evaluation.system.professionFit.jobs.map(row => <p key={row.jobOpeningId}>{row.title}：{row.skillName}（{row.skillTier}/{row.positionTier} 阶）· {row.matchScore}%</p>)}
+            </div>
+            <p>阈值参考：{savedStrategy.evaluation.system.thresholdPreview.signal==='direct-threshold'?'达到直接阈值':savedStrategy.evaluation.system.thresholdPreview.signal==='composite-threshold'?'达到综合参考阈值':'尚未达到综合参考阈值'}
+              （关系均值 {savedStrategy.evaluation.system.thresholdPreview.averageInterviewerToApplicantAffinity}；综合参考 {savedStrategy.evaluation.system.thresholdPreview.compositeScore}/100）</p>
+            {savedStrategy.evaluation.aiReview.interviewerReviews.map(row=><p key={row.characterId}>面试官针对性 {candidates.find(candidate=>candidate.materializedCharacterId===row.characterId)?.character.name||row.characterId}：{row.targetingScore}/100 · {row.summary}</p>)}
+            {savedStrategy.evaluation.aiReview.itemOfferReview&&<p>物品相关性：{savedStrategy.evaluation.aiReview.itemOfferReview.relevanceScore}/100 · {savedStrategy.evaluation.aiReview.itemOfferReview.summary}</p>}
+            {savedStrategy.evaluation.aiReview.cashOfferReview&&<p>资金用途匹配：{savedStrategy.evaluation.aiReview.cashOfferReview.purposeFitScore}/100 · {savedStrategy.evaluation.aiReview.cashOfferReview.summary}</p>}
+            {savedStrategy.evaluation.aiReview.affectionOfferReview&&<p>情爱策略连贯性：{savedStrategy.evaluation.aiReview.affectionOfferReview.coherenceScore}/100 · {savedStrategy.evaluation.aiReview.affectionOfferReview.summary}</p>}
+            {savedStrategy.evaluation.aiReview.riskFlags.length>0&&<p className="text-amber-300">风险提示：{savedStrategy.evaluation.aiReview.riskFlags.join('；')}</p>}
+            <p className="text-[10px] text-amber-300">这是场景前策略评估，不是最终面试通过或录用结论。当前没有生成面试场景、转移物品、扣除资金或改变关系。</p>
+          </div>}
         </div> : <>
           <div className="space-y-1">
             <label className="text-[10px] font-semibold text-gray-300">物品栏投入（可选，仅限主角当前持有物品）</label>

@@ -10,6 +10,7 @@ import { validateRelationshipProposals } from '../domain/relationshipPresentatio
 import { buildCharacterBehaviorProfile, ensureCharacterProfileMemory } from '../domain/characterProfileRules';
 import '../domain/v216ModelExtensions';
 import { assertWorldTextAllowed } from '../domain/worldContentPolicy';
+import { validatePlayerJobInterviewStrategyAssessmentContextV1, validatePlayerJobInterviewStrategyTextAssessmentV1, type PlayerJobInterviewStrategyAssessmentContextV1, type PlayerJobInterviewStrategyTextAssessmentV1 } from '../domain/playerJobInterviewAssessmentRules';
 import { validateTechniqueDefinitionTextSuggestions, type TechniqueDefinitionSuggestionSeed, type TechniqueDefinitionTextSuggestion } from '../domain/techniqueLibraryImportRules';
 import {
     validatePlayerJobInterviewGenerationContextV1,
@@ -341,3 +342,26 @@ ${previousCardJson || '{}'}
 }
 
 
+
+
+/** AI evaluates only strategy text and profile targeting; deterministic code owns all game-state scores. */
+export async function generatePlayerJobInterviewStrategyTextAssessment(
+  contextInput: PlayerJobInterviewStrategyAssessmentContextV1,
+  strategyRequestFingerprint: string,
+  aiConfig: AIConfig,
+): Promise<PlayerJobInterviewStrategyTextAssessmentV1> {
+  const context=validatePlayerJobInterviewStrategyAssessmentContextV1(contextInput);
+  assertGeneratedWorldPayload(context,'玩家求职面试策略评估上下文');
+  if(typeof strategyRequestFingerprint!=='string'||!/^[a-f0-9]{8}$/.test(strategyRequestFingerprint))throw new Error('PLAYER_JOB_INTERVIEW_ASSESSMENT_FINGERPRINT_INVALID');
+  const provider=getAiProvider(aiConfig) as any;
+  if(typeof provider.generateJsonWithSystem!=='function')throw new Error('当前 AI 提供方不支持结构化策略评估。');
+  const systemPrompt=`你是玩家求职面试的策略文本评估器，不是世界状态写入器，也不是最终录用裁决器。
+只依据输入的岗位、组织、面试官公开面板信息和玩家策略文本，评估逻辑、因果链、岗位目标匹配、针对性，以及可选物品/资金/情爱分支是否与目标一致。
+禁止猜测或修改人物好感度、技能等阶、职业资格、余额、物品所有权、股权、组织资产、真实内心状态、关系变化或录用结果；这些均由确定性领域规则或后续实际场景系统处理。
+所有 evidenceQuotes 必须逐字引用输入中的至少四个字符的连续片段，不得伪造。没有依据的主张应降低分数并指出风险。
+严格返回 JSON：schemaVersion=1、applicationId、strategyRequestFingerprint、overall{logicScore,causalScore,jobAlignmentScore,targetSpecificityScore,summary,evidenceQuotes}、interviewerReviews[{characterId,targetingScore,summary,evidenceQuotes}]、可选 itemOfferReview{relevanceScore,summary,evidenceQuotes}、可选 cashOfferReview{purposeFitScore,summary,evidenceQuotes}、可选 affectionOfferReview{coherenceScore,summary,evidenceQuotes}、riskFlags[]。分数必须是0到100整数；面试官评估必须与输入面试官逐一对应；不存在的分支不得输出评估。不得输出额外字段。
+本阶段只评估，不得生成剧情、对话或场景文本，不得输出好感变化、录用/拒绝、转账或物品转移指令。`;
+  const raw=await provider.generateJsonWithSystem(systemPrompt,JSON.stringify({strategyRequestFingerprint,context}));
+  const safe=validateAiResponse(raw,'AI 玩家求职面试策略评估完整响应');
+  return validatePlayerJobInterviewStrategyTextAssessmentV1(safe,context,strategyRequestFingerprint);
+}

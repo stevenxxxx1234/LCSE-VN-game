@@ -8,6 +8,7 @@ import type { TerritorialAffiliationRecord, TerritorialAffiliationKind } from '.
 import { assertTerritorialAffiliationWorldReferences } from './territorialAffiliationRules';
 import { validateTerritorialAuthorityWorldGraph } from './territorialAuthorityRules';
 import { resolveFactionMembershipApplicationMode } from './factionMembershipApplicationRules';
+import type { PlayerJobInterviewStrategyTextAssessmentV1, PlayerJobInterviewProfessionFitV1, PlayerJobInterviewInterviewerRelationV1, PlayerJobInterviewThresholdPreviewV1 } from './playerJobInterviewAssessmentRules';
 import { validateFactionJobOpening } from './professionRules';
 import { validateFactionPositionPolicy, type FactionPositionRoleKind, type FactionPositionTier } from './factionPositionRules';
 import { findWorldFactionLocations } from './worldTerritory';
@@ -47,6 +48,27 @@ export interface FactionAdmissionInterviewItemSnapshotV1 {
   value: number;
 }
 
+export interface FactionAdmissionInterviewEvaluationV1 {
+  schemaVersion: 1;
+  status: 'pre-scene-reviewed';
+  requestId: string;
+  requestFingerprint: string;
+  evaluationFingerprint: string;
+  sourceFingerprint: string;
+  strategyRequestFingerprint: string;
+  sourceWorldVersion: number;
+  evaluatedAtWorldHours: number;
+  selectedInterviewerIds: string[];
+  system: {
+    reviewers: Array<PlayerJobInterviewInterviewerRelationV1 & { thresholdSelected: boolean }>;
+    professionFit: PlayerJobInterviewProfessionFitV1;
+    thresholdPreview: PlayerJobInterviewThresholdPreviewV1;
+  };
+  aiReview: PlayerJobInterviewStrategyTextAssessmentV1;
+  strategyQualityScore: number;
+  branchQualityScore: number | null;
+}
+
 export interface FactionAdmissionInterviewStrategyV1 {
   schemaVersion: 1;
   status: 'draft' | 'locked';
@@ -83,6 +105,8 @@ export interface FactionAdmissionInterviewStrategyV1 {
   createdAtWorldHours: number;
   updatedAtWorldHours: number;
   lockedAtWorldHours?: number;
+  /** Read-only pre-scene assessment; does not dispatch or mutate game facts. */
+  evaluation?: FactionAdmissionInterviewEvaluationV1;
 }
 
 export interface FactionAdmissionPlayerInterviewV1 {
