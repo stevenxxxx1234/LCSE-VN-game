@@ -44,7 +44,9 @@ assert.ok(panel.includes("makeRequestId('materialize')"));
 assert.ok(panel.includes('确认面试官并建立人物档案'));
 assert.ok(panel.includes('candidate.materializedCharacterId'));
 assert.ok(panel.includes("interview.status === 'interviewers-materialized'"));
-assert.ok(panel.includes("interview.status !== 'interviewers-materialized'"));
+// Interviewer choice remains editable only before Character materialization;
+ // after materialization and throughout the interview the selected cast is immutable.
+assert.ok(panel.includes("['candidate-drafts-ready', 'interviewers-selected'].includes(interview.status)"));
 const materialize=service.slice(service.indexOf('export async function materializeSelectedPlayerJobInterviewersForAdmission('));
 for(const forbidden of ['hireCharacterToFaction','applyGeneratedRelationshipCandidatesForCharacter','useRelationStore','transferItem(','transferCharacterCurrency(','profession.hire','membershipRecords'])assert.ok(!materialize.includes(forbidden),'must not create hire/membership/relationship/transfer effects: '+forbidden);
 console.log('V454 selected-only Character materialization, ECS rollback, identity/content readback and no-membership/no-hire/no-transfer — PASS');

@@ -37,3 +37,8 @@ CI #793 TypeScript repair: the shared strategy-assessment snapshot now explicitl
 
 
 CI #794 type repair: the initial round-progress record starts at revision 1. The service rejects any existing roundProgress before constructing this first record, so there is no prior progress revision to increment.
+
+
+## CI #795 historical UI guard synchronization
+
+The V454 materialization regression previously asserted only that the choice UI was hidden after the materialized state. V459 deliberately tightens that lifecycle: choices are editable only in `candidate-drafts-ready` and `interviewers-selected`; after materialization they stay immutable throughout the scene/result rounds. The legacy V454 source assertion now checks this stronger allowlist instead of requiring the superseded single-state negative check. No production UI behavior was weakened.
