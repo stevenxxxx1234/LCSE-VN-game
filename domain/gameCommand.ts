@@ -29,6 +29,7 @@ export type GameCommandType =
   | 'faction.admission.approve'
   | 'faction.admission.reject'
   | 'faction.admission.interview.prepare'
+  | 'faction.admission.interview.select'
   | 'faction.cohort.member.materialize'
   | 'equipment.equip'
   | 'equipment.unequip'
@@ -182,7 +183,7 @@ export const GAME_COMMAND_TYPES: readonly GameCommandType[] = [
   'territory.state.sovereignty.change',
   'territory.population.initialize', 'territory.population.census-adjust',
   'territory.population.profile-update',
-  'faction.admission.apply', 'faction.admission.withdraw', 'faction.admission.interview.prepare', 'faction.cohort.member.materialize',
+  'faction.admission.apply', 'faction.admission.withdraw', 'faction.admission.interview.prepare', 'faction.admission.interview.select', 'faction.cohort.member.materialize',
   'equipment.equip', 'equipment.unequip', 'combat.resolve-basic-attack', 'combat.resolve-round', 'combat.disposition', 'crafting.execute',
   'economy.service.deliver', 'economy.currency.transfer', 'economy.asset.purchase', 'economy.asset.sell', 'inheritance.distribute', 'npc-agent.decide', 'npc.work.execute', 'npc.social.execute', 'npc.job.apply', 'npc.job.review', 'world.advance', 'world.initialize', 'relationship.set', 'relationship.remove', 'world.npc-schedule',
   'world.scheduled-task.enqueue', 'world.scheduled-task.cancel',

@@ -6,7 +6,8 @@ import { useWorldStore } from '../stores/useWorldStore';
 import { useGameStore } from '../stores/useGameStore';
 import { executeAuthoritativeMutation } from './authoritativeMutation';
 import { allWorldFactions, mapWorldFactions } from '../domain/worldTerritory';
-import { buildFactionAdmissionPlan, validateFactionAdmissionSelection, type FactionAdmissionApplicationRecord, type FactionAdmissionPlayerInterviewV1 } from '../domain/factionAdmissionRules';
+import { buildFactionAdmissionPlan, validateFactionAdmissionSelection, type FactionAdmissionApplicationRecord, type FactionAdmissionPlayerInterviewV1, type FactionAdmissionSelection } from '../domain/factionAdmissionRules';
+import { validatePlayerJobInterviewerSelectionV1 } from '../domain/playerJobInterviewRules';
 import { validateFactionJobOpening } from '../domain/professionRules';
 import { useCharacterStore } from '../stores/useCharacterStore';
 
@@ -61,7 +62,19 @@ function resolvePlayerInterviewSource(factionId: string, applicationId: string):
   }
   const applicant = characterRows[0];
   const plan = buildFactionAdmissionPlan({ worldCountries: countries, factionId, character: applicant });
-  const selectionValidation = validateFactionAdmissionSelection(plan, application.selection);
+  // Interview preparation is a C-layer workflow. Revalidate only its own job selection;
+  // independent A/B decisions must not invalidate a still-pending C application.
+  const cSelection: FactionAdmissionSelection = {
+    territorialOptionIds: [],
+    requestMembership: false,
+    jobOpeningIds: [...application.selection.jobOpeningIds],
+    jobSkillIdByOpeningId: { ...application.selection.jobSkillIdByOpeningId },
+    ...(application.selection.interviewerPreferenceText !== undefined
+      ? { interviewerPreferenceText: application.selection.interviewerPreferenceText } : {}),
+    retainExistingTerritorialAffiliationIds: [],
+    endExistingTerritorialAffiliationIds: [],
+  };
+  const selectionValidation = validateFactionAdmissionSelection(plan, cSelection);
   if (!selectionValidation.ok || !selectionValidation.selectedDimensions.includes('C')) {
     throw new Error('PLAYER_JOB_INTERVIEW_C_APPLICATION_SELECTION_STALE:' + selectionValidation.errors.join(';'));
   }
@@ -97,13 +110,15 @@ function resolvePlayerInterviewSource(factionId: string, applicationId: string):
     factionName: faction.name,
     factionDescription: faction.description,
     organizationType: (faction as any).organizationType || null,
-    selectedDimensions: application.selectedDimensions,
-    dimensionStatuses: application.dimensionStatuses,
-    selection: application.selection,
+    cDimensionStatus: application.dimensionStatuses?.C ?? 'pending',
+    cSelection: {
+      jobOpeningIds: [...cSelection.jobOpeningIds],
+      jobSkillIdByOpeningId: { ...cSelection.jobSkillIdByOpeningId },
+      interviewerPreferenceText: cSelection.interviewerPreferenceText || '',
+    },
     selectedJobOptions: application.selectedJobOptions,
     openings: openingRows,
-    applicant: { characterId: applicant.characterId, entityVersion: applicant.entityVersion || 0, name: applicant.name, lifeStatus: applicant.lifeStatus },
-    existingCharacterNames: names,
+    applicant: { characterId: applicant.characterId, name: applicant.name, lifeStatus: applicant.lifeStatus },
   });
   return { factionId, applicantCharacterId: applicant.characterId!, factionName: faction.name, context, fingerprint, application };
 }
@@ -208,6 +223,127 @@ export async function preparePlayerJobInterviewForAdmission(input: {
     const rows = (latest?.factionAdmissionApplications || []).filter(row => row.applicationId === input.applicationId);
     if (rows.length !== 1 || rows[0].playerInterview?.generationRequestId !== input.requestId) {
       throw new Error('PLAYER_JOB_INTERVIEW_DRAFTS_POST_COMMIT_READBACK_MISMATCH');
+    }
+    return structuredClone(rows[0]);
+  }
+  return structuredClone(committed);
+}
+
+function assertInterviewerNamesRemainAvailable(names: readonly string[]): void {
+  const existing = new Set(interviewNameHints(useCharacterStore.getState().getAllCharacters()).map(normalizeCharacterDisplayName));
+  if (names.some(name => existing.has(normalizeCharacterDisplayName(name)))) {
+    throw new Error('PLAYER_JOB_INTERVIEW_SELECTED_CANDIDATE_NAME_ALREADY_EXISTS');
+  }
+}
+
+/**
+ * Persist the applicant's explicit choice of one, two or three from the exact
+ * three Character previews. This changes only the pending C-application interview
+ * state; it does not create Characters, relationships, employment or permissions.
+ */
+export async function selectPlayerJobInterviewersForAdmission(input: {
+  factionId: string;
+  applicationId: string;
+  actorCharacterId: string;
+  requestId: string;
+  selectedCandidateIds: string[];
+}): Promise<FactionAdmissionApplicationRecord> {
+  if (!input || !INTERVIEW_PREPARATION_REQUEST_PATTERN.test(input.requestId || '')) {
+    throw new Error('PLAYER_JOB_INTERVIEW_SELECTION_REQUEST_ID_INVALID');
+  }
+  if (!input.factionId?.trim() || !input.applicationId?.trim() || !input.actorCharacterId?.trim()) {
+    throw new Error('PLAYER_JOB_INTERVIEW_SELECTION_INPUT_INVALID');
+  }
+  const protagonistId = useCharacterStore.getState().getProtagonist()?.characterId;
+  if (!protagonistId || protagonistId !== input.actorCharacterId) throw new Error('PLAYER_JOB_INTERVIEW_PLAYER_ONLY');
+  const initial = resolvePlayerInterviewSource(input.factionId, input.applicationId);
+  if (initial.applicantCharacterId !== input.actorCharacterId) throw new Error('PLAYER_JOB_INTERVIEW_APPLICANT_MISMATCH');
+  const interview = initial.application.playerInterview;
+  if (!interview || !['candidate-drafts-ready', 'interviewers-selected'].includes(interview.status)) {
+    throw new Error('PLAYER_JOB_INTERVIEW_CANDIDATE_DRAFTS_NOT_READY');
+  }
+  if (interview.sourceFingerprint !== initial.fingerprint) {
+    throw new Error('PLAYER_JOB_INTERVIEW_C_SOURCE_CHANGED_REQUIRES_REGENERATION');
+  }
+  const candidateIds = interview.candidates.map(row => row.candidateId);
+  const selection = validatePlayerJobInterviewerSelectionV1(candidateIds, input.selectedCandidateIds);
+  if (!selection.ok) throw new Error(selection.errors.join(';'));
+  const selectedRows = interview.candidates.filter(row => selection.selectedCandidateIds.includes(row.candidateId));
+  assertInterviewerNamesRemainAvailable(selectedRows.map(row => row.character.name));
+  const worldVersion = useGameStore.getState().worldVersion || 0;
+  const commandId = 'cmd:faction-admission:interview-select:' + input.requestId;
+  const eventId = 'evt:faction-admission:interview-select:' + input.requestId;
+  let committed: FactionAdmissionApplicationRecord | null = null;
+  await executeAuthoritativeMutation({
+    mode: 'story',
+    commandType: 'faction.admission.interview.select',
+    actorId: input.actorCharacterId,
+    targetId: input.actorCharacterId,
+    commandId,
+    eventId,
+    origin: 'faction-admission:player-interviewer-selection',
+    expectedWorldVersion: worldVersion,
+    parameters: { factionId: input.factionId, applicationId: input.applicationId, requestId: input.requestId, selectedCandidateIds: selection.selectedCandidateIds, sourceFingerprint: interview.sourceFingerprint },
+    beforeExecute: async () => {
+      const latest = resolvePlayerInterviewSource(input.factionId, input.applicationId);
+      const latestInterview = latest.application.playerInterview;
+      if (latest.applicantCharacterId !== input.actorCharacterId || !latestInterview
+        || latest.fingerprint !== interview.sourceFingerprint
+        || latestInterview.sourceFingerprint !== interview.sourceFingerprint
+        || latestInterview.generationRequestId !== interview.generationRequestId) {
+        throw new Error('PLAYER_JOB_INTERVIEW_SOURCE_CHANGED_REQUIRES_REGENERATION');
+      }
+      const currentSelection = validatePlayerJobInterviewerSelectionV1(
+        latestInterview.candidates.map(row => row.candidateId), selection.selectedCandidateIds,
+      );
+      if (!currentSelection.ok) throw new Error(currentSelection.errors.join(';'));
+      const currentRows = latestInterview.candidates.filter(row => currentSelection.selectedCandidateIds.includes(row.candidateId));
+      assertInterviewerNamesRemainAvailable(currentRows.map(row => row.character.name));
+    },
+    mutate: async () => {
+      const countries = useWorldStore.getState().countries || [];
+      const factionRows = allWorldFactions(countries).filter(row => row.id === input.factionId);
+      if (factionRows.length !== 1) throw new Error('PLAYER_JOB_INTERVIEW_FACTION_NOT_FOUND_AT_SELECTION');
+      const faction = factionRows[0];
+      const applications = faction.factionAdmissionApplications || [];
+      const appRows = applications.filter(row => row.applicationId === input.applicationId);
+      if (appRows.length !== 1 || !appRows[0].playerInterview
+        || appRows[0].playerInterview.sourceFingerprint !== interview.sourceFingerprint
+        || appRows[0].playerInterview.generationRequestId !== interview.generationRequestId) {
+        throw new Error('PLAYER_JOB_INTERVIEW_APPLICATION_CHANGED_AT_SELECTION');
+      }
+      const currentInterview = appRows[0].playerInterview;
+      const currentCandidateIds = currentInterview.candidates.map(row => row.candidateId);
+      const checked = validatePlayerJobInterviewerSelectionV1(currentCandidateIds, selection.selectedCandidateIds);
+      if (!checked.ok) throw new Error(checked.errors.join(';'));
+      const nextInterview: FactionAdmissionPlayerInterviewV1 = {
+        ...structuredClone(currentInterview),
+        status: 'interviewers-selected',
+        selectedCandidateIds: checked.selectedCandidateIds,
+        revision: currentInterview.revision + 1,
+      };
+      const nextCountries = mapWorldFactions(countries, row => row.id === input.factionId
+        ? {
+            ...row,
+            factionAdmissionApplications: applications.map(application => application.applicationId === input.applicationId
+              ? { ...application, playerInterview: nextInterview } : application),
+          }
+        : row);
+      await useWorldStore.getState()._internal_setCountries(nextCountries);
+      const committedFaction = allWorldFactions(useWorldStore.getState().countries || []).find(row => row.id === input.factionId);
+      const committedRows = (committedFaction?.factionAdmissionApplications || []).filter(row => row.applicationId === input.applicationId);
+      if (committedRows.length !== 1 || JSON.stringify(committedRows[0].playerInterview) !== JSON.stringify(nextInterview)) {
+        throw new Error('PLAYER_JOB_INTERVIEW_SELECTION_READBACK_MISMATCH');
+      }
+      committed = committedRows[0];
+      return committedRows[0];
+    },
+  });
+  if (!committed) {
+    const latestFaction = allWorldFactions(useWorldStore.getState().countries || []).find(row => row.id === input.factionId);
+    const rows = (latestFaction?.factionAdmissionApplications || []).filter(row => row.applicationId === input.applicationId);
+    if (rows.length !== 1 || rows[0].playerInterview?.selectedCandidateIds.join('|') !== selection.selectedCandidateIds.join('|')) {
+      throw new Error('PLAYER_JOB_INTERVIEW_SELECTION_POST_COMMIT_READBACK_MISMATCH');
     }
     return structuredClone(rows[0]);
   }

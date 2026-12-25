@@ -36,7 +36,7 @@ export interface FactionAdmissionInterviewerDraftV1 {
 
 export interface FactionAdmissionPlayerInterviewV1 {
   schemaVersion: 1;
-  status: 'candidate-drafts-ready';
+  status: 'candidate-drafts-ready' | 'interviewers-selected' | 'interview-in-progress' | 'completed' | 'cancelled';
   generationRequestId: string;
   preparedAtWorldHours: number;
   sourceWorldVersion: number;
@@ -44,7 +44,7 @@ export interface FactionAdmissionPlayerInterviewV1 {
   preferenceSnapshot: string;
   candidates: FactionAdmissionInterviewerDraftV1[];
   selectedCandidateIds: string[];
-  revision: 1;
+  revision: number;
 }
 export interface FactionAdmissionApplicationRecord {
   schemaVersion: 1;

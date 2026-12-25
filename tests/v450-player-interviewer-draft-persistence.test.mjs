@@ -5,6 +5,7 @@ const preview = readFileSync(new URL('../services/playerJobInterviewCandidateSer
 const persistence = readFileSync(new URL('../services/factionAdmissionInterviewService.ts', import.meta.url), 'utf8');
 const admission = readFileSync(new URL('../services/factionAdmissionService.ts', import.meta.url), 'utf8');
 const rules = readFileSync(new URL('../domain/factionAdmissionRules.ts', import.meta.url), 'utf8');
+const interviewRules = readFileSync(new URL('../domain/playerJobInterviewRules.ts', import.meta.url), 'utf8');
 const commands = readFileSync(new URL('../domain/gameCommand.ts', import.meta.url), 'utf8');
 
 assert.ok(rules.includes('export interface FactionAdmissionInterviewerDraftV1'));
@@ -12,6 +13,12 @@ assert.ok(rules.includes('export interface FactionAdmissionPlayerInterviewV1'));
 assert.ok(rules.includes('playerInterview?: FactionAdmissionPlayerInterviewV1'));
 assert.ok(persistence.includes('export async function preparePlayerJobInterviewForAdmission('));
 assert.ok(persistence.includes('generatePlayerJobInterviewCandidateSeeds(initial.context, input.aiConfig)'));
+assert.ok(persistence.includes('const cSelection: FactionAdmissionSelection = {'));
+assert.ok(!persistence.includes('validateFactionAdmissionSelection(plan, application.selection)'));
+assert.ok(persistence.includes('cDimensionStatus: application.dimensionStatuses?.C ?? \'pending\''));
+assert.ok(persistence.includes('jobOpeningIds: [...cSelection.jobOpeningIds]'));
+assert.ok(!persistence.includes('dimensionStatuses: application.dimensionStatuses'));
+assert.ok(interviewRules.includes('validatePlayerJobInterviewerSelectionV1'));
 assert.ok(persistence.includes('preparePlayerJobInterviewerCharacterDrafts({ context: initial.context, candidates: seeds })'));
 assert.ok(persistence.includes('beforeExecute: async () =>'));
 assert.ok(persistence.includes('PLAYER_JOB_INTERVIEW_SOURCE_CHANGED_REQUIRES_RETRY'));
