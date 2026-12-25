@@ -11,7 +11,7 @@ const ids={main:'job-profile.life.v485-senior',copy:'job-profile.life.v485-copy'
 const base={...seed,id:pid,definitionVersion:1,jobProfileIds:Object.values(ids),
  provenance:{sourceKind:'player-authored',sourceId:pid,createdUnderCatalogVersion:1}};
 const p1=profession.createProfessionDefinitionV1(profession.createEmptyProfessionDefinitionLibraryStateV1(),{definition:base,source:'manual',createdAtWorldHours:1});
-const pSnap=profession.resolveCurrentProfessionDefinitionCatalogV1(p1)[0];
+const pSnap=profession.resolveCurrentProfessionDefinitionCatalogV1(p1).find(row=>row.id===pid);
 const make=(id,name)=>({schemaVersion:1,definitionVersion:1,id,displayName:name,description:'负责专业法律分析、研究与合规审查。',
  lifecycle:'draft',professionDefinitionId:pid,professionDefinitionVersion:1,careerTrack:'life',minimumCareerGrade:3,
  skillRequirements:[{skillNodeId:pSnap.skillTree.nodes[0].nodeId,minimumSkillTier:pSnap.skillTree.nodes[0].minimumSkillTier,required:true}],

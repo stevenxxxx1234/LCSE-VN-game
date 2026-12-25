@@ -22,3 +22,8 @@ The catalog is a reusable profession-level job standard. It is not an employer-s
 ## Verification
 
 Adds `test:v485-profession-job-profile-library` for create/bulk-create atomicity, exact Profession Definition snapshots, resource ID registration, history/version conflicts, duplication, retirement, AI locks and activation gating.
+
+
+## V485 exact Profession fixture selection correction
+
+The Profession Definition resolver returns the whole current catalog, including canonical seed definitions. The V485 fixture now selects its custom Profession Definition by exact ID instead of using the first sorted row. The production snapshot validation is unchanged.
