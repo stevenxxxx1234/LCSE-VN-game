@@ -9,6 +9,7 @@ import { useWorldStore } from '../stores/useWorldStore';
 import { useCharacterStore } from '../stores/useCharacterStore';
 import { useGameStore } from '../stores/useGameStore';
 import { submitFactionAdmissionApplication, withdrawFactionAdmissionApplication } from '../services/factionAdmissionService';
+import { FactionAdmissionInterviewPanel } from './FactionAdmissionInterviewPanel';
 
 export interface FactionAdmissionPanelProps {
   factionId: string;
@@ -47,6 +48,7 @@ function resolveCurrentApplicantCharacterId(): string {
 
 export function FactionAdmissionPanel({ factionId, applicantCharacterId: requestedApplicantId }: FactionAdmissionPanelProps) {
   const applicantCharacterId = requestedApplicantId || resolveCurrentApplicantCharacterId();
+  const worldCountries = useWorldStore(state => state.countries);
   const [plan, setPlan] = useState<FactionAdmissionPlan | null>(null);
   const [territorialOptionIds, setTerritorialOptionIds] = useState<string[]>([]);
   const [requestMembership, setRequestMembership] = useState(false);
@@ -95,7 +97,7 @@ export function FactionAdmissionPanel({ factionId, applicantCharacterId: request
   }, [factionId, applicantCharacterId]);
 
   const pendingApplications = useMemo(() => {
-    const rows = useWorldStore.getState().countries || [];
+    const rows = worldCountries || [];
     const factions = rows.flatMap(country => [
       ...(country.factions || []),
       ...(country.cities || []).flatMap(city => city.factions || []),
@@ -105,7 +107,7 @@ export function FactionAdmissionPanel({ factionId, applicantCharacterId: request
         row.applicantCharacterId === applicantCharacterId
         && (row.status === 'pending' || row.status === 'partially-approved'))
       : [];
-  }, [factionId, applicantCharacterId, plan]);
+  }, [worldCountries, factionId, applicantCharacterId]);
 
   const toggleTerritorial = (optionId: string, checked: boolean) => {
     setTerritorialOptionIds(current => checked
@@ -273,15 +275,23 @@ export function FactionAdmissionPanel({ factionId, applicantCharacterId: request
       </label>}
     </div>
 
-    {pendingApplications.length > 0 && <div className="space-y-1 border-t border-gray-800 pt-2">
+    {pendingApplications.length > 0 && <div className="space-y-2 border-t border-gray-800 pt-2">
       <div className="text-xs font-semibold text-amber-300">待审批申请</div>
-      {pendingApplications.map(application => <div key={application.applicationId} className="flex flex-wrap items-center justify-between gap-2 text-[10px] text-gray-400">
-        <span>
-          {application.selectedDimensions.map(dimension => `${dimension}:${application.dimensionStatuses?.[dimension] || 'pending'}`).join(' / ')}
-          · {application.status === 'partially-approved' ? '部分完成，等待其余维度审批' : '等待审批'}
-        </span>
-        {application.status === 'pending' && <button type="button" disabled={busy}
-          onClick={() => withdraw(application)} className="rounded bg-gray-800 px-2 py-1 text-red-300">撤回申请</button>}
+      {pendingApplications.map(application => <div key={application.applicationId} className="space-y-2 rounded border border-gray-800 p-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] text-gray-400">
+          <span>
+            {application.selectedDimensions.map(dimension => `${dimension}:${application.dimensionStatuses?.[dimension] || 'pending'}`).join(' / ')}
+            · {application.status === 'partially-approved' ? '部分完成，等待其余维度审批' : '等待审批'}
+          </span>
+          {application.status === 'pending' && <button type="button" disabled={busy}
+            onClick={() => withdraw(application)} className="rounded bg-gray-800 px-2 py-1 text-red-300">撤回申请</button>}
+        </div>
+        {application.selectedDimensions.includes('C') && application.dimensionStatuses?.C === 'pending' &&
+          <FactionAdmissionInterviewPanel
+            factionId={factionId}
+            applicantCharacterId={applicantCharacterId}
+            application={application}
+          />}
       </div>)}
     </div>}
 

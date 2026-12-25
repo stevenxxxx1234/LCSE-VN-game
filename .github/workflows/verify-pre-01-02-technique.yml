@@ -174,6 +174,9 @@ on:
       - services/authoritativeMutation.ts
       - tests/v434-game-command-async-transaction.test.mjs
       - docs/engineering/PRE_V20_72_PRE07_ASYNC_COMMAND_COMMIT_BOUNDARY_V434.md
+      - components/FactionAdmissionInterviewPanel.tsx
+      - tests/v453-player-interviewer-panel.test.mjs
+      - docs/engineering/PRE_V20_72_PRE10_INTERVIEWER_PANEL_UI_V453.md
       - components/FactionAdmissionPanel.tsx
       - components/FactionAdmissionReviewPanel.tsx
       - tests/v435-faction-admission-ui-integration.test.mjs
@@ -504,6 +507,9 @@ jobs:
 
       - name: Run V451 PRE-10 interviewer selection transaction
         run: npm run test:v451-player-interviewer-selection-transaction
+
+      - name: Run V453 PRE-10 player interviewer candidate review and selection UI
+        run: npm run test:v453-player-interviewer-panel
 
       - name: Run V442 TerritoryPopulation demographics and profile validation
         run: npm run test:v442-territory-population-model
