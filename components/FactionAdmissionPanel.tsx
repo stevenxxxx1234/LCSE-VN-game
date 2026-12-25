@@ -59,6 +59,9 @@ export function FactionAdmissionPanel({ factionId, applicantCharacterId: request
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
+  const dimensionHasErrors = (dimension: 'A' | 'B' | 'C') =>
+    !!(plan?.dimensionErrors?.[dimension] ?? plan?.errors ?? []).length;
+
   const refresh = () => {
     try {
       if (!applicantCharacterId) throw new Error('当前没有可识别的主角角色 ID，无法提交组织准入申请。');
@@ -189,8 +192,10 @@ export function FactionAdmissionPanel({ factionId, applicantCharacterId: request
       <button type="button" disabled={busy} onClick={refresh} className="rounded bg-gray-800 px-2 py-1 text-[10px] text-gray-300">刷新条件</button>
     </div>
 
-    {plan.errors.length > 0 && <div className="rounded border border-red-900/60 bg-red-950/30 p-2 text-xs text-red-300">
-      准入条件存在错误：{plan.errors.join('；')}
+    {plan.errors.length > 0 && <div className="rounded border border-red-900/60 bg-red-950/30 p-2 text-[10px] text-red-300">
+      分层准入条件提示（仅阻止对应维度，不影响其他独立维度）：
+      {(['A', 'B', 'C'] as const).filter(dimension => dimensionHasErrors(dimension)).map(dimension =>
+        <div key={dimension} className="mt-1">{dimension} 层：{(plan.dimensionErrors?.[dimension] ?? plan.errors).join('；')}</div>)}
     </div>}
     {plan.warnings.map((warning, index) => <p key={index} className="text-[10px] text-amber-400">{warning}</p>)}
 
@@ -198,7 +203,7 @@ export function FactionAdmissionPanel({ factionId, applicantCharacterId: request
       <div className="text-xs font-semibold text-emerald-300">A 层 · 领地身份</div>
       {plan.territorial.length === 0 ? <p className="text-[10px] text-gray-600">当前组织没有明确配置可由其签发的领地居民、公民或军籍身份。</p>
         : plan.territorial.map(option => <label key={option.optionId} className="flex items-start gap-2 rounded bg-gray-900/70 p-2 text-xs text-gray-300">
-          <input type="checkbox" className="mt-0.5" disabled={busy || plan.errors.length > 0 || option.alreadyActive}
+          <input type="checkbox" className="mt-0.5" disabled={busy || dimensionHasErrors('A') || option.alreadyActive}
             checked={territorialOptionIds.includes(option.optionId)}
             onChange={event => toggleTerritorial(option.optionId, event.target.checked)} />
           <span>{option.kind === 'citizen' ? '申请公民/国籍' : option.kind === 'resident' ? '申请居民身份' : `申请军籍（${option.militaryFactionId}）`}
@@ -227,7 +232,7 @@ export function FactionAdmissionPanel({ factionId, applicantCharacterId: request
       <div className="text-xs font-semibold text-sky-300">B 层 · 组织正式成员 / 会员</div>
       {!plan.membership ? <p className="text-[10px] text-gray-600">该组织没有启用新的五级成员计划；不会把旧姓名名单自动迁移为会员身份。</p>
         : <label className="flex items-center gap-2 text-xs text-gray-300">
-          <input type="checkbox" disabled={busy || plan.errors.length > 0 || plan.existingActiveMembership}
+          <input type="checkbox" disabled={busy || dimensionHasErrors('B') || plan.existingActiveMembership}
             checked={requestMembership}
             onChange={event => setRequestMembership(event.target.checked)} />
           申请加入为{plan.membership.programLabel}
@@ -240,7 +245,7 @@ export function FactionAdmissionPanel({ factionId, applicantCharacterId: request
       {plan.jobs.length === 0 ? <p className="text-[10px] text-gray-600">当前没有可申请的开放岗位。</p>
         : plan.jobs.map(job => <div key={job.jobOpeningId} className="rounded bg-gray-900/70 p-2 space-y-1">
           <label className="flex items-start gap-2 text-xs text-gray-300">
-            <input type="checkbox" className="mt-0.5" disabled={busy || plan.errors.length > 0 || plan.existingActiveEmploymentJobOpeningIds.includes(job.jobOpeningId) || job.eligibleSkills.length === 0}
+            <input type="checkbox" className="mt-0.5" disabled={busy || dimensionHasErrors('C') || plan.existingActiveEmploymentJobOpeningIds.includes(job.jobOpeningId) || job.eligibleSkills.length === 0}
               checked={jobOpeningIds.includes(job.jobOpeningId)}
               onChange={event => toggleJob(job.jobOpeningId, event.target.checked)} />
             <span>{job.title} · 技能资格 {job.skillTier}/12
@@ -282,7 +287,10 @@ export function FactionAdmissionPanel({ factionId, applicantCharacterId: request
 
     {message && <p className="text-xs text-emerald-300">{message}</p>}
     {error && <p className="text-xs text-red-300">{error}</p>}
-    <button type="button" disabled={busy || plan.errors.length > 0
+    <button type="button" disabled={busy
+      || (territorialOptionIds.length > 0 && dimensionHasErrors('A'))
+      || (requestMembership && dimensionHasErrors('B'))
+      || (jobOpeningIds.length > 0 && dimensionHasErrors('C'))
       || (!territorialOptionIds.length && !requestMembership && !jobOpeningIds.length)
       || jobOpeningIds.some(id => !jobSkillIdByOpeningId[id])
       || (territorialOptionIds.length > 0 && plan.existingActiveTerritorialAffiliations.some(row =>

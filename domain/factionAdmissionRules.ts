@@ -106,6 +106,8 @@ export interface FactionAdmissionJobOption {
   eligibleSkills: Array<{ skillId: string; skillName: string; tier: number }>;
 }
 
+export type FactionAdmissionDimensionErrors = Record<FactionAdmissionDimension, string[]>;
+
 export interface FactionAdmissionPlan {
   factionId: string;
   factionName: string;
@@ -118,6 +120,8 @@ export interface FactionAdmissionPlan {
   existingActiveEmploymentContractIds: string[];
   existingActiveEmploymentJobOpeningIds: string[];
   warnings: string[];
+  /** Dimension-local errors; aggregate errors remains for older read-only callers. */
+  dimensionErrors?: FactionAdmissionDimensionErrors;
   errors: string[];
 }
 
@@ -156,6 +160,14 @@ function sameStringSet(values: readonly string[]): boolean {
   return new Set(values).size === values.length;
 }
 
+/** Legacy plans without dimensionErrors retain their prior fail-closed aggregate behavior. */
+export function getFactionAdmissionDimensionErrors(
+  plan: FactionAdmissionPlan,
+  dimension: FactionAdmissionDimension,
+): string[] {
+  return plan.dimensionErrors?.[dimension] ?? plan.errors;
+}
+
 function roleLabel(programKind: string): string {
   switch (programKind) {
     case 'school-student': return '学校学员';
@@ -187,13 +199,23 @@ export function buildFactionAdmissionPlan(input: {
       existingActiveEmploymentContractIds: [],
       existingActiveEmploymentJobOpeningIds: [],
       warnings: [],
+      dimensionErrors: {
+        A: [locations.length ? 'FACTION_ADMISSION_TARGET_ID_AMBIGUOUS' : 'FACTION_ADMISSION_TARGET_NOT_FOUND'],
+        B: [locations.length ? 'FACTION_ADMISSION_TARGET_ID_AMBIGUOUS' : 'FACTION_ADMISSION_TARGET_NOT_FOUND'],
+        C: [locations.length ? 'FACTION_ADMISSION_TARGET_ID_AMBIGUOUS' : 'FACTION_ADMISSION_TARGET_NOT_FOUND'],
+      },
       errors: [locations.length ? 'FACTION_ADMISSION_TARGET_ID_AMBIGUOUS' : 'FACTION_ADMISSION_TARGET_NOT_FOUND'],
     };
   }
   const faction = locations[0].faction as Faction;
   const territorial: FactionAdmissionTerritorialOption[] = [];
   const warnings: string[] = [];
+  const dimensionErrors: FactionAdmissionDimensionErrors = { A: [], B: [], C: [] };
   const errors: string[] = [];
+  const addDimensionError = (dimension: FactionAdmissionDimension, message: string) => {
+    dimensionErrors[dimension].push(message);
+    errors.push(message);
+  };
 
   const activeAffiliations = (input.character.territorialAffiliations || [])
     .filter(row => row.status === 'active');
@@ -202,11 +224,11 @@ export function buildFactionAdmissionPlan(input: {
       input.character.territorialAffiliations || [], input.worldCountries,
     );
   } catch (error) {
-    errors.push(error instanceof Error ? error.message : 'FACTION_ADMISSION_EXISTING_TERRITORIAL_REFERENCES_INVALID');
+    addDimensionError('A', error instanceof Error ? error.message : 'FACTION_ADMISSION_EXISTING_TERRITORIAL_REFERENCES_INVALID');
   }
 
   const authorityValidation = validateTerritorialAuthorityWorldGraph(input.worldCountries);
-  if (!authorityValidation.ok) errors.push(...authorityValidation.errors);
+  if (!authorityValidation.ok) authorityValidation.errors.forEach(message => addDimensionError('A', message));
 
   const addTerritorial = (
     kind: TerritorialAffiliationKind,
@@ -274,7 +296,7 @@ export function buildFactionAdmissionPlan(input: {
       warnings.push('该组织为旧版成员兼容模式；统一 A/B/C 新准入流程不会推断或迁移旧 members[] 姓名名单。');
     }
   } catch (error) {
-    errors.push(error instanceof Error ? error.message : String(error));
+    addDimensionError('B', error instanceof Error ? error.message : String(error));
   }
 
   const activeEmployment = (input.character.professions || [])
@@ -284,7 +306,7 @@ export function buildFactionAdmissionPlan(input: {
     if (!opening.active || opening.openingsRemaining <= 0) continue;
     const openingErrors = validateFactionJobOpening(opening);
     if (openingErrors.length) {
-      errors.push(`FACTION_ADMISSION_JOB_OPENING_INVALID:${opening.id}:${openingErrors.join(';')}`);
+      addDimensionError('C', `FACTION_ADMISSION_JOB_OPENING_INVALID:${opening.id}:${openingErrors.join(';')}`);
       continue;
     }
     const positionPolicy = faction.positionPolicy;
@@ -292,12 +314,12 @@ export function buildFactionAdmissionPlan(input: {
     if (gradeMode === 'five-tier' && positionPolicy) {
       const policyErrors = validateFactionPositionPolicy(positionPolicy);
       if (policyErrors.length) {
-        errors.push(...policyErrors);
+        policyErrors.forEach(message => addDimensionError('C', message));
         continue;
       }
       if (!opening.organizationPositionRoleKind || !opening.organizationPositionTier
         || opening.organizationPositionTier < positionPolicy.initialTierByRoleKind[opening.organizationPositionRoleKind]) {
-        errors.push(`FACTION_ADMISSION_JOB_POSITION_GRADE_INVALID:${opening.id}`);
+        addDimensionError('C', `FACTION_ADMISSION_JOB_POSITION_GRADE_INVALID:${opening.id}`);
         continue;
       }
     }
@@ -349,6 +371,11 @@ export function buildFactionAdmissionPlan(input: {
     existingActiveEmploymentContractIds: uniqueActiveEmployment,
     existingActiveEmploymentJobOpeningIds: uniqueActiveEmploymentOpenings,
     warnings,
+    dimensionErrors: {
+      A: [...new Set(dimensionErrors.A)],
+      B: [...new Set(dimensionErrors.B)],
+      C: [...new Set(dimensionErrors.C)],
+    },
     errors: [...new Set(errors)],
   };
 }
@@ -379,7 +406,7 @@ export function validateFactionAdmissionCSelection(
   plan: FactionAdmissionPlan,
   selection: FactionAdmissionCSelection,
 ): FactionAdmissionCSelectionValidation {
-  const errors: string[] = [];
+  const errors: string[] = [...getFactionAdmissionDimensionErrors(plan, 'C')];
   const ids = selection?.jobOpeningIds;
   if (!Array.isArray(ids) || ids.some(id => typeof id !== 'string' || !id.trim()) || !sameStringSet(ids)) {
     errors.push('FACTION_ADMISSION_C_JOB_IDS_INVALID_OR_DUPLICATE');
@@ -419,7 +446,15 @@ export function validateFactionAdmissionSelection(
   plan: FactionAdmissionPlan,
   selection: FactionAdmissionSelection,
 ): FactionAdmissionSelectionValidation {
-  const errors = [...plan.errors];
+  const requestedA = Array.isArray(selection?.territorialOptionIds) && selection.territorialOptionIds.length > 0;
+  const requestedB = selection?.requestMembership === true;
+  const requestedC = (Array.isArray(selection?.jobOpeningIds) && selection.jobOpeningIds.length > 0)
+    || (typeof selection?.interviewerPreferenceText === 'string' && !!selection.interviewerPreferenceText.trim());
+  const errors = [
+    ...(requestedA ? getFactionAdmissionDimensionErrors(plan, 'A') : []),
+    ...(requestedB ? getFactionAdmissionDimensionErrors(plan, 'B') : []),
+    ...(requestedC ? getFactionAdmissionDimensionErrors(plan, 'C') : []),
+  ];
   const arrays = [
     selection.territorialOptionIds,
     selection.jobOpeningIds,

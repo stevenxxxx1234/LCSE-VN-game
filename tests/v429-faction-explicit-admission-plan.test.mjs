@@ -285,6 +285,66 @@ const isolatedC = admission.validateFactionAdmissionCSelection({
 assert.equal(isolatedC.ok, true);
 assert.equal(isolatedC.selectedJobs.length, 1);
 assert.deepEqual(isolatedC.errors, []);
+// Admission diagnostics are scoped by A/B/C. An error in one layer must not
+// make otherwise-valid independent dimensions unavailable.
+const dimensionScopedCompanyPlan = {
+  ...companyPlan,
+  errors: ['A_LAYER_REFERENCE_INVALID', 'B_LAYER_POLICY_INVALID'],
+  dimensionErrors: {
+    A: ['A_LAYER_REFERENCE_INVALID'],
+    B: ['B_LAYER_POLICY_INVALID'],
+    C: [],
+  },
+};
+const cOnlyWithAbErrors = admission.validateFactionAdmissionSelection(dimensionScopedCompanyPlan, {
+  territorialOptionIds: [],
+  requestMembership: false,
+  jobOpeningIds: [companyPlan.jobs[0].jobOpeningId],
+  jobSkillIdByOpeningId: { [companyPlan.jobs[0].jobOpeningId]: 'skill:v429:operations' },
+  retainExistingTerritorialAffiliationIds: [],
+  endExistingTerritorialAffiliationIds: [],
+});
+assert.equal(cOnlyWithAbErrors.ok, true);
+assert.deepEqual(cOnlyWithAbErrors.selectedDimensions, ['C']);
+assert.deepEqual(cOnlyWithAbErrors.errors, []);
+const bAndCWithAError = admission.validateFactionAdmissionSelection({
+  ...associationPlan,
+  errors: ['A_LAYER_REFERENCE_INVALID'],
+  dimensionErrors: { A: ['A_LAYER_REFERENCE_INVALID'], B: [], C: [] },
+}, {
+  territorialOptionIds: [],
+  requestMembership: true,
+  jobOpeningIds: [associationOpening.id],
+  jobSkillIdByOpeningId: { [associationOpening.id]: 'skill:v429:operations' },
+  retainExistingTerritorialAffiliationIds: [],
+  endExistingTerritorialAffiliationIds: [],
+});
+assert.equal(bAndCWithAError.ok, true);
+assert.deepEqual(bAndCWithAError.selectedDimensions, ['B', 'C']);
+const aSelectionWithAError = admission.validateFactionAdmissionSelection({
+  ...plan,
+  errors: ['A_LAYER_REFERENCE_INVALID'],
+  dimensionErrors: { A: ['A_LAYER_REFERENCE_INVALID'], B: [], C: [] },
+}, {
+  territorialOptionIds: [plan.territorial.find(row => row.kind === 'citizen').optionId],
+  requestMembership: false,
+  jobOpeningIds: [],
+  retainExistingTerritorialAffiliationIds: [priorSouth.affiliationId],
+  endExistingTerritorialAffiliationIds: [],
+});
+assert.equal(aSelectionWithAError.ok, false);
+assert.ok(aSelectionWithAError.errors.includes('A_LAYER_REFERENCE_INVALID'));
+const cSelectionWithCError = admission.validateFactionAdmissionCSelection({
+  ...companyPlan,
+  errors: ['C_LAYER_OPENING_INVALID'],
+  dimensionErrors: { A: [], B: [], C: ['C_LAYER_OPENING_INVALID'] },
+}, {
+  jobOpeningIds: [companyPlan.jobs[0].jobOpeningId],
+  jobSkillIdByOpeningId: { [companyPlan.jobs[0].jobOpeningId]: 'skill:v429:operations' },
+});
+assert.equal(cSelectionWithCError.ok, false);
+assert.ok(cSelectionWithCError.errors.includes('C_LAYER_OPENING_INVALID'));
+
 
 // Existing membership, contract and already-active A identity cannot be
 // duplicated by the plan. It must leave the relevant dimension unchanged.
