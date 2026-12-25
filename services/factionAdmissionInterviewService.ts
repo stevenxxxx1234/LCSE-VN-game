@@ -1,5 +1,5 @@
 import type { AIConfig, Character } from '../types';
-import { normalizeCharacterDisplayName } from '../domain/characterIdentityRules';
+import { normalizeCharacterDisplayName, assertUniqueCharacterDisplayName } from '../domain/characterIdentityRules';
 import { preparePlayerJobInterviewerCharacterDrafts } from './playerJobInterviewCandidateService';
 import { generatePlayerJobInterviewCandidateSeeds } from './aiService';
 import { useWorldStore } from '../stores/useWorldStore';
@@ -9,6 +9,7 @@ import { allWorldFactions, mapWorldFactions } from '../domain/worldTerritory';
 import { buildFactionAdmissionPlan, validateFactionAdmissionCSelection, type FactionAdmissionApplicationRecord, type FactionAdmissionPlayerInterviewV1 } from '../domain/factionAdmissionRules';
 import { validatePlayerJobInterviewerSelectionV1 } from '../domain/playerJobInterviewRules';
 import { validateFactionJobOpening } from '../domain/professionRules';
+import { assertGeneratedWorldPayload, assertFemaleDescriptionPayload } from '../domain/worldContentPolicy';
 import { useCharacterStore } from '../stores/useCharacterStore';
 
 const INTERVIEW_PREPARATION_REQUEST_PATTERN = /^[a-zA-Z0-9:._-]{3,120}$/;
@@ -342,6 +343,171 @@ export async function selectPlayerJobInterviewersForAdmission(input: {
     const rows = (latestFaction?.factionAdmissionApplications || []).filter(row => row.applicationId === input.applicationId);
     if (rows.length !== 1 || rows[0].playerInterview?.selectedCandidateIds.join('|') !== selection.selectedCandidateIds.join('|')) {
       throw new Error('PLAYER_JOB_INTERVIEW_SELECTION_POST_COMMIT_READBACK_MISMATCH');
+    }
+    return structuredClone(rows[0]);
+  }
+  return structuredClone(committed);
+}
+
+
+/** Selected-only Character creation inside the existing ECS + WorldStore transaction. */
+export async function materializeSelectedPlayerJobInterviewersForAdmission(input: {
+  factionId: string; applicationId: string; actorCharacterId: string; requestId: string;
+}): Promise<FactionAdmissionApplicationRecord> {
+  if (!input || !INTERVIEW_PREPARATION_REQUEST_PATTERN.test(input.requestId || '')) throw new Error('PLAYER_JOB_INTERVIEW_MATERIALIZE_REQUEST_ID_INVALID');
+  if (!input.factionId?.trim() || !input.applicationId?.trim() || !input.actorCharacterId?.trim()) throw new Error('PLAYER_JOB_INTERVIEW_MATERIALIZE_INPUT_INVALID');
+  const protagonistId = useCharacterStore.getState().getProtagonist()?.characterId;
+  if (!protagonistId || protagonistId !== input.actorCharacterId) throw new Error('PLAYER_JOB_INTERVIEW_PLAYER_ONLY');
+  const initial = resolvePlayerInterviewSource(input.factionId, input.applicationId);
+  if (initial.applicantCharacterId !== input.actorCharacterId) throw new Error('PLAYER_JOB_INTERVIEW_APPLICANT_MISMATCH');
+  const interview = initial.application.playerInterview;
+  if (!interview) throw new Error('PLAYER_JOB_INTERVIEW_CANDIDATE_DRAFTS_NOT_READY');
+  const selectedIds = [...interview.selectedCandidateIds];
+  const selectedDrafts = interview.candidates.filter(row => selectedIds.includes(row.candidateId));
+  if (['interviewers-materialized','interview-in-progress','completed','cancelled'].includes(interview.status)) {
+    const live = useCharacterStore.getState().getAllCharacters();
+    const valid = selectedIds.length >= 1 && selectedDrafts.length === selectedIds.length && selectedDrafts.every(row => {
+      const matches = live.filter(character => character.characterId === row.materializedCharacterId);
+      return !!row.materializedCharacterId && matches.length === 1 && matches[0].name === row.character.name && matches[0].gender === row.character.gender;
+    });
+    if (valid) return structuredClone(initial.application);
+    throw new Error('PLAYER_JOB_INTERVIEW_MATERIALIZATION_STATE_INCONSISTENT');
+  }
+  if (interview.status !== 'interviewers-selected') throw new Error('PLAYER_JOB_INTERVIEWERS_NOT_SELECTED');
+  const selection = validatePlayerJobInterviewerSelectionV1(interview.candidates.map(row => row.candidateId), selectedIds);
+  if (!selection.ok) throw new Error(selection.errors.join(';'));
+  const selectedRows = selection.selectedCandidateIds.map(id => {
+    const matches = interview.candidates.filter(candidate => candidate.candidateId === id);
+    if (matches.length !== 1 || matches[0].materializedCharacterId) throw new Error('PLAYER_JOB_INTERVIEW_SELECTED_CANDIDATE_UNKNOWN_OR_MATERIALIZED');
+    return matches[0];
+  });
+  const selectedNames = selectedRows.map(row => row.character.name);
+  const nameKeys = selectedNames.map(normalizeCharacterDisplayName);
+  if (nameKeys.some(name => !name) || new Set(nameKeys).size !== nameKeys.length) throw new Error('PLAYER_JOB_INTERVIEW_SELECTED_CANDIDATE_NAMES_NOT_UNIQUE');
+  const existing = useCharacterStore.getState().getAllCharacters();
+  assertInterviewerNamesRemainAvailable(selectedNames);
+  selectedRows.forEach(row => {
+    const profile = row.character as Character;
+    if (profile.characterId || profile.entityVersion || !profile.name?.trim()
+      || (profile.gender !== '男性' && profile.gender !== '女性')
+      || !Number.isInteger(profile.age) || profile.age < 18 || profile.age > 150
+      || !Number.isInteger(profile.ageInDays) || profile.ageInDays !== profile.age * 365
+      || profile.isFollowed !== false) throw new Error('PLAYER_JOB_INTERVIEW_CANDIDATE_CHARACTER_PROFILE_INVALID');
+    if ((profile.relationships || []).length || (profile.professions || []).length
+      || (profile.skills || []).length || Object.values(profile.equipment || {}).some(item => !!item)) {
+      throw new Error('PLAYER_JOB_INTERVIEW_CANDIDATE_PREVIEW_CONTAINS_UNEXPECTED_WORLD_LINKS');
+    }
+    assertUniqueCharacterDisplayName(existing, profile.name);
+    assertGeneratedWorldPayload(profile, `求职面试官真实人物创建.${row.ordinal}`);
+    if (profile.gender === '女性') assertFemaleDescriptionPayload(profile, `求职面试官女性真实人物创建.${row.ordinal}`);
+  });
+  const materializedAtWorldHours = useGameStore.getState().gameTimeInHours;
+  const expectedWorldVersion = useGameStore.getState().worldVersion || 0;
+  const commandId = 'cmd:faction-admission:interview-materialize:' + input.requestId;
+  const eventId = 'evt:faction-admission:interview-materialize:' + input.requestId;
+  const idsByCandidate = new Map<string,string>();
+  let committed: FactionAdmissionApplicationRecord | null = null;
+  await executeAuthoritativeMutation({
+    mode: 'story', commandType: 'faction.admission.interview.materialize',
+    actorId: input.actorCharacterId, targetId: input.actorCharacterId,
+    commandId, eventId, origin: 'faction-admission:player-interviewer-materialization',
+    expectedWorldVersion,
+    parameters: { factionId: input.factionId, applicationId: input.applicationId, requestId: input.requestId,
+      sourceFingerprint: initial.fingerprint, selectedCandidateIds: selection.selectedCandidateIds },
+    beforeExecute: async () => {
+      const latest = resolvePlayerInterviewSource(input.factionId, input.applicationId);
+      const current = latest.application.playerInterview;
+      if (latest.applicantCharacterId !== input.actorCharacterId || latest.fingerprint !== initial.fingerprint
+        || !current || current.status !== 'interviewers-selected' || current.revision !== interview.revision
+        || current.generationRequestId !== interview.generationRequestId || current.sourceFingerprint !== interview.sourceFingerprint
+        || current.selectedCandidateIds.join('|') !== selection.selectedCandidateIds.join('|')
+        || JSON.stringify(current.candidates) !== JSON.stringify(interview.candidates)) throw new Error('PLAYER_JOB_INTERVIEW_SOURCE_CHANGED_REQUIRES_RETRY');
+      assertInterviewerNamesRemainAvailable(selectedNames);
+    },
+    mutate: async () => {
+      const countries = useWorldStore.getState().countries || [];
+      const factions = allWorldFactions(countries).filter(row => row.id === input.factionId);
+      if (factions.length !== 1) throw new Error('PLAYER_JOB_INTERVIEW_FACTION_NOT_FOUND_AT_MATERIALIZATION');
+      const applications = factions[0].factionAdmissionApplications || [];
+      const appRows = applications.filter(row => row.applicationId === input.applicationId);
+      if (appRows.length !== 1 || !appRows[0].playerInterview || appRows[0].playerInterview.status !== 'interviewers-selected'
+        || appRows[0].playerInterview.revision !== interview.revision
+        || appRows[0].playerInterview.generationRequestId !== interview.generationRequestId
+        || appRows[0].playerInterview.sourceFingerprint !== interview.sourceFingerprint
+        || appRows[0].playerInterview.selectedCandidateIds.join('|') !== selection.selectedCandidateIds.join('|')) throw new Error('PLAYER_JOB_INTERVIEW_APPLICATION_CHANGED_AT_MATERIALIZATION');
+      assertInterviewerNamesRemainAvailable(selectedNames);
+      for (const candidate of selectedRows) {
+        const displayName = assertUniqueCharacterDisplayName(useCharacterStore.getState().getAllCharacters(), candidate.character.name);
+        const normalizedName = normalizeCharacterDisplayName(displayName);
+        const snapshot = structuredClone(candidate.character) as Character;
+        if (snapshot.characterId || snapshot.entityVersion) throw new Error('PLAYER_JOB_INTERVIEW_PREVIEW_ALREADY_HAS_CHARACTER_ID');
+        snapshot.name = displayName;
+        snapshot.isFollowed = false;
+        snapshot.relationships = [];
+        snapshot.affinities = [];
+        snapshot.professions = [];
+        (snapshot as any).professionQualifications = [];
+        snapshot.skills = [];
+        snapshot.equipment = {};
+        snapshot.assets = {
+          currency: 0, incomeAccrualRemainder: 0, realEstate: [], businesses: [], stocks: [],
+          vehicles: [], specialVehicles: [], ownedFactions: [], knowledgeReserve: [],
+        };
+        (snapshot as any).designatedHeirCharacterId = null;
+        (snapshot as any).inheritanceEstate = [];
+        (snapshot as any).serviceHistory = [];
+        (snapshot as any).lifeSupportHistory = [];
+        assertGeneratedWorldPayload(snapshot, `求职面试官真实人物创建.${candidate.ordinal}`);
+        if (snapshot.gender === '女性') assertFemaleDescriptionPayload(snapshot, `求职面试官女性真实人物创建.${candidate.ordinal}`);
+        useCharacterStore.getState()._internal_addOrUpdateCharacter(snapshot);
+        const rows = useCharacterStore.getState().getAllCharacters().filter(character => normalizeCharacterDisplayName(character.name) === normalizedName);
+        if (rows.length !== 1 || !rows[0].characterId || rows[0].name !== displayName
+          || rows[0].gender !== candidate.character.gender || rows[0].age !== candidate.character.age
+          || rows[0].ageInDays !== candidate.character.ageInDays || rows[0].isFollowed !== false
+          || (rows[0].relationships || []).length || (rows[0].affinities || []).length
+          || (rows[0].professions || []).length || (rows[0] as any).professionQualifications?.length
+          || (rows[0].skills || []).length || Object.values(rows[0].equipment || {}).some(item => !!item)
+          || (rows[0].assets?.currency || 0) !== 0 || (rows[0].assets?.incomeAccrualRemainder || 0) !== 0
+          || (rows[0].assets?.realEstate || []).length || (rows[0].assets?.businesses || []).length
+          || (rows[0].assets?.stocks || []).length || (rows[0].assets?.vehicles || []).length
+          || (rows[0].assets?.specialVehicles || []).length || (rows[0].assets?.ownedFactions || []).length
+          || (rows[0].assets?.knowledgeReserve || []).length) throw new Error('PLAYER_JOB_INTERVIEW_CREATED_CHARACTER_READBACK_MISMATCH');
+        idsByCandidate.set(candidate.candidateId, rows[0].characterId!);
+      }
+      const selectedSet = new Set(selection.selectedCandidateIds);
+      const nextInterview: FactionAdmissionPlayerInterviewV1 = {
+        ...structuredClone(appRows[0].playerInterview!), status: 'interviewers-materialized', materializedAtWorldHours,
+        candidates: appRows[0].playerInterview!.candidates.map(candidate => selectedSet.has(candidate.candidateId)
+          ? { ...candidate, materializedCharacterId: idsByCandidate.get(candidate.candidateId) } : candidate),
+        revision: appRows[0].playerInterview!.revision + 1,
+      };
+      if (selection.selectedCandidateIds.some(id => !nextInterview.candidates.some(candidate => candidate.candidateId === id && !!candidate.materializedCharacterId))) throw new Error('PLAYER_JOB_INTERVIEW_MATERIALIZED_ID_SET_INCOMPLETE');
+      const nextCountries = mapWorldFactions(countries, faction => faction.id === input.factionId ? {
+        ...faction,
+        factionAdmissionApplications: applications.map(application => application.applicationId === input.applicationId
+          ? { ...application, playerInterview: nextInterview } : application),
+      } : faction);
+      await useWorldStore.getState()._internal_setCountries(nextCountries);
+      const committedFaction = allWorldFactions(useWorldStore.getState().countries || []).find(row => row.id === input.factionId);
+      const committedRows = (committedFaction?.factionAdmissionApplications || []).filter(row => row.applicationId === input.applicationId);
+      if (committedRows.length !== 1 || JSON.stringify(committedRows[0].playerInterview) !== JSON.stringify(nextInterview)) throw new Error('PLAYER_JOB_INTERVIEW_MATERIALIZATION_READBACK_MISMATCH');
+      const live = useCharacterStore.getState().getAllCharacters();
+      for (const id of selection.selectedCandidateIds) {
+        const candidate = nextInterview.candidates.find(row => row.candidateId === id);
+        if (!candidate?.materializedCharacterId || live.filter(character => character.characterId === candidate.materializedCharacterId).length !== 1) throw new Error('PLAYER_JOB_INTERVIEW_CHARACTER_ID_READBACK_MISMATCH');
+      }
+      committed = committedRows[0];
+      return committedRows[0];
+    },
+  });
+  if (!committed) {
+    const faction = allWorldFactions(useWorldStore.getState().countries || []).find(row => row.id === input.factionId);
+    const rows = (faction?.factionAdmissionApplications || []).filter(row => row.applicationId === input.applicationId);
+    const state = rows[0]?.playerInterview;
+    const ids = new Set(useCharacterStore.getState().getAllCharacters().map(row => row.characterId));
+    if (rows.length !== 1 || !state || !['interviewers-materialized','interview-in-progress','completed','cancelled'].includes(state.status)
+      || !selection.selectedCandidateIds.every(id => { const candidate = state.candidates.find(row => row.candidateId === id); return !!candidate?.materializedCharacterId && ids.has(candidate.materializedCharacterId); })) {
+      throw new Error('PLAYER_JOB_INTERVIEW_MATERIALIZATION_POST_COMMIT_READBACK_MISMATCH');
     }
     return structuredClone(rows[0]);
   }

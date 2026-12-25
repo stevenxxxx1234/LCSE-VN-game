@@ -32,16 +32,19 @@ export interface FactionAdmissionInterviewerDraftV1 {
   selectionRationale: string;
   /** Full Character panel snapshot only; deliberately has no CharacterId or entityVersion. */
   character: Omit<Character, 'characterId' | 'entityVersion'>;
+  /** Assigned only after explicit protagonist confirmation. */
+  materializedCharacterId?: string;
 }
 
 export interface FactionAdmissionPlayerInterviewV1 {
   schemaVersion: 1;
-  status: 'candidate-drafts-ready' | 'interviewers-selected' | 'interview-in-progress' | 'completed' | 'cancelled';
+  status: 'candidate-drafts-ready' | 'interviewers-selected' | 'interviewers-materialized' | 'interview-in-progress' | 'completed' | 'cancelled';
   generationRequestId: string;
   preparedAtWorldHours: number;
   sourceWorldVersion: number;
   sourceFingerprint: string;
   preferenceSnapshot: string;
+  materializedAtWorldHours?: number;
   candidates: FactionAdmissionInterviewerDraftV1[];
   selectedCandidateIds: string[];
   revision: number;

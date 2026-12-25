@@ -263,7 +263,8 @@
     "test:v448-player-job-interviewer-character-drafts": "node tests/v448-player-job-interviewer-character-drafts.test.mjs",
     "test:v450-player-interviewer-draft-persistence": "node tests/v450-player-interviewer-draft-persistence.test.mjs",
     "test:v451-player-interviewer-selection-transaction": "node tests/v451-player-interviewer-selection-transaction.test.mjs",
-    "test:v453-player-interviewer-panel": "node tests/v453-player-interviewer-panel.test.mjs"
+    "test:v453-player-interviewer-panel": "node tests/v453-player-interviewer-panel.test.mjs",
+    "test:v454-player-interviewer-materialization": "node tests/v454-player-interviewer-materialization.test.mjs"
   },
   "dependencies": {
     "@google/genai": "^1.16.0",

@@ -110,6 +110,8 @@ on:
       - services/geminiProvider.ts
       - services/openAICompatibleProvider.ts
       - services/playerJobInterviewCandidateService.ts
+      - tests/v454-player-interviewer-materialization.test.mjs
+      - docs/engineering/PRE_V20_72_PRE10_INTERVIEWER_MATERIALIZATION_V454.md
       - services/factionAdmissionInterviewService.ts
       - tests/v447-player-job-interviewer-ai-provider.test.mjs
       - tests/v448-player-job-interviewer-character-drafts.test.mjs
@@ -510,6 +512,9 @@ jobs:
 
       - name: Run V453 PRE-10 player interviewer candidate review and selection UI
         run: npm run test:v453-player-interviewer-panel
+
+      - name: Run V454 PRE-10 selected interviewer Character materialization
+        run: npm run test:v454-player-interviewer-materialization
 
       - name: Run V442 TerritoryPopulation demographics and profile validation
         run: npm run test:v442-territory-population-model

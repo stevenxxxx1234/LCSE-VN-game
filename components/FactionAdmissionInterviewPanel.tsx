@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Character } from '../types';
 import type { FactionAdmissionApplicationRecord, FactionAdmissionInterviewerDraftV1 } from '../domain/factionAdmissionRules';
-import { preparePlayerJobInterviewForAdmission, selectPlayerJobInterviewersForAdmission } from '../services/factionAdmissionInterviewService';
+import { preparePlayerJobInterviewForAdmission, selectPlayerJobInterviewersForAdmission, materializeSelectedPlayerJobInterviewersForAdmission } from '../services/factionAdmissionInterviewService';
 import { useCharacterStore } from '../stores/useCharacterStore';
 import { useSettingsStore } from '../stores/useSettingsStore';
 
@@ -22,7 +22,7 @@ const CHARACTER_FIELD_LABELS: Record<string, string> = {
   combatStatus: '战斗状态', currentActivity: '当前活动', lastWorldSimulationAt: '最近模拟时间',
 };
 
-function makeRequestId(action: 'prepare' | 'select'): string {
+function makeRequestId(action: 'prepare' | 'select' | 'materialize'): string {
   const cryptoApi = globalThis.crypto;
   const nonce = cryptoApi && typeof cryptoApi.randomUUID === 'function'
     ? cryptoApi.randomUUID()
@@ -83,7 +83,9 @@ function CandidateProfile({ candidate }: { candidate: FactionAdmissionInterviewe
           <pre className="max-h-56 overflow-auto whitespace-pre-wrap break-words text-[10px] leading-relaxed text-gray-300">{formatCharacterValue(value)}</pre>
         </div>)}
       </div>
-      <p className="text-[10px] text-amber-400">此资料尚无 CharacterId，不属于世界中的现存人物；未创建关系、成员身份、雇佣合同或权限。</p>
+      {candidate.materializedCharacterId
+        ? <p className="text-[10px] text-emerald-300">已建立真实人物 · CharacterId：{candidate.materializedCharacterId}</p>
+        : <p className="text-[10px] text-amber-400">此资料尚无 CharacterId，不属于世界中的现存人物；未创建关系、成员身份、雇佣合同或权限。</p>}
     </div>}
   </article>;
 }
@@ -134,6 +136,18 @@ export function FactionAdmissionInterviewPanel({ factionId, applicantCharacterId
     }
   };
 
+  const materializeSelected = async () => {
+    if (busy || interview?.status !== 'interviewers-selected' || selectedIds.length < 1 || selectedIds.length > 3
+      || selectedIds.join('|') !== (interview.selectedCandidateIds || []).join('|')) return;
+    setBusy(true); setError(''); setMessage('');
+    try {
+      await materializeSelectedPlayerJobInterviewersForAdmission({ factionId, applicationId: application.applicationId,
+        actorCharacterId: applicantCharacterId, requestId: makeRequestId('materialize') });
+      setMessage('已将选中的面试官登记为真实游戏人物。没有授予组织成员或雇佣身份，也没有转移物品或资金。');
+    } catch (reason) { setError(reason instanceof Error ? reason.message : String(reason)); }
+    finally { setBusy(false); }
+  };
+
   const saveSelection = async () => {
     if (busy || selectedIds.length < 1 || selectedIds.length > 3) return;
     setBusy(true);
@@ -178,7 +192,7 @@ export function FactionAdmissionInterviewPanel({ factionId, applicantCharacterId
         {candidates.map(candidate => <div key={candidate.candidateId} className="space-y-1">
           <label className="flex items-center gap-2 text-[10px] text-gray-300">
             <input type="checkbox" checked={selectedIds.includes(candidate.candidateId)}
-              disabled={busy || (!selectedIds.includes(candidate.candidateId) && selectedIds.length >= 3)}
+              disabled={busy || interview.status === 'interviewers-materialized' || (!selectedIds.includes(candidate.candidateId) && selectedIds.length >= 3)}
               onChange={event => toggleCandidate(candidate.candidateId, event.target.checked)} />
             选择参加面试
           </label>
@@ -187,15 +201,22 @@ export function FactionAdmissionInterviewPanel({ factionId, applicantCharacterId
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-[10px] text-gray-500">已选 {selectedIds.length}/3（必须至少选择 1 名）。</span>
-        <button type="button" disabled={busy || selectedIds.length < 1 || selectedIds.length > 3
+        {interview.status !== 'interviewers-materialized' && <button type="button" disabled={busy || selectedIds.length < 1 || selectedIds.length > 3
           || selectedIds.join('|') === (interview.selectedCandidateIds || []).join('|')}
           onClick={saveSelection}
           className="rounded bg-emerald-700 px-3 py-2 text-[10px] font-semibold text-white disabled:opacity-40">
           {busy ? '保存中…' : '保存面试官选择'}
-        </button>
+        </button>}
       </div>
-      {interview.status === 'interviewers-selected' && <p className="text-[10px] text-emerald-300">面试官组合已保存；下一步进入策略与面试轮次设置。</p>}
-      <p className="text-[10px] text-gray-500">当前阶段只保存候选资料与玩家选择，不会转移物品/资金、改变关系或授予职位。</p>
+      {interview.status === 'interviewers-selected' && <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-indigo-900/60 p-2">
+        <p className="text-[10px] text-gray-400">确认后只会把已保存选择的一至三名登记到世界人物库，供后续面试场景引用；不会自动成为正式会员或雇员。</p>
+        <button type="button" disabled={busy || selectedIds.length < 1 || selectedIds.join('|') !== (interview.selectedCandidateIds || []).join('|')}
+          onClick={materializeSelected} className="rounded bg-indigo-700 px-3 py-2 text-[10px] font-semibold text-white disabled:opacity-40">
+          {busy ? '建立人物中…' : '确认面试官并建立人物档案'}
+        </button>
+      </div>}
+      {interview.status === 'interviewers-materialized' && <p className="text-[10px] text-emerald-300">面试阵容已建立：{interview.selectedCandidateIds.length} 名真实人物可供后续场景引用。尚未建立组织成员身份或雇佣合同。</p>}
+      <p className="text-[10px] text-gray-500">选人与建立人物是两个独立确认步骤；建立人物不会转移物品/资金、改变关系或授予职位。</p>
     </>}
     {message && <p className="text-[10px] text-emerald-300">{message}</p>}
     {error && <p className="text-[10px] text-red-300">{error}</p>}

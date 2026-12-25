@@ -125,9 +125,19 @@ export async function preparePlayerJobInterviewerCharacterDrafts(input: {
     character.ageInDays = seed.age * 365;
     character.isFollowed = false;
     character.relationships = [];
+    character.affinities = [];
     character.professions = [];
+    (character as any).professionQualifications = [];
     character.skills = [];
     character.equipment = {};
+    character.assets = {
+      currency: 0, incomeAccrualRemainder: 0, realEstate: [], businesses: [], stocks: [],
+      vehicles: [], specialVehicles: [], ownedFactions: [], knowledgeReserve: [],
+    };
+    (character as any).designatedHeirCharacterId = null;
+    (character as any).inheritanceEstate = [];
+    (character as any).serviceHistory = [];
+    (character as any).lifeSupportHistory = [];
     delete character.characterId;
     delete character.entityVersion;
 
