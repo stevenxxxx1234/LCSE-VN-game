@@ -6,6 +6,7 @@ import type {
 import {
   createEmptyProfessionCourseLibraryStateV1,
   filterProfessionCourseCatalogV1,
+  MAX_PROFESSION_COURSE_BULK_CREATE_V1,
   resolveCurrentProfessionCourseCatalogV1,
   validateProfessionCourseLibraryStateV1,
 } from '../domain/professionCourseCatalog';
@@ -21,6 +22,7 @@ const ProfessionCourseLibraryPanel: React.FC<Props> = ({ onClose }) => {
   const professionLibrary = useWorldStore(state => state.professionDefinitionLibrary);
   const library = useWorldStore(state => state.professionCourseLibrary || EMPTY_COURSES);
   const createCourse = useWorldStore(state => state.createProfessionCourseDefinition);
+  const createCoursesBulk = useWorldStore(state => state.createProfessionCourseDefinitionsBulk);
   const updateCourse = useWorldStore(state => state.updateProfessionCourseDefinition);
   const duplicateCourse = useWorldStore(state => state.duplicateProfessionCourseDefinition);
   const retireCourse = useWorldStore(state => state.retireProfessionCourseDefinition);
@@ -36,6 +38,7 @@ const ProfessionCourseLibraryPanel: React.FC<Props> = ({ onClose }) => {
   const [newName, setNewName] = useState('');
   const [newKind, setNewKind] = useState<ProfessionCourseKindV1>('foundation');
   const [newJson, setNewJson] = useState('');
+  const [bulkDraftJson, setBulkDraftJson] = useState('[\\n  { "id": "course.life.example-01", "displayName": "课程示例一" },\\n  { "id": "course.life.example-02", "displayName": "课程示例二" }\\n]');
   const [editorJson, setEditorJson] = useState('');
   const [duplicateId, setDuplicateId] = useState('');
   const [duplicateName, setDuplicateName] = useState('');
@@ -192,6 +195,64 @@ const ProfessionCourseLibraryPanel: React.FC<Props> = ({ onClose }) => {
     setNewName('');
     return result;
   }, '职业课程定义已创建为 draft；尚未开课或授予任何技能。');
+
+  const createMany = () => run(async () => {
+    if (!newProfession) throw new Error('请先选择所属职业定义。');
+    const parsedRows = JSON.parse(bulkDraftJson) as unknown;
+    if (!Array.isArray(parsedRows) || parsedRows.length < 1
+      || parsedRows.length > MAX_PROFESSION_COURSE_BULK_CREATE_V1) {
+      throw new Error('批量课程清单必须是 1–' + MAX_PROFESSION_COURSE_BULK_CREATE_V1 + ' 项的 JSON 数组。');
+    }
+    const seen = new Set<string>();
+    const rows = parsedRows.map((value, index) => {
+      if (!value || typeof value !== 'object' || Array.isArray(value)) {
+        throw new Error('批量课程第 ' + (index + 1) + ' 项必须是对象。');
+      }
+      const row = value as Record<string, unknown>;
+      const id = typeof row.id === 'string' ? row.id.trim() : '';
+      const displayName = typeof row.displayName === 'string' ? row.displayName.trim() : '';
+      const courseKind = row.courseKind === undefined ? newKind : row.courseKind;
+      if (!id || !displayName) {
+        throw new Error('批量课程第 ' + (index + 1) + ' 项必须包含非空 id 与 displayName。');
+      }
+      if (seen.has(id)) throw new Error('批量课程 ID 重复：' + id);
+      seen.add(id);
+      if (!['foundation', 'core', 'specialization', 'practical', 'continuing', 'qualification-preparation'].includes(String(courseKind))) {
+        throw new Error('批量课程第 ' + (index + 1) + ' 项的 courseKind 无效。');
+      }
+      if (!newProfession.courseIds.includes(id)) {
+        throw new Error('课程 ID 尚未在所属职业定义中登记：' + id + '。请先登记全部 ID 并保存职业新版本。');
+      }
+      return { id, displayName, courseKind: courseKind as ProfessionCourseKindV1 };
+    });
+    const template = JSON.parse(newJson) as ProfessionCourseDefinitionV1;
+    if (!template || typeof template !== 'object' || Array.isArray(template)) {
+      throw new Error('请先生成有效的课程结构模板。');
+    }
+    const definitions: ProfessionCourseDefinitionV1[] = rows.map(row => ({
+      ...template,
+      id: row.id,
+      definitionVersion: 1,
+      displayName: row.displayName,
+      lifecycle: 'draft',
+      professionDefinitionId: newProfession.id,
+      professionDefinitionVersion: newProfession.definitionVersion,
+      careerTrack: newProfession.careerTrack,
+      courseKind: row.courseKind,
+      provenance: { sourceKind: 'player-authored', sourceId: row.id, catalogVersion: 1 },
+    }));
+    const result = await createCoursesBulk({
+      definitions,
+      source: 'manual',
+      createdAtWorldHours: worldHours,
+    });
+    setSelectedId(definitions[0].id);
+    setBulkDraftJson('[]');
+    return result;
+  }, '已通过单次权威事务批量创建 ' + (() => {
+    try { const value = JSON.parse(bulkDraftJson); return Array.isArray(value) ? value.length : 0; }
+    catch { return 0; }
+  })() + ' 项 draft 课程定义；没有开课或授予技能。');
 
   const saveEdit = () => run(async () => {
     if (!selected) throw new Error('请先选择一项职业课程定义。');
@@ -356,6 +417,20 @@ const ProfessionCourseLibraryPanel: React.FC<Props> = ({ onClose }) => {
                 className="mt-3 rounded bg-sky-700 px-3 py-2 text-xs font-semibold text-white disabled:opacity-40">
                 创建课程定义（draft，不开课）
               </button>
+                            <div className="mt-4 border-t border-sky-900/70 pt-3">
+                <h4 className="text-xs font-semibold text-sky-200">批量创建课程定义</h4>
+                <p className="mt-1 text-[10px] text-gray-500">
+                  以下清单只提供每项课程的 ID、名称和可选类型；课程结构沿用上方模板。所有 ID 必须预先登记在当前职业的 courseIds 中，整个批次使用一个原子事务（最多 100 项）。
+                </p>
+                <textarea rows={6} value={bulkDraftJson} onChange={event => setBulkDraftJson(event.target.value)}
+                  spellCheck={false}
+                  className="mt-2 w-full rounded border border-gray-700 bg-gray-950 px-2 py-2 font-mono text-[10px] text-white" />
+                <button type="button" disabled={busy || validationFailed || !newProfession || !newJson.trim()}
+                  onClick={() => void createMany()}
+                  className="mt-2 rounded border border-sky-700 px-3 py-2 text-xs font-semibold text-sky-100 disabled:opacity-40">
+                  按清单批量创建（单次事务，最多 100 项）
+                </button>
+              </div>
             </div>
 
             {selected && (

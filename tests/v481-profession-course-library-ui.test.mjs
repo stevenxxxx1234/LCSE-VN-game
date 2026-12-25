@@ -13,6 +13,12 @@ for(const method of [
  'createProfessionCourseDefinition','createProfessionCourseDefinitionsBulk',
  'updateProfessionCourseDefinition','duplicateProfessionCourseDefinition','retireProfessionCourseDefinition',
 ])assert.ok(panel.includes(method),method);
+assert.ok(panel.includes('MAX_PROFESSION_COURSE_BULK_CREATE_V1'));
+assert.ok(panel.includes('createCoursesBulk({'));
+assert.ok(panel.includes('definitions,'));
+assert.ok(panel.includes('newProfession.courseIds.includes(id)'));
+assert.ok(panel.includes('批量课程 ID 重复'));
+assert.ok(panel.includes('批量创建（单次事务，最多 100 项）'));
 for(const field of [
  'professionDefinitionId','professionDefinitionVersion','careerTrack','courseKind','minimumCareerGrade',
  'skillNodeIds','requiredQualificationIds','prerequisiteCourseIds','requiredBookIds','requiredToolIds',
