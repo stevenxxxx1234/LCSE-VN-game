@@ -166,7 +166,26 @@ const ALLOWED_LOCKED_FIELDS = new Set<ProfessionDefinitionLockedFieldV1>([
 ]);
 
 const FEMALE_LABEL_PATTERN = /女性|女|female|woman|women/iu;
+/** Domain-specific forbidden occupations not fully covered by general world lexemes. */
+const PROFESSION_FORBIDDEN_DOMAIN_TERMS = /烹饪|厨师|厨艺|食谱|膳食|餐饮|食品|食材|食物制作|食物加工|食物供应|肉类加工|畜牧|养殖|饲养|驯兽|动物训练|动物繁育|狩猎|捕鱼|渔业|水产|肉食|cooking|culinary|chef|food[-_. ]?(processing|production|preparation)|animal[-_. ]?(breeding|training)|livestock|butcher(y)?|fishing|hunting|catering/iu;
 const ID_PATTERN = /^[a-zA-Z0-9][a-zA-Z0-9._:-]{2,119}$/u;
+
+function collectProfessionTextPolicyErrors(value: unknown, path: string, errors: string[]): void {
+  if (typeof value === 'string') {
+    try { assertWorldTextAllowed(value, path); }
+    catch { errors.push('PROFESSION_DEFINITION:GLOBAL_CONTENT_POLICY'); }
+    if (PROFESSION_FORBIDDEN_DOMAIN_TERMS.test(value)) errors.push('PROFESSION_DEFINITION:PROHIBITED_OCCUPATION_CONTENT');
+    return;
+  }
+  if (Array.isArray(value)) {
+    value.forEach((item, index) => collectProfessionTextPolicyErrors(item, path + '[' + index + ']', errors));
+    return;
+  }
+  if (value && typeof value === 'object') {
+    Object.entries(value as Record<string, unknown>).forEach(([key, item]) =>
+      collectProfessionTextPolicyErrors(item, path + '.' + key, errors));
+  }
+}
 
 function freezeRecursively<T>(value: T): T {
   if (!value || typeof value !== 'object' || Object.isFrozen(value)) return value;
@@ -235,6 +254,7 @@ function createSeed(input: {
     lockedFields: [
       'careerTrack', 'careerTierCap', 'careerGrades', 'femaleOnly', 'templateClass',
       'entryRequirements', 'qualificationIds', 'uniquenessPolicy', 'salaryPolicy',
+      ...(input.privateServicePolicy ? ['privateServicePolicy' as const] : []),
     ],
     provenance: {
       sourceKind: 'system-seed',
@@ -422,13 +442,8 @@ export function validateProfessionDefinitionV1(definition: ProfessionDefinitionV
   addError(errors, !Number.isInteger(definition.definitionVersion) || definition.definitionVersion < 1, 'PROFESSION_DEFINITION:VERSION');
   addError(errors, !ID_PATTERN.test(definition.id || ''), 'PROFESSION_DEFINITION:ID');
   addError(errors, !['template', 'proposed', 'active', 'retired'].includes(definition.lifecycle), 'PROFESSION_DEFINITION:LIFECYCLE');
-  try {
-    assertWorldTextAllowed(definition.displayName, '职业定义名称');
-    assertWorldTextAllowed(definition.description, '职业定义说明');
-    for (const tag of definition.tags || []) assertWorldTextAllowed(tag, '职业定义标签');
-  } catch {
-    errors.push('PROFESSION_DEFINITION:GLOBAL_CONTENT_POLICY');
-  }
+  // Guard every string leaf, including hidden metadata and skill subcategory references.
+  collectProfessionTextPolicyErrors(definition, 'professionDefinition', errors);
   addError(errors, typeof definition.displayName !== 'string' || !definition.displayName.trim(), 'PROFESSION_DEFINITION:NAME');
   addError(errors, typeof definition.description !== 'string' || !definition.description.trim(), 'PROFESSION_DEFINITION:DESCRIPTION');
 

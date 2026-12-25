@@ -26,7 +26,9 @@ From `docs/ROADMAP_V20_72_0_TO_V20_80_0.md` PRE-09 and the detailed V20.72–V20
 - Existing live `types.Profession` remains the employment-contract object created/managed through `services/professionalService.ts`.
 - Existing `ABILITY_CATEGORY_CATALOG`, `life_profession` rank cap (9), cultivation skill cap (12), faction academy learning rules, five-tier organization position grade, C-layer hiring, shared Character and shared story/erotic relationship data are unchanged.
 - The seed catalog consists of 13 non-active template records (six ordinary life-profession templates, one female-exclusive personal assistant template, one blank female-erotic reference template, and five cultivation-profession templates). The blank female-erotic reference is not an active career and does not authorize or trigger a mode switch.
-- Seeds intentionally exclude animal/animal-derived, food/cooking/food-processing, animal-training and prohibited supernatural professions. All text runs through the existing global content policy.
+- Every string leaf in the profession definition (including skill subcategory and hidden metadata) runs through the existing global content policy. A supplementary occupation-domain guard rejects cooking/food processing, animal husbandry/training, hunting/fishing and related occupations not fully enumerated by the general lexicon.
+- The female private-service threshold and exactly-one-target policy are included in that seed's AI lock set.
+- Seeds intentionally exclude animal/animal-derived, food/cooking/food-processing, animal-training and prohibited supernatural professions.
 - All seed entries are `template`, not active profession or world facts. No migration, store write, job opening, employment contract, AI execution, or world-evolution activation is added by this unit.
 
 ## Intentionally not claimed complete

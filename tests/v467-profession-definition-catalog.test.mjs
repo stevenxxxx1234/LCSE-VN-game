@@ -45,6 +45,8 @@ assert.ok(femaleAssistant && isFemaleOnly(femaleAssistant));
 assert.equal(femaleAssistant.entryRequirements.genderEligibility, 'female-only');
 assert.equal(femaleAssistant.privateServicePolicy.targetCardinality, 'exactly-one-character');
 assert.equal(femaleAssistant.privateServicePolicy.relationshipThresholdForResignationReview, 0);
+assert.ok(femaleAssistant.lockedFields.includes('privateServicePolicy'),
+  'AI must not silently change the private-service threshold or exactly-one-target policy');
 const femaleReference = definitions.find(row => row.id === 'profession.life.female-erotic-reference');
 assert.ok(femaleReference && femaleReference.templateClass === 'female-erotic-reference');
 assert.ok(isFemaleOnly(femaleReference));
@@ -107,6 +109,24 @@ assert.ok(validate(invalidSalary).includes('PROFESSION_DEFINITION:SALARY_RANGE')
 
 const bannedContent = mutate(life, {description:'动物相关加工岗位。',definitionVersion:2});
 assert.ok(validate(bannedContent).includes('PROFESSION_DEFINITION:GLOBAL_CONTENT_POLICY'));
+
+const cookingTitle = mutate(life, {displayName:'厨师',definitionVersion:2});
+assert.ok(validate(cookingTitle).includes('PROFESSION_DEFINITION:PROHIBITED_OCCUPATION_CONTENT'));
+const cookingSkill = mutate(life, {
+  skillTree:{nodes:[{...life.skillTree.nodes[0],skillSubCategory:'烹饪与营养'}]},
+  definitionVersion:2,
+});
+assert.ok(validate(cookingSkill).includes('PROFESSION_DEFINITION:PROHIBITED_OCCUPATION_CONTENT'),
+  'a prohibited occupation cannot be hidden inside a skill category reference');
+const foodDescription = mutate(life,{description:'从事食品加工与食谱编写。',definitionVersion:2});
+assert.ok(validate(foodDescription).includes('PROFESSION_DEFINITION:PROHIBITED_OCCUPATION_CONTENT'));
+
+const aiPrivateServiceThreshold = structuredClone(femaleAssistant);
+aiPrivateServiceThreshold.definitionVersion += 1;
+aiPrivateServiceThreshold.lifecycle = 'proposed';
+aiPrivateServiceThreshold.privateServicePolicy.relationshipThresholdForResignationReview = -50;
+assert.ok(validateProposal({current:femaleAssistant,candidate:aiPrivateServiceThreshold,source:'ai'})
+  .includes('PROFESSION_PROPOSAL:AI_LOCKED_FIELD:privateServicePolicy'));
 
 const uniqueBase = mutate(life, {
   uniquenessPolicy: {
