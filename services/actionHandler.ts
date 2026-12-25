@@ -1919,18 +1919,28 @@ async function refreshEroticStatusForCommittedScene(
 }
 
 function schedulePostCommitEroticStatusRefresh(refresh: PostCommitEroticStatusRefresh): void {
+    const completions: Promise<void>[] = [];
     for (const target of refresh.targets) {
         const previous = eroticStatusRefreshQueues.get(target.identity) || Promise.resolve();
         const next = previous.catch(() => undefined).then(() =>
             refreshEroticStatusForCommittedScene(refresh.segmentId, refresh.storyText, target)
         );
         eroticStatusRefreshQueues.set(target.identity, next);
-        void next.then(
-            () => undefined,
-            error => console.warn('post-commit erotic status-card refresh failed; committed scene retained', target.name, error),
-        ).finally(() => {
+        const settled = next.catch(error => {
+            console.warn('post-commit erotic status-card refresh failed; committed scene retained', target.name, error);
+        }).finally(() => {
             if (eroticStatusRefreshQueues.get(target.identity) === next) eroticStatusRefreshQueues.delete(target.identity);
         });
+        completions.push(settled);
+    }
+    // Keep a bounded receipt window so callers may await even if the projection
+    // finishes before dispatchGameAction returns.
+    const completion = Promise.all(completions).then(() => undefined);
+    eroticStatusRefreshBySegment.set(refresh.segmentId, completion);
+    while (eroticStatusRefreshBySegment.size > 64) {
+        const oldest = eroticStatusRefreshBySegment.keys().next().value;
+        if (typeof oldest !== 'string' || oldest === refresh.segmentId) break;
+        eroticStatusRefreshBySegment.delete(oldest);
     }
 }
 
@@ -2425,6 +2435,13 @@ interface NarrativeActionOutcome {
 }
 
 const eroticStatusRefreshQueues = new Map<string, Promise<void>>();
+const eroticStatusRefreshBySegment = new Map<string, Promise<void>>();
+
+/** Wait only for the optional erotic status-card projections associated with one committed scene. */
+export async function awaitPostCommitEroticStatusRefresh(segmentId: string): Promise<void> {
+    if (!segmentId || typeof segmentId !== 'string') return;
+    await eroticStatusRefreshBySegment.get(segmentId);
+}
 
 interface ActionOptions {
     generateText: boolean;
@@ -2437,6 +2454,8 @@ interface ActionOptions {
     request?: GameActionRequest;
     /** Reuse a pre-captured transaction when an action has setup mutations before AI execution. */
     turnTransactionId?: string;
+    /** Interview/UI caller persists its scene receipt inside the same transaction before commit. */
+    onNarrativePrepared?: (receipt: { segmentId: string; storyText: string }) => void | Promise<void>;
 }
 
 /**
@@ -2446,6 +2465,10 @@ interface ActionOptions {
  * Relationship schemas, relationship calculations, and mode rule texts are untouched.
  */
 export async function dispatchGameAction(input: GameActionRequestInput): Promise<boolean> {
+    if (input.onNarrativePrepared && !input.generateText) {
+        useGameStore.getState()._setError('面试场景回执只能用于文本生成行动。');
+        return false;
+    }
     const interactionState = useInteractionStore.getState();
     const requestBase = createGameActionRequest(input, {
         storyInteractionTargets: interactionState.storyInteractionTargets,
@@ -2481,6 +2504,8 @@ export async function dispatchGameAction(input: GameActionRequestInput): Promise
         targetNames: request.targetNames,
         targetCharacterIds: request.targetCharacterIds,
         request,
+        turnTransactionId: input.turnTransactionId,
+        onNarrativePrepared: input.onNarrativePrepared,
     });
 }
 
@@ -2941,7 +2966,16 @@ export async function processPlayerAction(prompt: string, isInteraction: boolean
             await processSimulationAction(prompt, Math.floor(options.hoursToAdvance / 24));
         }
 
+        if (options.onNarrativePrepared && !narrativeOutcome) {
+            throw new Error('GAME_ACTION_EXPECTED_NARRATIVE_BUT_NONE_CREATED');
+        }
         if (narrativeOutcome) {
+            // Receipt writes are part of the same transaction as the scene itself.
+            // If the callback fails, the scene and all its authoritative changes roll back together.
+            await options.onNarrativePrepared?.({
+                segmentId: narrativeOutcome.segmentId,
+                storyText: narrativeOutcome.storyText,
+            });
             await commitTurnTransaction(transactionId!);
             transactionId = undefined;
             turnCommitted = true;

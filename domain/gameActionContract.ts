@@ -19,6 +19,7 @@ export type GameActionSource =
     | 'erotic-main-input'
     | 'erotic-quick-choice'
     | 'erotic-panel-action'
+    | 'faction-interview-panel'
     | 'system';
 
 export type GameActionKind = 'standard' | 'story-cruise';
@@ -48,6 +49,12 @@ export interface GameActionRequestInput {
     generateText: boolean;
     hoursToAdvance: number;
     trackedGoal?: Goal | null;
+    /** Optional immutable request-scoped target override; does not write the global UI selection stores. */
+    targetNames?: string[];
+    /** Internal caller may join a pre-captured transaction for setup + scene atomicity. */
+    turnTransactionId?: string;
+    /** Runs after the narrative segment is prepared but before its enclosing TurnTransaction commits. */
+    onNarrativePrepared?: (receipt: { segmentId: string; storyText: string }) => void | Promise<void>;
 }
 
 export interface ModeTargetSelection {
@@ -81,6 +88,22 @@ export function selectTargetsForMode(mode: GameActionMode, selection: ModeTarget
     return result;
 }
 
+/** Resolve an explicit per-request target snapshot without mutating either persisted UI target list. */
+export function selectTargetsForGameAction(
+    input: GameActionRequestInput,
+    selection: ModeTargetSelection,
+): string[] {
+    if (input.targetNames === undefined) return selectTargetsForMode(input.mode, selection);
+    if (!Array.isArray(input.targetNames)
+        || input.targetNames.some(name => typeof name !== 'string')) {
+        throw new Error('行动目标覆盖必须是字符串数组');
+    }
+    const scoped: ModeTargetSelection = input.mode === 'erotic'
+        ? { storyInteractionTargets: [], interactionTargets: input.targetNames }
+        : { storyInteractionTargets: input.targetNames, interactionTargets: [] };
+    return selectTargetsForMode(input.mode, scoped);
+}
+
 export function createGameActionRequest(
     input: GameActionRequestInput,
     selection: ModeTargetSelection,
@@ -98,7 +121,7 @@ export function createGameActionRequest(
         generateText: input.generateText,
         hoursToAdvance: input.hoursToAdvance,
         trackedGoal: input.trackedGoal ?? null,
-        targetNames: selectTargetsForMode(input.mode, selection),
+        targetNames: selectTargetsForGameAction(input, selection),
         targetCharacterIds: [...targetCharacterIds],
         createdAt: now,
     };
@@ -121,7 +144,7 @@ export function validateGameActionRequest(value: unknown): GameActionRequestVali
     if (request.mode !== 'story' && request.mode !== 'erotic') errors.push('无效的交互入口模式');
     const allowedSources: GameActionSource[] = [
         'main-input', 'story-quick-choice', 'story-panel-action', 'story-map-action', 'story-cruise',
-        'erotic-main-input', 'erotic-quick-choice', 'erotic-panel-action', 'system',
+        'erotic-main-input', 'erotic-quick-choice', 'erotic-panel-action', 'faction-interview-panel', 'system',
     ];
     if (typeof request.source !== 'string' || !allowedSources.includes(request.source as GameActionSource)) {
         errors.push('无效的行动来源');

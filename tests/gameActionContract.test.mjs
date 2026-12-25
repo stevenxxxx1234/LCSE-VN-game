@@ -37,6 +37,28 @@ const eroticRequest = createGameActionRequest({
 assert.deepEqual(eroticRequest.targetNames, ['王五', '赵六']);
 assert.equal(validateGameActionRequest(eroticRequest).ok, true);
 
+// The interview panel can freeze its own request-scoped targets without mutating saved UI selections.
+const interviewStory = createGameActionRequest({
+  mode: 'story', source: 'faction-interview-panel',
+  prompt: '开展组织岗位面试剧情', generateText: true, hoursToAdvance: 0, trackedGoal: null,
+  targetNames: ['面试官甲', '面试官乙'],
+}, selection, 103, 'interview-story-request', ['char_12345678', 'char_87654321']);
+assert.deepEqual(interviewStory.targetNames, ['面试官甲', '面试官乙']);
+assert.equal(validateGameActionRequest(interviewStory).ok, true);
+const interviewErotic = createGameActionRequest({
+  mode: 'erotic', source: 'faction-interview-panel',
+  prompt: '开展面试情爱互动', generateText: true, hoursToAdvance: 0, trackedGoal: null,
+  targetNames: ['女性面试官'],
+}, selection, 104, 'interview-erotic-request', ['char_12345678']);
+assert.deepEqual(interviewErotic.targetNames, ['女性面试官']);
+assert.equal(validateGameActionRequest(interviewErotic).ok, true);
+assert.deepEqual(selection.storyInteractionTargets, ['张三', ' 李四 ', '张三', '  ']);
+assert.deepEqual(selection.interactionTargets, ['王五', '赵六', '王五']);
+assert.throws(() => createGameActionRequest({
+  mode: 'story', source: 'faction-interview-panel', prompt: 'bad', generateText: true,
+  hoursToAdvance: 0, targetNames: [null],
+}, selection), /行动目标覆盖必须是字符串数组/);
+
 const cruiseRequest = createGameActionRequest({
   mode: 'story',
   actionKind: 'story-cruise',
