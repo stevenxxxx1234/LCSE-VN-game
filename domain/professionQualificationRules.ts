@@ -121,6 +121,8 @@ export interface ProfessionQualificationCredentialV1 {
   schemaVersion: 1;
   credentialId: string;
   characterId: string;
+  characterGenderAtIssue: string;
+  careerTierAtIssue?: number;
   qualificationId: string;
   qualificationDefinitionVersion: number;
   professionDefinitionId: string;
@@ -211,6 +213,10 @@ export function validateProfessionQualificationDefinitionV1(
   const errors: string[] = [];
   if (!definition || typeof definition !== 'object' || Array.isArray(definition)) return ['PROFESSION_QUALIFICATION:INVALID'];
   if (!profession || typeof profession !== 'object' || Array.isArray(profession)) return ['PROFESSION_QUALIFICATION:PROFESSION_INVALID'];
+  const professionErrors = validateProfessionDefinitionV1(profession);
+  if (professionErrors.length) {
+    return ['PROFESSION_QUALIFICATION:PROFESSION_SCHEMA_INVALID:' + professionErrors.join('|')];
+  }
   addError(errors, definition.schemaVersion !== 1, 'PROFESSION_QUALIFICATION:SCHEMA_VERSION');
   addError(errors, !Number.isSafeInteger(definition.definitionVersion) || definition.definitionVersion < 1,
     'PROFESSION_QUALIFICATION:VERSION');
@@ -386,7 +392,16 @@ export function evaluateProfessionQualificationEvidenceV1(input: EvaluateProfess
   if (!definition || !profession || typeof definition !== 'object' || typeof profession !== 'object') {
     return { ok: false, errors: ['PROFESSION_QUALIFICATION:DEFINITION_OR_PROFESSION_INVALID'] };
   }
-  errors.push(...validateProfessionQualificationDefinitionV1(definition, profession));
+  const definitionErrors = validateProfessionQualificationDefinitionV1(definition, profession);
+  errors.push(...definitionErrors);
+  if (definitionErrors.length || definition.lifecycle !== 'active'
+    || profession.lifecycle !== 'active' || definition.professionDefinitionId !== profession.id) {
+    if (definition.lifecycle !== 'active' || profession.lifecycle !== 'active'
+      || definition.professionDefinitionId !== profession.id) {
+      errors.push('PROFESSION_QUALIFICATION:NOT_ACTIVE_OR_PROFESSION_MISMATCH');
+    }
+    return { ok: false, errors: [...new Set(errors)] };
+  }
   if (!Array.isArray(existingCredentials)) {
     return { ok: false, errors: [...new Set([...errors, 'PROFESSION_QUALIFICATION:EXISTING_CREDENTIALS_NOT_ARRAY'])] };
   }
@@ -501,6 +516,8 @@ export function evaluateProfessionQualificationEvidenceV1(input: EvaluateProfess
     errors: [],
     evidenceFingerprint: fingerprint({
       characterId: character.characterId,
+      characterGender: character.gender,
+      careerTierAtIssue: character.currentCareerTier,
       qualificationId: definition.id,
       qualificationDefinitionVersion: definition.definitionVersion,
       professionDefinitionId: profession.id,
@@ -538,7 +555,7 @@ export function createProfessionQualificationCredentialV1(input: {
   issuedByCharacterId: string;
   definition: ProfessionQualificationDefinitionV1;
   profession: ProfessionDefinitionV1;
-  character: { characterId: string; gender: string; lifeStatus: string };
+  character: { characterId: string; gender: string; lifeStatus: string; currentCareerTier?: number };
   issuer: ProfessionQualificationIssuerSnapshotV1;
   evidence: ProfessionQualificationEvidenceSnapshotV1;
   existingCredentials: readonly ProfessionQualificationCredentialV1[];
@@ -577,6 +594,9 @@ export function createProfessionQualificationCredentialV1(input: {
     requestId: input.requestId,
     issuedByCharacterId: input.issuedByCharacterId,
     characterId: input.character.characterId,
+    characterGenderAtIssue: input.character.gender,
+    ...(input.character.currentCareerTier !== undefined
+      ? { careerTierAtIssue: input.character.currentCareerTier } : {}),
     qualificationId: input.definition.id,
     qualificationDefinitionVersion: input.definition.definitionVersion,
     professionDefinitionId: input.profession.id,
@@ -633,7 +653,12 @@ export function validateProfessionQualificationCredentialV1(
   addError(errors, !REQUEST_ID_PATTERN.test(credential.requestId || '') || !REQUEST_ID_PATTERN.test(credential.revocationRequestId || credential.requestId || ''),
     'PROFESSION_QUALIFICATION_CREDENTIAL:REQUEST_ID');
   addError(errors, !ID_PATTERN.test(credential.characterId || '') || !ID_PATTERN.test(credential.qualificationId || '')
-    || !ID_PATTERN.test(credential.professionDefinitionId || ''), 'PROFESSION_QUALIFICATION_CREDENTIAL:REFERENCE');
+    || !ID_PATTERN.test(credential.professionDefinitionId || '')
+    || typeof credential.characterGenderAtIssue !== 'string' || !credential.characterGenderAtIssue.trim(),
+  'PROFESSION_QUALIFICATION_CREDENTIAL:REFERENCE');
+  addError(errors, credential.careerTierAtIssue !== undefined
+    && (!Number.isInteger(credential.careerTierAtIssue) || credential.careerTierAtIssue < 1 || credential.careerTierAtIssue > 12),
+  'PROFESSION_QUALIFICATION_CREDENTIAL:CAREER_TIER');
   addError(errors, !Number.isSafeInteger(credential.qualificationDefinitionVersion) || credential.qualificationDefinitionVersion < 1
     || !Number.isSafeInteger(credential.professionDefinitionVersion) || credential.professionDefinitionVersion < 1,
   'PROFESSION_QUALIFICATION_CREDENTIAL:VERSION');
@@ -654,6 +679,8 @@ export function validateProfessionQualificationCredentialV1(
     || !/^[0-9a-f]{8}$/.test(credential.evidenceFingerprint || ''), 'PROFESSION_QUALIFICATION_CREDENTIAL:EVIDENCE');
   if (credential.evidence && fingerprint({
     characterId: credential.characterId,
+    characterGender: credential.characterGenderAtIssue,
+    careerTierAtIssue: credential.careerTierAtIssue,
     qualificationId: credential.qualificationId,
     qualificationDefinitionVersion: credential.qualificationDefinitionVersion,
     professionDefinitionId: credential.professionDefinitionId,

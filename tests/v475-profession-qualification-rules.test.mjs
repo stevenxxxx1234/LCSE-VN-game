@@ -116,6 +116,8 @@ const credential=rules.createProfessionQualificationCredentialV1({
   issuedAtWorldHours:500,
 });
 assert.equal(credential.status,'active');
+assert.equal(credential.characterGenderAtIssue,'女性');
+assert.equal(credential.careerTierAtIssue,1);
 assert.equal(credential.expiresAtWorldHours,9260);
 assert.equal(rules.resolveProfessionQualificationCredentialStatusV1(credential,501),'active');
 assert.equal(rules.resolveProfessionQualificationCredentialStatusV1(credential,9260),'expired');
@@ -123,6 +125,9 @@ assert.deepEqual(rules.validateProfessionQualificationCredentialV1(credential),[
 assert.equal(rules.resolveProfessionQualificationCredentialStatusV1({
   ...credential,evidence:{...credential.evidence,practiceHours:1},
 },501),'invalid');
+assert.equal(rules.resolveProfessionQualificationCredentialStatusV1({
+  ...credential,careerTierAtIssue:5,
+},501),'invalid','the issued career-grade snapshot is fingerprint-bound');
 
 assert.equal(evaluate({completedCourses:[]}).ok,false);
 assert.ok(evaluate({completedCourses:[]}).errors.includes('PROFESSION_QUALIFICATION:EVIDENCE_COURSE_MISSING:course.life.legal-services.foundation'));
