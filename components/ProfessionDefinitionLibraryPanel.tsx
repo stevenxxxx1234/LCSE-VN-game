@@ -1,0 +1,381 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import type { ProfessionDefinitionV1, ProfessionTrackV1 } from '../domain/professionDefinitionCatalog';
+import {
+  filterProfessionDefinitionCatalogV1,
+  resolveCurrentProfessionDefinitionCatalogV1,
+} from '../domain/professionDefinitionLibrary';
+import { useWorldStore } from '../stores/useWorldStore';
+import { useGameStore } from '../stores/useGameStore';
+
+interface ProfessionDefinitionLibraryPanelProps {
+  onClose: () => void;
+}
+
+function duplicateForBulk(
+  source: ProfessionDefinitionV1,
+  newId: string,
+  newDisplayName: string,
+): ProfessionDefinitionV1 {
+  const nodeMap = new Map(source.skillTree.nodes.map((node, index) =>
+    [node.nodeId, newId + '.skill.' + (index + 1)] as const));
+  const remap = (ids: readonly string[]) => ids.map(id => nodeMap.get(id) || id);
+  return {
+    ...structuredClone(source),
+    id: newId,
+    displayName: newDisplayName.trim(),
+    definitionVersion: 1,
+    lifecycle: 'template',
+    skillTree: {
+      nodes: source.skillTree.nodes.map(node => ({
+        ...structuredClone(node),
+        nodeId: nodeMap.get(node.nodeId)!,
+        prerequisiteNodeIds: remap(node.prerequisiteNodeIds),
+        ...(source.uniquenessPolicy.scope !== 'repeatable' ? { abilityDefinitionId: undefined } : {}),
+      })).map(node => {
+        const copy = { ...node };
+        if (copy.abilityDefinitionId === undefined) delete (copy as { abilityDefinitionId?: string }).abilityDefinitionId;
+        return copy;
+      }),
+    },
+    entryRequirements: {
+      ...structuredClone(source.entryRequirements),
+      requiredSkillNodeIds: remap(source.entryRequirements.requiredSkillNodeIds),
+    },
+    promotionRules: source.promotionRules.map(rule => ({
+      ...structuredClone(rule), requiredSkillNodeIds: remap(rule.requiredSkillNodeIds),
+    })),
+    careerTransitions: source.careerTransitions.map(rule => ({
+      ...structuredClone(rule), requiredSkillNodeIds: remap(rule.requiredSkillNodeIds),
+    })),
+    uniquenessPolicy: { scope: 'repeatable', uniqueAbilityDefinitionIds: [] },
+    provenance: {
+      sourceKind: 'player-authored',
+      sourceId: newId,
+      createdUnderCatalogVersion: 1,
+    },
+  };
+}
+
+function parseBatchLines(value: string): Array<{ id: string; name: string }> {
+  return value.split(/\r?\n/u).map(line => line.trim()).filter(Boolean).map((line, index) => {
+    const separator = line.indexOf('|');
+    if (separator < 1 || separator === line.length - 1) {
+      throw new Error('批量模板第 ' + (index + 1) + ' 行格式错误；请使用：职业ID|显示名称');
+    }
+    return { id: line.slice(0, separator).trim(), name: line.slice(separator + 1).trim() };
+  });
+}
+
+const ProfessionDefinitionLibraryPanel: React.FC<ProfessionDefinitionLibraryPanelProps> = ({ onClose }) => {
+  const library = useWorldStore(state => state.professionDefinitionLibrary);
+  const createDefinition = useWorldStore(state => state.createProfessionDefinition);
+  const bulkCreate = useWorldStore(state => state.createProfessionDefinitionsBulk);
+  const updateDefinition = useWorldStore(state => state.updateProfessionDefinition);
+  const duplicateDefinition = useWorldStore(state => state.duplicateProfessionDefinition);
+  const retireDefinition = useWorldStore(state => state.retireProfessionDefinition);
+  const worldHours = useGameStore(state => state.gameTimeInHours || 0);
+
+  const [search, setSearch] = useState('');
+  const [trackFilter, setTrackFilter] = useState<'all' | ProfessionTrackV1>('all');
+  const [femaleFilter, setFemaleFilter] = useState<'all' | 'female' | 'standard'>('all');
+  const [showRetired, setShowRetired] = useState(false);
+  const [selectedId, setSelectedId] = useState('profession.life.legal-services');
+  const [templateId, setTemplateId] = useState('profession.life.legal-services');
+  const [newId, setNewId] = useState('');
+  const [newName, setNewName] = useState('');
+  const [batchText, setBatchText] = useState('');
+  const [editName, setEditName] = useState('');
+  const [editDescription, setEditDescription] = useState('');
+  const [editTags, setEditTags] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [message, setMessage] = useState('');
+
+  const stateErrors = useMemo(() => {
+    if (!library) return [];
+    return useWorldStore.getState().professionDefinitionLibrary
+      ? [] : ['职业定义库状态尚未初始化'];
+  }, [library]);
+  const definitions = useMemo(() => {
+    try {
+      return resolveCurrentProfessionDefinitionCatalogV1(library, { includeRetired: true });
+    } catch (reason) {
+      return [];
+    }
+  }, [library]);
+  const templateChoices = useMemo(() => definitions.filter(row => row.lifecycle !== 'retired'), [definitions]);
+  const selected = definitions.find(row => row.id === selectedId)
+    || definitions.find(row => row.lifecycle !== 'retired')
+    || null;
+  const filtered = useMemo(() => {
+    const base = filterProfessionDefinitionCatalogV1(library, {
+      ...(trackFilter !== 'all' ? { careerTrack: trackFilter } : {}),
+      ...(femaleFilter === 'female' ? { femaleOnly: true } : {}),
+      ...(femaleFilter === 'standard' ? { femaleOnly: false } : {}),
+      includeRetired: showRetired,
+    });
+    const needle = search.trim().toLocaleLowerCase();
+    return base.filter(row => !needle || [
+      row.id, row.displayName, row.description, ...row.tags,
+    ].join(' ').toLocaleLowerCase().includes(needle));
+  }, [library, trackFilter, femaleFilter, showRetired, search]);
+
+  useEffect(() => {
+    if (!selected) return;
+    setEditName(selected.displayName);
+    setEditDescription(selected.description);
+    setEditTags(selected.tags.join('、'));
+  }, [selected?.id, selected?.definitionVersion, selected?.displayName, selected?.description, selected?.tags]);
+
+  useEffect(() => {
+    if (!templateChoices.length) return;
+    if (!templateChoices.some(row => row.id === templateId)) setTemplateId(templateChoices[0].id);
+  }, [templateChoices, templateId]);
+
+  const selectedTemplate = templateChoices.find(row => row.id === templateId) || null;
+  const lifeGrades = selected?.careerTrack === 'life' ? selected.careerGrades : [];
+  const cultivationGrades = selected?.careerTrack === 'cultivation' ? selected.careerGrades : [];
+
+  const run = async (action: () => Promise<unknown>, successMessage: string) => {
+    if (busy) return;
+    setBusy(true); setError(''); setMessage('');
+    try {
+      await action();
+      setMessage(successMessage);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : String(reason));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const createOne = async () => {
+    if (!selectedTemplate || !newId.trim() || !newName.trim()) {
+      setError('请先选择模板并填写新职业 ID 与名称。');
+      return;
+    }
+    await run(async () => {
+      const result = await duplicateDefinition({
+        sourceDefinitionId: selectedTemplate.id,
+        newDefinitionId: newId.trim(),
+        newDisplayName: newName.trim(),
+        createdAtWorldHours: worldHours,
+      });
+      setSelectedId(newId.trim());
+      setNewId('');
+      setNewName('');
+      setMessage('已从模板创建新版本化职业定义。');
+      return result;
+    }, '职业定义已创建。');
+  };
+
+  const createBatch = async () => {
+    if (!selectedTemplate) {
+      setError('请先选择批量复制的基础模板。');
+      return;
+    }
+    await run(async () => {
+      const rows = parseBatchLines(batchText);
+      if (rows.length < 1 || rows.length > 100) throw new Error('批量创建数量必须在 1–100 条之间。');
+      if (new Set(rows.map(row => row.id)).size !== rows.length) throw new Error('批量职业 ID 存在重复。');
+      const definitionsToCreate = rows.map(row => duplicateForBulk(selectedTemplate, row.id, row.name));
+      const result = await bulkCreate({
+        definitions: definitionsToCreate,
+        source: 'manual',
+        createdAtWorldHours: worldHours,
+      });
+      setSelectedId(rows[0].id);
+      setBatchText('');
+      return result;
+    }, '批量职业模板已创建；每条记录都已通过全局内容与唯一性校验。');
+  };
+
+  const saveEdit = async () => {
+    if (!selected) return;
+    const tags = [...new Set(editTags.split(/[、,，]/u).map(value => value.trim()).filter(Boolean))];
+    await run(async () => {
+      const candidate: ProfessionDefinitionV1 = {
+        ...structuredClone(selected),
+        definitionVersion: selected.definitionVersion + 1,
+        displayName: editName.trim(),
+        description: editDescription.trim(),
+        tags,
+      };
+      return updateDefinition({
+        definitionId: selected.id,
+        expectedVersion: selected.definitionVersion,
+        candidate,
+        source: 'manual',
+        updatedAtWorldHours: worldHours,
+      });
+    }, '职业定义已保存为新的不可变版本。');
+  };
+
+  const retire = async () => {
+    if (!selected || selected.lifecycle === 'retired') return;
+    if (!window.confirm('退役后该职业模板将从默认列表隐藏，但历史版本与既有引用仍保留。确定继续？')) return;
+    await run(() => retireDefinition({
+      definitionId: selected.id,
+      expectedVersion: selected.definitionVersion,
+      retiredAtWorldHours: worldHours,
+    }), '职业定义已退役；历史记录没有被物理删除。');
+  };
+
+  const activeCount = definitions.filter(row => row.lifecycle !== 'retired').length;
+  const retiredCount = definitions.filter(row => row.lifecycle === 'retired').length;
+
+  return (
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 p-3" onClick={onClose}>
+      <div className="flex h-[94vh] w-full max-w-7xl flex-col overflow-hidden rounded-xl border border-indigo-800 bg-gray-900 shadow-2xl" onClick={event => event.stopPropagation()}>
+        <div className="flex items-center justify-between gap-3 border-b border-gray-700 px-5 py-3">
+          <div>
+            <h2 className="text-lg font-bold text-indigo-200">Profession Definition · 职业定义库</h2>
+            <p className="text-[11px] text-gray-400">PRE-09 / 版本化全局模板 · 职业定义与实际雇佣合同分离</p>
+          </div>
+          <div className="flex items-center gap-3 text-xs text-gray-400">
+            <span>可用 {activeCount} · 已退役 {retiredCount}</span>
+            <button type="button" onClick={onClose} className="text-2xl leading-none hover:text-white">&times;</button>
+          </div>
+        </div>
+
+        <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 overflow-y-auto p-4 xl:grid-cols-[minmax(300px,0.9fr)_minmax(540px,1.5fr)] xl:overflow-hidden">
+          <section className="flex min-h-[420px] flex-col gap-3 rounded-lg border border-gray-700 bg-gray-950/40 p-3 xl:min-h-0">
+            <div className="flex flex-wrap gap-2">
+              <button type="button" onClick={() => setTrackFilter('all')} className={trackFilter === 'all' ? 'rounded bg-indigo-700 px-3 py-1 text-xs' : 'rounded bg-gray-800 px-3 py-1 text-xs'}>全部</button>
+              <button type="button" onClick={() => setTrackFilter('life')} className={trackFilter === 'life' ? 'rounded bg-indigo-700 px-3 py-1 text-xs' : 'rounded bg-gray-800 px-3 py-1 text-xs'}>生活职业</button>
+              <button type="button" onClick={() => setTrackFilter('cultivation')} className={trackFilter === 'cultivation' ? 'rounded bg-indigo-700 px-3 py-1 text-xs' : 'rounded bg-gray-800 px-3 py-1 text-xs'}>修行职业</button>
+            </div>
+            <input value={search} onChange={event => setSearch(event.target.value)} placeholder="搜索名称、ID、说明或标签" className="rounded border border-gray-700 bg-gray-900 px-3 py-2 text-xs text-white" />
+            <div className="flex flex-wrap items-center gap-2 text-[11px]">
+              <select value={femaleFilter} onChange={event => setFemaleFilter(event.target.value as typeof femaleFilter)} className="rounded border border-gray-700 bg-gray-900 px-2 py-1">
+                <option value="all">所有性别规则</option><option value="female">仅女性</option><option value="standard">非女性专属</option>
+              </select>
+              <label className="flex items-center gap-1"><input type="checkbox" checked={showRetired} onChange={event => setShowRetired(event.target.checked)} />显示退役</label>
+            </div>
+            <div className="min-h-0 flex-1 space-y-2 overflow-y-auto pr-1">
+              {filtered.map(definition => (
+                <button type="button" key={definition.id} onClick={() => setSelectedId(definition.id)}
+                  className={selected?.id === definition.id ? 'w-full rounded-lg border border-indigo-500 bg-indigo-950/70 p-3 text-left' : 'w-full rounded-lg border border-gray-800 bg-gray-900/80 p-3 text-left hover:border-gray-600'}>
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="text-sm font-semibold text-gray-100">{definition.displayName}</span>
+                    <span className="shrink-0 rounded bg-gray-800 px-2 py-0.5 text-[10px] text-gray-300">{definition.careerTrack === 'life' ? '生活' : '修行'}</span>
+                  </div>
+                  <p className="mt-1 line-clamp-2 text-[10px] text-gray-400">{definition.description}</p>
+                  <div className="mt-2 flex flex-wrap gap-1">
+                    {definition.femaleOnly && <span className="rounded bg-pink-950 px-2 py-0.5 text-[10px] text-pink-200">女性专属</span>}
+                    <span className="rounded bg-gray-800 px-2 py-0.5 text-[10px] text-gray-300">{definition.lifecycle}</span>
+                    <span className="rounded bg-gray-800 px-2 py-0.5 text-[10px] text-gray-300">{definition.careerTierCap} 级职业阶梯</span>
+                  </div>
+                </button>
+              ))}
+              {filtered.length === 0 && <p className="py-8 text-center text-xs text-gray-500">没有匹配的职业定义。</p>}
+            </div>
+          </section>
+
+          <section className="min-h-[520px] space-y-4 overflow-y-auto rounded-lg border border-gray-700 bg-gray-950/40 p-3 xl:min-h-0">
+            <div className="rounded-lg border border-indigo-900/70 bg-indigo-950/20 p-3">
+              <h3 className="text-sm font-semibold text-indigo-200">从职业模板新增</h3>
+              <p className="mt-1 text-[10px] text-gray-400">复制会生成新的职业 ID、技能节点 ID 与独立历史；女性专属模板的性别门槛保留，全球唯一声明不会随模板复制。</p>
+              <div className="mt-3 grid grid-cols-1 gap-2 md:grid-cols-2">
+                <label className="text-[10px] text-gray-400">基础模板
+                  <select value={templateId} onChange={event => setTemplateId(event.target.value)} className="mt-1 w-full rounded border border-gray-700 bg-gray-900 px-2 py-2 text-xs text-white">
+                    {templateChoices.map(row => <option key={row.id} value={row.id}>{row.displayName} · {row.id}</option>)}
+                  </select>
+                </label>
+                <label className="text-[10px] text-gray-400">新职业 ID
+                  <input value={newId} onChange={event => setNewId(event.target.value)} placeholder="profession.custom.example" className="mt-1 w-full rounded border border-gray-700 bg-gray-900 px-2 py-2 text-xs text-white" />
+                </label>
+                <label className="text-[10px] text-gray-400 md:col-span-2">新职业名称
+                  <input value={newName} onChange={event => setNewName(event.target.value)} className="mt-1 w-full rounded border border-gray-700 bg-gray-900 px-2 py-2 text-xs text-white" />
+                </label>
+              </div>
+              <button type="button" disabled={busy} onClick={() => void createOne()} className="mt-3 rounded bg-indigo-700 px-3 py-2 text-xs font-semibold text-white disabled:opacity-40">{busy ? '处理中…' : '创建单个模板'}</button>
+              <div className="mt-3 border-t border-indigo-900/70 pt-3">
+                <label className="text-[10px] text-gray-400">批量职业列表（每行：职业 ID | 显示名称，最多 100 条）
+                  <textarea rows={3} value={batchText} onChange={event => setBatchText(event.target.value)} placeholder={'profession.custom.planner|供应链规划师\nprofession.custom.engineer|设施工程师'} className="mt-1 w-full rounded border border-gray-700 bg-gray-900 px-2 py-2 font-mono text-xs text-white" />
+                </label>
+                <button type="button" disabled={busy || !batchText.trim()} onClick={() => void createBatch()} className="mt-2 rounded border border-indigo-700 px-3 py-2 text-xs text-indigo-200 disabled:opacity-40">原子批量创建模板</button>
+              </div>
+            </div>
+
+            {selected && (
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 className="text-sm font-semibold text-white">职业定义编辑</h3>
+                    <p className="text-[10px] text-gray-500">{selected.id} · v{selected.definitionVersion} · {selected.provenance.sourceKind}</p>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <button type="button" disabled={busy || selected.lifecycle === 'retired'} onClick={() => void retire()} className="rounded border border-amber-800 px-3 py-1.5 text-[10px] text-amber-200 disabled:opacity-40">退役（保留历史）</button>
+                    <button type="button" disabled={busy} onClick={() => { setTemplateId(selected.id); setNewId(''); setNewName(''); }} className="rounded border border-gray-600 px-3 py-1.5 text-[10px] text-gray-200">以此为模板</button>
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                  <label className="text-[10px] text-gray-400">显示名称
+                    <input value={editName} onChange={event => setEditName(event.target.value)} className="mt-1 w-full rounded border border-gray-700 bg-gray-900 px-2 py-2 text-xs text-white" />
+                  </label>
+                  <label className="text-[10px] text-gray-400">分类与职业阶梯（只读）
+                    <div className="mt-1 rounded border border-gray-800 bg-gray-900 px-2 py-2 text-xs text-gray-300">
+                      {selected.careerTrack === 'life' ? '生活职业 · 5 阶' : '修行职业 · 12 阶'} · {selected.femaleOnly ? '女性专属准入' : '非女性专属'}
+                    </div>
+                  </label>
+                  <label className="text-[10px] text-gray-400 md:col-span-2">职业说明
+                    <textarea rows={3} value={editDescription} onChange={event => setEditDescription(event.target.value)} className="mt-1 w-full rounded border border-gray-700 bg-gray-900 px-2 py-2 text-xs text-white" />
+                  </label>
+                  <label className="text-[10px] text-gray-400 md:col-span-2">分类标签（使用 、 分隔）
+                    <input value={editTags} onChange={event => setEditTags(event.target.value)} className="mt-1 w-full rounded border border-gray-700 bg-gray-900 px-2 py-2 text-xs text-white" />
+                  </label>
+                </div>
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                  <div className="rounded border border-gray-800 p-3">
+                    <div className="text-[11px] font-semibold text-gray-200">职业阶梯</div>
+                    <p className="mt-1 text-[10px] text-gray-400">{(selected.careerTrack === 'life' ? lifeGrades : cultivationGrades).map(row => row.tier + '. ' + row.label).join('　')}</p>
+                    <p className="mt-2 text-[10px] text-amber-300">职业阶梯与角色当前技能等级是两种不同数据，不会在此界面相互覆盖。</p>
+                  </div>
+                  <div className="rounded border border-gray-800 p-3">
+                    <div className="text-[11px] font-semibold text-gray-200">技能树节点</div>
+                    <div className="mt-1 space-y-1">
+                      {selected.skillTree.nodes.map(node => <p key={node.nodeId} className="text-[10px] text-gray-400">{node.role === 'core' ? '核心' : '辅助'} · {node.skillSubCategory} · 技能最低等级 {node.minimumSkillTier} · {node.nodeId}</p>)}
+                    </div>
+                  </div>
+                  <div className="rounded border border-gray-800 p-3">
+                    <div className="text-[11px] font-semibold text-gray-200">准入与资格关联</div>
+                    <p className="mt-1 text-[10px] text-gray-400">性别：{selected.entryRequirements.genderEligibility} · 最低资质：{selected.entryRequirements.minimumAptitudeTier ?? '未设'} · 最低修为：{selected.entryRequirements.minimumCultivationTier ?? '未设'}</p>
+                    <p className="mt-1 text-[10px] text-gray-400">技能节点：{selected.entryRequirements.requiredSkillNodeIds.join('、') || '无额外要求'}</p>
+                    <p className="mt-1 text-[10px] text-gray-400">资格：{selected.qualificationIds.join('、') || '待关联'}</p>
+                  </div>
+                  <div className="rounded border border-gray-800 p-3">
+                    <div className="text-[11px] font-semibold text-gray-200">关联资源与职业规则</div>
+                    <p className="mt-1 text-[10px] text-gray-400">工具 {selected.toolIds.length} · 设施 {selected.facilityIds.length} · 课程 {selected.courseIds.length} · 书籍 {selected.bookIds.length} · 岗位档案 {selected.jobProfileIds.length}</p>
+                    <p className="mt-1 text-[10px] text-gray-400">晋升规则 {selected.promotionRules.length} · 转职路径 {selected.careerTransitions.length} · 退役资格 {selected.retirementPolicy.requiredQualificationIds.length}</p>
+                    <p className="mt-1 text-[10px] text-gray-400">薪资政策：{selected.salaryPolicy.kind} · 唯一策略：{selected.uniquenessPolicy.scope}</p>
+                    {selected.privateServicePolicy && <p className="mt-1 text-[10px] text-amber-200">专属服务：目标数 = 1 · 关系低于 {selected.privateServicePolicy.relationshipThresholdForResignationReview} 时触发离职评估（非自动解除合同）</p>}
+                  </div>
+                </div>
+                <div className="rounded border border-amber-900/60 bg-amber-950/20 p-3">
+                  <p className="text-[10px] text-amber-200">当前状态：{selected.lifecycle}。模板编辑不会激活职业、颁发资格、生成岗位或创建雇佣合同；实际生效仍须后续证据门与组织授权流程。</p>
+                  <p className="mt-1 text-[10px] text-gray-500">AI 生成/完善提案入口尚未接入。本面板不会伪装成 AI 已执行；未来 AI 提案仍须通过当前定义的锁字段校验。</p>
+                </div>
+                <div className="flex flex-wrap items-center justify-end gap-2">
+                  <button type="button" disabled={busy || selected.lifecycle === 'retired' || !editName.trim() || !editDescription.trim()}
+                    onClick={() => void saveEdit()} className="rounded bg-emerald-700 px-4 py-2 text-xs font-semibold text-white disabled:opacity-40">保存新版本</button>
+                </div>
+              </div>
+            )}
+          </section>
+        </div>
+
+        {(error || message) && <div className="border-t border-gray-700 px-5 py-2">
+          {error && <p className="text-xs text-red-300">{error}</p>}
+          {message && <p className="text-xs text-emerald-300">{message}</p>}
+        </div>}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-gray-700 px-5 py-2 text-[10px] text-gray-500">
+          <span>职业定义版本库 · Append-only · 手工写入仅经 WorldStore 权威命令</span>
+          <span>职业技能等级、职业阶梯、组织职位等级互相独立</span>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default ProfessionDefinitionLibraryPanel;

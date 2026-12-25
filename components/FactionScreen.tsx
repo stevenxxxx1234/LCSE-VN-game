@@ -13,6 +13,7 @@ import { FactionAdmissionReviewPanel } from './FactionAdmissionReviewPanel';
 import TerritorialGovernancePanel from './TerritorialGovernancePanel';
 import FactionMemberCohortPanel from './FactionMemberCohortPanel';
 import FactionUnitCohortPanel from './FactionUnitCohortPanel';
+import ProfessionDefinitionLibraryPanel from './ProfessionDefinitionLibraryPanel';
 import '../domain/v441ModelExtensions';
 import '../domain/v444ModelExtensions';
 import { deriveFactionRosterLayers } from '../domain/factionIdentityRules';
@@ -46,6 +47,7 @@ const FactionScreen: React.FC<FactionScreenProps> = ({ onClose }) => {
     const { toggleStoryInteractionTarget, storyInteractionTargets } = useInteractionStore();
 
     const [selectedFaction, setSelectedFaction] = useState<FlatFaction | null>(null);
+    const [professionLibraryVisible, setProfessionLibraryVisible] = useState(false);
     const [snapshotBusy, setSnapshotBusy] = useState(false);
     const [editingFaction, setEditingFaction] = useState<FlatFaction | null>(null);
     const [panelChar, setPanelChar] = useState<string | null>(null);
@@ -539,8 +541,14 @@ const FactionScreen: React.FC<FactionScreenProps> = ({ onClose }) => {
     return (
         <div className="fixed inset-0 bg-black/70 z-40 flex items-center justify-center animate-fade-in" onClick={event => { event.stopPropagation(); onClose(); }}>
             <div className="bg-gray-800 rounded-lg shadow-2xl w-full max-w-5xl h-[90vh] flex flex-col overflow-hidden" onClick={e => e.stopPropagation()}>
-                <div className="flex justify-between items-center p-4 border-b border-gray-700">
-                    <h2 className="text-2xl font-bold text-indigo-300">地图区域与势力</h2>
+                <div className="flex justify-between items-center p-4 border-b border-gray-700 gap-3">
+                    <div className="flex min-w-0 items-center gap-3">
+                        <h2 className="text-2xl font-bold text-indigo-300">地图区域与势力</h2>
+                        <button type="button" onClick={() => setProfessionLibraryVisible(true)}
+                            className="shrink-0 rounded border border-indigo-700 bg-indigo-950/70 px-3 py-1.5 text-xs text-indigo-200 hover:bg-indigo-900">
+                            职业定义库
+                        </button>
+                    </div>
                     <button onClick={onClose} className="text-gray-400 hover:text-white text-2xl leading-none">&times;</button>
                 </div>
 
@@ -938,6 +946,9 @@ const FactionScreen: React.FC<FactionScreenProps> = ({ onClose }) => {
                     onClose={() => setEditingFaction(null)}
                     onSaved={() => refreshSelectedFaction(editingFaction.id)}
                 />
+            )}
+            {professionLibraryVisible && (
+                <ProfessionDefinitionLibraryPanel onClose={() => setProfessionLibraryVisible(false)} />
             )}
         </div>
     );
