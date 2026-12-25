@@ -352,7 +352,7 @@ export function FactionAdmissionInterviewPanel({ factionId, applicantCharacterId
             {savedStrategy.evaluation.aiReview.cashOfferReview&&<p>资金用途匹配：{savedStrategy.evaluation.aiReview.cashOfferReview.purposeFitScore}/100 · {savedStrategy.evaluation.aiReview.cashOfferReview.summary}</p>}
             {savedStrategy.evaluation.aiReview.affectionOfferReview&&<p>情爱策略连贯性：{savedStrategy.evaluation.aiReview.affectionOfferReview.coherenceScore}/100 · {savedStrategy.evaluation.aiReview.affectionOfferReview.summary}</p>}
             {savedStrategy.evaluation.aiReview.riskFlags.length>0&&<p className="text-amber-300">风险提示：{savedStrategy.evaluation.aiReview.riskFlags.join('；')}</p>}
-            <p className="text-[10px] text-amber-300">这是场景前策略评估，不是最终面试通过或录用结论。当前没有生成面试场景、转移物品、扣除资金或改变关系。</p>
+            <p className="text-[10px] text-amber-300">这是场景前策略评估，不是最终面试通过或录用结论。当前尚未生成面试场景、转移物品、扣除资金或改变关系。</p>
           </div>}
         </div> : <>
           <div className="space-y-1">

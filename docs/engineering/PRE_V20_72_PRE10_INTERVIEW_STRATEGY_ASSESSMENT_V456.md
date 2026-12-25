@@ -35,3 +35,6 @@ Adds `test:v456-player-interview-strategy-assessment` as a blocking workflow ste
 
 
 CI #784 compile repair: the service import now includes `FactionAdmissionInterviewEvaluationV1`, and the panel request-id union includes `strategy-review`. The repair is wiring-only; assessment behavior is unchanged.
+
+
+CI #785 wording repair: the panel disclaimer was clarified to use the explicit phrase “尚未生成面试场景”, aligning its wording with the V456 no-scene-dispatch assertion. No evaluation, transaction or gameplay behavior changed.
