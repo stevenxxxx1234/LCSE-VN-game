@@ -274,7 +274,8 @@
     "test:v461-player-interview-round-decision": "node tests/v461-player-interview-round-decision.test.mjs",
     "test:v462a-player-interview-round-strategy-storage": "node tests/v462a-player-interview-round-strategy-storage.test.mjs",
     "test:v462b-player-interview-round-strategy-assessment": "node tests/v462b-player-interview-round-strategy-assessment.test.mjs",
-    "test:v463-player-interview-round-scene-dispatch": "node tests/v463-player-interview-round-scene-dispatch.test.mjs"
+    "test:v463-player-interview-round-scene-dispatch": "node tests/v463-player-interview-round-scene-dispatch.test.mjs",
+    "test:v464-player-interview-salary-policy": "node tests/prepare-test-build.mjs && tsc --target ES2022 --module commonjs --moduleResolution node --lib ES2022,DOM --strict --skipLibCheck --rootDir . --outDir .test-build domain/playerJobInterviewSalaryPolicy.ts && node tests/v464-player-interview-salary-policy.test.mjs"
   },
   "dependencies": {
     "@google/genai": "^1.16.0",

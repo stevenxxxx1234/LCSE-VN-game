@@ -568,6 +568,9 @@ jobs:
       - name: Run V463 PRE-10 round 2–7 scene dispatch and result binding
         run: npm run test:v463-player-interview-round-scene-dispatch
 
+      - name: Run V464 PRE-10 salary quotation policy
+        run: npm run test:v464-player-interview-salary-policy
+
       - name: Run V442 TerritoryPopulation demographics and profile validation
         run: npm run test:v442-territory-population-model
 
