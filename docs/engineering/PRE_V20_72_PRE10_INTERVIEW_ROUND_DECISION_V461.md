@@ -38,3 +38,6 @@ Adds `test:v461-player-interview-round-decision` as a blocking CI step and synch
 
 
 CI #799 compile wiring repair: explicitly imports the new `FactionAdmissionInterviewRoundDecisionV1` contract in the interview service. No decision transition, eligibility or UI behavior changed.
+
+
+CI #799 JSX narrowing repair: the result panel now uses a local `roundProgress` snapshot in the outer presence/result guard and a narrowed `resultProgress` alias inside the renderer. The continuation summary uses the same optional snapshot. This changes only TypeScript control-flow safety; the decision model and gameplay gates are unchanged.

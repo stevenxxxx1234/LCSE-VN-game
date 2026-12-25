@@ -104,6 +104,7 @@ export function FactionAdmissionInterviewPanel({ factionId, applicantCharacterId
   const inventory = useInventoryStore(state => state.inventory);
   const protagonist = useCharacterStore(state => state.getProtagonist());
   const savedStrategy = interview?.strategy;
+  const roundProgress = interview?.roundProgress;
   const [generalStrategyText, setGeneralStrategyText] = useState(savedStrategy?.general.text || '');
   const [generalStrategyLocked, setGeneralStrategyLocked] = useState(savedStrategy?.general.locked || false);
   const [offeredItemIds, setOfferedItemIds] = useState<string[]>(savedStrategy?.itemOffer?.itemIds || []);
@@ -381,12 +382,13 @@ export function FactionAdmissionInterviewPanel({ factionId, applicantCharacterId
         </button>
       </div>}
       {(interview.status === 'interview-in-progress' || interview.status === 'completed')
-        && ['round-result-ready', 'passed', 'failed'].includes(interview.roundProgress?.status || '')
-        && interview.roundProgress.rounds[interview.roundProgress.rounds.length - 1]?.result && (() => {
-          const result=interview.roundProgress.rounds[interview.roundProgress.rounds.length - 1].result!;
+        && roundProgress && ['round-result-ready', 'passed', 'failed'].includes(roundProgress.status)
+        && roundProgress.rounds[roundProgress.rounds.length - 1]?.result && (() => {
+          const resultProgress = roundProgress;
+          const result=resultProgress.rounds[resultProgress.rounds.length - 1].result!;
           return <div className="space-y-3 rounded border border-indigo-900/60 bg-gray-950/60 p-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-xs font-semibold text-indigo-200">第 {interview.roundProgress.currentRound}/7 轮面试结果</p>
+              <p className="text-xs font-semibold text-indigo-200">第 {resultProgress.currentRound}/7 轮面试结果</p>
               <span className={result.outcome==='passed'?'text-emerald-300':'text-amber-300'}>{result.outcome==='passed'?'达到本轮参考阈值':'未达到本轮参考阈值'}</span>
             </div>
             <p className="text-[10px] text-gray-400">本轮结果只代表当前一轮评估，不是最终录用、雇佣合同或正式成员身份。</p>
@@ -401,22 +403,22 @@ export function FactionAdmissionInterviewPanel({ factionId, applicantCharacterId
             <p className="text-[10px] text-gray-300">阈值：{result.threshold.signal==='direct-threshold'?'直接阈值达成':result.threshold.signal==='composite-threshold'?'综合补偿阈值达成':'未达综合参考阈值'}
               （关系均值 {result.threshold.averageInterviewerToApplicantAffinity}；综合分 {result.threshold.compositeScore}/100；门槛 {result.threshold.compositeThreshold}）
             </p>
-            {interview.roundProgress.status === 'round-result-ready' && <div className="flex flex-wrap items-center gap-2 border-t border-gray-800 pt-2">
+            {resultProgress.status === 'round-result-ready' && <div className="flex flex-wrap items-center gap-2 border-t border-gray-800 pt-2">
               {result.outcome === 'passed' && <button type="button" disabled={busy} onClick={() => decideRound('finish-now')}
                 className="rounded bg-emerald-700 px-3 py-2 text-[10px] font-semibold text-white disabled:opacity-40">
                 {busy ? '提交中…' : '确认本轮通过并结束面试'}
               </button>}
-              {interview.roundProgress.currentRound < 7 && <button type="button" disabled={busy} onClick={() => decideRound('continue')}
+              {resultProgress.currentRound < 7 && <button type="button" disabled={busy} onClick={() => decideRound('continue')}
                 className="rounded bg-indigo-700 px-3 py-2 text-[10px] font-semibold text-white disabled:opacity-40">
                 {busy ? '提交中…' : result.outcome === 'passed' ? '继续下一轮，争取更高薪资' : '继续下一轮面试'}
               </button>}
-              {interview.roundProgress.currentRound === 7 && result.outcome === 'passed'
+              {resultProgress.currentRound === 7 && result.outcome === 'passed'
                 && <p className="text-[10px] text-gray-400">已达到第七轮阈值，可确认结束面试；不能继续超过七轮。</p>}
             </div>}
-            {interview.roundProgress.status === 'passed' && <p className="border-t border-emerald-900/60 pt-2 text-[10px] text-emerald-300">
-              已按玩家选择以第 {interview.roundProgress.currentRound} 轮通过结果结束面试。正式录用仍由 C 层授权审核决定。
+            {resultProgress.status === 'passed' && <p className="border-t border-emerald-900/60 pt-2 text-[10px] text-emerald-300">
+              已按玩家选择以第 {resultProgress.currentRound} 轮通过结果结束面试。正式录用仍由 C 层授权审核决定。
             </p>}
-            {interview.roundProgress.status === 'failed' && <p className="border-t border-red-900/60 pt-2 text-[10px] text-red-300">
+            {resultProgress.status === 'failed' && <p className="border-t border-red-900/60 pt-2 text-[10px] text-red-300">
               第七轮仍未达到面试通过阈值，本次面试已按规则终止。没有自动生成雇佣、成员或薪资事实。
             </p>}
             <div className="space-y-2 border-t border-gray-800 pt-2">
@@ -433,9 +435,9 @@ export function FactionAdmissionInterviewPanel({ factionId, applicantCharacterId
             </div>
           </div>;
         })()}
-      {interview.status === 'interview-in-progress' && interview.roundProgress?.status === 'continued'
-        && interview.roundProgress.nextRoundNumber && <div className="space-y-1 rounded border border-indigo-900/60 bg-gray-950/60 p-3">
-          <p className="text-xs font-semibold text-indigo-200">已确认继续面试 · 下一轮：第 {interview.roundProgress.nextRoundNumber}/7 轮</p>
+      {interview.status === 'interview-in-progress' && roundProgress?.status === 'continued'
+        && roundProgress.nextRoundNumber && <div className="space-y-1 rounded border border-indigo-900/60 bg-gray-950/60 p-3">
+          <p className="text-xs font-semibold text-indigo-200">已确认继续面试 · 下一轮：第 {roundProgress.nextRoundNumber}/7 轮</p>
           <p className="text-[10px] text-gray-400">上一轮结果和继续决定已持久化。下一步将依据当前面试官关系与职业匹配状态配置新一轮策略；当前尚未生成下一轮场景。</p>
         </div>}
       {interview.status === 'interviewers-materialized' && <div className="space-y-3 rounded border border-sky-900/60 bg-gray-950/40 p-3">
