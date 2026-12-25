@@ -187,6 +187,11 @@ on:
       - components/ProfessionDefinitionLibraryPanel.tsx
       - tests/v487-profession-job-profile-library-ui.test.mjs
       - docs/engineering/PRE_V20_72_PRE09_PROFESSION_JOB_PROFILE_LIBRARY_UI_V487.md
+      - domain/professionJobProfileReferenceBindings.ts
+      - stores/useWorldStore.ts
+      - domain/saveBundleContract.ts
+      - tests/v488-profession-job-profile-reference-bindings.test.mjs
+      - docs/engineering/PRE_V20_72_PRE09_JOB_PROFILE_RESOURCE_REFERENCE_BINDINGS_V488.md
       - tests/v447-player-job-interviewer-ai-provider.test.mjs
       - tests/v448-player-job-interviewer-character-drafts.test.mjs
       - docs/engineering/PRE_V20_72_PRE10_INTERVIEWER_DRAFT_PERSISTENCE_V450.md
@@ -715,6 +720,9 @@ jobs:
 
       - name: Run V487 PRE-09 Profession Job Profile browser library
         run: npm run test:v487-profession-job-profile-library-ui
+
+      - name: Run V488 PRE-09 Job Profile cross-catalog reference bindings
+        run: npm run test:v488-profession-job-profile-reference-bindings
 
       - name: Run V442 TerritoryPopulation demographics and profile validation
         run: npm run test:v442-territory-population-model

@@ -1,0 +1,26 @@
+# PRE-09/V488 — Profession Job Profile Cross-Catalog Reference Bindings
+
+## Unit identity
+
+- Unit: `PRE-09/V488`
+- Parent: `ff63cb970ee7f80b0f2997a5164ee30137ee56bd4993813e48773c849366ed58`
+- Branch: `feature/pre-01-02-technique-progression`
+
+## Delivered
+
+- Adds a shared open-domain reference resolver for Profession Definition `jobProfileIds` and Job Profile requirements across qualification, course, book, tool and facility catalogs.
+- Reference states are explicitly `RESOLVED`, `UNKNOWN`, or `CONFLICT`.
+- Unmaterialized Qualification/Course/Facility definitions remain UNKNOWN. The current branch has no canonical Book/Tool Definition catalogs, so those links remain UNKNOWN rather than being treated as false.
+- A target owned by another Profession Definition or an explicitly retired resource is CONFLICT.
+- A Job Profile bound to the same Profession Definition ID but another historical version remains UNKNOWN: the historical profile is preserved, but it is not treated as current.
+- SaveBundle validates references and rejects known conflicts while allowing unknown/legacy references.
+- WorldStore mutation helpers validate the reference graph at preview, commit and persisted readback for Qualification, Course, Facility and Job Profile mutations.
+- Profession Definition create/bulk/update/duplicate/retire bind the Job Profile library revision and revalidate references before commit, inside mutation and after readback.
+
+## Preserved boundaries
+
+This unit validates definitions only. It does not create course sessions, learner completions, Book Items, tool instances, constructed Facilities, vacancies or employment contracts. Existing faction hiring and NPC application flows remain untouched.
+
+## Verification
+
+Adds `test:v488-profession-job-profile-reference-bindings` for tri-state semantics, historical snapshots, owner/retirement conflicts, SaveBundle compatibility and WorldStore transaction gates.

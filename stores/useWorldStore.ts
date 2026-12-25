@@ -92,6 +92,7 @@ import {
     type ProfessionJobProfileLibraryStateV1,
 } from '../domain/professionJobProfileLibrary';
 import type { ProfessionJobProfileDefinitionV1 } from '../domain/professionJobProfileRules';
+import { validateProfessionJobProfileReferencesV1 } from '../domain/professionJobProfileReferenceBindings';
 
 const SAVE_GAME_KEY = 'visualNovelWorldState_v2';
 
@@ -257,6 +258,22 @@ async function commitWorldCommand<T>(commandType: GameCommandType, origin: strin
     });
 }
 
+function assertProfessionJobProfileReferences(
+    get: () => WorldState,
+    override: Partial<Pick<WorldState,'professionDefinitionLibrary'|'professionQualificationLibrary'|'professionCourseLibrary'|'professionFacilityLibrary'|'professionJobProfileLibrary'>> = {},
+    phase: 'PREVIEW'|'COMMIT'|'READBACK' = 'COMMIT',
+): void {
+    const state=get();
+    const errors=validateProfessionJobProfileReferencesV1({
+        professionDefinitionLibrary:override.professionDefinitionLibrary??state.professionDefinitionLibrary,
+        professionQualificationLibrary:override.professionQualificationLibrary??state.professionQualificationLibrary,
+        professionCourseLibrary:override.professionCourseLibrary??state.professionCourseLibrary,
+        professionFacilityLibrary:override.professionFacilityLibrary??state.professionFacilityLibrary,
+        professionJobProfileLibrary:override.professionJobProfileLibrary??state.professionJobProfileLibrary,
+    });
+    if(errors.length)throw new Error('PROFESSION_JOB_PROFILE_REFERENCE_'+phase+'_CONFLICT:'+errors.join('|'));
+}
+
 function commitProfessionQualificationLibraryMutation(
     get: () => WorldState,
     set: (partial: Partial<WorldState>) => void,
@@ -296,9 +313,9 @@ function commitProfessionQualificationLibraryMutation(
         if (errors.length || saved.revision !== preview.revision || JSON.stringify(saved) !== JSON.stringify(result)) {
             throw new Error('PROFESSION_QUALIFICATION_LIBRARY_READBACK_MISMATCH:' + errors.join('|'));
         }
-        return structuredClone(saved);
+        assertProfessionJobProfileReferences(get,{},'READBACK');\n        return structuredClone(saved);
     });
-}
+\n        assertProfessionJobProfileReferences(get,{professionQualificationLibrary:next},'COMMIT');\n    assertProfessionJobProfileReferences(get,{professionQualificationLibrary:preview},'PREVIEW');}
 
 
 function commitProfessionCourseLibraryMutation(
@@ -336,9 +353,9 @@ function commitProfessionCourseLibraryMutation(
         if (errors.length || saved.revision !== preview.revision || JSON.stringify(saved) !== JSON.stringify(result)) {
             throw new Error('PROFESSION_COURSE_LIBRARY_READBACK_MISMATCH:' + errors.join('|'));
         }
-        return structuredClone(saved);
+        assertProfessionJobProfileReferences(get,{},'READBACK');\n        return structuredClone(saved);
     });
-}
+\n        assertProfessionJobProfileReferences(get,{professionCourseLibrary:next},'COMMIT');\n    assertProfessionJobProfileReferences(get,{professionCourseLibrary:preview},'PREVIEW');}
 
 function commitProfessionFacilityLibraryMutation(
     get: () => WorldState,
@@ -375,9 +392,9 @@ function commitProfessionFacilityLibraryMutation(
         if (errors.length || saved.revision !== preview.revision || JSON.stringify(saved) !== JSON.stringify(result)) {
             throw new Error('PROFESSION_FACILITY_LIBRARY_READBACK_MISMATCH:' + errors.join('|'));
         }
-        return structuredClone(saved);
+        assertProfessionJobProfileReferences(get,{},'READBACK');\n        return structuredClone(saved);
     });
-}
+\n        assertProfessionJobProfileReferences(get,{professionFacilityLibrary:next},'COMMIT');\n    assertProfessionJobProfileReferences(get,{professionFacilityLibrary:preview},'PREVIEW');}
 
 function commitProfessionJobProfileLibraryMutation(
     get: () => WorldState,
@@ -409,9 +426,9 @@ function commitProfessionJobProfileLibraryMutation(
         if (errors.length || saved.revision !== preview.revision || JSON.stringify(saved) !== JSON.stringify(result)) {
             throw new Error('PROFESSION_JOB_PROFILE_LIBRARY_READBACK_MISMATCH:' + errors.join('|'));
         }
-        return structuredClone(saved);
+        assertProfessionJobProfileReferences(get,{},'READBACK');\n        return structuredClone(saved);
     });
-}
+\n        assertProfessionJobProfileReferences(get,{professionJobProfileLibrary:next},'COMMIT');\n    assertProfessionJobProfileReferences(get,{professionJobProfileLibrary:preview},'PREVIEW');}
 
 function legacyEventId(event: WorldEvent, index: number): string {
     return event.id || `legacy-${index}-${event.turn}-${(event.description || '').slice(0, 24)}`;
@@ -1051,24 +1068,31 @@ export const useWorldStore = create<WorldState>()(
                         definitionVersion: input.definition.definitionVersion,
                         source: input.source,
                         expectedRevision: current.revision,
+                        expectedJobProfileRevision,
                     },
                     () => {
                         const latest = get().professionDefinitionLibrary || createEmptyProfessionDefinitionLibraryStateV1();
                         if (latest.revision !== current.revision) throw new Error('PROFESSION_LIBRARY_REVISION_CONFLICT');
+                        const latestProfiles=get().professionJobProfileLibrary||createEmptyProfessionJobProfileLibraryStateV1();
+                        if(latestProfiles.revision!==expectedJobProfileRevision)throw new Error('PROFESSION_LIBRARY_JOB_PROFILE_REVISION_CONFLICT');
                         const next = applyProfessionDefinitionCreateV1(latest, input);
                         assertProfessionQualificationLibraryCompatible(get().professionQualificationLibrary, next);
+                        assertProfessionJobProfileReferences(get,{professionDefinitionLibrary:next},'COMMIT');
                         set({ professionDefinitionLibrary: next });
                         return next;
                     },
                 );
                 const saved = get().professionDefinitionLibrary || createEmptyProfessionDefinitionLibraryStateV1();
                 const errors = validateProfessionDefinitionLibraryStateV1(saved);
+                assertProfessionJobProfileReferences(get,{},'READBACK');
                 if (errors.length || saved.revision !== preview.revision || JSON.stringify(saved) !== JSON.stringify(result)) {
                     throw new Error('PROFESSION_LIBRARY_CREATE_READBACK_MISMATCH:' + errors.join('|'));
                 }
                 return structuredClone(saved);
             },
-
+\n                const profileLibrary=get().professionJobProfileLibrary||createEmptyProfessionJobProfileLibraryStateV1();
+                const expectedJobProfileRevision=profileLibrary.revision;
+                assertProfessionJobProfileReferences(get,{professionDefinitionLibrary:preview},'PREVIEW');
             createProfessionDefinitionsBulk: async input => {
                 const current = get().professionDefinitionLibrary || createEmptyProfessionDefinitionLibraryStateV1();
                 const preview = applyProfessionDefinitionBulkCreateV1(current, input);
@@ -1081,24 +1105,31 @@ export const useWorldStore = create<WorldState>()(
                         definitionCount: input.definitions.length,
                         source: input.source,
                         expectedRevision: current.revision,
+                        expectedJobProfileRevision,
                     },
                     () => {
                         const latest = get().professionDefinitionLibrary || createEmptyProfessionDefinitionLibraryStateV1();
                         if (latest.revision !== current.revision) throw new Error('PROFESSION_LIBRARY_REVISION_CONFLICT');
+                        const latestProfiles=get().professionJobProfileLibrary||createEmptyProfessionJobProfileLibraryStateV1();
+                        if(latestProfiles.revision!==expectedJobProfileRevision)throw new Error('PROFESSION_LIBRARY_JOB_PROFILE_REVISION_CONFLICT');
                         const next = applyProfessionDefinitionBulkCreateV1(latest, input);
                         assertProfessionQualificationLibraryCompatible(get().professionQualificationLibrary, next);
+                        assertProfessionJobProfileReferences(get,{professionDefinitionLibrary:next},'COMMIT');
                         set({ professionDefinitionLibrary: next });
                         return next;
                     },
                 );
                 const saved = get().professionDefinitionLibrary || createEmptyProfessionDefinitionLibraryStateV1();
                 const errors = validateProfessionDefinitionLibraryStateV1(saved);
+                assertProfessionJobProfileReferences(get,{},'READBACK');
                 if (errors.length || saved.revision !== preview.revision || JSON.stringify(saved) !== JSON.stringify(result)) {
                     throw new Error('PROFESSION_LIBRARY_BULK_CREATE_READBACK_MISMATCH:' + errors.join('|'));
                 }
                 return structuredClone(saved);
             },
-
+\n                const profileLibrary=get().professionJobProfileLibrary||createEmptyProfessionJobProfileLibraryStateV1();
+                const expectedJobProfileRevision=profileLibrary.revision;
+                assertProfessionJobProfileReferences(get,{professionDefinitionLibrary:preview},'PREVIEW');
             updateProfessionDefinition: async input => {
                 const current = get().professionDefinitionLibrary || createEmptyProfessionDefinitionLibraryStateV1();
                 const preview = applyProfessionDefinitionUpdateV1({ state: current, ...input });
@@ -1112,24 +1143,31 @@ export const useWorldStore = create<WorldState>()(
                         nextVersion: input.candidate.definitionVersion,
                         source: input.source,
                         expectedRevision: current.revision,
+                        expectedJobProfileRevision,
                     },
                     () => {
                         const latest = get().professionDefinitionLibrary || createEmptyProfessionDefinitionLibraryStateV1();
                         if (latest.revision !== current.revision) throw new Error('PROFESSION_LIBRARY_REVISION_CONFLICT');
+                        const latestProfiles=get().professionJobProfileLibrary||createEmptyProfessionJobProfileLibraryStateV1();
+                        if(latestProfiles.revision!==expectedJobProfileRevision)throw new Error('PROFESSION_LIBRARY_JOB_PROFILE_REVISION_CONFLICT');
                         const next = applyProfessionDefinitionUpdateV1({ state: latest, ...input });
                         assertProfessionQualificationLibraryCompatible(get().professionQualificationLibrary, next);
+                        assertProfessionJobProfileReferences(get,{professionDefinitionLibrary:next},'COMMIT');
                         set({ professionDefinitionLibrary: next });
                         return next;
                     },
                 );
                 const saved = get().professionDefinitionLibrary || createEmptyProfessionDefinitionLibraryStateV1();
                 const errors = validateProfessionDefinitionLibraryStateV1(saved);
+                assertProfessionJobProfileReferences(get,{},'READBACK');
                 if (errors.length || saved.revision !== preview.revision || JSON.stringify(saved) !== JSON.stringify(result)) {
                     throw new Error('PROFESSION_LIBRARY_UPDATE_READBACK_MISMATCH:' + errors.join('|'));
                 }
                 return structuredClone(saved);
             },
-
+\n                const profileLibrary=get().professionJobProfileLibrary||createEmptyProfessionJobProfileLibraryStateV1();
+                const expectedJobProfileRevision=profileLibrary.revision;
+                assertProfessionJobProfileReferences(get,{professionDefinitionLibrary:preview},'PREVIEW');
             duplicateProfessionDefinition: async input => {
                 const current = get().professionDefinitionLibrary || createEmptyProfessionDefinitionLibraryStateV1();
                 const preview = applyProfessionDefinitionDuplicateV1({ state: current, ...input });
@@ -1141,24 +1179,31 @@ export const useWorldStore = create<WorldState>()(
                         sourceDefinitionId: input.sourceDefinitionId,
                         newDefinitionId: input.newDefinitionId,
                         expectedRevision: current.revision,
+                        expectedJobProfileRevision,
                     },
                     () => {
                         const latest = get().professionDefinitionLibrary || createEmptyProfessionDefinitionLibraryStateV1();
                         if (latest.revision !== current.revision) throw new Error('PROFESSION_LIBRARY_REVISION_CONFLICT');
+                        const latestProfiles=get().professionJobProfileLibrary||createEmptyProfessionJobProfileLibraryStateV1();
+                        if(latestProfiles.revision!==expectedJobProfileRevision)throw new Error('PROFESSION_LIBRARY_JOB_PROFILE_REVISION_CONFLICT');
                         const next = applyProfessionDefinitionDuplicateV1({ state: latest, ...input });
                         assertProfessionQualificationLibraryCompatible(get().professionQualificationLibrary, next);
+                        assertProfessionJobProfileReferences(get,{professionDefinitionLibrary:next},'COMMIT');
                         set({ professionDefinitionLibrary: next });
                         return next;
                     },
                 );
                 const saved = get().professionDefinitionLibrary || createEmptyProfessionDefinitionLibraryStateV1();
                 const errors = validateProfessionDefinitionLibraryStateV1(saved);
+                assertProfessionJobProfileReferences(get,{},'READBACK');
                 if (errors.length || saved.revision !== preview.revision || JSON.stringify(saved) !== JSON.stringify(result)) {
                     throw new Error('PROFESSION_LIBRARY_DUPLICATE_READBACK_MISMATCH:' + errors.join('|'));
                 }
                 return structuredClone(saved);
             },
-
+\n                const profileLibrary=get().professionJobProfileLibrary||createEmptyProfessionJobProfileLibraryStateV1();
+                const expectedJobProfileRevision=profileLibrary.revision;
+                assertProfessionJobProfileReferences(get,{professionDefinitionLibrary:preview},'PREVIEW');
             retireProfessionDefinition: async input => {
                 const current = get().professionDefinitionLibrary || createEmptyProfessionDefinitionLibraryStateV1();
                 const preview = applyProfessionDefinitionRetireV1({ state: current, ...input });
@@ -1171,24 +1216,31 @@ export const useWorldStore = create<WorldState>()(
                         expectedVersion: input.expectedVersion,
                         retiredVersion: input.expectedVersion + 1,
                         expectedRevision: current.revision,
+                        expectedJobProfileRevision,
                     },
                     () => {
                         const latest = get().professionDefinitionLibrary || createEmptyProfessionDefinitionLibraryStateV1();
                         if (latest.revision !== current.revision) throw new Error('PROFESSION_LIBRARY_REVISION_CONFLICT');
+                        const latestProfiles=get().professionJobProfileLibrary||createEmptyProfessionJobProfileLibraryStateV1();
+                        if(latestProfiles.revision!==expectedJobProfileRevision)throw new Error('PROFESSION_LIBRARY_JOB_PROFILE_REVISION_CONFLICT');
                         const next = applyProfessionDefinitionRetireV1({ state: latest, ...input });
                         assertProfessionQualificationLibraryCompatible(get().professionQualificationLibrary, next);
+                        assertProfessionJobProfileReferences(get,{professionDefinitionLibrary:next},'COMMIT');
                         set({ professionDefinitionLibrary: next });
                         return next;
                     },
                 );
                 const saved = get().professionDefinitionLibrary || createEmptyProfessionDefinitionLibraryStateV1();
                 const errors = validateProfessionDefinitionLibraryStateV1(saved);
+                assertProfessionJobProfileReferences(get,{},'READBACK');
                 if (errors.length || saved.revision !== preview.revision || JSON.stringify(saved) !== JSON.stringify(result)) {
                     throw new Error('PROFESSION_LIBRARY_RETIRE_READBACK_MISMATCH:' + errors.join('|'));
                 }
                 return structuredClone(saved);
             },
-
+\n                const profileLibrary=get().professionJobProfileLibrary||createEmptyProfessionJobProfileLibraryStateV1();
+                const expectedJobProfileRevision=profileLibrary.revision;
+                assertProfessionJobProfileReferences(get,{professionDefinitionLibrary:preview},'PREVIEW');
             createProfessionQualificationDefinition: async input => commitProfessionQualificationLibraryMutation(
                 get, set, 'world.profession-qualification-library.create',
                 'world-store:profession-qualification:create',

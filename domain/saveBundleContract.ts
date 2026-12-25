@@ -14,6 +14,7 @@ import { validateProfessionQualificationLibraryStateV1 } from './professionQuali
 import { validateProfessionCourseLibraryStateV1 } from './professionCourseCatalog';
 import { validateProfessionFacilityLibraryStateV1 } from './professionFacilityCatalog';
 import { validateProfessionJobProfileLibraryStateV1 } from './professionJobProfileLibrary';
+import { validateProfessionJobProfileReferencesV1 } from './professionJobProfileReferenceBindings';
 import { isValidStoryArchiveSegments, MAX_STORY_ARCHIVE_SEGMENTS, isValidStoryArchiveManifest, isValidStoryArchiveEmbeddedPayload, isValidStoryArchiveLocalReference, type StoryArchiveSavePayload } from './storyArchiveRules';
 
 /** Contract for complete game-state backups. API credentials and media blobs are excluded. */
@@ -308,6 +309,14 @@ function normalizePersistedStore(key: string, raw: string, allowLegacyState = fa
       );
       if (profileErrors.length) throw new Error(`职业岗位定义库存档无效：${profileErrors.join('；')}`);
     }
+    const jobProfileReferenceErrors=validateProfessionJobProfileReferencesV1({
+      professionDefinitionLibrary:state.professionDefinitionLibrary as import('./professionDefinitionLibrary').ProfessionDefinitionLibraryStateV1|undefined,
+      professionQualificationLibrary:state.professionQualificationLibrary as import('./professionQualificationLibrary').ProfessionQualificationLibraryStateV1|undefined,
+      professionCourseLibrary:state.professionCourseLibrary as import('./professionCourseCatalog').ProfessionCourseLibraryStateV1|undefined,
+      professionFacilityLibrary:state.professionFacilityLibrary as import('./professionFacilityCatalog').ProfessionFacilityLibraryStateV1|undefined,
+      professionJobProfileLibrary:state.professionJobProfileLibrary as import('./professionJobProfileLibrary').ProfessionJobProfileLibraryStateV1|undefined,
+    });
+    if(jobProfileReferenceErrors.length)throw new Error('职业岗位标准引用冲突：'+jobProfileReferenceErrors.join('；'));
     optionalShape('techniqueTemplateExamples', Array.isArray);
     if (Array.isArray(state.techniqueTemplateExamples)) {
       const seen = new Set<string>();
