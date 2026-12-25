@@ -21,3 +21,8 @@ This unit persists reusable Job Profile Definition records only. It does not cre
 ## Verification
 
 Adds `test:v486-profession-job-profile-library-world-store-save` for authoritative Store/Command wiring, revisions/readback, SaveBundle roundtrip, legacy omission and corruption rejection.
+
+
+## V486 TypeScript import correction
+
+`ProfessionJobProfileDefinitionV1` is declared by `professionJobProfileRules.ts`, not by the append-only library module. The WorldStore now imports that type from its defining module; runtime behavior and the serialized state contract are unchanged.

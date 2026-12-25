@@ -90,8 +90,8 @@ import {
     type ProfessionJobProfileCreateInputV1,
     type ProfessionJobProfileBulkCreateInputV1,
     type ProfessionJobProfileLibraryStateV1,
-    type ProfessionJobProfileDefinitionV1,
 } from '../domain/professionJobProfileLibrary';
+import type { ProfessionJobProfileDefinitionV1 } from '../domain/professionJobProfileRules';
 
 const SAVE_GAME_KEY = 'visualNovelWorldState_v2';
 
