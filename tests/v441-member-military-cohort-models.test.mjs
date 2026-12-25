@@ -385,7 +385,7 @@ assert.ok(memberErrors.includes('FACTION_COHORT_MEMBER_GENDER_DISTRIBUTION_TOTAL
 
 assert.ok(rules.validateMemberCohort({
   ...memberCohort,
-  membershipTierDistribution: rangeMap(1, 5, { 1: 3 }),
+  membershipTierDistribution: rangeMap(1, 5, { 1: 2 }),
 }, context).errors.some(error => error.includes('MEMBER_RANK_DISTRIBUTION_TOTAL_MISMATCH')),
 'B-layer membership tier distribution must sum to the cohort count');
 
