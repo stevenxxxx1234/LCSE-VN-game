@@ -28,3 +28,6 @@ Adds `test:v459-player-interview-round-scene-transaction` as a blocking CI step.
 ## Status
 
 `IMPLEMENTED / BLOCKING_CI_PENDING / PRE10_PARTIAL`; asynchronous post-scene interviewer result panel, current directed relationship/profession evaluation, pass/continue/stop state machine, maximum-seven terminal decision, offer settlement, salary adjustment and player-only exceptional application remain subsequent PRE-10 units.
+
+
+Pre-CI review repair: the round runner imports its versioned progress/receipt contracts explicitly, and same-request replay now verifies that the stored C-application belongs to the invoking protagonist before returning its existing receipt.

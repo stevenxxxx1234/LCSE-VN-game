@@ -8,7 +8,7 @@ import { dispatchGameAction, awaitPostCommitEroticStatusRefresh } from './action
 import { beginTurnTransaction, hasActiveTurnTransaction, rollbackTurnTransaction } from './turnTransaction';
 import { executeAuthoritativeMutation } from './authoritativeMutation';
 import { allWorldFactions, mapWorldFactions } from '../domain/worldTerritory';
-import { buildFactionAdmissionPlan, validateFactionAdmissionCSelection, type FactionAdmissionApplicationRecord, type FactionAdmissionPlayerInterviewV1, type FactionAdmissionInterviewStrategyV1, type FactionAdmissionInterviewEvaluationV1 } from '../domain/factionAdmissionRules';
+import { buildFactionAdmissionPlan, validateFactionAdmissionCSelection, type FactionAdmissionApplicationRecord, type FactionAdmissionPlayerInterviewV1, type FactionAdmissionInterviewStrategyV1, type FactionAdmissionInterviewEvaluationV1, type FactionAdmissionInterviewProgressV1, type FactionAdmissionInterviewRoundReceiptV1 } from '../domain/factionAdmissionRules';
 import { validatePlayerJobInterviewerSelectionV1 } from '../domain/playerJobInterviewRules';
 import { validateFactionJobOpening } from '../domain/professionRules';
 import { assertGeneratedWorldPayload, assertFemaleDescriptionPayload, assertWorldTextAllowed } from '../domain/worldContentPolicy';
@@ -1109,6 +1109,9 @@ export async function startPlayerJobInterviewRoundForAdmission(input: {
   const currentApplications = (currentFaction[0].factionAdmissionApplications || [])
     .filter(row => row.applicationId === input.applicationId);
   if (currentApplications.length !== 1) throw new Error('PLAYER_JOB_INTERVIEW_SCENE_APPLICATION_UNKNOWN_OR_AMBIGUOUS');
+  if (currentApplications[0].applicantCharacterId !== input.actorCharacterId) {
+    throw new Error('PLAYER_JOB_INTERVIEW_SCENE_APPLICANT_MISMATCH');
+  }
   const currentInterview = currentApplications[0].playerInterview;
   const priorProgress = currentInterview?.roundProgress;
   if (priorProgress) {
