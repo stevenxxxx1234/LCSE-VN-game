@@ -26,3 +26,6 @@ Adds `test:v460-player-interview-round-result-hypotheses` as a blocking CI step.
 ## Status
 
 `IMPLEMENTED / BLOCKING_CI_PENDING / PRE10_PARTIAL`; round continuation/stop choice, per-round strategy for rounds 2–7, terminal decision at round 7, offer settlement, salary negotiation, final C-layer hire approval and protagonist-only exceptional application remain subsequent PRE-10 units.
+
+
+CI #797 TypeScript wiring repair: the round-context validator explicitly narrows the already-validated interviewer gender union, and the service imports the persisted `FactionAdmissionInterviewRoundResultV1` type. No runtime scoring, AI hypothesis or transaction semantics changed.

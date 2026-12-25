@@ -53,7 +53,7 @@ export function validatePlayerJobInterviewRoundThoughtContextV1(value:unknown):P
   if(!isRecord(x))throw new Error('PLAYER_JOB_INTERVIEW_ROUND_RESULT_INTERVIEWER_INVALID:'+i);
   keys(x,['characterId','name','gender','interviewRole','departmentPerspective','description','personalityTraitsText','motivation','preferencesText'],'interviewer');
   if(x.gender!=='男性'&&x.gender!=='女性')throw new Error('PLAYER_JOB_INTERVIEW_ROUND_RESULT_INTERVIEWER_GENDER_INVALID');
-  return {characterId:text(x.characterId,'面试官 CharacterId',180),name:text(x.name,'面试官姓名',50),gender:x.gender,
+  return {characterId:text(x.characterId,'面试官 CharacterId',180),name:text(x.name,'面试官姓名',50),gender:x.gender as '男性'|'女性',
    interviewRole:text(x.interviewRole,'面试官角色',80),departmentPerspective:text(x.departmentPerspective,'面试官部门视角',100),
    description:text(x.description,'面试官简介',1200,false),personalityTraitsText:text(x.personalityTraitsText,'面试官性格',1200,false),
    motivation:text(x.motivation,'面试官动机',600,false),preferencesText:text(x.preferencesText,'面试官偏好',1000,false)};

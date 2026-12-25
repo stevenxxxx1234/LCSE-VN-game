@@ -23,6 +23,7 @@ assert.ok(ai.includes('不得建议写入或修改 NPC 的 memory'));
 assert.ok(ai.includes('AI_HYPOTHESIS'));
 assert.ok(service.includes('export async function evaluatePlayerJobInterviewRoundForAdmission('));
 assert.ok(service.includes("commandType:'faction.admission.interview.result.record'"));
+assert.ok(service.includes('type FactionAdmissionInterviewRoundResultV1'));
 assert.ok(service.includes('getActiveStoryArchiveManifest()'));
 assert.ok(service.includes('getStoryArchiveSceneById(manifest.activeGenerationId,receipt.sceneSegmentId)'));
 assert.ok(service.includes('sceneTextFingerprint!==receipt.sceneTextFingerprint'));
