@@ -160,7 +160,8 @@ const batch=bulkCreate(afterPrerequisite,[professionWithBatch],{
   source:'manual',createdAtWorldHours:150,
 });
 assert.equal(batch.revision,6);
-assert.equal(batch.records.length,6);
+assert.equal(batch.records.length,7,
+  'the batch appends two independent immutable qualification-definition snapshots');
 assert.deepEqual(validateState(batch,[professionWithBatch]),[]);
 assert.throws(()=>bulkCreate(batch,[professionWithBatch],{
   definitions:[makeQualification('qualification.life.legal-services.overflow'),makeQualification('qualification.life.legal-services.overflow')],
