@@ -292,11 +292,11 @@ try {
     patch: { unassessedAgeCount: 49 },
   }), /TERRITORIAL_AUTHORITY_ACTOR_UNAUTHORIZED/);
 
-  const source = readFileSync(new URL('../services/territoryPopulationService.ts', import.meta.url), 'utf8');
-  assert.ok(source.includes('export interface TerritoryPopulationCensusInput'));
-  assert.ok(source.includes('export interface TerritoryPopulationProfileUpdateInput'));
-  assert.ok(source.includes('TERRITORY_POPULATION_CENSUS_TOTAL_REQUIRED'));
-  assert.ok(source.includes('TERRITORY_POPULATION_COMMIT_READBACK_MISMATCH'));
+  const populationServiceSource = readFileSync(new URL('../services/territoryPopulationService.ts', import.meta.url), 'utf8');
+  assert.ok(populationServiceSource.includes('export interface TerritoryPopulationCensusInput'));
+  assert.ok(populationServiceSource.includes('export interface TerritoryPopulationProfileUpdateInput'));
+  assert.ok(populationServiceSource.includes('TERRITORY_POPULATION_CENSUS_TOTAL_REQUIRED'));
+  assert.ok(populationServiceSource.includes('TERRITORY_POPULATION_COMMIT_READBACK_MISMATCH'));
   const panelSource = readFileSync(new URL('../components/TerritorialGovernancePanel.tsx', import.meta.url), 'utf8');
   const factionScreenSource = readFileSync(new URL('../components/FactionScreen.tsx', import.meta.url), 'utf8');
   assert.ok(panelSource.includes('建立人口普查基线'));
