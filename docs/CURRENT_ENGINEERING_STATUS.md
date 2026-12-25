@@ -123,3 +123,10 @@ CI 通过不等于预备阶段验收。尚未替代的验收：真实浏览器�
 ## 6. V20.72.0—V20.80.0 后续阶段
 
 预备工程 PRE-01–PRE-12 没有全部验收前，不开始 V20.72.0 阶段交付。V20.72–V20.80 各阶段仍须按权威阶段扩展文档逐节对照；本快照不改变任何阶段验收标准。
+
+
+---
+
+## Superseding checkpoint — 2026-12-25
+
+The detailed current repository checkpoint is `docs/engineering/CURRENT_PRESTAGE_CHECKPOINT_2026-12-25.md`. It supersedes earlier V416-only progress descriptions. The pre-V20.72.0 preparatory stage remains open; V444/V445 do not complete PRE-07 or the full pre-stage.

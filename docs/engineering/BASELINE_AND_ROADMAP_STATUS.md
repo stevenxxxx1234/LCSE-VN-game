@@ -79,3 +79,8 @@ A full TypeScript check, Vite production build, complete aggregate test suite, a
 - Roadmap: pre-V20.72.0 preparatory engineering — implementation and acceptance in progress; no PRE item is RELEASE_ACCEPTED yet.
 - Production code: V387–V416 candidate line; V416 code CI passed, but PRE-01–PRE-12 release acceptance remains open.
 - Main branch: unchanged.
+
+
+## Superseding checkpoint — 2026-12-25
+
+The current authority is `docs/engineering/CURRENT_PRESTAGE_CHECKPOINT_2026-12-25.md`. This file intentionally preserves the older V416 notes as historical context; do not treat them as the latest branch state.
