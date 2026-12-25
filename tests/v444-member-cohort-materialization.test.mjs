@@ -806,7 +806,7 @@ try {
     'unassessed Charm must not be silently converted into real zero Charm');
   for (const required of [
     '人物背景说明', '性格特征', '人生动机', '偏好设置',
-    '寿命/延寿历史', '寿命按现有数值规则计算',
+    '寿命/延寿历史', '总寿命由现有修为、延寿加成与装备/技能规则计算',
   ]) assert.ok(panelSource.includes(required), `materialization UI missing ${required}`);
   assert.ok(panelSource.includes('preferencesIsLocked'));
   assert.ok(panelSource.includes('保留人物偏好锁定状态'));
