@@ -70,7 +70,8 @@ assert.throws(() => validateSuggestions(seeds, [
   unordered[0], { ...unordered[1], description: '动物训练相关岗位。' },
 ]), /GLOBAL_CONTENT_POLICY|PROHIBITED_OCCUPATION_CONTENT/);
 assert.throws(() => validateSuggestions(seeds, [
-  unordered[0], { ...unordered[1], displayName: life.displayName },
+  { index:0, displayName:life.displayName, description:'用于验证名称不变时拒绝 AI 提案，并保留完整的输入索引绑定。' },
+  { index:1, displayName:'另一项合规职业提案', description:'负责专业资料整理、流程记录与技术方案协调，支持组织内部的规范化工作。' },
 ]), /NAME_UNCHANGED/);
 
 const existing = [life, female, cultivation];
@@ -143,7 +144,7 @@ assert.throws(() => build({
   templates:[life],
   suggestions:[{index:0,displayName:cultivation.displayName,description:'为专业结构提供资料分析、流程评估和技术协调，支持规范化服务。'}],
   proposalIds:['profession.ai.life.v474.existing-name'],
-  existingDefinitions,
+  existingDefinitions:existing,
 }), /NAME_ALREADY_EXISTS/);
 assert.throws(() => build({
   templates:[life,life],
