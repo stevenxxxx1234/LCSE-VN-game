@@ -104,6 +104,9 @@ on:
       - components/FactionScreen.tsx
       - components/FactionUnitCohortPanel.tsx
       - tests/v445-unit-cohort-readonly-ui.test.mjs
+      - domain/playerJobInterviewRules.ts
+      - tests/v446-player-job-interviewer-generation.test.mjs
+      - docs/engineering/PRE_V20_72_PRE10_INTERVIEWER_CANDIDATE_GENERATION_V446.md
       - docs/engineering/PRE_V20_72_PRE07_UNIT_COHORT_READONLY_UI_V445.md
       - services/territorialGovernanceService.ts
       - services/territoryPopulationService.ts
@@ -471,6 +474,9 @@ jobs:
 
       - name: Run V445 UnitCohort read-only roster and joint-profile UI
         run: npm run test:v445-unit-cohort-readonly-ui
+
+      - name: Run V446 PRE-10 interviewer candidate schema and selection contract
+        run: npm run test:v446-player-job-interviewer-generation
 
       - name: Run V442 TerritoryPopulation demographics and profile validation
         run: npm run test:v442-territory-population-model
