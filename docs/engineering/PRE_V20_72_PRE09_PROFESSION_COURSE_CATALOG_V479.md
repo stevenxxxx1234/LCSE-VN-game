@@ -31,3 +31,8 @@ Adds `test:v479-profession-course-catalog` for profession snapshot binding, skil
 ## V479 test fixture hardening
 
 The catalog test now creates and versions its custom Profession Definition in the actual Profession Definition Library before validating course snapshots. This exercises the same authoritative historical-snapshot resolver used in production instead of testing against an unpersisted in-memory profession copy.
+
+
+## V479 standalone build correction
+
+The V479 test command now explicitly compiles both the Profession Definition Library and the Course Definition Library before running its test. The course library resolves exact historical profession snapshots; it must not rely on the previous CI step having left the profession-library JavaScript in `.test-build`.
