@@ -6,7 +6,7 @@ import { useWorldStore } from '../stores/useWorldStore';
 import { useGameStore } from '../stores/useGameStore';
 import { executeAuthoritativeMutation } from './authoritativeMutation';
 import { allWorldFactions, mapWorldFactions } from '../domain/worldTerritory';
-import { buildFactionAdmissionPlan, validateFactionAdmissionCSelection, type FactionAdmissionApplicationRecord, type FactionAdmissionPlayerInterviewV1, type FactionAdmissionPlayerInterviewStrategyV1 } from '../domain/factionAdmissionRules';
+import { buildFactionAdmissionPlan, validateFactionAdmissionCSelection, type FactionAdmissionApplicationRecord, type FactionAdmissionPlayerInterviewV1, type FactionAdmissionInterviewStrategyV1 } from '../domain/factionAdmissionRules';
 import { validatePlayerJobInterviewerSelectionV1 } from '../domain/playerJobInterviewRules';
 import { validateFactionJobOpening } from '../domain/professionRules';
 import { assertGeneratedWorldPayload, assertFemaleDescriptionPayload, assertWorldTextAllowed } from '../domain/worldContentPolicy';
@@ -622,7 +622,7 @@ export async function savePlayerJobInterviewStrategyForAdmission(
   }
 
   const itemIds = input.itemOffer?.itemIds ?? [];
-  let itemOffer: FactionAdmissionPlayerInterviewStrategyV1['itemOffer'];
+  let itemOffer: FactionAdmissionInterviewStrategyV1['itemOffer'];
   if (!Array.isArray(itemIds) || itemIds.length > 10 || new Set(itemIds).size !== itemIds.length
     || itemIds.some(id => typeof id !== 'string' || !id.trim())) {
     throw new Error('PLAYER_JOB_INTERVIEW_STRATEGY_ITEM_SET_INVALID');
@@ -674,7 +674,7 @@ export async function savePlayerJobInterviewStrategyForAdmission(
     throw new Error('PLAYER_JOB_INTERVIEW_STRATEGY_ITEM_BRANCH_WITHOUT_ITEMS');
   }
 
-  let cashOffer: FactionAdmissionPlayerInterviewStrategyV1['cashOffer'];
+  let cashOffer: FactionAdmissionInterviewStrategyV1['cashOffer'];
   const cashAmount = input.cashOffer?.amount ?? 0;
   if (!Number.isSafeInteger(cashAmount) || cashAmount < 0) {
     throw new Error('PLAYER_JOB_INTERVIEW_STRATEGY_CASH_AMOUNT_INVALID');
@@ -696,7 +696,7 @@ export async function savePlayerJobInterviewStrategyForAdmission(
     throw new Error('PLAYER_JOB_INTERVIEW_STRATEGY_CASH_BRANCH_WITHOUT_AMOUNT');
   }
 
-  let affectionOffer: FactionAdmissionPlayerInterviewStrategyV1['affectionOffer'];
+  let affectionOffer: FactionAdmissionInterviewStrategyV1['affectionOffer'];
   const affectionText = normalizeStrategyText(
     input.affectionOffer?.description ?? '', '情爱交互策略', 2000, false,
   );
@@ -721,7 +721,7 @@ export async function savePlayerJobInterviewStrategyForAdmission(
     cashOffer: input.cashOffer ?? null, affectionOffer: input.affectionOffer ?? null,
     lockStrategy: input.lockStrategy, selectedIds,
   });
-  const strategy: FactionAdmissionPlayerInterviewStrategyV1 = {
+  const strategy: FactionAdmissionInterviewStrategyV1 = {
     schemaVersion: 1, status, round: 1, requestId: input.requestId, requestFingerprint,
     selectedInterviewerIds: selectedIds,
     general: { text: generalText, locked: generalLocked },
