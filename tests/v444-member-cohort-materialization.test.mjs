@@ -422,7 +422,31 @@ try {
   assert.ok(cohortPanel.includes('profile.count !== 1'));
   assert.ok(factionScreen.includes('<FactionMemberCohortPanel'));
   const ts = require('typescript');
-  const javascript = ts.transpileModule(source, {
+  const mismatchMarker = "throw new Error('FACTION_MEMBER_COHORT_CHARACTER_VALUE_SNAPSHOT_READBACK_MISMATCH');";
+  const diagnosticSource = source.replace(mismatchMarker, `console.error('V444 snapshot mismatch fields', {
+    description: [character.description, snapshot?.description],
+    personalityTraitsText: [character.personalityTraitsText, snapshot?.personalityTraitsText],
+    motivation: [character.motivation, snapshot?.motivation],
+    preferences: [character.preferences, expectedPreferences],
+    height: [character.height, snapshot?.height],
+    lifespanDays: [character.lifespanDays, character.ageInDays],
+    lifespanBonusDays: [character.lifespanBonusDays, snapshot?.lifespanBonusDays],
+    lifeSupportHistory: [character.lifeSupportHistory, snapshot?.lifeSupportHistory],
+    activeMethodIds: [
+      character.activeCultivationMethodId, snapshot?.activeCultivationMethodId,
+      character.activeSpiritMethodId, snapshot?.activeSpiritMethodId,
+      character.activeDefenseTechniqueId, snapshot?.activeDefenseTechniqueId,
+      character.activeMovementTechniqueId, snapshot?.activeMovementTechniqueId,
+    ],
+    activeTechniqueLoadout: [character.activeTechniqueLoadout, snapshot?.activeTechniqueLoadout],
+    territorialAffiliations: [character.territorialAffiliations, snapshot?.territorialAffiliations],
+    location: [character.location, snapshot?.location],
+    professionQualifications: [character.professionQualifications, normalizedProfessionQualifications],
+    professions: [character.professions, normalizedEmploymentContracts],
+  });
+  throw new Error('FACTION_MEMBER_COHORT_CHARACTER_VALUE_SNAPSHOT_READBACK_MISMATCH');`);
+  assert.ok(diagnosticSource !== source, 'test diagnostic must instrument the snapshot readback assertion');
+  const javascript = ts.transpileModule(diagnosticSource, {
     compilerOptions: {
       module: ts.ModuleKind.CommonJS,
       target: ts.ScriptTarget.ES2022,
