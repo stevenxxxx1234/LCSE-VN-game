@@ -1,4 +1,4 @@
-import type { Character } from '../types';
+import type { AIConfig, Character } from '../types';
 import {
   validatePlayerJobInterviewGenerationContextV1,
   validatePlayerJobInterviewerCandidateSeedsV1,
@@ -7,8 +7,14 @@ import {
 } from '../domain/playerJobInterviewRules';
 import { normalizeCharacterDisplayName, assertUniqueCharacterDisplayName } from '../domain/characterIdentityRules';
 import { assertGeneratedWorldPayload, assertFemaleDescriptionPayload } from '../domain/worldContentPolicy';
-import { useCharacterStore } from '../stores/useCharacterStore';
 import * as genesisEngine from './genesisEngine';
+import { generatePlayerJobInterviewCandidateSeeds } from './aiService';
+import { useWorldStore } from '../stores/useWorldStore';
+import { useGameStore } from '../stores/useGameStore';
+import { executeAuthoritativeMutation } from './authoritativeMutation';
+import { allWorldFactions, mapWorldFactions } from '../domain/worldTerritory';
+import { buildFactionAdmissionPlan, validateFactionAdmissionSelection, type FactionAdmissionApplicationRecord, type FactionAdmissionPlayerInterviewV1 } from '../domain/factionAdmissionRules';
+import { validateFactionJobOpening } from '../domain/professionRules';
 
 export interface PlayerJobInterviewerCharacterDraftV1 {
   candidateId: string;
@@ -164,17 +170,7 @@ export async function preparePlayerJobInterviewerCharacterDrafts(input: {
   return drafts;
 }
 
-import type { AIConfig, Character } from '../types';
-import { generatePlayerJobInterviewCandidateSeeds } from './aiService';
-import { preparePlayerJobInterviewerCharacterDrafts } from './playerJobInterviewCandidateService';
-import { useWorldStore } from '../stores/useWorldStore';
-import { useGameStore } from '../stores/useGameStore';
 import { useCharacterStore } from '../stores/useCharacterStore';
-import { executeAuthoritativeMutation } from './authoritativeMutation';
-import { allWorldFactions, mapWorldFactions } from '../domain/worldTerritory';
-import { buildFactionAdmissionPlan, validateFactionAdmissionSelection, type FactionAdmissionApplicationRecord, type FactionAdmissionPlayerInterviewV1 } from '../domain/factionAdmissionRules';
-import { validateFactionJobOpening } from '../domain/professionRules';
-import { normalizeCharacterDisplayName } from '../domain/characterIdentityRules';
 
 const INTERVIEW_PREPARATION_REQUEST_PATTERN = /^[a-zA-Z0-9:._-]{3,120}$/;
 
