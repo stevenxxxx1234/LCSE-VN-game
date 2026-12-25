@@ -24,3 +24,8 @@
 ## Verification
 
 Adds `test:v481-profession-course-library-ui`, checking navigation, all key course schema fields, exact profession linkage, the prerequisite/retirement validator, use of authoritative WorldStore commands and the no-direct-delivery boundary.
+
+
+## V481 fail-closed rendering hardening
+
+The course-library panel now guards the history-count display against a malformed persisted `records` field. Catalog validation continues to disable writes, and the panel no longer risks throwing while rendering the header before it can show the validation error.

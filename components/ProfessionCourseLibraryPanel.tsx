@@ -21,7 +21,6 @@ const ProfessionCourseLibraryPanel: React.FC<Props> = ({ onClose }) => {
   const professionLibrary = useWorldStore(state => state.professionDefinitionLibrary);
   const library = useWorldStore(state => state.professionCourseLibrary || EMPTY_COURSES);
   const createCourse = useWorldStore(state => state.createProfessionCourseDefinition);
-  const bulkCreateCourses = useWorldStore(state => state.createProfessionCourseDefinitionsBulk);
   const updateCourse = useWorldStore(state => state.updateProfessionCourseDefinition);
   const duplicateCourse = useWorldStore(state => state.duplicateProfessionCourseDefinition);
   const retireCourse = useWorldStore(state => state.retireProfessionCourseDefinition);
@@ -89,6 +88,7 @@ const ProfessionCourseLibraryPanel: React.FC<Props> = ({ onClose }) => {
     ? professions.find(row => row.id === selected.professionDefinitionId) || null
     : null;
   const newIdLinked = !!newProfession && !!newId.trim() && newProfession.courseIds.includes(newId.trim());
+  const historyRecordCount = Array.isArray(library.records) ? library.records.length : 0;
 
   useEffect(() => {
     if (!selected) {
@@ -254,7 +254,7 @@ const ProfessionCourseLibraryPanel: React.FC<Props> = ({ onClose }) => {
             <p className="text-[10px] text-gray-500">PRE-09 · 职业课程模板与势力学习 Offer / 实际开课分离</p>
           </div>
           <div className="flex items-center gap-3 text-xs text-gray-400">
-            <span>课程定义 {visible.length} · 历史版本 {library.records.length}</span>
+            <span>课程定义 {visible.length} · 历史版本 {historyRecordCount}</span>
             <button type="button" onClick={onClose} className="text-2xl leading-none hover:text-white">&times;</button>
           </div>
         </div>
