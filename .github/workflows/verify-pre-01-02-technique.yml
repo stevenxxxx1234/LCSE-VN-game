@@ -155,6 +155,11 @@ on:
       - domain/professionCourseCatalog.ts
       - tests/v479-profession-course-catalog.test.mjs
       - docs/engineering/PRE_V20_72_PRE09_PROFESSION_COURSE_CATALOG_V479.md
+      - stores/useWorldStore.ts
+      - domain/gameCommand.ts
+      - domain/saveBundleContract.ts
+      - tests/v480-profession-course-library-world-store-save.test.mjs
+      - docs/engineering/PRE_V20_72_PRE09_PROFESSION_COURSE_LIBRARY_STORE_SAVE_V480.md
       - tests/v447-player-job-interviewer-ai-provider.test.mjs
       - tests/v448-player-job-interviewer-character-drafts.test.mjs
       - docs/engineering/PRE_V20_72_PRE10_INTERVIEWER_DRAFT_PERSISTENCE_V450.md
@@ -659,6 +664,9 @@ jobs:
 
       - name: Run V479 PRE-09 Profession Course Definition catalog
         run: npm run test:v479-profession-course-catalog
+
+      - name: Run V480 PRE-09 Profession Course Library WorldStore and SaveBundle
+        run: npm run test:v480-profession-course-library-world-store-save
 
       - name: Run V442 TerritoryPopulation demographics and profile validation
         run: npm run test:v442-territory-population-model
