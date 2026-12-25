@@ -6,7 +6,8 @@ import type { ProfessionCourseLibraryStateV1 } from './professionCourseCatalog';
 import { createEmptyProfessionCourseLibraryStateV1, resolveCurrentProfessionCourseCatalogV1 } from './professionCourseCatalog';
 import type { ProfessionFacilityLibraryStateV1 } from './professionFacilityCatalog';
 import { createEmptyProfessionFacilityLibraryStateV1, resolveCurrentProfessionFacilityCatalogV1 } from './professionFacilityCatalog';
-import type { ProfessionJobProfileLibraryStateV1, ProfessionJobProfileDefinitionV1 } from './professionJobProfileLibrary';
+import type { ProfessionJobProfileLibraryStateV1 } from './professionJobProfileLibrary';
+import type { ProfessionJobProfileDefinitionV1 } from './professionJobProfileRules';
 import { createEmptyProfessionJobProfileLibraryStateV1, resolveCurrentProfessionJobProfileCatalogV1 } from './professionJobProfileLibrary';
 
 export type ProfessionJobProfileReferenceResolutionV1='RESOLVED'|'UNKNOWN'|'CONFLICT';

@@ -44,3 +44,8 @@ The conflict test now selects the repository's actual canonical `profession.life
 ## V488 Profession Definition command preflight placement correction
 
 The Job Profile catalog revision snapshot and PREVIEW reference check now execute inside each Profession Definition create/bulk/update/duplicate/retire action, immediately after the domain preview. The prior insertion had left these declarations outside the action bodies; this source-only structural repair keeps the intended cross-catalog optimistic revision and readback checks intact.
+
+
+## V488 TypeScript import correction
+
+`ProfessionJobProfileDefinitionV1` is declared in `professionJobProfileRules.ts`; the reference resolver now imports the type from that owning module. Runtime reference semantics are unchanged.
