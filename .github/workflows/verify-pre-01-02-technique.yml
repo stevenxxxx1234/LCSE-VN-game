@@ -113,6 +113,9 @@ on:
       - tests/v454-player-interviewer-materialization.test.mjs
       - docs/engineering/PRE_V20_72_PRE10_INTERVIEWER_MATERIALIZATION_V454.md
       - services/factionAdmissionInterviewService.ts
+      - domain/playerJobInterviewSalaryPolicy.ts
+      - tests/v466-player-interview-salary-acceptance.test.mjs
+      - docs/engineering/PRE_V20_72_PRE10_INTERVIEW_SALARY_ACCEPTANCE_AND_HIRE_BINDING_V466.md
       - tests/v447-player-job-interviewer-ai-provider.test.mjs
       - tests/v448-player-job-interviewer-character-drafts.test.mjs
       - docs/engineering/PRE_V20_72_PRE10_INTERVIEWER_DRAFT_PERSISTENCE_V450.md
@@ -573,6 +576,11 @@ jobs:
 
       - name: Run V465 PRE-10 salary binding
         run: npm run test:v465-interview-salary-binding
+
+      - name: Run V466 applicant-accepted salary receipt and C-layer hire binding
+        run: |
+          npx tsc --target ES2022 --module commonjs --moduleResolution node --lib ES2022,DOM --strict --skipLibCheck --rootDir . --outDir .test-build domain/playerJobInterviewSalaryPolicy.ts
+          node tests/v466-player-interview-salary-acceptance.test.mjs
 
       - name: Run V442 TerritoryPopulation demographics and profile validation
         run: npm run test:v442-territory-population-model

@@ -21,6 +21,7 @@ import { getDirectedAffinity } from '../stores/useRelationStore';
 import { getActiveStoryArchiveManifest, getStoryArchiveSceneById } from './storyArchiveRepository';
 import { validatePlayerJobInterviewRoundThoughtContextV1, type PlayerJobInterviewRoundThoughtContextV1 } from '../domain/playerJobInterviewRoundResultRules';
 import { calculatePlayerJobInterviewProfessionFitV1, calculatePlayerJobInterviewThresholdPreviewV1, calculatePlayerJobInterviewStrategyQualityScoreV1, type PlayerJobInterviewStrategyAssessmentContextV1, type PlayerJobInterviewInterviewerRelationV1 } from '../domain/playerJobInterviewAssessmentRules';
+import { createPlayerInterviewSalaryAcceptanceV1, type InterviewSalaryQuoteBoundV1 } from '../domain/playerJobInterviewSalaryPolicy';
 
 const INTERVIEW_PREPARATION_REQUEST_PATTERN = /^[a-zA-Z0-9:._-]{3,120}$/;
 
@@ -51,6 +52,7 @@ interface PlayerInterviewSourceSnapshot {
   context: import('../domain/playerJobInterviewRules').PlayerJobInterviewGenerationContextV1;
   fingerprint: string;
   application: FactionAdmissionApplicationRecord;
+  openings: Array<{ id: string; annualSalary: number }>;
 }
 
 function resolvePlayerInterviewSource(factionId: string, applicationId: string): PlayerInterviewSourceSnapshot {
@@ -127,7 +129,15 @@ function resolvePlayerInterviewSource(factionId: string, applicationId: string):
     openings: openingRows,
     applicant: { characterId: applicant.characterId, name: applicant.name, lifeStatus: applicant.lifeStatus },
   });
-  return { factionId, applicantCharacterId: applicant.characterId!, factionName: faction.name, context, fingerprint, application };
+  return {
+    factionId,
+    applicantCharacterId: applicant.characterId!,
+    factionName: faction.name,
+    context,
+    fingerprint,
+    application,
+    openings: openingRows.map(row => ({ id: row.id, annualSalary: row.annualSalary })),
+  };
 }
 
 /**
@@ -1860,4 +1870,193 @@ export async function decidePlayerJobInterviewRoundForAdmission(input:{
   return structuredClone(latest.application);
  }
  return structuredClone(committed);
+}
+
+
+/**
+ * Applicant explicitly accepts the salary quotes tied to the completed interview.
+ * This receipt is separate from C-layer approval, employment, and payroll.
+ */
+export async function acceptPlayerInterviewSalaryQuoteForAdmission(input: {
+  factionId: string;
+  applicationId: string;
+  actorCharacterId: string;
+  requestId: string;
+}): Promise<FactionAdmissionApplicationRecord> {
+  if (!input || !INTERVIEW_PREPARATION_REQUEST_PATTERN.test(input.requestId || '')
+    || !input.factionId?.trim() || !input.applicationId?.trim() || !input.actorCharacterId?.trim()) {
+    throw new Error('PLAYER_JOB_INTERVIEW_SALARY_ACCEPTANCE_INPUT_INVALID');
+  }
+  const protagonistId = useCharacterStore.getState().getProtagonist()?.characterId;
+  if (!protagonistId || protagonistId !== input.actorCharacterId) {
+    throw new Error('PLAYER_JOB_INTERVIEW_SALARY_ACCEPTANCE_PLAYER_ONLY');
+  }
+  const initial = resolvePlayerInterviewSource(input.factionId, input.applicationId);
+  if (initial.applicantCharacterId !== input.actorCharacterId) {
+    throw new Error('PLAYER_JOB_INTERVIEW_SALARY_ACCEPTANCE_APPLICANT_MISMATCH');
+  }
+  const interview = initial.application.playerInterview;
+  const progress = interview?.roundProgress;
+  if (!interview || interview.status !== 'completed' || !progress || progress.status !== 'passed') {
+    throw new Error('PLAYER_JOB_INTERVIEW_SALARY_ACCEPTANCE_FINISH_REQUIRED');
+  }
+  if (initial.fingerprint !== interview.sourceFingerprint) {
+    throw new Error('PLAYER_JOB_INTERVIEW_SALARY_ACCEPTANCE_SOURCE_STALE');
+  }
+
+  const existing = interview.salaryAcceptance;
+  if (existing) {
+    if (existing.requestId === input.requestId
+      && existing.acceptedByCharacterId === input.actorCharacterId
+      && existing.sourceFingerprint === initial.fingerprint) {
+      resolveAcceptedPlayerJobInterviewSalaryQuotesForAdmission({
+        factionId: input.factionId,
+        applicationId: input.applicationId,
+        applicantCharacterId: input.actorCharacterId,
+      });
+      return structuredClone(initial.application);
+    }
+    throw new Error('PLAYER_JOB_INTERVIEW_SALARY_ALREADY_ACCEPTED');
+  }
+
+  const acceptance = createPlayerInterviewSalaryAcceptanceV1({
+    requestId: input.requestId,
+    sourceFingerprint: initial.fingerprint,
+    acceptedByCharacterId: input.actorCharacterId,
+    acceptedAtWorldHours: useGameStore.getState().gameTimeInHours,
+    progress,
+    selectedJobOpeningIds: initial.application.selection.jobOpeningIds,
+    openings: initial.openings,
+  });
+  const expectedWorldVersion = useGameStore.getState().worldVersion || 0;
+  const commandId = 'cmd:faction-admission:interview-salary-accept:' + input.requestId;
+  const eventId = 'evt:faction-admission:interview-salary-accept:' + input.requestId;
+  let committed: FactionAdmissionApplicationRecord | null = null;
+  await executeAuthoritativeMutation({
+    mode: 'story',
+    commandType: 'faction.admission.interview.salary.accept',
+    actorId: input.actorCharacterId,
+    targetId: input.actorCharacterId,
+    commandId,
+    eventId,
+    origin: 'faction-admission:player-interview-salary-acceptance',
+    expectedWorldVersion,
+    parameters: {
+      factionId: input.factionId,
+      applicationId: input.applicationId,
+      requestId: input.requestId,
+      sourceFingerprint: initial.fingerprint,
+      acceptanceFingerprint: acceptance.requestFingerprint,
+      roundNumber: acceptance.roundNumber,
+      resultRequestFingerprint: acceptance.resultRequestFingerprint,
+      decisionRequestFingerprint: acceptance.decisionRequestFingerprint,
+      quotes: acceptance.quotes,
+    },
+    beforeExecute: async () => {
+      const latest = resolvePlayerInterviewSource(input.factionId, input.applicationId);
+      const latestInterview = latest.application.playerInterview;
+      if (latest.applicantCharacterId !== input.actorCharacterId
+        || latest.fingerprint !== initial.fingerprint
+        || latestInterview?.sourceFingerprint !== initial.fingerprint
+        || latestInterview.status !== 'completed'
+        || latestInterview.roundProgress?.status !== 'passed'
+        || latestInterview.roundProgress.revision !== progress.revision
+        || latestInterview.salaryAcceptance) {
+        throw new Error('PLAYER_JOB_INTERVIEW_SALARY_ACCEPTANCE_SOURCE_CHANGED_REQUIRES_REVIEW');
+      }
+    },
+    mutate: async () => {
+      const latest = resolvePlayerInterviewSource(input.factionId, input.applicationId);
+      const liveInterview = latest.application.playerInterview;
+      const liveProgress = liveInterview?.roundProgress;
+      if (latest.fingerprint !== initial.fingerprint
+        || latest.applicantCharacterId !== input.actorCharacterId
+        || !liveInterview || liveInterview.status !== 'completed'
+        || liveInterview.sourceFingerprint !== initial.fingerprint
+        || !liveProgress || liveProgress.status !== 'passed'
+        || liveProgress.revision !== progress.revision
+        || liveInterview.salaryAcceptance) {
+        throw new Error('PLAYER_JOB_INTERVIEW_SALARY_ACCEPTANCE_APPLICATION_CHANGED');
+      }
+      const nextInterview = {
+        ...liveInterview,
+        salaryAcceptance: acceptance,
+        revision: liveInterview.revision + 1,
+      };
+      const countries = useWorldStore.getState().countries || [];
+      const factions = allWorldFactions(countries).filter(row => row.id === input.factionId);
+      if (factions.length !== 1) throw new Error('PLAYER_JOB_INTERVIEW_SALARY_ACCEPTANCE_FACTION_NOT_FOUND');
+      const applications = factions[0].factionAdmissionApplications || [];
+      const rows = applications.filter(row => row.applicationId === input.applicationId);
+      if (rows.length !== 1 || rows[0].applicantCharacterId !== input.actorCharacterId) {
+        throw new Error('PLAYER_JOB_INTERVIEW_SALARY_ACCEPTANCE_APPLICATION_NOT_FOUND');
+      }
+      const nextCountries = mapWorldFactions(countries, faction => faction.id === input.factionId ? {
+        ...faction,
+        factionAdmissionApplications: applications.map(application => application.applicationId === input.applicationId
+          ? { ...application, playerInterview: nextInterview } : application),
+      } : faction);
+      await useWorldStore.getState()._internal_setCountries(nextCountries);
+      const savedFaction = allWorldFactions(useWorldStore.getState().countries || [])
+        .find(row => row.id === input.factionId);
+      const savedRows = (savedFaction?.factionAdmissionApplications || [])
+        .filter(row => row.applicationId === input.applicationId);
+      if (savedRows.length !== 1
+        || savedRows[0].playerInterview?.revision !== nextInterview.revision
+        || JSON.stringify(savedRows[0].playerInterview?.salaryAcceptance) !== JSON.stringify(acceptance)) {
+        throw new Error('PLAYER_JOB_INTERVIEW_SALARY_ACCEPTANCE_READBACK_MISMATCH');
+      }
+      committed = savedRows[0];
+      return savedRows[0];
+    },
+  });
+  if (!committed) {
+    const latest = resolvePlayerInterviewSource(input.factionId, input.applicationId);
+    const saved = latest.application.playerInterview?.salaryAcceptance;
+    if (!saved || saved.requestId !== input.requestId
+      || saved.requestFingerprint !== acceptance.requestFingerprint) {
+      throw new Error('PLAYER_JOB_INTERVIEW_SALARY_ACCEPTANCE_POST_COMMIT_READBACK_MISMATCH');
+    }
+    return structuredClone(latest.application);
+  }
+  return structuredClone(committed);
+}
+
+/** Revalidate a stored acceptance against the live C-layer source before hiring. */
+export function resolveAcceptedPlayerJobInterviewSalaryQuotesForAdmission(input: {
+  factionId: string;
+  applicationId: string;
+  applicantCharacterId: string;
+}): InterviewSalaryQuoteBoundV1[] {
+  if (!input?.factionId?.trim() || !input.applicationId?.trim() || !input.applicantCharacterId?.trim()) {
+    throw new Error('PLAYER_JOB_INTERVIEW_SALARY_ACCEPTED_QUOTE_INPUT_INVALID');
+  }
+  const initial = resolvePlayerInterviewSource(input.factionId, input.applicationId);
+  if (initial.applicantCharacterId !== input.applicantCharacterId) {
+    throw new Error('PLAYER_JOB_INTERVIEW_SALARY_ACCEPTED_QUOTE_APPLICANT_MISMATCH');
+  }
+  const interview = initial.application.playerInterview;
+  const acceptance = interview?.salaryAcceptance;
+  const progress = interview?.roundProgress;
+  if (!interview || interview.status !== 'completed' || !progress || progress.status !== 'passed' || !acceptance) {
+    throw new Error('PLAYER_JOB_INTERVIEW_SALARY_ACCEPTANCE_REQUIRED_BEFORE_HIRING');
+  }
+  if (initial.fingerprint !== interview.sourceFingerprint
+    || acceptance.sourceFingerprint !== initial.fingerprint
+    || acceptance.acceptedByCharacterId !== initial.applicantCharacterId) {
+    throw new Error('PLAYER_JOB_INTERVIEW_SALARY_ACCEPTANCE_SOURCE_STALE');
+  }
+  const reconstructed = createPlayerInterviewSalaryAcceptanceV1({
+    requestId: acceptance.requestId,
+    sourceFingerprint: initial.fingerprint,
+    acceptedByCharacterId: acceptance.acceptedByCharacterId,
+    acceptedAtWorldHours: acceptance.acceptedAtWorldHours,
+    progress,
+    selectedJobOpeningIds: initial.application.selection.jobOpeningIds,
+    openings: initial.openings,
+  });
+  if (JSON.stringify(reconstructed) !== JSON.stringify(acceptance)) {
+    throw new Error('PLAYER_JOB_INTERVIEW_SALARY_ACCEPTANCE_BINDING_MISMATCH');
+  }
+  return structuredClone(acceptance.quotes);
 }

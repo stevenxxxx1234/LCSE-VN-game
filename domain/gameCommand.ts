@@ -36,6 +36,7 @@ export type GameCommandType =
   | 'faction.admission.interview.scene.commit'
   | 'faction.admission.interview.result.record'
   | 'faction.admission.interview.round.decision'
+  | 'faction.admission.interview.salary.accept'
   | 'faction.cohort.member.materialize'
   | 'equipment.equip'
   | 'equipment.unequip'

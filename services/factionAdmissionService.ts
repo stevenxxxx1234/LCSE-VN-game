@@ -17,6 +17,7 @@ import { applyToFaction } from './factionAcademyService';
 import { validateFactionJobOpening } from '../domain/professionRules';
 import { grantTerritorialAffiliation, endTerritorialAffiliation } from './territorialAffiliationService';
 import { hireCharacterToFaction } from './professionalService';
+import { resolveAcceptedPlayerJobInterviewSalaryQuotesForAdmission } from './factionAdmissionInterviewService';
 import type { FactionAdmissionDimension } from '../domain/factionAdmissionRules';
 
 const REQUEST_PATTERN = /^[a-zA-Z0-9:._-]{3,160}$/;
@@ -508,6 +509,13 @@ export async function approveFactionAdmissionDimension(input: {
         if (membershipRows.length !== 1) throw new Error('FACTION_ADMISSION_MEMBERSHIP_READBACK_MISMATCH');
       } else {
         const currentFaction = findFaction(useWorldStore.getState().countries || [], faction.id);
+        const acceptedSalaryQuotes = application.playerInterview
+          ? resolveAcceptedPlayerJobInterviewSalaryQuotesForAdmission({
+              factionId: currentFaction.id,
+              applicationId: application.applicationId,
+              applicantCharacterId: applicant.characterId!,
+            })
+          : [];
         for (const job of application.selectedJobOptions) {
           const opening = (currentFaction.jobOpenings || []).find(row => row.id === job.jobOpeningId);
           if (!opening || !opening.active || opening.openingsRemaining <= 0
@@ -516,6 +524,10 @@ export async function approveFactionAdmissionDimension(input: {
             || opening.organizationPositionRoleKind !== job.organizationPositionRoleKind
             || opening.organizationPositionTier !== job.organizationPositionTier) {
             throw new Error('FACTION_ADMISSION_JOB_OPENING_CHANGED');
+          }
+          const acceptedSalaryQuote = acceptedSalaryQuotes.find(row => row.jobOpeningId === job.jobOpeningId);
+          if (application.playerInterview && !acceptedSalaryQuote) {
+            throw new Error('FACTION_ADMISSION_INTERVIEW_SALARY_QUOTE_MISSING');
           }
           const skillId = application.selection.jobSkillIdByOpeningId[job.jobOpeningId];
           const skill = (applicant.skills || []).find(row => {
@@ -535,7 +547,8 @@ export async function approveFactionAdmissionDimension(input: {
             skillId,
             positionName: opening.title,
             description: opening.description,
-            annualSalary: opening.annualSalary,
+            annualSalary: acceptedSalaryQuote?.quotedAnnualSalary ?? opening.annualSalary,
+            ...(acceptedSalaryQuote ? { interviewSalaryQuote: acceptedSalaryQuote } : {}),
             tier: opening.positionTier,
             jobOpeningId: opening.id,
             requiredSkillCategory: opening.requiredSkillCategory,

@@ -5,6 +5,10 @@ import { useInventoryStore } from '../stores/useInventoryStore';
 import { preparePlayerJobInterviewForAdmission, selectPlayerJobInterviewersForAdmission, materializeSelectedPlayerJobInterviewersForAdmission, savePlayerJobInterviewStrategyForAdmission, evaluatePlayerJobInterviewStrategyForAdmission, startPlayerJobInterviewRoundForAdmission, evaluatePlayerJobInterviewRoundForAdmission, decidePlayerJobInterviewRoundForAdmission } from '../services/factionAdmissionInterviewService';
 import { useCharacterStore } from '../stores/useCharacterStore';
 import { useSettingsStore } from '../stores/useSettingsStore';
+import { useWorldStore } from '../stores/useWorldStore';
+import { allWorldFactions } from '../domain/worldTerritory';
+import { bindPlayerInterviewSalaryQuoteV1 } from '../domain/playerJobInterviewSalaryPolicy';
+import { acceptPlayerInterviewSalaryQuoteForAdmission } from '../services/factionAdmissionInterviewService';
 
 interface Props {
   factionId: string;
@@ -23,7 +27,7 @@ const CHARACTER_FIELD_LABELS: Record<string, string> = {
   combatStatus: '战斗状态', currentActivity: '当前活动', lastWorldSimulationAt: '最近模拟时间',
 };
 
-function makeRequestId(action: 'prepare' | 'select' | 'materialize' | 'strategy' | 'strategy-review' | 'scene' | 'scene-result' | 'round-decision'): string {
+function makeRequestId(action: 'prepare' | 'select' | 'materialize' | 'strategy' | 'strategy-review' | 'scene' | 'scene-result' | 'round-decision' | 'salary-accept'): string {
   const cryptoApi = globalThis.crypto;
   const nonce = cryptoApi && typeof cryptoApi.randomUUID === 'function'
     ? cryptoApi.randomUUID()
@@ -93,6 +97,7 @@ function CandidateProfile({ candidate }: { candidate: FactionAdmissionInterviewe
 
 export function FactionAdmissionInterviewPanel({ factionId, applicantCharacterId, application }: Props) {
   const aiConfig = useSettingsStore(state => state.aiConfig);
+  const countries = useWorldStore(state => state.countries);
   const isProtagonist = useCharacterStore(state => state.getProtagonist()?.characterId === applicantCharacterId);
   const interview = application.playerInterview;
   const candidates = useMemo(() => interview?.candidates ?? [], [interview?.candidates]);
@@ -109,6 +114,29 @@ export function FactionAdmissionInterviewPanel({ factionId, applicantCharacterId
     : 1;
   const savedStrategy = activeRoundNumber === 1 ? interview?.strategy
     : roundProgress?.roundStrategies?.find(row => row.round === activeRoundNumber);
+  const salaryOpenings = useMemo(() => {
+    const factions = allWorldFactions(countries || []).filter(row => row.id === factionId);
+    if (factions.length !== 1 || !application.selectedJobOptions.length) return [];
+    return application.selectedJobOptions.map(option => {
+      const matches = (factions[0].jobOpenings || []).filter(row => row.id === option.jobOpeningId);
+      if (matches.length !== 1 || !matches[0].active || matches[0].openingsRemaining <= 0) return null;
+      return { id: matches[0].id, annualSalary: matches[0].annualSalary, title: matches[0].title };
+    }).filter((row): row is { id: string; annualSalary: number; title: string } => row !== null);
+  }, [countries, factionId, application.selectedJobOptions]);
+  const salaryQuotePreview = useMemo(() => {
+    if (!roundProgress || roundProgress.status !== 'passed'
+      || interview?.status !== 'completed'
+      || salaryOpenings.length !== application.selection.jobOpeningIds.length) return [];
+    try {
+      return salaryOpenings.map(opening => bindPlayerInterviewSalaryQuoteV1({
+        progress: roundProgress,
+        selectedJobOpeningIds: application.selection.jobOpeningIds,
+        opening,
+      }));
+    } catch {
+      return [];
+    }
+  }, [roundProgress, interview?.status, salaryOpenings, application.selection.jobOpeningIds]);
   const [generalStrategyText, setGeneralStrategyText] = useState(savedStrategy?.general.text || '');
   const [generalStrategyLocked, setGeneralStrategyLocked] = useState(savedStrategy?.general.locked || false);
   const [offeredItemIds, setOfferedItemIds] = useState<string[]>(savedStrategy?.itemOffer?.itemIds || []);
@@ -261,6 +289,23 @@ export function FactionAdmissionInterviewPanel({ factionId, applicantCharacterId
     finally { setBusy(false); }
   };
 
+  const acceptSalaryQuotes = async () => {
+    if (busy || interview?.status !== 'completed' || roundProgress?.status !== 'passed'
+      || interview.salaryAcceptance || salaryQuotePreview.length !== application.selection.jobOpeningIds.length) return;
+    setBusy(true); setError(''); setMessage('');
+    try {
+      await acceptPlayerInterviewSalaryQuoteForAdmission({
+        factionId, applicationId: application.applicationId, actorCharacterId: applicantCharacterId,
+        requestId: makeRequestId('salary-accept'),
+      });
+      setMessage('已接受本轮面试对应的全部岗位薪酬报价。正式入职仍须通过 C 层授权审批；当前未建立雇佣合同。');
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : String(reason));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const decideRound = async (decision: 'continue' | 'finish-now') => {
     if (busy || interview?.status !== 'interview-in-progress'
       || interview.roundProgress?.status !== 'round-result-ready') return;
@@ -397,6 +442,31 @@ export function FactionAdmissionInterviewPanel({ factionId, applicantCharacterId
         <button type="button" disabled={busy} onClick={evaluateRoundResult} className="rounded bg-amber-800 px-3 py-2 text-[10px] font-semibold text-white disabled:opacity-40">
           {busy ? '评估中…' : '生成 / 重试本轮面试结果'}
         </button>
+      </div>}
+      {interview.status === 'completed' && roundProgress?.status === 'passed' && <div className="space-y-2 rounded border border-emerald-900/60 bg-gray-950/60 p-3">
+        <div className="text-xs font-semibold text-emerald-200">PRE-10 · 薪酬报价与应聘者确认</div>
+        <p className="text-[10px] text-gray-400">报价只取自已结束的通过轮次，并逐项绑定本次申请的公开招聘岗位。接受报价不等于录用；正式合同仍须组织授权主体批准 C 层申请。</p>
+        {interview.salaryAcceptance
+          ? <div className="space-y-1">
+              {interview.salaryAcceptance.quotes.map(quote => <p key={quote.jobOpeningId} className="text-[10px] text-emerald-200">
+                {salaryOpenings.find(row => row.id === quote.jobOpeningId)?.title || quote.jobOpeningId}：公开年薪 {quote.baseAnnualSalary.toLocaleString()} · 已接受年薪 {quote.quotedAnnualSalary.toLocaleString()} · 评分 {quote.score}/100
+              </p>)}
+              <p className="text-[10px] text-gray-500">应聘者已确认 · {interview.salaryAcceptance.acceptedAtWorldHours} 游戏小时 · 确认凭证 {interview.salaryAcceptance.requestFingerprint}</p>
+              <p className="text-[10px] text-amber-300">尚未建立雇佣合同或结算工资；正式合同年薪只在 C 层审批成功时写入。</p>
+            </div>
+          : <div className="space-y-2">
+              {salaryQuotePreview.length === application.selection.jobOpeningIds.length
+                ? <>
+                    {salaryQuotePreview.map(quote => <p key={quote.jobOpeningId} className="text-[10px] text-gray-300">
+                      {salaryOpenings.find(row => row.id === quote.jobOpeningId)?.title || quote.jobOpeningId}：公开年薪 {quote.baseAnnualSalary.toLocaleString()} · 区间 {quote.minimumAnnualSalary.toLocaleString()}–{quote.maximumAnnualSalary.toLocaleString()} · 本轮报价 {quote.quotedAnnualSalary.toLocaleString()} · 评分 {quote.score}/100
+                    </p>)}
+                    <button type="button" disabled={busy} onClick={acceptSalaryQuotes}
+                      className="rounded bg-emerald-700 px-3 py-2 text-[10px] font-semibold text-white disabled:opacity-40">
+                      {busy ? '提交中…' : '确认接受全部薪酬报价'}
+                    </button>
+                  </>
+                : <p className="text-[10px] text-amber-300">公开招聘岗位或面试凭证已变化，当前不能确认报价；请先核对岗位与面试记录。</p>}
+            </div>}
       </div>}
       {(interview.status === 'interview-in-progress' || interview.status === 'completed')
         && roundProgress && ['round-result-ready', 'passed', 'failed'].includes(roundProgress.status)

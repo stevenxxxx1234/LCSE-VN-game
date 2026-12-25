@@ -10,6 +10,7 @@ import { validateTerritorialAuthorityWorldGraph } from './territorialAuthorityRu
 import { resolveFactionMembershipApplicationMode } from './factionMembershipApplicationRules';
 import type { PlayerJobInterviewStrategyTextAssessmentV1, PlayerJobInterviewProfessionFitV1, PlayerJobInterviewInterviewerRelationV1, PlayerJobInterviewThresholdPreviewV1 } from './playerJobInterviewAssessmentRules';
 import type { PlayerJobInterviewRoundThoughtSetV1 } from './playerJobInterviewRoundResultRules';
+import type { InterviewSalaryAcceptanceV1 } from './playerJobInterviewSalaryPolicy';
 import { validateFactionJobOpening } from './professionRules';
 import { validateFactionPositionPolicy, type FactionPositionRoleKind, type FactionPositionTier } from './factionPositionRules';
 import { findWorldFactionLocations } from './worldTerritory';
@@ -185,6 +186,8 @@ export interface FactionAdmissionPlayerInterviewV1 {
   strategy?: FactionAdmissionInterviewStrategyV1;
   /** Optional durable round/scene receipts; absent from all legacy interview saves. */
   roundProgress?: FactionAdmissionInterviewProgressV1;
+  /** Immutable applicant acceptance of final-round, job-bound salary quotations. */
+  salaryAcceptance?: InterviewSalaryAcceptanceV1;
 }
 export interface FactionAdmissionApplicationRecord {
   schemaVersion: 1;

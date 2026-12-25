@@ -16,6 +16,7 @@ import type { FactionPositionRoleKind, FactionPositionTier } from '../domain/fac
 import { validateFactionPositionPolicy } from '../domain/factionPositionRules';
 import { applyFactionMembershipServiceDelivery } from '../domain/factionMembershipContributionRules';
 import { applyFactionPositionServiceDelivery } from '../domain/factionPositionRules';
+import { quotePlayerInterviewSalaryV1, type InterviewSalaryQuoteBoundV1 } from '../domain/playerJobInterviewSalaryPolicy';
 import '../domain/v427ModelExtensions';
 
 function findCharacter(id: string): Character {
@@ -59,10 +60,37 @@ export function validateProfessionSchedule(schedule: unknown): unknown {
   return { ...schedule as object, blocks: normalized };
 }
 
+function isValidInterviewSalaryQuoteForHire(
+  quote: InterviewSalaryQuoteBoundV1 | undefined,
+  opening: { id: string; annualSalary: number },
+  annualSalary: number,
+  jobOpeningId: string | undefined,
+): boolean {
+  if (!quote || !jobOpeningId || quote.jobOpeningId !== jobOpeningId
+    || quote.jobOpeningId !== opening.id || !quote.resultRequestFingerprint?.trim()
+    || quote.baseAnnualSalary !== opening.annualSalary || quote.quotedAnnualSalary !== annualSalary) return false;
+  try {
+    const expected = quotePlayerInterviewSalaryV1(opening.annualSalary, {
+      roundNumber: quote.roundNumber,
+      outcome: 'passed',
+      threshold: { finalOutcome: true, roundOutcome: 'passed', compositeScore: quote.score },
+    });
+    return quote.policyVersion === expected.policyVersion
+      && quote.minimumAnnualSalary === expected.minimumAnnualSalary
+      && quote.maximumAnnualSalary === expected.maximumAnnualSalary
+      && quote.quotedAnnualSalary === expected.quotedAnnualSalary
+      && quote.score === expected.score
+      && quote.roundNumber === expected.roundNumber;
+  } catch {
+    return false;
+  }
+}
+
 /** Creates a layer-C employment contract; organization membership and student enrollment remain separate operations. */
 export async function hireCharacterToFaction(input: {
   contractId: string; characterId: string; factionId: string; skillId: string;
   positionName: string; description: string; annualSalary: number; tier: number; schedule?: unknown;
+  interviewSalaryQuote?: InterviewSalaryQuoteBoundV1;
   requiredSkillCategory?: string; requiredSkillSubCategory?: string; jobOpeningId?: string; expectedWorldVersion?: number;
   organizationPositionRoleKind?: FactionPositionRoleKind; organizationPositionTier?: FactionPositionTier;
 }): Promise<Profession> {
@@ -102,9 +130,14 @@ export async function hireCharacterToFaction(input: {
   const jobOpening = input.jobOpeningId ? (found.faction.jobOpenings || []).find(row => row.id === input.jobOpeningId) : undefined;
   if (input.jobOpeningId) {
     if (!jobOpening || validateFactionJobOpening(jobOpening).length || !jobOpening.active || jobOpening.openingsRemaining <= 0) throw new Error('该招聘岗位不存在、已关闭或名额已满。');
-    if (jobOpening.title !== name || jobOpening.description !== description || jobOpening.annualSalary !== input.annualSalary
+    const salaryBindingValid = input.interviewSalaryQuote
+      ? isValidInterviewSalaryQuoteForHire(input.interviewSalaryQuote, jobOpening, input.annualSalary, input.jobOpeningId)
+      : jobOpening.annualSalary === input.annualSalary;
+    if (jobOpening.title !== name || jobOpening.description !== description || !salaryBindingValid
       || jobOpening.positionTier !== input.tier || jobOpening.requiredSkillCategory !== requiredSkillCategory
-      || jobOpening.requiredSkillSubCategory !== requiredSkillSubCategory) throw new Error('岗位合同参数与公开招聘条件不一致。');
+      || jobOpening.requiredSkillSubCategory !== requiredSkillSubCategory) throw new Error('岗位合同参数与公开招聘条件或已接受薪酬报价不一致。');
+  } else if (input.interviewSalaryQuote) {
+    throw new Error('正式雇佣的面试薪酬报价必须绑定公开招聘岗位。');
   }
   const resolvePositionGrade = (
     faction: NonNullable<ReturnType<typeof locateFaction>>['faction'],
@@ -169,9 +202,13 @@ export async function hireCharacterToFaction(input: {
       const latestEmployerBalance = latestFaction?.faction.assets?.currency ?? 0;
       const latestPayrollCommitment = latestFaction ? calculateOneMonthPayrollCommitment(useCharacterStore.getState().getAllCharacters(), input.factionId, input.annualSalary) : Number.MAX_SAFE_INTEGER;
       const latestOpening = input.jobOpeningId ? latestFaction?.faction.jobOpenings?.find(row => row.id === input.jobOpeningId) : undefined;
+      const latestSalaryBindingValid = !input.jobOpeningId ? !input.interviewSalaryQuote
+        : !!latestOpening && (input.interviewSalaryQuote
+          ? isValidInterviewSalaryQuoteForHire(input.interviewSalaryQuote, latestOpening, input.annualSalary, input.jobOpeningId)
+          : latestOpening.annualSalary === input.annualSalary);
       const openingInvalid = !!input.jobOpeningId && (!latestOpening || validateFactionJobOpening(latestOpening).length > 0
         || !latestOpening.active || latestOpening.openingsRemaining <= 0 || latestOpening.title !== name
-        || latestOpening.description !== description || latestOpening.annualSalary !== input.annualSalary
+        || latestOpening.description !== description || !latestSalaryBindingValid
         || latestOpening.positionTier !== input.tier || latestSkill?.tier < latestOpening.minimumSkillTier
         || latestOpening.requiredSkillCategory !== requiredSkillCategory
         || latestOpening.requiredSkillSubCategory !== requiredSkillSubCategory
