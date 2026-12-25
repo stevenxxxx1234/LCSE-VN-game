@@ -58,7 +58,9 @@ export interface SalaryBindingProgressV1 {
   status: string;
   currentRound: number;
   maximumRounds: number;
-  rounds: Array<{ roundNumber: number; result?: InterviewSalaryEvidenceV1 & {
+  rounds: Array<{ roundNumber: number; result?: {
+    outcome: 'passed' | 'failed';
+    threshold: { finalOutcome: true; roundOutcome: 'passed' | 'failed'; compositeScore: number };
     requestFingerprint: string;
     professionFit: { jobs: Array<{ jobOpeningId: string }> };
   } }>;
