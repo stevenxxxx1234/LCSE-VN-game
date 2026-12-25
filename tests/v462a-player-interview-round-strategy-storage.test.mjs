@@ -9,7 +9,7 @@ const save=service.slice(saveStart,saveEnd);
 
 assert.ok(domain.includes('round: 1 | 2 | 3 | 4 | 5 | 6 | 7'));
 assert.ok(domain.includes('roundStrategies?: FactionAdmissionInterviewStrategyV1[]'));
-assert.ok(save.includes('roundNumber?: 1 | 2 | 3 | 4 | 5 | 6 | 7'));
+assert.ok(service.includes('roundNumber?: 1 | 2 | 3 | 4 | 5 | 6 | 7'));
 assert.ok(save.includes('const roundNumber = input.roundNumber ?? 1'));
 assert.ok(save.includes("initialInterview.status !== 'interview-in-progress'"));
 assert.ok(save.includes("initialProgress.status !== 'continued'"));

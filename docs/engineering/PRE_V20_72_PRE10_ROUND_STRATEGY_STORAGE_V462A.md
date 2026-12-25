@@ -30,3 +30,6 @@ Adds `test:v462a-player-interview-round-strategy-storage` to the blocking PRE-01
 
 
 CI #805 compile repair: the write transaction now explicitly rejects a missing `playerInterview` before constructing either the round-one or later-round update. This narrows the optional persisted record at the mutation boundary without a type assertion.
+
+
+CI #806 test-scope correction: the `roundNumber` input is declared in `SavePlayerJobInterviewStrategyInput` immediately before the exported method, so its assertion now reads the whole service source rather than the function-body slice. No production behavior changed.
