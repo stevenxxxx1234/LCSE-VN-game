@@ -75,8 +75,8 @@ export function validateProfessionDefinitionSuggestionSeedsV1(
     }
     if (!Array.isArray(seed.skillSubCategories) || seed.skillSubCategories.length < 1
       || seed.skillSubCategories.length > 20
-      || seed.skillSubCategories.some(value => typeof value !== 'string' || !value.trim())
-      || new Set(seed.skillSubCategories.map(normalizedText)).size !== seed.skillSubCategories.length) {
+      || seed.skillSubCategories.some((value: unknown) => typeof value !== 'string' || !value.trim())
+      || new Set((seed.skillSubCategories as string[]).map(normalizedText)).size !== seed.skillSubCategories.length) {
       throw new Error('PROFESSION_AI_SUGGESTION_SKILL_CONTEXT_INVALID:' + expectedIndex);
     }
     assertSafeProfessionText(seed.sourceDisplayName, 'PROFESSION_AI_SOURCE_NAME_POLICY:' + expectedIndex);
