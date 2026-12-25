@@ -358,6 +358,63 @@ export function buildFactionAdmissionPlan(input: {
  * identities must be explicitly retained or voluntarily renounced only when a new
  * A-layer identity is selected; unrelated B/C-only applications do not touch them.
  */
+export interface FactionAdmissionCSelection {
+  jobOpeningIds: string[];
+  jobSkillIdByOpeningId: Record<string, string>;
+  interviewerPreferenceText?: string;
+}
+
+export interface FactionAdmissionCSelectionValidation {
+  ok: boolean;
+  errors: string[];
+  selectedJobs: FactionAdmissionJobOption[];
+}
+
+/**
+ * Validates only C-layer job application evidence. It intentionally ignores A-layer
+ * territorial issuer/reference errors and B-layer membership-policy errors because
+ * these independent application dimensions must not block an otherwise valid job.
+ */
+export function validateFactionAdmissionCSelection(
+  plan: FactionAdmissionPlan,
+  selection: FactionAdmissionCSelection,
+): FactionAdmissionCSelectionValidation {
+  const errors: string[] = [];
+  const ids = selection?.jobOpeningIds;
+  if (!Array.isArray(ids) || ids.some(id => typeof id !== 'string' || !id.trim()) || !sameStringSet(ids)) {
+    errors.push('FACTION_ADMISSION_C_JOB_IDS_INVALID_OR_DUPLICATE');
+  }
+  const jobIds = Array.isArray(ids) ? ids : [];
+  const jobsById = new Map(plan.jobs.map(row => [row.jobOpeningId, row]));
+  const selectedJobs = jobIds.map(id => jobsById.get(id)).filter(Boolean) as FactionAdmissionJobOption[];
+  if (selectedJobs.length !== jobIds.length) errors.push('FACTION_ADMISSION_C_JOB_NOT_AVAILABLE');
+  const skillMap = selection?.jobSkillIdByOpeningId;
+  if (!skillMap || typeof skillMap !== 'object' || Array.isArray(skillMap)) {
+    errors.push('FACTION_ADMISSION_C_SKILL_SELECTION_INVALID');
+  } else {
+    const selectedIds = new Set(jobIds);
+    if (Object.keys(skillMap).some(id => !selectedIds.has(id))
+      || selectedJobs.some(job => typeof skillMap[job.jobOpeningId] !== 'string'
+        || !job.eligibleSkills.some(skill => skill.skillId === skillMap[job.jobOpeningId]))) {
+      errors.push('FACTION_ADMISSION_C_SKILL_NOT_ELIGIBLE');
+    }
+  }
+  if (selectedJobs.some(job => plan.existingActiveEmploymentJobOpeningIds.includes(job.jobOpeningId))) {
+    errors.push('FACTION_ADMISSION_C_CONTRACT_ALREADY_ACTIVE');
+  }
+  if (selection?.interviewerPreferenceText !== undefined) {
+    if (typeof selection.interviewerPreferenceText !== 'string' || selection.interviewerPreferenceText.length > 1200) {
+      errors.push('FACTION_ADMISSION_C_INTERVIEW_PREFERENCE_INVALID');
+    } else if (selection.interviewerPreferenceText.trim()) {
+      if (selectedJobs.length === 0) errors.push('FACTION_ADMISSION_C_INTERVIEW_PREFERENCE_WITHOUT_JOB');
+      try { assertWorldTextAllowed(selection.interviewerPreferenceText, '求职面试官偏好说明'); }
+      catch { errors.push('FACTION_ADMISSION_C_INTERVIEW_PREFERENCE_CONTENT_FORBIDDEN'); }
+    }
+  }
+  if (jobIds.length === 0) errors.push('FACTION_ADMISSION_C_SELECTION_EMPTY');
+  return { ok: errors.length === 0, errors: [...new Set(errors)], selectedJobs };
+}
+
 export function validateFactionAdmissionSelection(
   plan: FactionAdmissionPlan,
   selection: FactionAdmissionSelection,

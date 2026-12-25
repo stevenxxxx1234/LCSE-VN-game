@@ -4,13 +4,14 @@
 
 V450's source preflight reused `validateFactionAdmissionSelection(plan, application.selection)` and fingerprinted the entire combined A/B/C selection and dimension-status map. PRE-10 interview is a C-layer employment workflow, while A territorial affiliation and B membership are independent dimensions. An A/B approval could therefore stale a still-pending C interview panel even though none of its C opening, skill choice, job description or applicant identity had changed.
 
-V451 projects only the C application slice into the existing admission validator: selected job-opening IDs, applicant-selected skill IDs and the optional interviewer preference. The source fingerprint now anchors faction description/type, C status/selection, selected C opening snapshots and the applicant identity/life state. A/B decisions are deliberately excluded.
+V451 introduces `validateFactionAdmissionCSelection`, a domain-level validator that validates only selected C job-opening IDs, the applicant-selected skill per opening, active employment conflicts and the optional interviewer preference. It deliberately ignores global A/B plan errors, territorial issuer/reference errors and membership-policy errors. The source fingerprint anchors faction description/type, C status/selection, selected C opening snapshots and the applicant identity/life state. A/B decisions are deliberately excluded.
 
 Candidate-name safety remains explicit: selected preview names are checked against the live Character registry before committing the selection. Unrelated Character creation does not invalidate the panel unless it actually collides with a selected name.
 
 ## Selection command
 
 - Extends the versioned `playerInterview` status lifecycle and makes its revision monotonic.
+- Adds a regression proving a valid C-only selection remains valid when the combined admission plan carries unrelated A/B validation errors.
 - Registers `faction.admission.interview.select` as a distinct GameCommand type.
 - Adds `selectPlayerJobInterviewersForAdmission`, which is protagonist-only, requires a current pending C application and a prepared three-candidate panel, and accepts exactly one to three unique IDs from those three drafts.
 - Rechecks the C source fingerprint and selected candidate names before executing the command.

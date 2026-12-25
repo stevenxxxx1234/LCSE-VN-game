@@ -6,7 +6,7 @@ import { useWorldStore } from '../stores/useWorldStore';
 import { useGameStore } from '../stores/useGameStore';
 import { executeAuthoritativeMutation } from './authoritativeMutation';
 import { allWorldFactions, mapWorldFactions } from '../domain/worldTerritory';
-import { buildFactionAdmissionPlan, validateFactionAdmissionSelection, type FactionAdmissionApplicationRecord, type FactionAdmissionPlayerInterviewV1, type FactionAdmissionSelection } from '../domain/factionAdmissionRules';
+import { buildFactionAdmissionPlan, validateFactionAdmissionCSelection, type FactionAdmissionApplicationRecord, type FactionAdmissionPlayerInterviewV1 } from '../domain/factionAdmissionRules';
 import { validatePlayerJobInterviewerSelectionV1 } from '../domain/playerJobInterviewRules';
 import { validateFactionJobOpening } from '../domain/professionRules';
 import { useCharacterStore } from '../stores/useCharacterStore';
@@ -64,18 +64,14 @@ function resolvePlayerInterviewSource(factionId: string, applicationId: string):
   const plan = buildFactionAdmissionPlan({ worldCountries: countries, factionId, character: applicant });
   // Interview preparation is a C-layer workflow. Revalidate only its own job selection;
   // independent A/B decisions must not invalidate a still-pending C application.
-  const cSelection: FactionAdmissionSelection = {
-    territorialOptionIds: [],
-    requestMembership: false,
+  const cSelection = {
     jobOpeningIds: [...application.selection.jobOpeningIds],
     jobSkillIdByOpeningId: { ...application.selection.jobSkillIdByOpeningId },
     ...(application.selection.interviewerPreferenceText !== undefined
       ? { interviewerPreferenceText: application.selection.interviewerPreferenceText } : {}),
-    retainExistingTerritorialAffiliationIds: [],
-    endExistingTerritorialAffiliationIds: [],
   };
-  const selectionValidation = validateFactionAdmissionSelection(plan, cSelection);
-  if (!selectionValidation.ok || !selectionValidation.selectedDimensions.includes('C')) {
+  const selectionValidation = validateFactionAdmissionCSelection(plan, cSelection);
+  if (!selectionValidation.ok) {
     throw new Error('PLAYER_JOB_INTERVIEW_C_APPLICATION_SELECTION_STALE:' + selectionValidation.errors.join(';'));
   }
   const openingRows = application.selectedJobOptions.map(option => {

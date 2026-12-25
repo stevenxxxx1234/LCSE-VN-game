@@ -272,6 +272,19 @@ const companySelection = admission.validateFactionAdmissionSelection(companyPlan
 });
 assert.equal(companySelection.ok, true);
 assert.deepEqual(companySelection.selectedDimensions, ['C']);
+// The C dimension remains independently valid when the combined plan carries
+// unrelated A-layer territorial or B-layer membership-policy errors.
+const isolatedC = admission.validateFactionAdmissionCSelection({
+  ...companyPlan,
+  errors: ['A_LAYER_TERRITORIAL_REFERENCE_UNRESOLVED', 'B_LAYER_MEMBERSHIP_POLICY_INVALID'],
+}, {
+  jobOpeningIds: [companyPlan.jobs[0].jobOpeningId],
+  jobSkillIdByOpeningId: { [companyPlan.jobs[0].jobOpeningId]: 'skill:v429:operations' },
+  interviewerPreferenceText: '希望面试官熟悉企业运营流程。',
+});
+assert.equal(isolatedC.ok, true);
+assert.equal(isolatedC.selectedJobs.length, 1);
+assert.deepEqual(isolatedC.errors, []);
 
 // Existing membership, contract and already-active A identity cannot be
 // duplicated by the plan. It must leave the relevant dimension unchanged.
