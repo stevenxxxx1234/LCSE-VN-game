@@ -443,6 +443,26 @@ try {
     location: [character.location, snapshot?.location],
     professionQualifications: [character.professionQualifications, normalizedProfessionQualifications],
     professions: [character.professions, normalizedEmploymentContracts],
+    objectEquality: {
+      preferences: JSON.stringify(character.preferences) === JSON.stringify(expectedPreferences),
+      lifeSupportHistory: JSON.stringify(character.lifeSupportHistory) === JSON.stringify(snapshot?.lifeSupportHistory),
+      activeTechniqueLoadout: JSON.stringify(character.activeTechniqueLoadout) === JSON.stringify(normalizeTechniqueLoadout(snapshot?.activeTechniqueLoadout, profile.skills, {
+        activeCultivationMethodId: snapshot?.activeCultivationMethodId,
+        activeDefenseTechniqueId: snapshot?.activeDefenseTechniqueId,
+        activeMovementTechniqueId: snapshot?.activeMovementTechniqueId,
+      })),
+      territorialAffiliations: JSON.stringify(character.territorialAffiliations || []) === JSON.stringify(snapshot?.territorialAffiliations),
+      professionQualifications: JSON.stringify(character.professionQualifications || []) === JSON.stringify(normalizedProfessionQualifications),
+      professions: JSON.stringify(character.professions || []) === JSON.stringify(normalizedEmploymentContracts),
+    },
+    professionsJson: {
+      actual: JSON.stringify(character.professions),
+      expected: JSON.stringify(normalizedEmploymentContracts),
+    },
+    lifeSupportHistoryJson: {
+      actual: JSON.stringify(character.lifeSupportHistory),
+      expected: JSON.stringify(snapshot?.lifeSupportHistory),
+    },
   });
   throw new Error('FACTION_MEMBER_COHORT_CHARACTER_VALUE_SNAPSHOT_READBACK_MISMATCH');`);
   assert.ok(diagnosticSource !== source, 'test diagnostic must instrument the snapshot readback assertion');
