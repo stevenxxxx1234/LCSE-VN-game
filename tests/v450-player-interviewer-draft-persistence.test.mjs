@@ -13,7 +13,7 @@ assert.ok(rules.includes('export interface FactionAdmissionPlayerInterviewV1'));
 assert.ok(rules.includes('playerInterview?: FactionAdmissionPlayerInterviewV1'));
 assert.ok(persistence.includes('export async function preparePlayerJobInterviewForAdmission('));
 assert.ok(persistence.includes('generatePlayerJobInterviewCandidateSeeds(initial.context, input.aiConfig)'));
-assert.ok(persistence.includes('const cSelection: FactionAdmissionSelection = {'));
+assert.ok(persistence.includes('const cSelection = {'));
 assert.ok(!persistence.includes('validateFactionAdmissionSelection(plan, application.selection)'));
 assert.ok(persistence.includes('cDimensionStatus: application.dimensionStatuses?.C ?? \'pending\''));
 assert.ok(persistence.includes('jobOpeningIds: [...cSelection.jobOpeningIds]'));
