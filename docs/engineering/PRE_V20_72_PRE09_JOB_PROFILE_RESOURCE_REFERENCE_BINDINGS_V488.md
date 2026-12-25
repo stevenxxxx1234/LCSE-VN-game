@@ -59,3 +59,8 @@ The Profession Definition library update command accepts `definitionId`, not `pr
 ## V488 source-format-independent assertion
 
 The WorldStore PREVIEW contract test now matches the typed call independent of whitespace/formatting, rather than requiring an exact no-space source string. It still requires the reference guard to receive the preview Profession Definition library and the PREVIEW phase. Production transaction code is unchanged.
+
+
+## V488 assertion escape correction
+
+The previous regex literal retained doubled backslash escapes and still failed to match the correctly formatted WorldStore call. The test now normalizes source whitespace and matches the semantic call fragment. This is test-only; transaction enforcement is unchanged.
