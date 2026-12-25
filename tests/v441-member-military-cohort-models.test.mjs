@@ -460,10 +460,7 @@ assert.ok(rules.validateUnitTemplate({
   requiredSkills: [{ skillType: 'invalid', minimumTier: 2, minimumSubTier: 0 }],
 }, context).errors.includes('FACTION_UNIT_TEMPLATE_SKILL_REQUIREMENT_INVALID'));
 
-const unitContext = {
-  ...context,
-  unitTemplates: new Map([[unitTemplate.templateId, unitTemplate]]),
-};
+
 assert.ok(rules.validateUnitCohort({
   ...unitCohort,
   unitTemplateId: 'unit-template:v441:missing',
