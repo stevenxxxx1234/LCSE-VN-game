@@ -5,6 +5,7 @@ import { createDefaultFactionMembershipPolicy } from '../domain/factionMembershi
 import '../domain/v416ModelExtensions';
 import type { FactionAdmissionPolicy, FactionLearningOffer } from '../domain/v213ModelExtensions';
 import type { FactionJobOpening } from '../domain/v215ModelExtensions';
+import { resolveCurrentProfessionJobProfileCatalogV1 } from '../domain/professionJobProfileLibrary';
 import { ABILITY_CATEGORY_CATALOG, ELEMENTAL_AFFINITIES, type AbilityCategory, type ElementalAffinity } from '../domain/abilityCatalog';
 import { assertWorldTextAllowed } from '../domain/worldContentPolicy';
 import { createTechniqueEffectProfile, isTechniqueRuntimeSupported, type TechniqueEffectKind } from '../domain/techniqueRules';
@@ -90,6 +91,30 @@ const FactionOrganizationEditor: React.FC<{
   const [isTechniqueLibraryVisible, setIsTechniqueLibraryVisible] = useState(false);
   const characterVersion = useCharacterStore(state => state.version);
   const countries = useWorldStore(state => state.countries);
+  const professionDefinitionLibrary = useWorldStore(state => state.professionDefinitionLibrary);
+  const professionJobProfileLibrary = useWorldStore(state => state.professionJobProfileLibrary);
+  const jobProfileOptions = useMemo(() => {
+    if (!professionDefinitionLibrary || !professionJobProfileLibrary) return [];
+    try {
+      const current = resolveCurrentProfessionJobProfileCatalogV1(
+        professionJobProfileLibrary, professionDefinitionLibrary, { includeRetired: false },
+      );
+      const pinned = (jobOpenings || []).flatMap(opening => {
+        if (!opening.professionJobProfileId || !Number.isSafeInteger(opening.professionJobProfileVersion)) return [];
+        const record = professionJobProfileLibrary.records.find(row =>
+          row.definition.id === opening.professionJobProfileId
+          && row.definition.definitionVersion === opening.professionJobProfileVersion);
+        return record ? [record.definition] : [];
+      });
+      const byVersion = new Map<string, (typeof current)[number]>();
+      [...current, ...pinned].forEach(row => byVersion.set(row.id + '@' + row.definitionVersion, row));
+      return [...byVersion.values()].sort((a, b) =>
+        a.displayName.localeCompare(b.displayName, 'zh-Hans') || a.id.localeCompare(b.id)
+        || a.definitionVersion - b.definitionVersion);
+    } catch {
+      return [];
+    }
+  }, [professionDefinitionLibrary, professionJobProfileLibrary, jobOpenings]);
   const characters = useMemo(() => useCharacterStore.getState().getAllCharacters(), [characterVersion]);
   const selectableCharacters = useMemo(() => [...characters].sort((a, b) => a.name.localeCompare(b.name, 'zh-Hans')), [characters]);
   const liveFaction = useMemo(() => allWorldFactions(countries || []).find(row => row.id === faction.id) || faction, [countries, faction.id]);
@@ -731,6 +756,42 @@ const FactionOrganizationEditor: React.FC<{
           <label className="text-xs text-gray-500">具体技能方向<select className={fieldClass} value={opening.requiredSkillSubCategory} onChange={event => setJobOpenings(rows => rows.map(row => row.id === opening.id ? { ...row, requiredSkillSubCategory: event.target.value } : row))}>{(ABILITY_CATEGORY_CATALOG.find(row => row.id === opening.requiredSkillCategory)?.subCategories || []).map(value => <option key={value}>{value}</option>)}</select></label>
           <label className="text-xs text-gray-500">最低技能等阶<input className={fieldClass} type="number" min="1" max="12" value={opening.minimumSkillTier} onChange={event => setJobOpenings(rows => rows.map(row => row.id === opening.id ? { ...row, minimumSkillTier: Number(event.target.value), positionTier: Math.max(Number(event.target.value), row.positionTier) } : row))} /></label>
           <label className="text-xs text-gray-500">岗位技能等阶（1–12）<input className={fieldClass} type="number" min={opening.minimumSkillTier} max="12" value={opening.positionTier} onChange={event => setJobOpenings(rows => rows.map(row => row.id === opening.id ? { ...row, positionTier: Number(event.target.value) } : row))} /></label>
+          <label className="md:col-span-2 text-xs text-gray-500">职业岗位标准（可选）
+            <select className={fieldClass}
+              value={opening.professionJobProfileId && opening.professionJobProfileVersion !== undefined
+                ? opening.professionJobProfileId + '@' + opening.professionJobProfileVersion : ''}
+              disabled={busy || !['life_profession', 'cultivation_profession'].includes(opening.requiredSkillCategory)}
+              onChange={event => {
+                const selected = jobProfileOptions.find(row =>
+                  row.id + '@' + row.definitionVersion === event.target.value);
+                setJobOpenings(rows => rows.map(row => row.id === opening.id ? {
+                  ...row,
+                  ...(selected ? {
+                    professionJobProfileId: selected.id,
+                    professionJobProfileVersion: selected.definitionVersion,
+                  } : {
+                    professionJobProfileId: undefined,
+                    professionJobProfileVersion: undefined,
+                  }),
+                } : row));
+              }}>
+              <option value="">不绑定（沿用旧岗位规则）</option>
+              {jobProfileOptions.filter(profile => profile.careerTrack === (
+                opening.requiredSkillCategory === 'life_profession' ? 'life' : 'cultivation'
+              )).map(profile => (
+                <option key={profile.id + '@' + profile.definitionVersion}
+                  value={profile.id + '@' + profile.definitionVersion}>
+                  {profile.displayName} · {profile.lifecycle} · v{profile.definitionVersion}
+                </option>
+              ))}
+            </select>
+          </label>
+          {opening.professionJobProfileId && <p className="md:col-span-4 text-[10px] text-violet-300">
+            已绑定 {opening.professionJobProfileId} · v{opening.professionJobProfileVersion ?? '版本缺失'}。
+            当前仅完成精确引用；draft/proposed 尚未激活，不能作为正式岗位准入依据。绑定不会改变工资、名额、C 层职位或成员/学员身份。
+          </p>}
+          {!['life_profession', 'cultivation_profession'].includes(opening.requiredSkillCategory)
+            && <p className="md:col-span-4 text-[10px] text-gray-500">岗位标准仅适用于生活职业与修行职业招聘；战斗/功法类岗位继续使用现有技能规则。</p>}
           {positionPolicy?.enabled && <>
             <label className="text-xs text-gray-500">C 层运营职位类别
               <select className={fieldClass} value={opening.organizationPositionRoleKind || ''} onChange={event => {

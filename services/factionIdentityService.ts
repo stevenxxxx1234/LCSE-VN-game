@@ -5,6 +5,7 @@ import type { FactionRoleKind, FactionRoleAssignment } from '../domain/factionId
 import { normalizeLegacyFactionLeadership, assignFactionRole, clearFactionRole, deriveFactionRoster } from '../domain/factionIdentityRules';
 import { validateFactionAdmissionPolicy, validateFactionLearningOffer, validateFactionProgramCatalogs } from '../domain/factionAcademyRules';
 import { validateFactionJobOpening } from '../domain/professionRules';
+import { validateProfessionJobProfileVacancyBindingV1 } from '../domain/professionJobProfileVacancyBinding';
 import { resolveFactionLibrarySourceOffer } from '../domain/factionLibraryRules';
 import type { FactionJobOpening } from '../domain/v215ModelExtensions';
 import type { FactionMembershipPolicy } from '../domain/factionMembershipRules';
@@ -153,6 +154,17 @@ export async function saveFactionOrganization(input: { factionId: string; update
   if (new Set(jobOpenings.map(opening => opening.id)).size !== jobOpenings.length) throw new Error('组织招聘岗位存在重复 ID。');
   const invalidJob = jobOpenings.find(opening => validateFactionJobOpening(opening).length > 0);
   if (invalidJob) throw new Error(`岗位「${invalidJob.title}」设置无效：${validateFactionJobOpening(invalidJob).join('；')}`);
+  const worldSnapshot = useWorldStore.getState();
+  for (const opening of jobOpenings) {
+    const bindingErrors = validateProfessionJobProfileVacancyBindingV1({
+      opening,
+      professionJobProfileLibrary: worldSnapshot.professionJobProfileLibrary,
+      professionDefinitionLibrary: worldSnapshot.professionDefinitionLibrary,
+    });
+    if (bindingErrors.length) {
+      throw new Error(`岗位「${opening.title}」职业岗位标准引用冲突：${bindingErrors.join('；')}`);
+    }
+  }
   if (new Set(allOffers.map(offer => offer.id)).size !== allOffers.length) throw new Error('势力课程/功法目录存在重复 OfferId。');
   const invalidOffer = allOffers.find(offer => validateFactionLearningOffer(offer).length > 0);
   if (invalidOffer) throw new Error(`功法「${invalidOffer.name}」参数无效：${validateFactionLearningOffer(invalidOffer).join('；')}`);

@@ -157,6 +157,30 @@ export function inspectProfessionJobProfileVacancyBindingV1(input: {
     };
   }
 
+  const track = opening.requiredSkillCategory === 'life_profession' ? 'life'
+    : opening.requiredSkillCategory === 'cultivation_profession' ? 'cultivation' : null;
+  if (!track) {
+    return {
+      status: 'CONFLICT',
+      gate: 'BLOCKED',
+      openingId,
+      profileId,
+      profileVersion,
+      reason: 'JOB_PROFILE_ONLY_APPLIES_TO_PROFESSION_SKILL_OPENINGS',
+    };
+  }
+  if (profile.careerTrack !== track) {
+    return {
+      status: 'CONFLICT',
+      gate: 'BLOCKED',
+      openingId,
+      profileId,
+      profileVersion,
+      profileLifecycle: profile.lifecycle,
+      reason: 'JOB_PROFILE_CAREER_TRACK_MISMATCH',
+    };
+  }
+
   return {
     status: 'RESOLVED',
     gate: profile.lifecycle === 'active' ? 'SATISFIED' : 'BLOCKED',

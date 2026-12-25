@@ -197,6 +197,11 @@ on:
       - domain/professionJobProfileVacancyBinding.ts
       - tests/v489-profession-job-profile-vacancy-binding.test.mjs
       - docs/engineering/PRE_V20_72_PRE09_JOB_PROFILE_VACANCY_BINDING_V489.md
+      - components/FactionOrganizationEditor.tsx
+      - services/factionIdentityService.ts
+      - domain/professionJobProfileVacancyBinding.ts
+      - tests/v490-job-profile-vacancy-editor.test.mjs
+      - docs/engineering/PRE_V20_72_PRE09_PROFESSION_JOB_PROFILE_VACANCY_EDITOR_V490.md
       - tests/v447-player-job-interviewer-ai-provider.test.mjs
       - tests/v448-player-job-interviewer-character-drafts.test.mjs
       - docs/engineering/PRE_V20_72_PRE10_INTERVIEWER_DRAFT_PERSISTENCE_V450.md
@@ -731,6 +736,9 @@ jobs:
 
       - name: Run V489 PRE-09 Job Profile vacancy binding contract
         run: npm run test:v489-profession-job-profile-vacancy-binding
+
+      - name: Run V490 PRE-09 Job Profile vacancy editor
+        run: npm run test:v490-job-profile-vacancy-editor
 
       - name: Run V442 TerritoryPopulation demographics and profile validation
         run: npm run test:v442-territory-population-model
