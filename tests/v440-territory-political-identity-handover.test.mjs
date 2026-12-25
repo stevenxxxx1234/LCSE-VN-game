@@ -27,7 +27,9 @@ const outsiderActor = 'char_v440_outsider';
 
 const faction = (id, name, controllerCharacterId) => ({
   id, name, tier: 2, description: '', leader: '', members: [], memberCharacterIds: [],
-  roleAssignments: [], assets: {}, diplomacy: [], controllerCharacterId,
+  roleAssignments: [], assets: {}, diplomacy: [],
+  organizationType: id === governmentId ? 'government' : 'association',
+  controllerCharacterId,
 });
 let countries = [{
   id: 'country:v440:north',
