@@ -54,3 +54,8 @@ The Job Profile catalog revision snapshot and PREVIEW reference check now execut
 ## V488 update API test correction
 
 The Profession Definition library update command accepts `definitionId`, not `professionId`. The historical-snapshot fixture now invokes the existing exact API shape. Production resolver and transaction behavior are unchanged.
+
+
+## V488 source-format-independent assertion
+
+The WorldStore PREVIEW contract test now matches the typed call independent of whitespace/formatting, rather than requiring an exact no-space source string. It still requires the reference guard to receive the preview Profession Definition library and the PREVIEW phase. Production transaction code is unchanged.

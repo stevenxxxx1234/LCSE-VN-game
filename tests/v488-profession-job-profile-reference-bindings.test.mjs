@@ -75,7 +75,8 @@ try{
   const body=store.slice(start,end);
   assert.ok(body.includes("'PREVIEW'")&&body.includes("'COMMIT'")&&body.includes("'READBACK'"),helper);
  }
- assert.ok(store.includes("assertProfessionJobProfileReferences(get,{professionDefinitionLibrary:preview},'PREVIEW')"));
+ assert.match(store, /assertProfessionJobProfileReferences\\(get,\\s*\\{\\s*professionDefinitionLibrary:\\s*preview\\s*\\},\\s*'PREVIEW'\\s*\\)/,
+  'Profession Definition preview must validate the Job Profile cross-catalog references');
  assert.ok(store.includes('PROFESSION_LIBRARY_JOB_PROFILE_REVISION_CONFLICT'));
  console.log('V488 Job Profile tri-state references, transaction guards and SaveBundle validation — PASS');
 }finally{Module._load=originalLoad;}
