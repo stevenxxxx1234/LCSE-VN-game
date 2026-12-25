@@ -51,7 +51,7 @@ export interface PlayerJobInterviewThresholdPreviewV1 {
   consideredInterviewerIds: string[]; averageInterviewerToApplicantAffinity: number;
   relationshipDirectThresholdMet: boolean; professionDirectThresholdMet: boolean;
   normalizedRelationshipScore: number; professionMatchScore: number;
-  compositeScore: number; compositeThreshold: 85;
+  compositeScore: number; compositeThreshold: 60;
   signal: 'direct-threshold' | 'composite-threshold' | 'below-preview-threshold';
 }
 

@@ -35,3 +35,6 @@ Adds an executable regression suite that compiles and invokes the exact producti
 ## Status
 
 `IMPLEMENTED / BLOCKING_CI_PENDING / PRE10_PARTIAL`; the next PRE-10 unit should introduce round state and existing-mode scene dispatch, retaining the post-scene asynchronous result workflow, seven-round maximum, early completion choice and final salary/contract processing for subsequent units.
+
+
+CI #788 compile repair: the V456 threshold preview result interface now declares the corrected V457 composite threshold literal (60) instead of the superseded V456 literal (85). Runtime formula is unchanged.
