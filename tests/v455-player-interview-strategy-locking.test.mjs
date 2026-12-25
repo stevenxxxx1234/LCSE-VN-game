@@ -15,7 +15,7 @@ assert.ok(domain.includes('FactionAdmissionInterviewStrategyV1'));
 assert.ok(domain.includes("status: 'draft' | 'locked'"));
 assert.ok(domain.includes("mode: 'story' | 'erotic'"));
 assert.ok(domain.includes("executionStatus: 'not-executed'"));
-assert.ok(domain.includes('strategy?: FactionAdmissionPlayerInterviewStrategyV1'));
+assert.ok(domain.includes('strategy?: FactionAdmissionInterviewStrategyV1'));
 assert.ok(service.includes('export async function savePlayerJobInterviewStrategyForAdmission('));
 assert.ok(service.includes("commandType: 'faction.admission.interview.strategy.configure'"));
 assert.ok(service.includes('validateUniqueItemOwnership('));
