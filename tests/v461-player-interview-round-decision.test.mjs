@@ -13,6 +13,7 @@ assert.ok(domain.includes('decisions?: FactionAdmissionInterviewRoundDecisionV1[
 assert.ok(service.includes("terminalRoundFailure=outcome==='failed'&&initial.progress.currentRound===7"));
 assert.ok(service.includes("status:terminalRoundFailure?'failed':'round-result-ready'"));
 assert.ok(service.includes('export async function decidePlayerJobInterviewRoundForAdmission('));
+assert.ok(service.includes('type FactionAdmissionInterviewRoundDecisionV1'));
 assert.ok(service.includes("commandType:'faction.admission.interview.round.decision'"));
 assert.ok(service.includes("input.decision==='finish-now'&&!passed"));
 assert.ok(service.includes("input.decision==='continue'&&progress.currentRound>=7"));

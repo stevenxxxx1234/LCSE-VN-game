@@ -35,3 +35,6 @@ Adds `test:v461-player-interview-round-decision` as a blocking CI step and synch
 ## Status
 
 `IMPLEMENTED / BLOCKING_CI_PENDING / PRE10_PARTIAL`; V462 must make `continued` actionable by adding a separate strategy draft/evaluation for each next round, carrying forward current interviewer relationship and profession-fit values, then reusing the V458/V459 same-mode scene transaction for rounds 2–7. Final salary-range calculation/negotiation and authorized C-layer hire remain later units.
+
+
+CI #799 compile wiring repair: explicitly imports the new `FactionAdmissionInterviewRoundDecisionV1` contract in the interview service. No decision transition, eligibility or UI behavior changed.
