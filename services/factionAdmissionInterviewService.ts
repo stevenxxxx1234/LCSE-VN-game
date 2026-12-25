@@ -9,7 +9,6 @@ import { allWorldFactions, mapWorldFactions } from '../domain/worldTerritory';
 import { buildFactionAdmissionPlan, validateFactionAdmissionSelection, type FactionAdmissionApplicationRecord, type FactionAdmissionPlayerInterviewV1 } from '../domain/factionAdmissionRules';
 import { validateFactionJobOpening } from '../domain/professionRules';
 import { useCharacterStore } from '../stores/useCharacterStore';
-import { preparePlayerJobInterviewerCharacterDrafts } from './playerJobInterviewCandidateService';
 
 const INTERVIEW_PREPARATION_REQUEST_PATTERN = /^[a-zA-Z0-9:._-]{3,120}$/;
 
