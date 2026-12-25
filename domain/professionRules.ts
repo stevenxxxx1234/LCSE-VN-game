@@ -87,6 +87,18 @@ export function validateFactionJobOpening(opening: FactionJobOpening): string[] 
   if (opening.department !== undefined && (typeof opening.department !== 'string' || !opening.department.trim() || opening.department.length > 80)) errors.push('岗位部门名称无效。');
   if (opening.businessDomain !== undefined && (typeof opening.businessDomain !== 'string' || !opening.businessDomain.trim() || opening.businessDomain.length > 100)) errors.push('岗位业务领域无效。');
   if (typeof opening.id !== 'string' || !opening.id.trim()) errors.push('岗位 ID 不能为空。');
+  const hasJobProfileId = opening.professionJobProfileId !== undefined;
+  const hasJobProfileVersion = opening.professionJobProfileVersion !== undefined;
+  if (hasJobProfileId !== hasJobProfileVersion) {
+    errors.push('岗位职业标准引用必须同时提供定义 ID 与精确版本。');
+  } else if (hasJobProfileId && (
+    typeof opening.professionJobProfileId !== 'string'
+    || !/^[a-zA-Z0-9][a-zA-Z0-9._:-]{2,119}$/u.test(opening.professionJobProfileId)
+    || !Number.isSafeInteger(opening.professionJobProfileVersion)
+    || (opening.professionJobProfileVersion as number) < 1
+  )) {
+    errors.push('岗位职业标准引用 ID 或精确版本无效。');
+  }
   try { assertWorldTextAllowed(opening.title, '招聘岗位名称'); assertWorldTextAllowed(opening.description, '招聘岗位说明'); }
   catch (error) { errors.push(error instanceof Error ? error.message : '岗位文本违反世界设定。'); }
   return errors;

@@ -16,6 +16,9 @@ export interface FactionJobOpening {
   /** Generated openings are tied to the faction's profile hash; manual openings are never auto-overwritten. */
   source?: 'generated_profile' | 'manual';
   profileHash?: string;
+  /** Exact profession Job Profile Definition version required by this vacancy. Both fields absent preserve legacy behavior. */
+  professionJobProfileId?: string;
+  professionJobProfileVersion?: number;
   department?: string;
   businessDomain?: string;
 }
