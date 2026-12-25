@@ -12,6 +12,7 @@ import {
 } from './professionDefinitionLibrary';
 import { validateProfessionQualificationLibraryStateV1 } from './professionQualificationLibrary';
 import { validateProfessionCourseLibraryStateV1 } from './professionCourseCatalog';
+import { validateProfessionFacilityLibraryStateV1 } from './professionFacilityCatalog';
 import { isValidStoryArchiveSegments, MAX_STORY_ARCHIVE_SEGMENTS, isValidStoryArchiveManifest, isValidStoryArchiveEmbeddedPayload, isValidStoryArchiveLocalReference, type StoryArchiveSavePayload } from './storyArchiveRules';
 
 /** Contract for complete game-state backups. API credentials and media blobs are excluded. */
@@ -272,6 +273,23 @@ function normalizePersistedStore(key: string, raw: string, allowLegacyState = fa
       );
       if (courseErrors.length) {
         throw new Error(`职业课程定义库存档无效：${courseErrors.join('；')}`);
+      }
+    }
+    optionalShape('professionFacilityLibrary', value => {
+      return validateProfessionFacilityLibraryStateV1(
+        value as import('./professionFacilityCatalog').ProfessionFacilityLibraryStateV1,
+        state.professionDefinitionLibrary as import('./professionDefinitionLibrary').ProfessionDefinitionLibraryStateV1
+          || createEmptyProfessionDefinitionLibraryStateV1(),
+      ).length === 0;
+    });
+    if (state.professionFacilityLibrary !== undefined) {
+      const facilityErrors = validateProfessionFacilityLibraryStateV1(
+        state.professionFacilityLibrary as import('./professionFacilityCatalog').ProfessionFacilityLibraryStateV1,
+        state.professionDefinitionLibrary as import('./professionDefinitionLibrary').ProfessionDefinitionLibraryStateV1
+          || createEmptyProfessionDefinitionLibraryStateV1(),
+      );
+      if (facilityErrors.length) {
+        throw new Error(`职业设施蓝图库存档无效：${facilityErrors.join('；')}`);
       }
     }
     optionalShape('techniqueTemplateExamples', Array.isArray);

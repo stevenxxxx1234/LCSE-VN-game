@@ -167,6 +167,11 @@ on:
       - domain/professionFacilityCatalog.ts
       - tests/v482-profession-facility-catalog.test.mjs
       - docs/engineering/PRE_V20_72_PRE09_PROFESSION_FACILITY_CATALOG_V482.md
+      - stores/useWorldStore.ts
+      - domain/gameCommand.ts
+      - domain/saveBundleContract.ts
+      - tests/v483-profession-facility-library-world-store-save.test.mjs
+      - docs/engineering/PRE_V20_72_PRE09_PROFESSION_FACILITY_LIBRARY_STORE_SAVE_V483.md
       - tests/v447-player-job-interviewer-ai-provider.test.mjs
       - tests/v448-player-job-interviewer-character-drafts.test.mjs
       - docs/engineering/PRE_V20_72_PRE10_INTERVIEWER_DRAFT_PERSISTENCE_V450.md
@@ -680,6 +685,9 @@ jobs:
 
       - name: Run V482 PRE-09 Profession Facility Blueprint catalog
         run: npm run test:v482-profession-facility-catalog
+
+      - name: Run V483 PRE-09 Profession Facility WorldStore and SaveBundle
+        run: npm run test:v483-profession-facility-library-world-store-save
 
       - name: Run V442 TerritoryPopulation demographics and profile validation
         run: npm run test:v442-territory-population-model
