@@ -61,7 +61,7 @@ export type ProfessionDefinitionBulkCreateInputV1 = {
 };
 
 const DEFINITION_ID_PATTERN = /^[a-zA-Z0-9][a-zA-Z0-9._:-]{2,119}$/u;
-const DEFINITION_RECORD_ID_PATTERN = /^[a-zA-Z0-9][a-zA-Z0-9._:-]{2,119}@[1-9]\\d*$/u;
+const DEFINITION_RECORD_ID_PATTERN = /^[a-zA-Z0-9][a-zA-Z0-9._:-]{2,119}@[1-9]\d*$/u;
 
 export function createEmptyProfessionDefinitionLibraryStateV1(): ProfessionDefinitionLibraryStateV1 {
   return { schemaVersion: 1, revision: 0, records: [] };
