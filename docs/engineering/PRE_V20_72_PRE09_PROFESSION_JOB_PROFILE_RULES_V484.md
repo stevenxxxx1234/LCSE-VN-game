@@ -28,3 +28,8 @@ No new gender policy is introduced: the owning Profession Definition continues t
 ## Verification
 
 Adds `test:v484-profession-job-profile-rules` for exact profession snapshot binding, career/skill separation, registered resource references, global content rejection, AI field locks and the activation gate.
+
+
+## V484 test fixture snapshot selection correction
+
+The Profession Definition library also includes untouched canonical seeds in its current catalog. The Job Profile test now selects the exact custom Profession Definition by ID rather than assuming the first sorted catalog row belongs to the fixture. Production exact-snapshot validation is unchanged.

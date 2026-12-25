@@ -25,7 +25,7 @@ const professionState=library.createProfessionDefinitionV1(
   library.createEmptyProfessionDefinitionLibraryStateV1(),
   {definition:professionDefinition,source:'manual',createdAtWorldHours:1},
 );
-const snapshot=library.resolveCurrentProfessionDefinitionCatalogV1(professionState)[0];
+const snapshot=library.resolveCurrentProfessionDefinitionCatalogV1(professionState).find(row=>row.id===professionId);
 const definition={
   schemaVersion:1,definitionVersion:1,id:profileId,displayName:'高级法律服务岗位标准',
   description:'负责复杂法律服务案件的专业分析、研究和合规审查。',
