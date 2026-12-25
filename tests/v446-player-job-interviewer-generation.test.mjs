@@ -74,7 +74,7 @@ assert.throws(() => rules.validatePlayerJobInterviewerCandidateSeedsV1([
 ], context), /CANDIDATE_NAME_COLLISION/);
 assert.throws(() => rules.validatePlayerJobInterviewerCandidateSeedsV1([
   raw[0], { ...raw[1], profileSeed: '此候选人以妖兽背景为特色' }, raw[2],
-], context), /WORLD_CONTENT_POLICY_VIOLATION/);
+], context), error => error?.code === 'WORLD_CONTENT_POLICY_VIOLATION');
 assert.throws(() => rules.validatePlayerJobInterviewGenerationContextV1({
   ...context, applicantStrategyText: 'not an allowed schema field',
 }), /CONTEXT_UNKNOWN_FIELD/);
