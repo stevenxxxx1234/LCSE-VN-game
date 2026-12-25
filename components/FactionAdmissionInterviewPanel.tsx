@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { Character } from '../types';
 import type { FactionAdmissionApplicationRecord, FactionAdmissionInterviewerDraftV1 } from '../domain/factionAdmissionRules';
 import { useInventoryStore } from '../stores/useInventoryStore';
-import { preparePlayerJobInterviewForAdmission, selectPlayerJobInterviewersForAdmission, materializeSelectedPlayerJobInterviewersForAdmission, savePlayerJobInterviewStrategyForAdmission, evaluatePlayerJobInterviewStrategyForAdmission } from '../services/factionAdmissionInterviewService';
+import { preparePlayerJobInterviewForAdmission, selectPlayerJobInterviewersForAdmission, materializeSelectedPlayerJobInterviewersForAdmission, savePlayerJobInterviewStrategyForAdmission, evaluatePlayerJobInterviewStrategyForAdmission, startPlayerJobInterviewRoundForAdmission } from '../services/factionAdmissionInterviewService';
 import { useCharacterStore } from '../stores/useCharacterStore';
 import { useSettingsStore } from '../stores/useSettingsStore';
 
@@ -23,7 +23,7 @@ const CHARACTER_FIELD_LABELS: Record<string, string> = {
   combatStatus: '战斗状态', currentActivity: '当前活动', lastWorldSimulationAt: '最近模拟时间',
 };
 
-function makeRequestId(action: 'prepare' | 'select' | 'materialize' | 'strategy' | 'strategy-review'): string {
+function makeRequestId(action: 'prepare' | 'select' | 'materialize' | 'strategy' | 'strategy-review' | 'scene'): string {
   const cryptoApi = globalThis.crypto;
   const nonce = cryptoApi && typeof cryptoApi.randomUUID === 'function'
     ? cryptoApi.randomUUID()
@@ -249,6 +249,27 @@ export function FactionAdmissionInterviewPanel({ factionId, applicantCharacterId
     finally { setBusy(false); }
   };
 
+  const startInterviewRound = async () => {
+    if (busy || interview?.status !== 'interviewers-materialized'
+      || savedStrategy?.status !== 'locked' || !savedStrategy.evaluation || interview.roundProgress) return;
+    setBusy(true);
+    setError('');
+    setMessage('');
+    try {
+      await startPlayerJobInterviewRoundForAdmission({
+        factionId,
+        applicationId: application.applicationId,
+        actorCharacterId: applicantCharacterId,
+        requestId: makeRequestId('scene'),
+      });
+      setMessage('第 1 轮面试场景已通过现有互动模式生成并提交；本轮结果将在后续异步面试结果面板中评估。');
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : String(reason));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const saveSelection = async () => {
     if (busy || selectedIds.length < 1 || selectedIds.length > 3) return;
     setBusy(true);
@@ -287,13 +308,13 @@ export function FactionAdmissionInterviewPanel({ factionId, applicantCharacterId
     {interview && <>
       <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] text-gray-400">
         <span>候选面板已保存 · {candidates.length}/3 · 修订 {interview.revision}</span>
-        <span>{interview.status === 'interviewers-selected' ? `已选 ${interview.selectedCandidateIds.length} 名` : '等待玩家选择'}</span>
+        <span>{interview.status === 'interviewers-selected' ? `已选 ${interview.selectedCandidateIds.length} 名` : interview.status === 'interviewers-materialized' ? '面试阵容已建立' : interview.status === 'interview-in-progress' ? '面试进行中' : interview.status === 'completed' ? '面试已结束' : interview.status === 'cancelled' ? '面试已取消' : '等待玩家选择'}</span>
       </div>
       <div className="space-y-2">
         {candidates.map(candidate => <div key={candidate.candidateId} className="space-y-1">
           <label className="flex items-center gap-2 text-[10px] text-gray-300">
             <input type="checkbox" checked={selectedIds.includes(candidate.candidateId)}
-              disabled={busy || interview.status === 'interviewers-materialized' || (!selectedIds.includes(candidate.candidateId) && selectedIds.length >= 3)}
+              disabled={busy || ['interviewers-materialized', 'interview-in-progress', 'completed', 'cancelled'].includes(interview.status) || (!selectedIds.includes(candidate.candidateId) && selectedIds.length >= 3)}
               onChange={event => toggleCandidate(candidate.candidateId, event.target.checked)} />
             选择参加面试
           </label>
@@ -302,7 +323,7 @@ export function FactionAdmissionInterviewPanel({ factionId, applicantCharacterId
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-[10px] text-gray-500">已选 {selectedIds.length}/3（必须至少选择 1 名）。</span>
-        {interview.status !== 'interviewers-materialized' && <button type="button" disabled={busy || selectedIds.length < 1 || selectedIds.length > 3
+        {['candidate-drafts-ready', 'interviewers-selected'].includes(interview.status) && <button type="button" disabled={busy || selectedIds.length < 1 || selectedIds.length > 3
           || selectedIds.join('|') === (interview.selectedCandidateIds || []).join('|')}
           onClick={saveSelection}
           className="rounded bg-emerald-700 px-3 py-2 text-[10px] font-semibold text-white disabled:opacity-40">
@@ -317,6 +338,11 @@ export function FactionAdmissionInterviewPanel({ factionId, applicantCharacterId
         </button>
       </div>}
       {interview.status === 'interviewers-materialized' && <p className="text-[10px] text-emerald-300">面试阵容已建立：{interview.selectedCandidateIds.length} 名真实人物可供后续场景引用。尚未建立组织成员身份或雇佣合同。</p>}
+      {interview.status === 'interview-in-progress' && interview.roundProgress?.status === 'awaiting-round-result' && <div className="space-y-1 rounded border border-amber-900/60 bg-gray-950/60 p-3">
+        <p className="text-xs font-semibold text-amber-200">第 {interview.roundProgress.currentRound}/7 轮场景已提交</p>
+        <p className="text-[10px] text-gray-300">场景记录：{interview.roundProgress.rounds[interview.roundProgress.rounds.length - 1]?.sceneSegmentId}</p>
+        <p className="text-[10px] text-gray-400">正在等待本轮异步面试结果评估。场景生成不等于通过、录用、入职或授予组织身份。</p>
+      </div>}
       {interview.status === 'interviewers-materialized' && <div className="space-y-3 rounded border border-sky-900/60 bg-gray-950/40 p-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -353,6 +379,13 @@ export function FactionAdmissionInterviewPanel({ factionId, applicantCharacterId
             {savedStrategy.evaluation.aiReview.affectionOfferReview&&<p>情爱策略连贯性：{savedStrategy.evaluation.aiReview.affectionOfferReview.coherenceScore}/100 · {savedStrategy.evaluation.aiReview.affectionOfferReview.summary}</p>}
             {savedStrategy.evaluation.aiReview.riskFlags.length>0&&<p className="text-amber-300">风险提示：{savedStrategy.evaluation.aiReview.riskFlags.join('；')}</p>}
             <p className="text-[10px] text-amber-300">这是场景前策略评估，不是最终面试通过或录用结论。当前尚未生成面试场景、转移物品、扣除资金或改变关系。</p>
+            {!interview.roundProgress && <div className="flex flex-wrap items-center gap-2 border-t border-gray-800 pt-2">
+              <p className="flex-1 text-[10px] text-gray-400">评估证据仍有效时，可开始第 1 轮。场景和轮次回执将同一事务提交；本轮不会直接判定最终录用。</p>
+              <button type="button" disabled={busy} onClick={startInterviewRound}
+                className="rounded bg-indigo-700 px-3 py-2 text-[10px] font-semibold text-white disabled:opacity-40">
+                {busy ? '场景生成中…' : '开始第 1 轮面试'}
+              </button>
+            </div>}
           </div>}
         </div> : <>
           <div className="space-y-1">

@@ -4,6 +4,8 @@ import { preparePlayerJobInterviewerCharacterDrafts } from './playerJobInterview
 import { generatePlayerJobInterviewCandidateSeeds, generatePlayerJobInterviewStrategyTextAssessment } from './aiService';
 import { useWorldStore } from '../stores/useWorldStore';
 import { useGameStore } from '../stores/useGameStore';
+import { dispatchGameAction, awaitPostCommitEroticStatusRefresh } from './actionHandler';
+import { beginTurnTransaction, hasActiveTurnTransaction, rollbackTurnTransaction } from './turnTransaction';
 import { executeAuthoritativeMutation } from './authoritativeMutation';
 import { allWorldFactions, mapWorldFactions } from '../domain/worldTerritory';
 import { buildFactionAdmissionPlan, validateFactionAdmissionCSelection, type FactionAdmissionApplicationRecord, type FactionAdmissionPlayerInterviewV1, type FactionAdmissionInterviewStrategyV1, type FactionAdmissionInterviewEvaluationV1 } from '../domain/factionAdmissionRules';
@@ -1074,4 +1076,286 @@ export async function evaluatePlayerJobInterviewStrategyForAdmission(input:{
     return structuredClone(rows[0]);
   }
   return structuredClone(committed);
+}
+
+
+/**
+ * Run the first interview round through the existing story/erotic game-action
+ * pipeline. The created scene and its durable round receipt share one
+ * TurnTransaction; a rejected callback rolls both back together.
+ */
+export async function startPlayerJobInterviewRoundForAdmission(input: {
+  factionId: string;
+  applicationId: string;
+  actorCharacterId: string;
+  requestId: string;
+}): Promise<FactionAdmissionApplicationRecord> {
+  if (!input || !INTERVIEW_PREPARATION_REQUEST_PATTERN.test(input.requestId || '')) {
+    throw new Error('PLAYER_JOB_INTERVIEW_SCENE_REQUEST_ID_INVALID');
+  }
+  if (!input.factionId?.trim() || !input.applicationId?.trim() || !input.actorCharacterId?.trim()) {
+    throw new Error('PLAYER_JOB_INTERVIEW_SCENE_INPUT_INVALID');
+  }
+  const protagonistId = useCharacterStore.getState().getProtagonist()?.characterId;
+  if (!protagonistId || protagonistId !== input.actorCharacterId) {
+    throw new Error('PLAYER_JOB_INTERVIEW_SCENE_PLAYER_ONLY');
+  }
+
+  // Replaying the same request returns its durable scene receipt. A different
+  // request cannot generate a duplicate first-round scene while awaiting results.
+  const currentFaction = allWorldFactions(useWorldStore.getState().countries || [])
+    .filter(row => row.id === input.factionId);
+  if (currentFaction.length !== 1) throw new Error('PLAYER_JOB_INTERVIEW_SCENE_FACTION_UNKNOWN_OR_AMBIGUOUS');
+  const currentApplications = (currentFaction[0].factionAdmissionApplications || [])
+    .filter(row => row.applicationId === input.applicationId);
+  if (currentApplications.length !== 1) throw new Error('PLAYER_JOB_INTERVIEW_SCENE_APPLICATION_UNKNOWN_OR_AMBIGUOUS');
+  const currentInterview = currentApplications[0].playerInterview;
+  const priorProgress = currentInterview?.roundProgress;
+  if (priorProgress) {
+    const replay = priorProgress.rounds.find(row => row.requestId === input.requestId && row.sceneSegmentId);
+    if (replay && priorProgress.currentRound === 1) return structuredClone(currentApplications[0]);
+    throw new Error('PLAYER_JOB_INTERVIEW_ROUND_ALREADY_STARTED');
+  }
+
+  const initial = resolvePlayerJobInterviewStrategyAssessmentSnapshotV1(input);
+  const interview = initial.interview;
+  const strategy = initial.strategy;
+  const evaluation = strategy.evaluation;
+  if (!evaluation || evaluation.status !== 'pre-scene-reviewed'
+    || evaluation.evaluationFingerprint !== initial.fingerprint
+    || evaluation.strategyRequestFingerprint !== strategy.requestFingerprint
+    || evaluation.selectedInterviewerIds.join('|') !== interview.selectedCandidateIds.join('|')) {
+    throw new Error('PLAYER_JOB_INTERVIEW_SCENE_REQUIRES_CURRENT_PRE_SCENE_ASSESSMENT');
+  }
+  if (interview.status !== 'interviewers-materialized' || interview.roundProgress) {
+    throw new Error('PLAYER_JOB_INTERVIEW_SCENE_STATE_NOT_READY');
+  }
+
+  const selectedCharacters = initial.selectedCharacters;
+  const allSelectedIds = selectedCharacters.map(character => character.characterId!);
+  const targetCharacters = strategy.mode === 'erotic'
+    ? selectedCharacters.filter(character => strategy.affectionOffer?.targetCharacterIds.includes(character.characterId || ''))
+    : selectedCharacters;
+  if (strategy.mode === 'erotic') {
+    if (!strategy.affectionOffer?.locked || targetCharacters.length < 1
+      || targetCharacters.some(character => character.gender !== '女性')) {
+      throw new Error('PLAYER_JOB_INTERVIEW_SCENE_EROTIC_TARGETS_INVALID');
+    }
+  }
+  const targetNames = targetCharacters.map(character => character.name);
+  const targetCharacterIds = targetCharacters.map(character => character.characterId!);
+  if (targetNames.length < 1 || targetCharacterIds.length !== targetNames.length
+    || new Set(targetCharacterIds).size !== targetCharacterIds.length) {
+    throw new Error('PLAYER_JOB_INTERVIEW_SCENE_TARGET_SET_INVALID');
+  }
+
+  const context = initial.context;
+  const prompt = assertWorldTextAllowed([
+    '【组织招聘面试 · 第 1 轮正式场景】',
+    '请通过本游戏当前选择的互动模式，展开本组织与所选岗位的第一轮真实面试场景。',
+    '本轮只呈现面试官提问、专业讨论、应聘者回答与现场反馈，不得在此轮直接宣布最终录用、正式入职、薪酬合同生效、组织成员身份、股权或权限授予。',
+    '场景可以体现应聘者的实际表现与人物关系，但不得把策略评估分数当作现实事实，也不得凭旁白直接修改任何数值或世界状态。',
+    '玩家策略中的物品/资金仍是“投入意向”。除非游戏现有权威交易流程已明确完成，不得描述为已转移、已收取或已入账。',
+    '不得替换或绕过当前模式的世界规则、关系变化验证、情爱状态卡、全局内容禁令及现有场景处理流程。',
+    '【组织与职位资料】' + JSON.stringify({
+      factionName: context.factionName,
+      organizationType: context.organizationType || '',
+      jobs: context.jobs,
+    }),
+    '【应聘者】' + JSON.stringify({
+      characterId: initial.applicant.characterId,
+      name: initial.applicant.name,
+      description: initial.applicant.description,
+      personality: initial.applicant.personalityTraitsText,
+      motivation: initial.applicant.motivation,
+      selectedSkills: initial.professionFit.jobs,
+    }),
+    '【已选面试官】' + JSON.stringify(context.interviewers),
+    '【玩家锁定的本轮策略】' + JSON.stringify(context.strategy),
+    '【场景前策略评估摘要】' + JSON.stringify({
+      summary: evaluation.aiReview.overall.summary,
+      logicScore: evaluation.aiReview.overall.logicScore,
+      causalScore: evaluation.aiReview.overall.causalScore,
+      jobAlignmentScore: evaluation.aiReview.overall.jobAlignmentScore,
+      targetSpecificityScore: evaluation.aiReview.overall.targetSpecificityScore,
+      riskFlags: evaluation.aiReview.riskFlags,
+    }),
+    '请让面试官按照各自部门视角与职位职责提出有差异的问题，场景须有实际来回互动；仅生成本轮，不输出结构化录用结果面板。',
+  ].join('\n'), '玩家求职面试第一轮场景请求');
+
+  const startedAtWorldHours = useGameStore.getState().gameTimeInHours;
+  const mode = strategy.mode;
+  const turnMode = mode === 'erotic' ? 'interaction' : 'story';
+  const commandId = 'cmd:faction-admission:interview-scene:' + input.requestId;
+  const receiptFingerprint = interviewFingerprint({
+    requestId: input.requestId,
+    applicationId: input.applicationId,
+    sourceFingerprint: initial.source.fingerprint,
+    strategyRequestFingerprint: strategy.requestFingerprint,
+    evaluationFingerprint: evaluation.evaluationFingerprint,
+    selectedInterviewerCharacterIds: allSelectedIds,
+    sceneTargetCharacterIds: targetCharacterIds,
+    mode,
+  });
+  let committedApplication: FactionAdmissionApplicationRecord | null = null;
+  const transactionId = await beginTurnTransaction(turnMode);
+  try {
+    const accepted = await dispatchGameAction({
+      mode,
+      source: 'faction-interview-panel',
+      prompt,
+      generateText: true,
+      hoursToAdvance: 1,
+      trackedGoal: null,
+      targetNames,
+      turnTransactionId: transactionId,
+      onNarrativePrepared: async receipt => {
+        assertWorldTextAllowed(receipt.storyText, '玩家求职面试第一轮已生成场景');
+        const expectedWorldVersion = useGameStore.getState().worldVersion || 0;
+        const eventId = 'evt:faction-admission:interview-scene:' + input.requestId;
+        const saved = await executeAuthoritativeMutation({
+          mode: turnMode,
+          commandType: 'faction.admission.interview.scene.commit',
+          actorId: input.actorCharacterId,
+          targetId: input.actorCharacterId,
+          commandId,
+          eventId,
+          origin: 'faction-admission:player-interview-scene-receipt',
+          expectedWorldVersion,
+          parameters: {
+            factionId: input.factionId,
+            applicationId: input.applicationId,
+            requestId: input.requestId,
+            receiptFingerprint,
+            sourceFingerprint: initial.source.fingerprint,
+            strategyRequestFingerprint: strategy.requestFingerprint,
+            evaluationFingerprint: evaluation.evaluationFingerprint,
+            roundNumber: 1,
+            sceneSegmentId: receipt.segmentId,
+            mode,
+            selectedInterviewerCharacterIds: allSelectedIds,
+            sceneTargetCharacterIds: targetCharacterIds,
+          },
+          beforeExecute: async () => {
+            const currentFactionRows = allWorldFactions(useWorldStore.getState().countries || [])
+              .filter(row => row.id === input.factionId);
+            const apps = currentFactionRows[0]?.factionAdmissionApplications || [];
+            const matches = apps.filter(row => row.applicationId === input.applicationId);
+            const current = matches[0]?.playerInterview;
+            const sceneRows = useGameStore.getState().storyHistory.filter(row => row.id === receipt.segmentId);
+            if (currentFactionRows.length !== 1 || matches.length !== 1 || !current
+              || current.status !== 'interviewers-materialized'
+              || current.revision !== interview.revision
+              || current.selectedCandidateIds.join('|') !== interview.selectedCandidateIds.join('|')
+              || current.strategy?.status !== 'locked'
+              || current.strategy.requestFingerprint !== strategy.requestFingerprint
+              || current.strategy.evaluation?.evaluationFingerprint !== evaluation.evaluationFingerprint
+              || current.roundProgress
+              || sceneRows.length !== 1 || sceneRows[0].story !== receipt.storyText) {
+              throw new Error('PLAYER_JOB_INTERVIEW_SCENE_SOURCE_CHANGED_REQUIRES_RETRY');
+            }
+          },
+          mutate: async () => {
+            const countries = useWorldStore.getState().countries || [];
+            const factions = allWorldFactions(countries).filter(row => row.id === input.factionId);
+            if (factions.length !== 1) throw new Error('PLAYER_JOB_INTERVIEW_SCENE_FACTION_NOT_FOUND');
+            const applications = factions[0].factionAdmissionApplications || [];
+            const rows = applications.filter(row => row.applicationId === input.applicationId);
+            if (rows.length !== 1 || !rows[0].playerInterview) {
+              throw new Error('PLAYER_JOB_INTERVIEW_SCENE_APPLICATION_CHANGED');
+            }
+            const liveInterview = rows[0].playerInterview;
+            if (liveInterview.status !== 'interviewers-materialized'
+              || liveInterview.revision !== interview.revision
+              || liveInterview.selectedCandidateIds.join('|') !== interview.selectedCandidateIds.join('|')
+              || liveInterview.strategy?.status !== 'locked'
+              || liveInterview.strategy.requestFingerprint !== strategy.requestFingerprint
+              || liveInterview.strategy.evaluation?.evaluationFingerprint !== evaluation.evaluationFingerprint
+              || liveInterview.roundProgress) {
+              throw new Error('PLAYER_JOB_INTERVIEW_SCENE_APPLICATION_STALE');
+            }
+            const sceneRows = useGameStore.getState().storyHistory.filter(row => row.id === receipt.segmentId);
+            if (sceneRows.length !== 1 || sceneRows[0].story !== receipt.storyText) {
+              throw new Error('PLAYER_JOB_INTERVIEW_SCENE_STORY_READBACK_MISMATCH');
+            }
+            const committedAtWorldHours = useGameStore.getState().gameTimeInHours;
+            const roundReceipt: FactionAdmissionInterviewRoundReceiptV1 = {
+              schemaVersion: 1,
+              roundNumber: 1,
+              status: 'scene-committed',
+              requestId: input.requestId,
+              requestFingerprint: receiptFingerprint,
+              sourceFingerprint: initial.source.fingerprint,
+              strategyRequestFingerprint: strategy.requestFingerprint,
+              strategyEvaluationFingerprint: evaluation.evaluationFingerprint,
+              sourceWorldVersion: evaluation.sourceWorldVersion,
+              sceneSegmentId: receipt.segmentId,
+              sceneTextFingerprint: interviewFingerprint(receipt.storyText),
+              mode,
+              selectedInterviewerCharacterIds: allSelectedIds,
+              sceneTargetCharacterIds: targetCharacterIds,
+              startedAtWorldHours,
+              sceneCommittedAtWorldHours: committedAtWorldHours,
+            };
+            const progress: FactionAdmissionInterviewProgressV1 = {
+              schemaVersion: 1,
+              status: 'awaiting-round-result',
+              currentRound: 1,
+              maximumRounds: 7,
+              rounds: [roundReceipt],
+              revision: (liveInterview.roundProgress?.revision || 0) + 1,
+              updatedAtWorldHours: committedAtWorldHours,
+            };
+            const nextInterview: FactionAdmissionPlayerInterviewV1 = {
+              ...liveInterview,
+              status: 'interview-in-progress',
+              roundProgress: progress,
+              revision: liveInterview.revision + 1,
+            };
+            const nextCountries = mapWorldFactions(countries, faction => faction.id === input.factionId
+              ? {
+                  ...faction,
+                  factionAdmissionApplications: applications.map(application => application.applicationId === input.applicationId
+                    ? { ...application, playerInterview: nextInterview } : application),
+                }
+              : faction);
+            await useWorldStore.getState()._internal_setCountries(nextCountries);
+            const savedFaction = allWorldFactions(useWorldStore.getState().countries || [])
+              .find(row => row.id === input.factionId);
+            const savedRows = (savedFaction?.factionAdmissionApplications || [])
+              .filter(row => row.applicationId === input.applicationId);
+            if (savedRows.length !== 1
+              || JSON.stringify(savedRows[0].playerInterview?.roundProgress) !== JSON.stringify(progress)
+              || savedRows[0].playerInterview?.status !== 'interview-in-progress'
+              || savedRows[0].playerInterview?.revision !== nextInterview.revision) {
+              throw new Error('PLAYER_JOB_INTERVIEW_SCENE_RECEIPT_READBACK_MISMATCH');
+            }
+            return savedRows[0];
+          },
+        });
+        committedApplication = saved;
+      },
+    });
+    if (!accepted) {
+      throw new Error(useGameStore.getState().error || 'PLAYER_JOB_INTERVIEW_SCENE_DISPATCH_REJECTED');
+    }
+    if (!committedApplication) throw new Error('PLAYER_JOB_INTERVIEW_SCENE_RECEIPT_NOT_COMMITTED');
+    // The existing erotic action path still schedules the female status-card
+    // projection after its narrative commit. PRE-10 waits for that same projection
+    // before the subsequent asynchronous interviewer-result panel is produced.
+    if (mode === 'erotic') await awaitPostCommitEroticStatusRefresh(
+      committedApplication.playerInterview?.roundProgress?.rounds[0]?.sceneSegmentId || '',
+    );
+    return structuredClone(committedApplication);
+  } catch (error) {
+    if (hasActiveTurnTransaction()) {
+      try {
+        await rollbackTurnTransaction(transactionId);
+      } catch (rollbackError) {
+        throw new Error('PLAYER_JOB_INTERVIEW_SCENE_ROLLBACK_FAILED: '
+          + (rollbackError instanceof Error ? rollbackError.message : String(rollbackError)));
+      }
+    }
+    throw error;
+  }
 }

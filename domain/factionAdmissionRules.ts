@@ -109,6 +109,35 @@ export interface FactionAdmissionInterviewStrategyV1 {
   evaluation?: FactionAdmissionInterviewEvaluationV1;
 }
 
+export interface FactionAdmissionInterviewRoundReceiptV1 {
+  schemaVersion: 1;
+  roundNumber: 1 | 2 | 3 | 4 | 5 | 6 | 7;
+  status: 'scene-committed';
+  requestId: string;
+  requestFingerprint: string;
+  sourceFingerprint: string;
+  strategyRequestFingerprint: string;
+  strategyEvaluationFingerprint: string;
+  sourceWorldVersion: number;
+  sceneSegmentId: string;
+  sceneTextFingerprint: string;
+  mode: 'story' | 'erotic';
+  selectedInterviewerCharacterIds: string[];
+  sceneTargetCharacterIds: string[];
+  startedAtWorldHours: number;
+  sceneCommittedAtWorldHours: number;
+}
+
+export interface FactionAdmissionInterviewProgressV1 {
+  schemaVersion: 1;
+  status: 'awaiting-round-result' | 'round-result-ready' | 'passed' | 'failed' | 'continued' | 'completed' | 'cancelled';
+  currentRound: 1 | 2 | 3 | 4 | 5 | 6 | 7;
+  maximumRounds: 7;
+  rounds: FactionAdmissionInterviewRoundReceiptV1[];
+  revision: number;
+  updatedAtWorldHours: number;
+}
+
 export interface FactionAdmissionPlayerInterviewV1 {
   schemaVersion: 1;
   status: 'candidate-drafts-ready' | 'interviewers-selected' | 'interviewers-materialized' | 'interview-in-progress' | 'completed' | 'cancelled';
@@ -123,6 +152,8 @@ export interface FactionAdmissionPlayerInterviewV1 {
   revision: number;
   /** PRE-10 player-authored strategy; absent in earlier saves until configured. */
   strategy?: FactionAdmissionInterviewStrategyV1;
+  /** Optional durable round/scene receipts; absent from all legacy interview saves. */
+  roundProgress?: FactionAdmissionInterviewProgressV1;
 }
 export interface FactionAdmissionApplicationRecord {
   schemaVersion: 1;
