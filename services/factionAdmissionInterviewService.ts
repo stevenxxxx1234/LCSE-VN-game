@@ -1187,6 +1187,7 @@ export async function startPlayerJobInterviewRoundForAdmission(input: {
   applicationId: string;
   actorCharacterId: string;
   requestId: string;
+  roundNumber?: 1 | 2 | 3 | 4 | 5 | 6 | 7;
 }): Promise<FactionAdmissionApplicationRecord> {
   if (!input || !INTERVIEW_PREPARATION_REQUEST_PATTERN.test(input.requestId || '')) {
     throw new Error('PLAYER_JOB_INTERVIEW_SCENE_REQUEST_ID_INVALID');
@@ -1199,8 +1200,12 @@ export async function startPlayerJobInterviewRoundForAdmission(input: {
     throw new Error('PLAYER_JOB_INTERVIEW_SCENE_PLAYER_ONLY');
   }
 
-  // Replaying the same request returns its durable scene receipt. A different
-  // request cannot generate a duplicate first-round scene while awaiting results.
+  // Replaying the same request returns its durable round receipt. A new round is
+  // accepted only after the player explicitly continued from the immediately prior result.
+  const roundNumber = input.roundNumber ?? 1;
+  if (!Number.isInteger(roundNumber) || roundNumber < 1 || roundNumber > 7) {
+    throw new Error('PLAYER_JOB_INTERVIEW_SCENE_ROUND_INVALID');
+  }
   const currentFaction = allWorldFactions(useWorldStore.getState().countries || [])
     .filter(row => row.id === input.factionId);
   if (currentFaction.length !== 1) throw new Error('PLAYER_JOB_INTERVIEW_SCENE_FACTION_UNKNOWN_OR_AMBIGUOUS');
@@ -1213,23 +1218,41 @@ export async function startPlayerJobInterviewRoundForAdmission(input: {
   const currentInterview = currentApplications[0].playerInterview;
   const priorProgress = currentInterview?.roundProgress;
   if (priorProgress) {
-    const replay = priorProgress.rounds.find(row => row.requestId === input.requestId && row.sceneSegmentId);
-    if (replay && priorProgress.currentRound === 1) return structuredClone(currentApplications[0]);
-    throw new Error('PLAYER_JOB_INTERVIEW_ROUND_ALREADY_STARTED');
+    const replay = priorProgress.rounds.find(row =>
+      row.roundNumber === roundNumber && row.requestId === input.requestId && row.sceneSegmentId,
+    );
+    if (replay) return structuredClone(currentApplications[0]);
+    if (roundNumber === 1 || currentInterview?.status !== 'interview-in-progress'
+      || priorProgress.status !== 'continued' || priorProgress.currentRound !== roundNumber - 1
+      || priorProgress.nextRoundNumber !== roundNumber || priorProgress.rounds.length !== priorProgress.currentRound) {
+      throw new Error('PLAYER_JOB_INTERVIEW_ROUND_NOT_CONTINUABLE');
+    }
+  } else if (roundNumber !== 1) {
+    throw new Error('PLAYER_JOB_INTERVIEW_ROUND_PROGRESS_REQUIRED');
   }
 
-  const initial = resolvePlayerJobInterviewStrategyAssessmentSnapshotV1(input);
+  const initial = resolvePlayerJobInterviewStrategyAssessmentSnapshotV1({ ...input, roundNumber });
   const interview = initial.interview;
   const strategy = initial.strategy;
   const evaluation = strategy.evaluation;
   if (!evaluation || evaluation.status !== 'pre-scene-reviewed'
     || evaluation.evaluationFingerprint !== initial.fingerprint
     || evaluation.strategyRequestFingerprint !== strategy.requestFingerprint
-    || evaluation.selectedInterviewerIds.join('|') !== interview.selectedCandidateIds.join('|')) {
+    || evaluation.selectedInterviewerIds.join('|') !== interview.selectedCandidateIds.join('|')
+    || (roundNumber === 1 ? evaluation.roundNumber !== undefined && evaluation.roundNumber !== 1
+      : evaluation.roundNumber !== roundNumber)) {
     throw new Error('PLAYER_JOB_INTERVIEW_SCENE_REQUIRES_CURRENT_PRE_SCENE_ASSESSMENT');
   }
-  if (interview.status !== 'interviewers-materialized' || interview.roundProgress) {
-    throw new Error('PLAYER_JOB_INTERVIEW_SCENE_STATE_NOT_READY');
+  const priorRoundProgress = interview.roundProgress;
+  if (roundNumber === 1) {
+    if (interview.status !== 'interviewers-materialized' || priorRoundProgress) {
+      throw new Error('PLAYER_JOB_INTERVIEW_SCENE_STATE_NOT_READY');
+    }
+  } else if (interview.status !== 'interview-in-progress' || !priorRoundProgress
+    || priorRoundProgress.status !== 'continued' || priorRoundProgress.currentRound !== roundNumber - 1
+    || priorRoundProgress.nextRoundNumber !== roundNumber || priorRoundProgress.revision !== initial.progressRevision
+    || priorRoundProgress.rounds.length !== priorRoundProgress.currentRound) {
+    throw new Error('PLAYER_JOB_INTERVIEW_SCENE_NEXT_ROUND_STATE_NOT_READY');
   }
 
   const selectedCharacters = initial.selectedCharacters;
@@ -1252,8 +1275,8 @@ export async function startPlayerJobInterviewRoundForAdmission(input: {
 
   const context = initial.context;
   const prompt = assertWorldTextAllowed([
-    '【组织招聘面试 · 第 1 轮正式场景】',
-    '请通过本游戏当前选择的互动模式，展开本组织与所选岗位的第一轮真实面试场景。',
+    '【组织招聘面试 · 第 ' + roundNumber + ' 轮正式场景】',
+    '请通过本游戏当前选择的互动模式，展开本组织与所选岗位的第 ' + roundNumber + ' 轮真实面试场景。',
     '本轮只呈现面试官提问、专业讨论、应聘者回答与现场反馈，不得在此轮直接宣布最终录用、正式入职、薪酬合同生效、组织成员身份、股权或权限授予。',
     '场景可以体现应聘者的实际表现与人物关系，但不得把策略评估分数当作现实事实，也不得凭旁白直接修改任何数值或世界状态。',
     '玩家策略中的物品/资金仍是“投入意向”。除非游戏现有权威交易流程已明确完成，不得描述为已转移、已收取或已入账。',
@@ -1290,6 +1313,7 @@ export async function startPlayerJobInterviewRoundForAdmission(input: {
   const commandId = 'cmd:faction-admission:interview-scene:' + input.requestId;
   const receiptFingerprint = interviewFingerprint({
     requestId: input.requestId,
+    roundNumber,
     applicationId: input.applicationId,
     sourceFingerprint: initial.source.fingerprint,
     strategyRequestFingerprint: strategy.requestFingerprint,
@@ -1311,7 +1335,7 @@ export async function startPlayerJobInterviewRoundForAdmission(input: {
       targetNames,
       turnTransactionId: transactionId,
       onNarrativePrepared: async receipt => {
-        assertWorldTextAllowed(receipt.storyText, '玩家求职面试第一轮已生成场景');
+        assertWorldTextAllowed(receipt.storyText, '玩家求职面试第 ' + roundNumber + ' 轮已生成场景');
         const expectedWorldVersion = useGameStore.getState().worldVersion || 0;
         const eventId = 'evt:faction-admission:interview-scene:' + input.requestId;
         const saved = await executeAuthoritativeMutation({
@@ -1331,7 +1355,7 @@ export async function startPlayerJobInterviewRoundForAdmission(input: {
             sourceFingerprint: initial.source.fingerprint,
             strategyRequestFingerprint: strategy.requestFingerprint,
             evaluationFingerprint: evaluation.evaluationFingerprint,
-            roundNumber: 1,
+            roundNumber,
             sceneSegmentId: receipt.segmentId,
             mode,
             selectedInterviewerCharacterIds: allSelectedIds,
@@ -1343,15 +1367,21 @@ export async function startPlayerJobInterviewRoundForAdmission(input: {
             const apps = currentFactionRows[0]?.factionAdmissionApplications || [];
             const matches = apps.filter(row => row.applicationId === input.applicationId);
             const current = matches[0]?.playerInterview;
+            const currentProgress = current?.roundProgress;
+            const currentStrategy = !current ? undefined : roundNumber === 1
+              ? current.strategy : currentProgress?.roundStrategies?.find(row => row.round === roundNumber);
+            const roundStateMatches = roundNumber === 1
+              ? current?.status === 'interviewers-materialized' && !currentProgress
+              : current?.status === 'interview-in-progress' && currentProgress?.status === 'continued'
+                && currentProgress.currentRound === roundNumber - 1 && currentProgress.nextRoundNumber === roundNumber
+                && currentProgress.revision === initial.progressRevision;
             const sceneRows = useGameStore.getState().storyHistory.filter(row => row.id === receipt.segmentId);
-            if (currentFactionRows.length !== 1 || matches.length !== 1 || !current
-              || current.status !== 'interviewers-materialized'
+            if (currentFactionRows.length !== 1 || matches.length !== 1 || !current || !roundStateMatches
               || current.revision !== interview.revision
               || current.selectedCandidateIds.join('|') !== interview.selectedCandidateIds.join('|')
-              || current.strategy?.status !== 'locked'
-              || current.strategy.requestFingerprint !== strategy.requestFingerprint
-              || current.strategy.evaluation?.evaluationFingerprint !== evaluation.evaluationFingerprint
-              || current.roundProgress
+              || currentStrategy?.status !== 'locked'
+              || currentStrategy.requestFingerprint !== strategy.requestFingerprint
+              || currentStrategy.evaluation?.evaluationFingerprint !== evaluation.evaluationFingerprint
               || sceneRows.length !== 1 || sceneRows[0].story !== receipt.storyText) {
               throw new Error('PLAYER_JOB_INTERVIEW_SCENE_SOURCE_CHANGED_REQUIRES_RETRY');
             }
@@ -1366,13 +1396,19 @@ export async function startPlayerJobInterviewRoundForAdmission(input: {
               throw new Error('PLAYER_JOB_INTERVIEW_SCENE_APPLICATION_CHANGED');
             }
             const liveInterview = rows[0].playerInterview;
-            if (liveInterview.status !== 'interviewers-materialized'
-              || liveInterview.revision !== interview.revision
+            const liveProgress = liveInterview.roundProgress;
+            const liveStrategy = roundNumber === 1
+              ? liveInterview.strategy : liveProgress?.roundStrategies?.find(row => row.round === roundNumber);
+            const roundStateMatches = roundNumber === 1
+              ? liveInterview.status === 'interviewers-materialized' && !liveProgress
+              : liveInterview.status === 'interview-in-progress' && liveProgress?.status === 'continued'
+                && liveProgress.currentRound === roundNumber - 1 && liveProgress.nextRoundNumber === roundNumber
+                && liveProgress.revision === initial.progressRevision;
+            if (!roundStateMatches || liveInterview.revision !== interview.revision
               || liveInterview.selectedCandidateIds.join('|') !== interview.selectedCandidateIds.join('|')
-              || liveInterview.strategy?.status !== 'locked'
-              || liveInterview.strategy.requestFingerprint !== strategy.requestFingerprint
-              || liveInterview.strategy.evaluation?.evaluationFingerprint !== evaluation.evaluationFingerprint
-              || liveInterview.roundProgress) {
+              || liveStrategy?.status !== 'locked'
+              || liveStrategy.requestFingerprint !== strategy.requestFingerprint
+              || liveStrategy.evaluation?.evaluationFingerprint !== evaluation.evaluationFingerprint) {
               throw new Error('PLAYER_JOB_INTERVIEW_SCENE_APPLICATION_STALE');
             }
             const sceneRows = useGameStore.getState().storyHistory.filter(row => row.id === receipt.segmentId);
@@ -1398,15 +1434,16 @@ export async function startPlayerJobInterviewRoundForAdmission(input: {
               startedAtWorldHours,
               sceneCommittedAtWorldHours: committedAtWorldHours,
             };
-            const progress: FactionAdmissionInterviewProgressV1 = {
-              schemaVersion: 1,
-              status: 'awaiting-round-result',
-              currentRound: 1,
-              maximumRounds: 7,
-              rounds: [roundReceipt],
-              revision: 1,
-              updatedAtWorldHours: committedAtWorldHours,
-            };
+            const progress: FactionAdmissionInterviewProgressV1 = roundNumber === 1
+              ? {
+                  schemaVersion: 1, status: 'awaiting-round-result', currentRound: 1, maximumRounds: 7,
+                  rounds: [roundReceipt], revision: 1, updatedAtWorldHours: committedAtWorldHours,
+                }
+              : {
+                  ...liveProgress!, status: 'awaiting-round-result', currentRound: roundNumber,
+                  rounds: [...liveProgress!.rounds, roundReceipt], nextRoundNumber: undefined,
+                  revision: liveProgress!.revision + 1, updatedAtWorldHours: committedAtWorldHours,
+                };
             const nextInterview: FactionAdmissionPlayerInterviewV1 = {
               ...liveInterview,
               status: 'interview-in-progress',
@@ -1448,7 +1485,7 @@ export async function startPlayerJobInterviewRoundForAdmission(input: {
     // projection after its narrative commit. PRE-10 waits for that same projection
     // before the subsequent asynchronous interviewer-result panel is produced.
     if (mode === 'erotic') await awaitPostCommitEroticStatusRefresh(
-      sceneCommittedApplication.playerInterview?.roundProgress?.rounds[0]?.sceneSegmentId || '',
+      sceneCommittedApplication.playerInterview?.roundProgress?.rounds[sceneCommittedApplication.playerInterview.roundProgress.rounds.length - 1]?.sceneSegmentId || '',
     );
     return structuredClone(sceneCommittedApplication);
   } catch (error) {
@@ -1488,9 +1525,11 @@ async function resolvePlayerJobInterviewRoundResultSnapshotV1(input:{
  const receipt=progress.rounds[progress.rounds.length-1];
  if(!receipt||receipt.roundNumber!==progress.currentRound||receipt.status!=='scene-committed'||receipt.result)
   throw new Error('PLAYER_JOB_INTERVIEW_ROUND_RESULT_RECEIPT_INVALID');
- const strategy=interview.strategy;
- if(!strategy||strategy.status!=='locked'||strategy.requestFingerprint!==receipt.strategyRequestFingerprint
-  ||strategy.evaluation?.evaluationFingerprint!==receipt.strategyEvaluationFingerprint||strategy.evaluation?.status!=='pre-scene-reviewed')
+ const strategy=receipt.roundNumber===1?interview.strategy:progress.roundStrategies?.find(row=>row.round===receipt.roundNumber);
+ if(!strategy||strategy.round!==receipt.roundNumber||strategy.status!=='locked'||strategy.requestFingerprint!==receipt.strategyRequestFingerprint
+  ||strategy.evaluation?.evaluationFingerprint!==receipt.strategyEvaluationFingerprint||strategy.evaluation?.status!=='pre-scene-reviewed'
+  ||(receipt.roundNumber===1?strategy.evaluation.roundNumber!==undefined&&strategy.evaluation.roundNumber!==1
+    :strategy.evaluation.roundNumber!==receipt.roundNumber))
   throw new Error('PLAYER_JOB_INTERVIEW_ROUND_RESULT_STRATEGY_REFERENCE_INVALID');
  const expectedIds=interview.selectedCandidateIds.map(id=>interview.candidates.find(row=>row.candidateId===id)?.materializedCharacterId||'');
  if(receipt.selectedInterviewerCharacterIds.join('|')!==expectedIds.join('|')||expectedIds.some(id=>!id))
