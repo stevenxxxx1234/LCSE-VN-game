@@ -281,7 +281,8 @@
     "test:v468-profession-definition-library": "node tests/prepare-test-build.mjs && tsc --target ES2022 --module commonjs --moduleResolution node --lib ES2022,DOM --strict --skipLibCheck --rootDir . --outDir .test-build domain/professionDefinitionCatalog.ts domain/professionDefinitionLibrary.ts && node tests/v468-profession-definition-library.test.mjs",
     "test:v469-profession-library-world-store-and-save": "node tests/prepare-test-build.mjs && tsc --target ES2022 --module commonjs --moduleResolution node --lib ES2022,DOM --strict --skipLibCheck --rootDir . --outDir .test-build domain/saveBundleContract.ts domain/techniqueLibraryRules.ts domain/techniqueTemplateExamples.ts domain/techniqueTemplateRules.ts domain/techniqueRules.ts domain/professionDefinitionCatalog.ts domain/professionDefinitionLibrary.ts && node tests/v469-profession-library-world-store-and-save.test.mjs",
     "test:v470-profession-definition-library-editor": "node tests/prepare-test-build.mjs && node tests/v470-profession-definition-library-editor.test.mjs",
-    "test:v471-profession-skill-tree-editor": "node tests/prepare-test-build.mjs && node tests/v471-profession-skill-tree-editor.test.mjs"
+    "test:v471-profession-skill-tree-editor": "node tests/prepare-test-build.mjs && node tests/v471-profession-skill-tree-editor.test.mjs",
+    "test:v472-profession-requirement-and-resource-editor": "node tests/prepare-test-build.mjs && node tests/v472-profession-requirement-and-resource-editor.test.mjs"
   },
   "dependencies": {
     "@google/genai": "^1.16.0",

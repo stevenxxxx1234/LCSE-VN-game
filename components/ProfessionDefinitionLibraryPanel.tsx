@@ -58,6 +58,10 @@ function duplicateForBulk(
   };
 }
 
+function parseIdList(value: string): string[] {
+  return value.split(/[\\n、,，;；]+/u).map(item => item.trim()).filter(Boolean);
+}
+
 function parseBatchLines(value: string): Array<{ id: string; name: string }> {
   return value.split(/\r?\n/u).map(line => line.trim()).filter(Boolean).map((line, index) => {
     const separator = line.indexOf('|');
@@ -93,6 +97,17 @@ const ProfessionDefinitionLibraryPanel: React.FC<ProfessionDefinitionLibraryPane
   const [newSkillTier, setNewSkillTier] = useState(1);
   const [newSkillRole, setNewSkillRole] = useState<'core' | 'supporting'>('supporting');
   const [newSkillPrerequisites, setNewSkillPrerequisites] = useState<string[]>([]);
+  const [qualificationIdsDraft, setQualificationIdsDraft] = useState('');
+  const [entryQualificationIdsDraft, setEntryQualificationIdsDraft] = useState('');
+  const [entrySkillNodeIdsDraft, setEntrySkillNodeIdsDraft] = useState<string[]>([]);
+  const [prerequisiteProfessionIdsDraft, setPrerequisiteProfessionIdsDraft] = useState('');
+  const [toolIdsDraft, setToolIdsDraft] = useState('');
+  const [facilityIdsDraft, setFacilityIdsDraft] = useState('');
+  const [courseIdsDraft, setCourseIdsDraft] = useState('');
+  const [bookIdsDraft, setBookIdsDraft] = useState('');
+  const [jobProfileIdsDraft, setJobProfileIdsDraft] = useState('');
+  const [minimumAptitudeTierDraft, setMinimumAptitudeTierDraft] = useState('');
+  const [minimumCultivationTierDraft, setMinimumCultivationTierDraft] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
@@ -142,6 +157,17 @@ const ProfessionDefinitionLibraryPanel: React.FC<ProfessionDefinitionLibraryPane
     setNewSkillTier(1);
     setNewSkillRole('supporting');
     setNewSkillPrerequisites([]);
+    setQualificationIdsDraft(selected.qualificationIds.join('、'));
+    setEntryQualificationIdsDraft(selected.entryRequirements.requiredQualificationIds.join('、'));
+    setEntrySkillNodeIdsDraft([...selected.entryRequirements.requiredSkillNodeIds]);
+    setPrerequisiteProfessionIdsDraft(selected.entryRequirements.prerequisiteProfessionDefinitionIds.join('、'));
+    setToolIdsDraft(selected.toolIds.join('、'));
+    setFacilityIdsDraft(selected.facilityIds.join('、'));
+    setCourseIdsDraft(selected.courseIds.join('、'));
+    setBookIdsDraft(selected.bookIds.join('、'));
+    setJobProfileIdsDraft(selected.jobProfileIds.join('、'));
+    setMinimumAptitudeTierDraft(selected.entryRequirements.minimumAptitudeTier?.toString() || '');
+    setMinimumCultivationTierDraft(selected.entryRequirements.minimumCultivationTier?.toString() || '');
   }, [selected?.id, selected?.definitionVersion, selected?.displayName, selected?.description, selected?.tags, selected?.skillTree]);
 
   useEffect(() => {
@@ -245,6 +271,10 @@ const ProfessionDefinitionLibraryPanel: React.FC<ProfessionDefinitionLibraryPane
   const saveEdit = async () => {
     if (!selected) return;
     const tags = [...new Set(editTags.split(/[、,，]/u).map(value => value.trim()).filter(Boolean))];
+    const qualificationIds = parseIdList(qualificationIdsDraft);
+    const requiredQualificationIds = parseIdList(entryQualificationIdsDraft);
+    const minimumAptitudeTier = minimumAptitudeTierDraft.trim() ? Number(minimumAptitudeTierDraft) : undefined;
+    const minimumCultivationTier = minimumCultivationTierDraft.trim() ? Number(minimumCultivationTierDraft) : undefined;
     await run(async () => {
       const candidate: ProfessionDefinitionV1 = {
         ...structuredClone(selected),
@@ -253,6 +283,20 @@ const ProfessionDefinitionLibraryPanel: React.FC<ProfessionDefinitionLibraryPane
         description: editDescription.trim(),
         tags,
         skillTree: { nodes: structuredClone(skillNodesDraft) },
+        qualificationIds,
+        toolIds: parseIdList(toolIdsDraft),
+        facilityIds: parseIdList(facilityIdsDraft),
+        courseIds: parseIdList(courseIdsDraft),
+        bookIds: parseIdList(bookIdsDraft),
+        jobProfileIds: parseIdList(jobProfileIdsDraft),
+        entryRequirements: {
+          ...structuredClone(selected.entryRequirements),
+          ...(minimumAptitudeTier === undefined ? { minimumAptitudeTier: undefined } : { minimumAptitudeTier }),
+          ...(minimumCultivationTier === undefined ? { minimumCultivationTier: undefined } : { minimumCultivationTier }),
+          requiredSkillNodeIds: [...entrySkillNodeIdsDraft],
+          requiredQualificationIds,
+          prerequisiteProfessionDefinitionIds: parseIdList(prerequisiteProfessionIdsDraft),
+        },
       };
       return updateDefinition({
         definitionId: selected.id,
@@ -455,14 +499,56 @@ const ProfessionDefinitionLibraryPanel: React.FC<ProfessionDefinitionLibraryPane
                   </div>
                   <div className="rounded border border-gray-800 p-3">
                     <div className="text-[11px] font-semibold text-gray-200">准入与资格关联</div>
-                    <p className="mt-1 text-[10px] text-gray-400">性别：{selected.entryRequirements.genderEligibility} · 最低资质：{selected.entryRequirements.minimumAptitudeTier ?? '未设'} · 最低修为：{selected.entryRequirements.minimumCultivationTier ?? '未设'}</p>
-                    <p className="mt-1 text-[10px] text-gray-400">技能节点：{selected.entryRequirements.requiredSkillNodeIds.join('、') || '无额外要求'}</p>
-                    <p className="mt-1 text-[10px] text-gray-400">资格：{selected.qualificationIds.join('、') || '待关联'}</p>
+                    <p className="mt-1 text-[10px] text-gray-400">性别规则：{selected.entryRequirements.genderEligibility}（由受保护字段决定）</p>
+                    <div className="mt-2 grid grid-cols-1 gap-2 md:grid-cols-2">
+                      <label className="text-[9px] text-gray-500">最低资质阶位（1–5）
+                        <input type="number" min="1" max="5" value={minimumAptitudeTierDraft} onChange={event=>setMinimumAptitudeTierDraft(event.target.value)}
+                          className="mt-1 w-full rounded border border-gray-700 bg-gray-950 px-2 py-1.5 text-[10px] text-white" />
+                      </label>
+                      <label className="text-[9px] text-gray-500">最低修为阶位（1–12）
+                        <input type="number" min="1" max="12" value={minimumCultivationTierDraft} onChange={event=>setMinimumCultivationTierDraft(event.target.value)}
+                          className="mt-1 w-full rounded border border-gray-700 bg-gray-950 px-2 py-1.5 text-[10px] text-white" />
+                      </label>
+                    </div>
+                    <label className="mt-2 block text-[9px] text-gray-500">职业定义关联的资格 ID（每行或用顿号分隔）
+                      <textarea rows={2} value={qualificationIdsDraft} onChange={event=>setQualificationIdsDraft(event.target.value)}
+                        className="mt-1 w-full rounded border border-gray-800 bg-gray-950 px-2 py-1.5 text-[10px] text-white" />
+                    </label>
+                    <label className="mt-2 block text-[9px] text-gray-500">准入所需资格 ID（必须包含在上方资格列表）
+                      <textarea rows={2} value={entryQualificationIdsDraft} onChange={event=>setEntryQualificationIdsDraft(event.target.value)}
+                        className="mt-1 w-full rounded border border-gray-800 bg-gray-950 px-2 py-1.5 text-[10px] text-white" />
+                    </label>
+                    <label className="mt-2 block text-[9px] text-gray-500">准入所需技能节点
+                      <select multiple value={entrySkillNodeIdsDraft} onChange={event=>setEntrySkillNodeIdsDraft(Array.from(event.target.selectedOptions).map(option=>option.value))}
+                        className="mt-1 min-h-12 w-full rounded border border-gray-800 bg-gray-950 px-2 py-1 text-[10px] text-white">
+                        {skillNodesDraft.map(node=><option key={node.nodeId} value={node.nodeId}>{node.skillSubCategory} · {node.nodeId}</option>)}
+                      </select>
+                    </label>
+                    <label className="mt-2 block text-[9px] text-gray-500">前置职业定义 ID
+                      <textarea rows={2} value={prerequisiteProfessionIdsDraft} onChange={event=>setPrerequisiteProfessionIdsDraft(event.target.value)}
+                        className="mt-1 w-full rounded border border-gray-800 bg-gray-950 px-2 py-1.5 text-[10px] text-white" />
+                    </label>
                   </div>
                   <div className="rounded border border-gray-800 p-3">
                     <div className="text-[11px] font-semibold text-gray-200">关联资源与职业规则</div>
-                    <p className="mt-1 text-[10px] text-gray-400">工具 {selected.toolIds.length} · 设施 {selected.facilityIds.length} · 课程 {selected.courseIds.length} · 书籍 {selected.bookIds.length} · 岗位档案 {selected.jobProfileIds.length}</p>
-                    <p className="mt-1 text-[10px] text-gray-400">晋升规则 {selected.promotionRules.length} · 转职路径 {selected.careerTransitions.length} · 退役资格 {selected.retirementPolicy.requiredQualificationIds.length}</p>
+                    <div className="mt-2 grid grid-cols-1 gap-2">
+                      <label className="text-[9px] text-gray-500">工具定义 ID
+                        <textarea rows={2} value={toolIdsDraft} onChange={event=>setToolIdsDraft(event.target.value)} className="mt-1 w-full rounded border border-gray-800 bg-gray-950 px-2 py-1.5 text-[10px] text-white" />
+                      </label>
+                      <label className="text-[9px] text-gray-500">设施定义 ID
+                        <textarea rows={2} value={facilityIdsDraft} onChange={event=>setFacilityIdsDraft(event.target.value)} className="mt-1 w-full rounded border border-gray-800 bg-gray-950 px-2 py-1.5 text-[10px] text-white" />
+                      </label>
+                      <label className="text-[9px] text-gray-500">课程定义 ID
+                        <textarea rows={2} value={courseIdsDraft} onChange={event=>setCourseIdsDraft(event.target.value)} className="mt-1 w-full rounded border border-gray-800 bg-gray-950 px-2 py-1.5 text-[10px] text-white" />
+                      </label>
+                      <label className="text-[9px] text-gray-500">书籍/教材定义 ID
+                        <textarea rows={2} value={bookIdsDraft} onChange={event=>setBookIdsDraft(event.target.value)} className="mt-1 w-full rounded border border-gray-800 bg-gray-950 px-2 py-1.5 text-[10px] text-white" />
+                      </label>
+                      <label className="text-[9px] text-gray-500">岗位档案 ID
+                        <textarea rows={2} value={jobProfileIdsDraft} onChange={event=>setJobProfileIdsDraft(event.target.value)} className="mt-1 w-full rounded border border-gray-800 bg-gray-950 px-2 py-1.5 text-[10px] text-white" />
+                      </label>
+                    </div>
+                    <p className="mt-2 text-[10px] text-gray-500">晋升规则 {selected.promotionRules.length} · 转职路径 {selected.careerTransitions.length} · 退役资格 {selected.retirementPolicy.requiredQualificationIds.length}（结构化规则编辑将在后续单元接入）</p>
                     <p className="mt-1 text-[10px] text-gray-400">薪资政策：{selected.salaryPolicy.kind} · 唯一策略：{selected.uniquenessPolicy.scope}</p>
                     {selected.privateServicePolicy && <p className="mt-1 text-[10px] text-amber-200">专属服务：目标数 = 1 · 关系低于 {selected.privateServicePolicy.relationshipThresholdForResignationReview} 时触发离职评估（非自动解除合同）</p>}
                   </div>

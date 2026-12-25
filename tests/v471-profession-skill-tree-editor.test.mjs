@@ -20,3 +20,17 @@ assert.ok(rules.includes('SKILL_CATEGORY_TRACK_MISMATCH'));
 assert.ok(rules.includes('SKILL_TREE_CYCLE'));
 assert.ok(library.includes('validateProfessionDefinitionProposalV1'));
 console.log('V471 profession skill-tree editor uses track-bound Ability categories, rank limits, versioned writes and existing domain guards — PASS');
+
+assert.ok(panel.includes('qualificationIdsDraft'));
+assert.ok(panel.includes('entryQualificationIdsDraft'));
+assert.ok(panel.includes('entrySkillNodeIdsDraft'));
+assert.ok(panel.includes('prerequisiteProfessionIdsDraft'));
+assert.ok(panel.includes('toolIdsDraft'));
+assert.ok(panel.includes('facilityIdsDraft'));
+assert.ok(panel.includes('courseIdsDraft'));
+assert.ok(panel.includes('bookIdsDraft'));
+assert.ok(panel.includes('jobProfileIdsDraft'));
+assert.ok(panel.includes('requiredQualificationIds'));
+assert.ok(panel.includes('minimumCultivationTier'));
+assert.ok(panel.includes('const parseIdList ='));
+assert.ok(panel.includes('qualificationIds,'));

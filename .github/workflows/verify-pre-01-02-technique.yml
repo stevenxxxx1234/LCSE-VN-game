@@ -132,6 +132,7 @@ on:
       - tests/v470-profession-definition-library-editor.test.mjs
       - docs/engineering/PRE_V20_72_PRE09_PROFESSION_DEFINITION_EDITOR_V470.md
       - tests/v471-profession-skill-tree-editor.test.mjs
+      - tests/v472-profession-requirement-and-resource-editor.test.mjs
       - tests/v447-player-job-interviewer-ai-provider.test.mjs
       - tests/v448-player-job-interviewer-character-drafts.test.mjs
       - docs/engineering/PRE_V20_72_PRE10_INTERVIEWER_DRAFT_PERSISTENCE_V450.md
@@ -612,6 +613,9 @@ jobs:
 
       - name: Run V471 PRE-09 Profession Skill Tree editor contract
         run: npm run test:v471-profession-skill-tree-editor
+
+      - name: Run V472 PRE-09 profession entry requirements and resource editor
+        run: npm run test:v472-profession-requirement-and-resource-editor
 
       - name: Run V442 TerritoryPopulation demographics and profile validation
         run: npm run test:v442-territory-population-model

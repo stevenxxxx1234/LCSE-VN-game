@@ -30,3 +30,8 @@
 - Static UI contract checks cover the track→Ability category binding, catalog-sourced max rank, prerequisite edges, add/remove/update handlers and versioned persistence call.
 - Strict TypeScript, production build and the inherited PRE regression suite continue to run in the same feature workflow.
 - This is one PRE-09 unit, not PRE-09 completion or PRE-stage acceptance.
+
+
+## V472 extension — qualification and profession resource links
+
+The versioned editor now manages the profession's qualification IDs, entry-required qualification IDs, entry-required skill nodes, prerequisite profession IDs, minimum aptitude/cultivation thresholds, tool/facility/course/book/job-profile references. The definition validator remains responsible for ID shape, duplicate references, track/rank bounds and entry-reference containment. These are references in the profession template: this unit does not issue a qualification, create a course, grant a facility/tool, create a job opening or award a skill.
