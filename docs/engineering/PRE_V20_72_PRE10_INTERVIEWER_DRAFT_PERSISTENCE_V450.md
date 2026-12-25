@@ -7,6 +7,7 @@ PRE-10 requires the three generated interviewers and their complete Character pa
 ## Implementation
 
 - Extends the current admission application record with an optional, versioned `playerInterview` state. Legacy A/B/C applications without the field remain valid.
+- Adds a separate `services/factionAdmissionInterviewService.ts` application service, keeping the V448 `playerJobInterviewCandidateService.ts` as a read-only preview builder.
 - Adds `preparePlayerJobInterviewForAdmission`: it is player-only, requires the application's C dimension to remain pending, re-builds the current A/B/C admission plan and revalidates the selected job/skill set before generating candidates.
 - Uses the existing `useSettingsStore.aiConfig` value passed by the caller via `aiConfig`, V447's bounded provider adapter and V448's full Character preview builder.
 - Binds candidate identity to the exact application and the sorted set of selected job openings. Multi-opening applications receive one joint interviewer panel with all selected job descriptions in the prompt context.
@@ -21,7 +22,7 @@ V450 creates no interviewer Character entities and no relationships, membership,
 
 ## Verification
 
-Adds `test:v450-player-interviewer-draft-persistence` for application model presence, the registered GameCommand type, AI/preview wiring, optimistic source revalidation, authoritative transaction/readback and the no-Character-write boundary. Full TypeScript/build validation compiles the new service.
+Adds `test:v450-player-interviewer-draft-persistence` for application model presence, the registered GameCommand type, AI/preview wiring, optimistic source revalidation, authoritative transaction/readback and the separation between the read-only Character preview service and the persistence operation. Full TypeScript/build validation compiles the new service.
 
 ## Status
 
