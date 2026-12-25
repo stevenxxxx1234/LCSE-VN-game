@@ -5,6 +5,7 @@ import { normalizeLcseRuntimeSnapshot, validateLcseRuntimeSnapshot } from './lcs
 import { validateWorldTickRuntimeState } from './worldTickRuntime';
 import { validateTechniqueDefinitionRecord } from './techniqueLibraryRules';
 import { validateTechniqueTemplateExampleRecord } from './techniqueTemplateExamples';
+import { validateProfessionDefinitionLibraryStateV1 } from './professionDefinitionLibrary';
 import { isValidStoryArchiveSegments, MAX_STORY_ARCHIVE_SEGMENTS, isValidStoryArchiveManifest, isValidStoryArchiveEmbeddedPayload, isValidStoryArchiveLocalReference, type StoryArchiveSavePayload } from './storyArchiveRules';
 
 /** Contract for complete game-state backups. API credentials and media blobs are excluded. */
@@ -220,6 +221,15 @@ function normalizePersistedStore(key: string, raw: string, allowLegacyState = fa
         if (seen.has(identity)) throw new Error(`存档功法库包含重复定义版本：${identity}`);
         seen.add(identity);
       }
+    }
+    optionalShape('professionDefinitionLibrary', value => {
+      return validateProfessionDefinitionLibraryStateV1(value as import('./professionDefinitionLibrary').ProfessionDefinitionLibraryStateV1).length === 0;
+    });
+    if (state.professionDefinitionLibrary !== undefined) {
+      const errors = validateProfessionDefinitionLibraryStateV1(
+        state.professionDefinitionLibrary as import('./professionDefinitionLibrary').ProfessionDefinitionLibraryStateV1,
+      );
+      if (errors.length) throw new Error(`职业定义库存档无效：${errors.join('；')}`);
     }
     optionalShape('techniqueTemplateExamples', Array.isArray);
     if (Array.isArray(state.techniqueTemplateExamples)) {

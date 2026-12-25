@@ -122,6 +122,11 @@ on:
       - domain/professionDefinitionLibrary.ts
       - tests/v468-profession-definition-library.test.mjs
       - docs/engineering/PRE_V20_72_PRE09_PROFESSION_DEFINITION_LIBRARY_V468.md
+      - stores/useWorldStore.ts
+      - domain/saveBundleContract.ts
+      - domain/professionDefinitionLibrary.ts
+      - tests/v469-profession-library-world-store-and-save.test.mjs
+      - docs/engineering/PRE_V20_72_PRE09_PROFESSION_LIBRARY_WORLD_STORE_SAVE_V469.md
       - tests/v447-player-job-interviewer-ai-provider.test.mjs
       - tests/v448-player-job-interviewer-character-drafts.test.mjs
       - docs/engineering/PRE_V20_72_PRE10_INTERVIEWER_DRAFT_PERSISTENCE_V450.md
@@ -593,6 +598,9 @@ jobs:
 
       - name: Run V468 PRE-09 versioned Profession Definition Library rules
         run: npm run test:v468-profession-definition-library
+
+      - name: Run V469 PRE-09 Profession Library world-store and save integration
+        run: npm run test:v469-profession-library-world-store-and-save
 
       - name: Run V442 TerritoryPopulation demographics and profile validation
         run: npm run test:v442-territory-population-model
