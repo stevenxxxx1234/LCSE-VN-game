@@ -680,15 +680,14 @@ try {
       }],
     }],
   }];
-  const invalidSnapshotError = await assert.rejects(service.materializeMemberCohortIndividual({
+  await assert.rejects(service.materializeMemberCohortIndividual({
     factionId,
     cohortId: cohort.cohortId,
     profileId: profile.profileId,
     actorCharacterId: actorId,
     displayName: '缺失体型快照者',
     requestId: 'request:v444:missing-snapshot',
-  }));
-  assert.match(String(invalidSnapshotError), /BODY_TYPE_SNAPSHOT_REQUIRED/);
+  }), /BODY_TYPE_SNAPSHOT_REQUIRED/);
   assert.equal(characters.length, beforeFailure.characters.length);
   assert.equal(characterWrites, beforeFailure.characterWrites);
 
