@@ -30,6 +30,8 @@ assert.ok(ai.includes('validatePlayerJobInterviewStrategyTextAssessmentV1('));
 assert.ok(ai.includes('不得输出额外字段'));
 assert.ok(service.includes('export async function evaluatePlayerJobInterviewStrategyForAdmission('));
 assert.ok(service.includes("commandType:'faction.admission.interview.evaluate'"));
+assert.ok(service.includes('type FactionAdmissionInterviewEvaluationV1'));
+assert.ok(panel.includes("makeRequestId('strategy-review')"));
 assert.ok(service.includes('getDirectedAffinity(character.name,applicant.name)'));
 assert.ok(service.includes('getDirectedAffinity(applicant.name,character.name)'));
 assert.ok(service.includes('validateUniqueItemOwnership('));

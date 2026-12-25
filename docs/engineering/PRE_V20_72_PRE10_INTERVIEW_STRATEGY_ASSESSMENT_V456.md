@@ -32,3 +32,6 @@ Adds `test:v456-player-interview-strategy-assessment` as a blocking workflow ste
 ## Status
 
 `IMPLEMENTED / BLOCKING_CI_PENDING / PRE10_PARTIAL`; existing story/erotic scene dispatch, post-turn asynchronous interviewer result panel, one-to-seven-round progression, pass/fail/continue choice, salary negotiation, final C-layer hiring and protagonist-only break-in application remain later PRE-10 engineering units.
+
+
+CI #784 compile repair: the service import now includes `FactionAdmissionInterviewEvaluationV1`, and the panel request-id union includes `strategy-review`. The repair is wiring-only; assessment behavior is unchanged.
