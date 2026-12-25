@@ -94,7 +94,7 @@ const issuer={
   displayName:'法律专业学院',
   accredited:true,
 };
-const character={characterId:'character.legal.candidate',gender:'女性',lifeStatus:'alive'};
+const character={characterId:'character.legal.candidate',gender:'女性',lifeStatus:'alive',currentCareerTier:1};
 const evaluate=(patch={})=>rules.evaluateProfessionQualificationEvidenceV1({
   definition,profession:activeProfession,character,issuer,evidence:makeEvidence(patch),
   existingCredentials:[],nowWorldHours:500,
@@ -120,11 +120,18 @@ assert.equal(credential.expiresAtWorldHours,9260);
 assert.equal(rules.resolveProfessionQualificationCredentialStatusV1(credential,501),'active');
 assert.equal(rules.resolveProfessionQualificationCredentialStatusV1(credential,9260),'expired');
 assert.deepEqual(rules.validateProfessionQualificationCredentialV1(credential),[]);
-assert.notEqual(rules.resolveProfessionQualificationCredentialStatusV1({...credential,evidence:{...credential.evidence,practiceHours:1}},501),'active');
+assert.equal(rules.resolveProfessionQualificationCredentialStatusV1({
+  ...credential,evidence:{...credential.evidence,practiceHours:1},
+},501),'invalid');
 
 assert.equal(evaluate({completedCourses:[]}).ok,false);
 assert.ok(evaluate({completedCourses:[]}).errors.includes('PROFESSION_QUALIFICATION:EVIDENCE_COURSE_MISSING:course.life.legal-services.foundation'));
 assert.ok(evaluate({skillEvidence:[]}).errors.includes('PROFESSION_QUALIFICATION:EVIDENCE_SKILL_REQUIREMENT_MISSING:法律服务'));
+assert.ok(rules.evaluateProfessionQualificationEvidenceV1({
+  definition:{...definition,minimumCareerTier:2},profession:activeProfession,
+  character:{...character,currentCareerTier:1},issuer,evidence:makeEvidence(),
+  existingCredentials:[],nowWorldHours:500,
+}).errors.includes('PROFESSION_QUALIFICATION:CAREER_TIER_EVIDENCE_INSUFFICIENT'));
 assert.ok(evaluate({practiceHours:20}).errors.includes('PROFESSION_QUALIFICATION:EVIDENCE_PRACTICE_HOURS_INSUFFICIENT'));
 assert.ok(evaluate({assessment:{...makeEvidence().assessment,score:79}}).errors.includes('PROFESSION_QUALIFICATION:EVIDENCE_ASSESSMENT_INVALID_OR_FAILED'));
 assert.ok(rules.evaluateProfessionQualificationEvidenceV1({

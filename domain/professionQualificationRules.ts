@@ -146,6 +146,7 @@ export interface EvaluateProfessionQualificationInputV1 {
     characterId: string;
     gender: string;
     lifeStatus: string;
+    currentCareerTier?: number;
   };
   issuer: ProfessionQualificationIssuerSnapshotV1;
   evidence: ProfessionQualificationEvidenceSnapshotV1;
@@ -286,7 +287,9 @@ export function validateProfessionQualificationDefinitionV1(
     || assessment.allowedAssessmentKinds.length < 1 || assessment.allowedAssessmentKinds.length > 4,
   'PROFESSION_QUALIFICATION:ASSESSMENT_POLICY');
   if (assessment) {
-    addError(errors, assessment.allowedAssessmentKinds.some((kind: ProfessionQualificationAssessmentKindV1) => !ASSESSMENT_KINDS.has(kind)),
+    addError(errors, !Array.isArray(assessment.allowedAssessmentKinds), 'PROFESSION_QUALIFICATION:ASSESSMENT_KINDS_NOT_ARRAY');
+    addError(errors, Array.isArray(assessment.allowedAssessmentKinds)
+      && assessment.allowedAssessmentKinds.some((kind: ProfessionQualificationAssessmentKindV1) => !ASSESSMENT_KINDS.has(kind)),
       'PROFESSION_QUALIFICATION:ASSESSMENT_KIND');
     addError(errors, new Set(assessment.allowedAssessmentKinds).size !== assessment.allowedAssessmentKinds.length,
       'PROFESSION_QUALIFICATION:ASSESSMENT_KIND_DUPLICATE');
@@ -301,7 +304,9 @@ export function validateProfessionQualificationDefinitionV1(
     || issuerPolicy.allowedIssuerKinds.length < 1 || issuerPolicy.allowedIssuerKinds.length > 4,
   'PROFESSION_QUALIFICATION:ISSUER_POLICY');
   if (issuerPolicy) {
-    addError(errors, issuerPolicy.allowedIssuerKinds.some((kind: ProfessionQualificationIssuerKindV1) => !ISSUER_KINDS.has(kind)),
+    addError(errors, !Array.isArray(issuerPolicy.allowedIssuerKinds), 'PROFESSION_QUALIFICATION:ISSUER_KINDS_NOT_ARRAY');
+    addError(errors, Array.isArray(issuerPolicy.allowedIssuerKinds)
+      && issuerPolicy.allowedIssuerKinds.some((kind: ProfessionQualificationIssuerKindV1) => !ISSUER_KINDS.has(kind)),
       'PROFESSION_QUALIFICATION:ISSUER_KIND');
     addError(errors, new Set(issuerPolicy.allowedIssuerKinds).size !== issuerPolicy.allowedIssuerKinds.length,
       'PROFESSION_QUALIFICATION:ISSUER_KIND_DUPLICATE');
@@ -333,49 +338,6 @@ export function validateProfessionQualificationDefinitionV1(
     'PROFESSION_QUALIFICATION:PROVENANCE_REFERENCE');
   addError(errors, definition.lifecycle === 'active' && profession.lifecycle !== 'active',
     'PROFESSION_QUALIFICATION:ACTIVE_PROFESSION_REQUIRED');
-  return [...new Set(errors)];
-}
-
-export function validateProfessionQualificationCatalogV1(
-  definitions: readonly ProfessionQualificationDefinitionV1[],
-  professions: readonly ProfessionDefinitionV1[],
-): string[] {
-  if (!Array.isArray(definitions) || !Array.isArray(professions)) return ['PROFESSION_QUALIFICATION_CATALOG:INPUT_INVALID'];
-  const errors: string[] = [];
-  const professionById = new Map(professions.map(row => [row.id, row]));
-  const ids = definitions.map(row => row.id);
-  addError(errors, new Set(ids).size !== ids.length, 'PROFESSION_QUALIFICATION_CATALOG:DUPLICATE_ID');
-  const byId = new Map(definitions.map(row => [row.id, row]));
-  const graph = new Map<string, readonly string[]>();
-  for (const definition of definitions) {
-    const profession = professionById.get(definition.professionDefinitionId);
-    if (!profession) {
-      errors.push(definition.id + ':PROFESSION_QUALIFICATION:PROFESSION_NOT_FOUND');
-      continue;
-    }
-    for (const error of validateProfessionQualificationDefinitionV1(definition, profession)) {
-      errors.push(definition.id + ':' + error);
-    }
-    graph.set(definition.id, definition.prerequisiteQualificationIds || []);
-    for (const prerequisite of definition.prerequisiteQualificationIds || []) {
-      addError(errors, !byId.has(prerequisite), 'PROFESSION_QUALIFICATION_CATALOG:PREREQUISITE_NOT_FOUND:' + definition.id);
-    }
-  }
-  const visiting = new Set<string>();
-  const visited = new Set<string>();
-  const visit = (id: string): boolean => {
-    if (visiting.has(id)) return true;
-    if (visited.has(id)) return false;
-    visiting.add(id);
-    for (const next of graph.get(id) || []) if (graph.has(next) && visit(next)) return true;
-    visiting.delete(id);
-    visited.add(id);
-    return false;
-  };
-  for (const id of graph.keys()) if (visit(id)) {
-    errors.push('PROFESSION_QUALIFICATION_CATALOG:PREREQUISITE_CYCLE');
-    break;
-  }
   return [...new Set(errors)];
 }
 
@@ -421,7 +383,20 @@ function validateBookEvidence(
 export function evaluateProfessionQualificationEvidenceV1(input: EvaluateProfessionQualificationInputV1): ProfessionQualificationEvaluationV1 {
   const errors: string[] = [];
   const { definition, profession, character, issuer, evidence, existingCredentials, nowWorldHours } = input || ({} as EvaluateProfessionQualificationInputV1);
+  if (!definition || !profession || typeof definition !== 'object' || typeof profession !== 'object') {
+    return { ok: false, errors: ['PROFESSION_QUALIFICATION:DEFINITION_OR_PROFESSION_INVALID'] };
+  }
+  errors.push(...validateProfessionQualificationDefinitionV1(definition, profession));
+  if (!Array.isArray(existingCredentials)) {
+    return { ok: false, errors: [...new Set([...errors, 'PROFESSION_QUALIFICATION:EXISTING_CREDENTIALS_NOT_ARRAY'])] };
+  }
   if (!Number.isFinite(nowWorldHours) || nowWorldHours < 0) errors.push('PROFESSION_QUALIFICATION:WORLD_HOUR_INVALID');
+  if (definition.minimumCareerTier !== undefined
+    && (!Number.isInteger(character?.currentCareerTier)
+      || (character.currentCareerTier as number) < definition.minimumCareerTier
+      || (character.currentCareerTier as number) > profession.careerTierCap)) {
+    errors.push('PROFESSION_QUALIFICATION:CAREER_TIER_EVIDENCE_INSUFFICIENT');
+  }
   if (!character || !ID_PATTERN.test(character.characterId || '') || character.lifeStatus !== 'alive') {
     errors.push('PROFESSION_QUALIFICATION:CHARACTER_INVALID_OR_NOT_ALIVE');
   }
@@ -448,6 +423,16 @@ export function evaluateProfessionQualificationEvidenceV1(input: EvaluateProfess
   addError(errors, !Number.isFinite(ev.practiceHours) || ev.practiceHours < 0,
     'PROFESSION_QUALIFICATION:EVIDENCE_PRACTICE_HOURS_INVALID');
   if (Array.isArray(ev.skillEvidence)) {
+    const skillIds = new Set<string>();
+    for (const row of ev.skillEvidence) {
+      if (!row || typeof row !== 'object' || !ID_PATTERN.test(row.skillId || '')
+        || !Number.isInteger(row.tier) || row.tier < 0 || row.tier > 12) {
+        errors.push('PROFESSION_QUALIFICATION:EVIDENCE_SKILL_INVALID');
+        continue;
+      }
+      if (skillIds.has(row.skillId)) errors.push('PROFESSION_QUALIFICATION:EVIDENCE_SKILL_DUPLICATE');
+      skillIds.add(row.skillId);
+    }
     for (const requirement of definition.skillRequirements || []) {
       const matches = ev.skillEvidence.filter(row => row && row.skillCategory === requirement.skillCategory
         && row.skillSubCategory === requirement.skillSubCategory
@@ -490,12 +475,12 @@ export function evaluateProfessionQualificationEvidenceV1(input: EvaluateProfess
     errors.push('PROFESSION_QUALIFICATION:EVIDENCE_ASSESSMENT_KIND_NOT_ALLOWED');
   }
   const prerequisiteIds = ev.prerequisiteCredentialIds;
-  if (!Array.isArray(prerequisiteIds) || new Set(prerequisiteIds).size !== prerequisiteIds.length) {
+  if (!Array.isArray(prerequisiteIds) || prerequisiteIds.some((id: unknown) => !ID_PATTERN.test(String(id)))
+    || new Set(prerequisiteIds).size !== prerequisiteIds.length) {
     errors.push('PROFESSION_QUALIFICATION:EVIDENCE_PREREQUISITES_INVALID');
   } else {
     for (const prerequisiteId of definition.prerequisiteQualificationIds) {
-      const matches = existingCredentials.filter(credential => credential.credentialId === prerequisiteId
-        || credential.qualificationId === prerequisiteId);
+      const matches = existingCredentials.filter(credential => credential.qualificationId === prerequisiteId);
       const active = matches.filter(credential => resolveProfessionQualificationCredentialStatusV1(credential, now) === 'active');
       if (!active.length || !active.some(credential => prerequisiteIds.includes(credential.credentialId))) {
         errors.push('PROFESSION_QUALIFICATION:EVIDENCE_PREREQUISITE_MISSING:' + prerequisiteId);
@@ -531,6 +516,7 @@ export function resolveProfessionQualificationCredentialStatusV1(
   nowWorldHours: number,
 ): 'active' | 'expired' | 'revoked' | 'invalid' {
   if (!credential || typeof credential !== 'object' || credential.schemaVersion !== 1
+    || validateProfessionQualificationCredentialV1(credential).length > 0
     || !CREDENTIAL_ID_PATTERN.test(credential.credentialId || '')
     || !ID_PATTERN.test(credential.characterId || '') || !ID_PATTERN.test(credential.qualificationId || '')
     || !Number.isSafeInteger(credential.qualificationDefinitionVersion) || credential.qualificationDefinitionVersion < 1

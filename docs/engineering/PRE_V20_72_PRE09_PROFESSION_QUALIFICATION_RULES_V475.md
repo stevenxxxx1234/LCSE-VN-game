@@ -14,7 +14,7 @@
 3. Cross-validates qualification references against the profession definition: the qualification itself, prerequisite qualifications, courses and books must be present in the profession's corresponding reference lists. Catalog validation detects duplicate definitions, missing profession/prerequisite references and prerequisite cycles.
 4. Defines evidence snapshots for skill facts, course completion receipts, book-study receipts, practice hours and a passed assessment with timestamp, score and distinct reviewers. Course enrollment or a narrative label alone is not a completion receipt.
 5. Eligibility evaluation verifies all evidence requirements at the supplied world-hour snapshot, issuer kind and authorization allow-list, accreditation, gender eligibility, profession/qualification active lifecycle and prerequisite credentials. It returns deterministic errors rather than manufacturing missing facts.
-6. Pure credential issuance binds the Character, qualification and profession definition versions, issuer snapshot, evidence snapshot and evidence fingerprint. Duration-based validity derives an exact expiry world-hour; permanent credentials have none.
+6. Pure credential issuance binds the Character, qualification and profession definition versions, issuer snapshot, evidence snapshot and evidence fingerprint. Duration-based validity derives an exact expiry world-hour; permanent credentials have none. Credential status is fail-closed against malformed or fingerprint-tampered evidence; career-grade requirements are checked from a separate career-tier snapshot.
 7. Revocation is an explicit versioned fact with actor, timestamp, reason and request ID. Same-request retries are idempotent; a different second revocation is rejected. Expiry is derived from time and does not require mutating the credential record.
 
 ## Preserved boundaries
@@ -27,5 +27,5 @@
 ## Verification
 
 - Adds `test:v475-profession-qualification-rules` and registers it in the PRE feature workflow.
-- Tests cover linked skill/course/book definitions, career-vs-skill ranks, prerequisite graph/cycle checks, evidence gates, issuer accreditation and allow-list, gender gate, credential creation, evidence fingerprint, expiry, revocation/idempotency, duplicate active credential prevention, and inactive profession rejection.
+- Tests cover linked skill/course/book definitions, career-vs-skill ranks, prerequisite graph/cycle checks, evidence gates, issuer accreditation and allow-list, gender gate, credential creation, evidence fingerprint/tamper rejection, expiry, revocation/idempotency, duplicate active credential prevention, and inactive profession rejection.
 - This is a domain foundation, not a complete education or qualification runtime. Persistent definitions, Character-owned credential records, School/Course/Curriculum/EducationProgram/Enrollment/Graduation and real exam/assessment transactions remain subsequent units.
