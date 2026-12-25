@@ -137,6 +137,9 @@ on:
       - domain/professionDefinitionAiProposalRules.ts
       - tests/v474-profession-ai-proposals.test.mjs
       - docs/engineering/PRE_V20_72_PRE09_PROFESSION_AI_PROPOSALS_V474.md
+      - domain/professionQualificationRules.ts
+      - tests/v475-profession-qualification-rules.test.mjs
+      - docs/engineering/PRE_V20_72_PRE09_PROFESSION_QUALIFICATION_RULES_V475.md
       - tests/v447-player-job-interviewer-ai-provider.test.mjs
       - tests/v448-player-job-interviewer-character-drafts.test.mjs
       - docs/engineering/PRE_V20_72_PRE10_INTERVIEWER_DRAFT_PERSISTENCE_V450.md
@@ -626,6 +629,9 @@ jobs:
 
       - name: Run V474 PRE-09 bounded AI profession proposal and proposed-only import
         run: npm run test:v474-profession-ai-proposals
+
+      - name: Run V475 PRE-09 profession qualification definition and credential rules
+        run: npm run test:v475-profession-qualification-rules
 
       - name: Run V442 TerritoryPopulation demographics and profile validation
         run: npm run test:v442-territory-population-model
