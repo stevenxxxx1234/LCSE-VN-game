@@ -25,7 +25,10 @@ assert.ok(interviewService.includes('PLAYER_JOB_INTERVIEW_SELECTION_POST_COMMIT_
 
 // The selection command may only persist the selected IDs and interview-state metadata.
 // It must not create Characters, relationships, membership, contracts or salary/assets.
-const selectionFunction = interviewService.slice(interviewService.indexOf('export async function selectPlayerJobInterviewersForAdmission('));
+const selectionStart = interviewService.indexOf('export async function selectPlayerJobInterviewersForAdmission(');
+const materializationStart = interviewService.indexOf('export async function materializeSelectedPlayerJobInterviewersForAdmission(');
+assert.ok(selectionStart >= 0 && materializationStart > selectionStart, 'the V451 selection and V454 materialization commands must have separate function boundaries');
+const selectionFunction = interviewService.slice(selectionStart, materializationStart);
 for (const forbidden of [
   '_internal_addOrUpdateCharacter',
   '_internal_updateCharacter',
