@@ -105,6 +105,11 @@ on:
       - components/FactionUnitCohortPanel.tsx
       - tests/v445-unit-cohort-readonly-ui.test.mjs
       - domain/playerJobInterviewRules.ts
+      - services/IAiProvider.ts
+      - services/aiService.ts
+      - services/geminiProvider.ts
+      - services/openAICompatibleProvider.ts
+      - tests/v447-player-job-interviewer-ai-provider.test.mjs
       - tests/v446-player-job-interviewer-generation.test.mjs
       - docs/engineering/PRE_V20_72_PRE10_INTERVIEWER_CANDIDATE_GENERATION_V446.md
       - docs/engineering/PRE_V20_72_PRE07_UNIT_COHORT_READONLY_UI_V445.md
@@ -477,6 +482,9 @@ jobs:
 
       - name: Run V446 PRE-10 interviewer candidate schema and selection contract
         run: npm run test:v446-player-job-interviewer-generation
+
+      - name: Run V447 PRE-10 AI provider interviewer candidate adapter
+        run: npm run test:v447-player-job-interviewer-ai-provider
 
       - name: Run V442 TerritoryPopulation demographics and profile validation
         run: npm run test:v442-territory-population-model

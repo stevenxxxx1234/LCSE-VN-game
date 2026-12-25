@@ -31,6 +31,7 @@ export interface PlayerJobInterviewerCandidateSeedV1 {
   ordinal: 1 | 2 | 3;
   name: string;
   gender: '男性' | '女性';
+  age: number;
   interviewRole: string;
   departmentPerspective: string;
   profileSeed: string;
@@ -41,6 +42,7 @@ interface RawPlayerJobInterviewerCandidateV1 {
   index: number;
   name: string;
   gender: '男性' | '女性';
+  age: number;
   interviewRole: string;
   departmentPerspective: string;
   profileSeed: string;
@@ -165,10 +167,14 @@ export function validatePlayerJobInterviewerCandidateSeedsV1(
     if (raw.gender !== '男性' && raw.gender !== '女性') {
       throw new Error('PLAYER_JOB_INTERVIEW_CANDIDATE_GENDER_INVALID');
     }
+    if (!Number.isInteger(raw.age) || Number(raw.age) < PLAYER_JOB_INTERVIEW_RULESET_V1.minimumAdultAge || Number(raw.age) > 150) {
+      throw new Error('PLAYER_JOB_INTERVIEW_CANDIDATE_AGE_INVALID');
+    }
     return {
       index,
       name,
       gender: raw.gender,
+      age: Number(raw.age),
       interviewRole: requireBoundedText(raw.interviewRole, 'interviewRole', MAX_TEXT_LENGTH.interviewRole),
       departmentPerspective: requireBoundedText(
         raw.departmentPerspective, 'departmentPerspective', MAX_TEXT_LENGTH.departmentPerspective,
@@ -188,6 +194,7 @@ export function validatePlayerJobInterviewerCandidateSeedsV1(
     ordinal: (index + 1) as 1 | 2 | 3,
     name: row.name,
     gender: row.gender,
+    age: row.age,
     interviewRole: row.interviewRole,
     departmentPerspective: row.departmentPerspective,
     profileSeed: row.profileSeed,

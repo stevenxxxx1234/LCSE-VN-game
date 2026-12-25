@@ -1,5 +1,6 @@
 import { Character, AIConfig, Goal, WorldEvent, Country, StorySegment } from '../types';
 import type { TechniqueDefinitionSuggestionSeed } from '../domain/techniqueLibraryImportRules';
+import type { PlayerJobInterviewGenerationContextV1 } from '../domain/playerJobInterviewRules';
 import { CharacterSpark, WorldContext } from './blueprints';
 
 /**
@@ -119,6 +120,9 @@ export interface IAIProvider {
      * Analyzes the world description to create a mapping of custom cultivation rank names to game tiers.
      */
     generateCultivationSystemMap(worldDesc: string): Promise<Record<string, number>>;
+
+    /** Candidate drafts only; authoritative Character creation is a separate command. */
+    generatePlayerJobInterviewCandidates(context: PlayerJobInterviewGenerationContextV1): Promise<unknown>;
 
     /** AI may propose only text fields; deterministic domain rules own numeric effects and eligibility. */
     generateTechniqueDefinitionSuggestions(seeds: TechniqueDefinitionSuggestionSeed[]): Promise<unknown>;

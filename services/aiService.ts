@@ -11,6 +11,12 @@ import { buildCharacterBehaviorProfile, ensureCharacterProfileMemory } from '../
 import '../domain/v216ModelExtensions';
 import { assertWorldTextAllowed } from '../domain/worldContentPolicy';
 import { validateTechniqueDefinitionTextSuggestions, type TechniqueDefinitionSuggestionSeed, type TechniqueDefinitionTextSuggestion } from '../domain/techniqueLibraryImportRules';
+import {
+    validatePlayerJobInterviewGenerationContextV1,
+    validatePlayerJobInterviewerCandidateSeedsV1,
+    type PlayerJobInterviewGenerationContextV1,
+    type PlayerJobInterviewerCandidateSeedV1,
+} from '../domain/playerJobInterviewRules';
 
 
 // Every provider response crosses this second application-layer guard before
@@ -202,6 +208,19 @@ export async function generateGoalsAndRumors(
 ): Promise<{ goals: string[]; rumors: string[]; }> {
     const provider = getAiProvider(aiConfig);
     return validateAiResponse(await provider.generateGoalsAndRumors(fullStory, buildCharacterBehaviorProfile(protagonist), worldEvents), 'AI 目标与传闻完整响应');
+}
+
+export async function generatePlayerJobInterviewCandidateSeeds(
+    context: PlayerJobInterviewGenerationContextV1,
+    aiConfig: AIConfig,
+): Promise<PlayerJobInterviewerCandidateSeedV1[]> {
+    const validatedContext = validatePlayerJobInterviewGenerationContextV1(context);
+    const provider = getAiProvider(aiConfig);
+    const response = validateAiResponse(
+        await provider.generatePlayerJobInterviewCandidates(validatedContext),
+        'AI 玩家求职面试官候选响应',
+    );
+    return validatePlayerJobInterviewerCandidateSeedsV1(response, validatedContext);
 }
 
 export async function generateTechniqueDefinitionSuggestions(
