@@ -157,7 +157,7 @@ assert.equal(getReferences(afterPrerequisite,[professionWithThree],qualification
 const batchIds=[
   'qualification.life.legal-services.compliance',
   'qualification.life.legal-services.research',
-  'qualification.life.legal-services.advanced',
+  'qualification.life.legal-services.audit',
 ];
 const professionWithBatch={...professionWithThree,qualificationIds:[...professionWithThree.qualificationIds,...batchIds]};
 const batch=bulkCreate(afterPrerequisite,[professionWithBatch],{
