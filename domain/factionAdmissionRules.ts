@@ -73,7 +73,7 @@ export interface FactionAdmissionInterviewEvaluationV1 {
 export interface FactionAdmissionInterviewStrategyV1 {
   schemaVersion: 1;
   status: 'draft' | 'locked';
-  round: 1;
+  round: 1 | 2 | 3 | 4 | 5 | 6 | 7;
   requestId: string;
   requestFingerprint: string;
   selectedInterviewerIds: string[];
@@ -162,6 +162,8 @@ export interface FactionAdmissionInterviewProgressV1 {
   nextRoundNumber?: 2 | 3 | 4 | 5 | 6 | 7;
   /** Optional so V459/V460 saves without decision history remain readable. */
   decisions?: FactionAdmissionInterviewRoundDecisionV1[];
+  /** Optional strategy archives for rounds 2–7; round 1 remains in playerInterview.strategy. */
+  roundStrategies?: FactionAdmissionInterviewStrategyV1[];
   completedAtWorldHours?: number;
 }
 

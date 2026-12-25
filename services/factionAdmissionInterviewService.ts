@@ -547,6 +547,8 @@ export interface SavePlayerJobInterviewStrategyInput {
   };
   affectionOffer?: { description: string; locked: boolean };
   lockStrategy: boolean;
+  /** Omitted for round 1; later-round drafts are stored in roundProgress.roundStrategies. */
+  roundNumber?: 1 | 2 | 3 | 4 | 5 | 6 | 7;
 }
 
 /**
@@ -572,10 +574,24 @@ export async function savePlayerJobInterviewStrategyForAdmission(
     throw new Error('PLAYER_JOB_INTERVIEW_STRATEGY_APPLICANT_MISMATCH');
   }
   const initialInterview = initial.application.playerInterview;
-  if (!initialInterview || initialInterview.status !== 'interviewers-materialized') {
-    throw new Error('PLAYER_JOB_INTERVIEW_STRATEGY_REQUIRES_MATERIALIZED_INTERVIEWERS');
+  const roundNumber = input.roundNumber ?? 1;
+  if (!initialInterview || !Number.isInteger(roundNumber) || roundNumber < 1 || roundNumber > 7) {
+    throw new Error('PLAYER_JOB_INTERVIEW_STRATEGY_ROUND_INVALID');
   }
-  if (initialInterview.strategy?.status === 'locked') {
+  const initialProgress = initialInterview.roundProgress;
+  if (roundNumber === 1) {
+    if (initialInterview.status !== 'interviewers-materialized' || initialProgress) {
+      throw new Error('PLAYER_JOB_INTERVIEW_STRATEGY_REQUIRES_MATERIALIZED_INTERVIEWERS');
+    }
+  } else if (initialInterview.status !== 'interview-in-progress' || !initialProgress
+    || initialProgress.status !== 'continued' || initialProgress.currentRound !== roundNumber - 1
+    || initialProgress.nextRoundNumber !== roundNumber || initialProgress.rounds.length !== initialProgress.currentRound) {
+    throw new Error('PLAYER_JOB_INTERVIEW_STRATEGY_NEXT_ROUND_NOT_READY');
+  }
+  const previousRoundStrategy = roundNumber === 1
+    ? initialInterview.strategy
+    : initialProgress?.roundStrategies?.find(row => row.round === roundNumber);
+  if (previousRoundStrategy?.status === 'locked') {
     throw new Error('PLAYER_JOB_INTERVIEW_STRATEGY_ALREADY_LOCKED');
   }
 
@@ -725,18 +741,18 @@ export async function savePlayerJobInterviewStrategyForAdmission(
     applicationId: input.applicationId, factionId: input.factionId, actorCharacterId: input.actorCharacterId,
     generalText, generalLocked, itemOffer: input.itemOffer ?? null,
     cashOffer: input.cashOffer ?? null, affectionOffer: input.affectionOffer ?? null,
-    lockStrategy: input.lockStrategy, selectedIds,
+    lockStrategy: input.lockStrategy, selectedIds, roundNumber,
   });
   const strategy: FactionAdmissionInterviewStrategyV1 = {
-    schemaVersion: 1, status, round: 1, requestId: input.requestId, requestFingerprint,
+    schemaVersion: 1, status, round: roundNumber, requestId: input.requestId, requestFingerprint,
     selectedInterviewerIds: selectedIds,
     general: { text: generalText, locked: generalLocked },
     ...(itemOffer ? { itemOffer } : {}),
     ...(cashOffer ? { cashOffer } : {}),
     ...(affectionOffer ? { affectionOffer } : {}),
     mode, executionStatus: 'not-executed',
-    revision: (initialInterview.strategy?.revision || 0) + 1,
-    createdAtWorldHours: initialInterview.strategy?.createdAtWorldHours ?? now,
+    revision: (previousRoundStrategy?.revision || 0) + 1,
+    createdAtWorldHours: previousRoundStrategy?.createdAtWorldHours ?? now,
     updatedAtWorldHours: now,
     ...(input.lockStrategy ? { lockedAtWorldHours: now } : {}),
   };
@@ -753,7 +769,7 @@ export async function savePlayerJobInterviewStrategyForAdmission(
     parameters: {
       factionId: input.factionId, applicationId: input.applicationId,
       requestId: input.requestId, sourceFingerprint: initial.fingerprint,
-      strategyRevision: strategy.revision, strategyStatus: strategy.status,
+      roundNumber, strategyRevision: strategy.revision, strategyStatus: strategy.status,
       selectedInterviewerIds: selectedIds, itemIds: strategy.itemOffer?.itemIds || [],
       cashAmount: strategy.cashOffer?.amount || 0, mode,
       requestFingerprint,
@@ -761,13 +777,21 @@ export async function savePlayerJobInterviewStrategyForAdmission(
     beforeExecute: async () => {
       const latest = resolvePlayerInterviewSource(input.factionId, input.applicationId);
       const current = latest.application.playerInterview;
+      const liveProgress = current?.roundProgress;
+      const liveRoundStrategy = !current ? undefined : roundNumber === 1
+        ? current.strategy : liveProgress?.roundStrategies?.find(row => row.round === roundNumber);
+      const roundStateMatches = roundNumber === 1
+        ? current?.status === 'interviewers-materialized' && !liveProgress
+        : current?.status === 'interview-in-progress' && liveProgress?.status === 'continued'
+          && liveProgress.currentRound === roundNumber - 1 && liveProgress.nextRoundNumber === roundNumber
+          && liveProgress.revision === initialProgress?.revision;
       if (latest.applicantCharacterId !== input.actorCharacterId || latest.fingerprint !== initial.fingerprint
-        || !current || current.status !== 'interviewers-materialized'
+        || !current || !roundStateMatches
         || current.revision !== initialInterview.revision
         || current.generationRequestId !== initialInterview.generationRequestId
         || current.selectedCandidateIds.join('|') !== selectedIds.join('|')
-        || current.strategy?.status === 'locked'
-        || JSON.stringify(current.strategy || null) !== JSON.stringify(initialInterview.strategy || null)) {
+        || liveRoundStrategy?.status === 'locked'
+        || JSON.stringify(liveRoundStrategy || null) !== JSON.stringify(previousRoundStrategy || null)) {
         throw new Error('PLAYER_JOB_INTERVIEW_STRATEGY_SOURCE_CHANGED_REQUIRES_RETRY');
       }
     },
@@ -777,12 +801,21 @@ export async function savePlayerJobInterviewStrategyForAdmission(
       if (factions.length !== 1) throw new Error('PLAYER_JOB_INTERVIEW_STRATEGY_FACTION_NOT_FOUND');
       const applications = factions[0].factionAdmissionApplications || [];
       const rows = applications.filter(row => row.applicationId === input.applicationId);
-      if (rows.length !== 1 || !rows[0].playerInterview
-        || rows[0].playerInterview.status !== 'interviewers-materialized'
-        || rows[0].playerInterview.revision !== initialInterview.revision
-        || rows[0].playerInterview.selectedCandidateIds.join('|') !== selectedIds.join('|')
-        || rows[0].playerInterview.strategy?.status === 'locked'
-        || JSON.stringify(rows[0].playerInterview.strategy || null) !== JSON.stringify(initialInterview.strategy || null)) {
+      const liveInterview = rows[0]?.playerInterview;
+      const liveProgress = liveInterview?.roundProgress;
+      const liveRoundStrategy = !liveInterview ? undefined : roundNumber === 1
+        ? liveInterview.strategy : liveProgress?.roundStrategies?.find(row => row.round === roundNumber);
+      const roundStateMatches = roundNumber === 1
+        ? liveInterview?.status === 'interviewers-materialized' && !liveProgress
+        : liveInterview?.status === 'interview-in-progress' && liveProgress?.status === 'continued'
+          && liveProgress.currentRound === roundNumber - 1 && liveProgress.nextRoundNumber === roundNumber
+          && liveProgress.revision === initialProgress?.revision;
+      if (rows.length !== 1 || !liveInterview || !roundStateMatches
+        || liveInterview.revision !== initialInterview.revision
+        || liveInterview.selectedCandidateIds.join('|') !== selectedIds.join('|')
+        || liveInterview.generationRequestId !== initialInterview.generationRequestId
+        || liveRoundStrategy?.status === 'locked'
+        || JSON.stringify(liveRoundStrategy || null) !== JSON.stringify(previousRoundStrategy || null)) {
         throw new Error('PLAYER_JOB_INTERVIEW_STRATEGY_APPLICATION_CHANGED');
       }
 
@@ -824,11 +857,26 @@ export async function savePlayerJobInterviewStrategyForAdmission(
         ...(input.lockStrategy ? { lockedAtWorldHours: nowAtCommit } : {}),
       };
       const currentInterview = rows[0].playerInterview;
-      const nextInterview: FactionAdmissionPlayerInterviewV1 = {
-        ...currentInterview,
-        strategy: committedStrategy,
-        revision: currentInterview.revision + 1,
-      };
+      let nextInterview: FactionAdmissionPlayerInterviewV1;
+      if (roundNumber === 1) {
+        nextInterview = {
+          ...currentInterview,
+          strategy: committedStrategy,
+          revision: currentInterview.revision + 1,
+        };
+      } else {
+        const currentProgress = currentInterview.roundProgress!;
+        const roundStrategies = (currentProgress.roundStrategies || []).filter(row => row.round !== roundNumber);
+        roundStrategies.push(committedStrategy);
+        roundStrategies.sort((a, b) => a.round - b.round);
+        const nextProgress: FactionAdmissionInterviewProgressV1 = {
+          ...currentProgress, roundStrategies, revision: currentProgress.revision + 1,
+          updatedAtWorldHours: nowAtCommit,
+        };
+        nextInterview = {
+          ...currentInterview, roundProgress: nextProgress, revision: currentInterview.revision + 1,
+        };
+      }
       const nextCountries = mapWorldFactions(countries, faction => faction.id === input.factionId ? {
         ...faction,
         factionAdmissionApplications: applications.map(application => application.applicationId === input.applicationId
@@ -839,9 +887,14 @@ export async function savePlayerJobInterviewStrategyForAdmission(
         .find(faction => faction.id === input.factionId);
       const committedRows = (committedFaction?.factionAdmissionApplications || [])
         .filter(application => application.applicationId === input.applicationId);
+      const savedInterview = committedRows[0]?.playerInterview;
+      const savedProgress = savedInterview?.roundProgress;
+      const savedRoundStrategy = !savedInterview ? undefined : roundNumber === 1
+        ? savedInterview.strategy : savedProgress?.roundStrategies?.find(row => row.round === roundNumber);
       if (committedRows.length !== 1
-        || JSON.stringify(committedRows[0].playerInterview?.strategy) !== JSON.stringify(committedStrategy)
-        || committedRows[0].playerInterview?.revision !== nextInterview.revision) {
+        || JSON.stringify(savedRoundStrategy) !== JSON.stringify(committedStrategy)
+        || savedInterview?.revision !== nextInterview.revision
+        || (roundNumber > 1 && savedProgress?.revision !== nextInterview.roundProgress?.revision)) {
         throw new Error('PLAYER_JOB_INTERVIEW_STRATEGY_READBACK_MISMATCH');
       }
       committed = committedRows[0];
@@ -852,7 +905,9 @@ export async function savePlayerJobInterviewStrategyForAdmission(
   if (!committed) {
     const faction = allWorldFactions(useWorldStore.getState().countries || []).find(row => row.id === input.factionId);
     const rows = (faction?.factionAdmissionApplications || []).filter(row => row.applicationId === input.applicationId);
-    const replayStrategy = rows[0]?.playerInterview?.strategy;
+    const replayInterview = rows[0]?.playerInterview;
+    const replayStrategy = !replayInterview ? undefined : roundNumber === 1
+      ? replayInterview.strategy : replayInterview.roundProgress?.roundStrategies?.find(row => row.round === roundNumber);
     if (rows.length !== 1 || !replayStrategy || replayStrategy.requestId !== input.requestId
       || replayStrategy.requestFingerprint !== requestFingerprint) {
       throw new Error('PLAYER_JOB_INTERVIEW_STRATEGY_POST_COMMIT_READBACK_MISMATCH');
