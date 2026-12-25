@@ -59,7 +59,7 @@ function duplicateForBulk(
 }
 
 function parseIdList(value: string): string[] {
-  return value.split(/[\\n、,，;；]+/u).map(item => item.trim()).filter(Boolean);
+  return value.split(/[\n、,，;；]+/u).map(item => item.trim()).filter(Boolean);
 }
 
 function parseBatchLines(value: string): Array<{ id: string; name: string }> {
@@ -262,6 +262,7 @@ const ProfessionDefinitionLibraryPanel: React.FC<ProfessionDefinitionLibraryPane
     setSkillNodesDraft(rows => rows
       .filter(row => row.nodeId !== nodeId)
       .map(row => ({ ...row, prerequisiteNodeIds: row.prerequisiteNodeIds.filter(id => id !== nodeId) })));
+    setEntrySkillNodeIdsDraft(ids => ids.filter(id => id !== nodeId));
   };
 
   const updateSkillNode = (nodeId: string, patch: Partial<ProfessionSkillNodeV1>) => {

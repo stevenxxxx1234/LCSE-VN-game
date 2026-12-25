@@ -27,3 +27,8 @@ assert.ok(rules.includes('ENTRY_SKILL_UNBOUND'));
 assert.ok(rules.includes('MINIMUM_APTITUDE'));
 assert.ok(rules.includes('MINIMUM_CULTIVATION_TIER'));
 console.log('V472 profession admission qualification, prerequisite, aptitude and resource reference editing — PASS');
+
+assert.ok(panel.includes(String.raw`/[\\n、,，;；]+/u`) === false,
+  'the parser must split real newlines rather than the literal backslash+n characters');
+assert.ok(panel.includes(String.raw`/[\n、,，;；]+/u`));
+assert.ok(panel.includes('setEntrySkillNodeIdsDraft(ids => ids.filter(id => id !== nodeId))'));
