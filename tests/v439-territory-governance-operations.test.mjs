@@ -183,7 +183,7 @@ try {
     current: initialized,
     patch: {
       legalOwnerFactionId: legalOwnerId,
-      controllerFactionId,
+      controllerFactionId: controllerId,
       sovereignFactionId: sovereignId,
     },
     transitionType: 'composite',
