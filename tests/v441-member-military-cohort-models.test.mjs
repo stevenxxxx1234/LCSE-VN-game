@@ -468,7 +468,7 @@ assert.ok(rules.validateUnitCohort({
 
 assert.ok(rules.validateUnitCohort({
   ...unitCohort,
-  militaryRankDistribution: rangeMap(1, 5, { 1: 10 }),
+  militaryRankDistribution: rangeMap(1, 5, { 1: 9 }),
 }, unitContext).errors.includes('FACTION_COHORT_UNIT_RANK_DISTRIBUTION_TOTAL_MISMATCH'));
 
 assert.ok(rules.validateUnitCohort({
