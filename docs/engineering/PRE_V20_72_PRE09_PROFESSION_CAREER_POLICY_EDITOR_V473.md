@@ -34,3 +34,8 @@ The form persists the full typed objects into the next immutable Profession Defi
 - Checks the policy editor controls/update payload and the existing domain validation gates for promotion, transition, salary, retirement and uniqueness.
 - Full TypeScript/build and PRE regressions remain part of feature Actions.
 - PRE-09 is not yet complete: actual Qualification/Course/Facility/Book/Tool registries, AI proposal generation, world-evolution activation, and employment-side profession-definition binding remain subsequent units.
+
+
+## V473 test-contract repair
+
+The first full Actions execution reached V473 after V471 and V472 passed, then found one stale source-guard literal in the V473 test: it expected `UNIQUENESS_METADATA_REQUIRED`, while the current catalog validator's stable code is `UNIQUE_METADATA_REQUIRED`. The test now checks the exact current validator code; profession uniqueness validation behavior is unchanged.

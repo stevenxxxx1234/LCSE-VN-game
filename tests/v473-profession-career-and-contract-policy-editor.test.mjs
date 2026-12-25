@@ -20,5 +20,5 @@ assert.ok(domain.includes('PROMOTION_RANGE'));
 assert.ok(domain.includes('TRANSITION_TARGET'));
 assert.ok(domain.includes('SALARY_RANGE'));
 assert.ok(domain.includes('RETIREMENT_POLICY'));
-assert.ok(domain.includes('UNIQUENESS_METADATA_REQUIRED'));
+assert.ok(domain.includes('UNIQUE_METADATA_REQUIRED'));
 console.log('V473 profession promotion, career transition, salary, retirement and uniqueness policy editor — PASS');
