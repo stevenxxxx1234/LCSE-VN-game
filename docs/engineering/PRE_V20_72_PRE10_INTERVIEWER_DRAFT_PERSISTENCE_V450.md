@@ -1,0 +1,28 @@
+# PRE-V20.72.0 / PRE-10 — V450 persistent interviewer draft preparation
+
+## Requirement mapping
+
+PRE-10 requires the three generated interviewers and their complete Character panels to remain inspectable before the applicant selects one, two or three. V446–V448 provide validated candidate seeds and full read-only Character previews; V450 persists those previews on the existing player A/B/C admission application so the interview panel can survive rerender, navigation and reload.
+
+## Implementation
+
+- Extends the current admission application record with an optional, versioned `playerInterview` state. Legacy A/B/C applications without the field remain valid.
+- Adds `preparePlayerJobInterviewForAdmission`: it is player-only, requires the application's C dimension to remain pending, re-builds the current A/B/C admission plan and revalidates the selected job/skill set before generating candidates.
+- Uses the existing `useSettingsStore.aiConfig` value passed by the caller via `aiConfig`, V447's bounded provider adapter and V448's full Character preview builder.
+- Binds candidate identity to the exact application and the sorted set of selected job openings. Multi-opening applications receive one joint interviewer panel with all selected job descriptions in the prompt context.
+- Captures a source fingerprint over the application selection, job options/openings, faction description/type and applicant identity/version. Before commit, the service re-reads authoritative state and rejects stale source evidence.
+- Persists exactly three full Character-shaped previews, each without CharacterId/entityVersion and with empty relationships, professions, skills and equipment. A later step must explicitly select and materialize candidate(s).
+- Wraps the Faction application update in `executeAuthoritativeMutation`, writes through the existing world store, and verifies the persisted preview set by readback.
+- Deep-clones the optional PRE-10 state whenever the admission service returns an application record.
+
+## Authority and compatibility boundaries
+
+V450 creates no interviewer Character entities and no relationships, membership, Profession contracts, salary, items, cash or permissions. It only persists the already content-checked preview snapshots inside the applicant's existing C-layer admission application. It does not change NPC self-job application/review, existing direct-hire paths, A/B/C approval semantics, story/erotic mode dispatch or save-bundle keys.
+
+## Verification
+
+Adds `test:v450-player-interviewer-draft-persistence` for application model presence, AI/preview wiring, optimistic source revalidation, authoritative transaction/readback and the no-Character-write boundary. Full TypeScript/build validation compiles the new service.
+
+## Status
+
+`IMPLEMENTED / BLOCKING_CI_PENDING / PRE10_PARTIAL`; no applicant selection or real Character creation is performed in this unit.

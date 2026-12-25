@@ -24,6 +24,28 @@ export interface FactionAdmissionDecisionRecord {
   note?: string;
 }
 
+export interface FactionAdmissionInterviewerDraftV1 {
+  candidateId: string;
+  ordinal: 1 | 2 | 3;
+  interviewRole: string;
+  departmentPerspective: string;
+  selectionRationale: string;
+  /** Full Character panel snapshot only; deliberately has no CharacterId or entityVersion. */
+  character: Omit<Character, 'characterId' | 'entityVersion'>;
+}
+
+export interface FactionAdmissionPlayerInterviewV1 {
+  schemaVersion: 1;
+  status: 'candidate-drafts-ready';
+  generationRequestId: string;
+  preparedAtWorldHours: number;
+  sourceWorldVersion: number;
+  sourceFingerprint: string;
+  preferenceSnapshot: string;
+  candidates: FactionAdmissionInterviewerDraftV1[];
+  selectedCandidateIds: string[];
+  revision: 1;
+}
 export interface FactionAdmissionApplicationRecord {
   schemaVersion: 1;
   applicationId: string;
@@ -41,6 +63,8 @@ export interface FactionAdmissionApplicationRecord {
   selectedTerritorialOptions: FactionAdmissionTerritorialOption[];
   selectedMembershipOption?: FactionAdmissionMembershipOption;
   selectedJobOptions: FactionAdmissionJobOption[];
+  /** Optional PRE-10 player interviewer state; omitted in legacy A/B/C applications. */
+  playerInterview?: FactionAdmissionPlayerInterviewV1;
   reviewedAtWorldHours?: number;
   reviewedByCharacterId?: string;
   reviewEventId?: string;

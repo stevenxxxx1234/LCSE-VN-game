@@ -83,6 +83,8 @@ function cloneApplicationRecord(record: FactionAdmissionApplicationRecord): Fact
       ...row,
       eligibleSkills: row.eligibleSkills.map(skill => ({ ...skill })),
     })),
+    ...(record.playerInterview ? { playerInterview: structuredClone(record.playerInterview) } : {}),
+    ...(record.playerInterview ? { playerInterview: structuredClone(record.playerInterview) } : {}),
   };
 }
 

@@ -112,6 +112,8 @@ on:
       - services/playerJobInterviewCandidateService.ts
       - tests/v447-player-job-interviewer-ai-provider.test.mjs
       - tests/v448-player-job-interviewer-character-drafts.test.mjs
+      - docs/engineering/PRE_V20_72_PRE10_INTERVIEWER_DRAFT_PERSISTENCE_V450.md
+      - tests/v450-player-interviewer-draft-persistence.test.mjs
       - docs/engineering/PRE_V20_72_PRE10_INTERVIEWER_CHARACTER_DRAFTS_V448.md
       - tests/v446-player-job-interviewer-generation.test.mjs
       - docs/engineering/PRE_V20_72_PRE10_INTERVIEWER_CANDIDATE_GENERATION_V446.md
@@ -492,6 +494,9 @@ jobs:
 
       - name: Run V448 PRE-10 full Character panel draft preparation
         run: npm run test:v448-player-job-interviewer-character-drafts
+
+      - name: Run V450 PRE-10 persistent interviewer draft preparation
+        run: npm run test:v450-player-interviewer-draft-persistence
 
       - name: Run V442 TerritoryPopulation demographics and profile validation
         run: npm run test:v442-territory-population-model
