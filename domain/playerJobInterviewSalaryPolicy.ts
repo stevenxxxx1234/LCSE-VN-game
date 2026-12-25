@@ -52,3 +52,47 @@ export function quotePlayerInterviewSalaryV1(
   return { policyVersion: 'pre10-salary-quote-v1', baseAnnualSalary, minimumAnnualSalary,
     maximumAnnualSalary, quotedAnnualSalary, score, roundNumber: evidence.roundNumber };
 }
+
+/** Minimal structural projection of the persisted PRE-10 progress; no store access. */
+export interface SalaryBindingProgressV1 {
+  status: string;
+  currentRound: number;
+  maximumRounds: number;
+  rounds: Array<{ roundNumber: number; result?: InterviewSalaryEvidenceV1 & {
+    requestFingerprint: string;
+    professionFit: { jobs: Array<{ jobOpeningId: string }> };
+  } }>;
+  decisions?: Array<{ roundNumber: number; decision: string; resultRequestFingerprint: string }>;
+}
+
+/**
+ * Bind a quote to the explicitly finished round and the selected job.
+ * Caller must resolve the opening from the authoritative faction and application;
+ * this function does not authorize a contract or persist the quote.
+ */
+export function bindPlayerInterviewSalaryQuoteV1(input: {
+  progress: SalaryBindingProgressV1;
+  selectedJobOpeningIds: readonly string[];
+  opening: { id: string; annualSalary: number };
+}): InterviewSalaryQuoteV1 & { jobOpeningId: string; resultRequestFingerprint: string } {
+  const { progress, opening, selectedJobOpeningIds } = input;
+  if (!progress || progress.status !== 'passed' || progress.maximumRounds !== 7
+    || !Number.isInteger(progress.currentRound) || progress.currentRound < 1 || progress.currentRound > 7
+    || progress.rounds.length !== progress.currentRound) {
+    throw new Error('PLAYER_INTERVIEW_SALARY_FINISH_REQUIRED');
+  }
+  const receipts = progress.rounds.filter(row => row.roundNumber === progress.currentRound);
+  const decisions = (progress.decisions || []).filter(row => row.roundNumber === progress.currentRound);
+  const result = receipts[0]?.result;
+  if (receipts.length !== 1 || decisions.length !== 1 || decisions[0].decision !== 'finish-now'
+    || !result?.requestFingerprint || decisions[0].resultRequestFingerprint !== result.requestFingerprint) {
+    throw new Error('PLAYER_INTERVIEW_SALARY_FINISH_REQUIRED');
+  }
+  if (!opening?.id || selectedJobOpeningIds.filter(id => id === opening.id).length !== 1
+    || result.professionFit?.jobs.filter(job => job.jobOpeningId === opening.id).length !== 1) {
+    throw new Error('PLAYER_INTERVIEW_SALARY_JOB_MISMATCH');
+  }
+  // The round number comes from the receipt, not a caller-supplied score.
+  return { ...quotePlayerInterviewSalaryV1(opening.annualSalary, { ...result, roundNumber: receipts[0].roundNumber }),
+    jobOpeningId: opening.id, resultRequestFingerprint: result.requestFingerprint };
+}

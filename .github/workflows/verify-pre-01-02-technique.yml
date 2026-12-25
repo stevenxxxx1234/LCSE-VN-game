@@ -571,6 +571,9 @@ jobs:
       - name: Run V464 PRE-10 salary quotation policy
         run: npm run test:v464-player-interview-salary-policy
 
+      - name: Run V465 PRE-10 salary binding
+        run: npm run test:v465-interview-salary-binding
+
       - name: Run V442 TerritoryPopulation demographics and profile validation
         run: npm run test:v442-territory-population-model
 
