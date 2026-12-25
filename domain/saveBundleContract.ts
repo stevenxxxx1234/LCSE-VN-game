@@ -5,7 +5,15 @@ import { normalizeLcseRuntimeSnapshot, validateLcseRuntimeSnapshot } from './lcs
 import { validateWorldTickRuntimeState } from './worldTickRuntime';
 import { validateTechniqueDefinitionRecord } from './techniqueLibraryRules';
 import { validateTechniqueTemplateExampleRecord } from './techniqueTemplateExamples';
-import { validateProfessionDefinitionLibraryStateV1 } from './professionDefinitionLibrary';
+import {
+  createEmptyProfessionDefinitionLibraryStateV1,
+  resolveCurrentProfessionDefinitionCatalogV1,
+  validateProfessionDefinitionLibraryStateV1,
+} from './professionDefinitionLibrary';
+import {
+  createEmptyProfessionQualificationLibraryStateV1,
+  validateProfessionQualificationLibraryStateV1,
+} from './professionQualificationLibrary';
 import { isValidStoryArchiveSegments, MAX_STORY_ARCHIVE_SEGMENTS, isValidStoryArchiveManifest, isValidStoryArchiveEmbeddedPayload, isValidStoryArchiveLocalReference, type StoryArchiveSavePayload } from './storyArchiveRules';
 
 /** Contract for complete game-state backups. API credentials and media blobs are excluded. */
@@ -230,6 +238,26 @@ function normalizePersistedStore(key: string, raw: string, allowLegacyState = fa
         state.professionDefinitionLibrary as import('./professionDefinitionLibrary').ProfessionDefinitionLibraryStateV1,
       );
       if (errors.length) throw new Error(`职业定义库存档无效：${errors.join('；')}`);
+    }
+    const professionDefinitions = resolveCurrentProfessionDefinitionCatalogV1(
+      state.professionDefinitionLibrary as import('./professionDefinitionLibrary').ProfessionDefinitionLibraryStateV1
+        || createEmptyProfessionDefinitionLibraryStateV1(),
+      { includeRetired: true },
+    );
+    optionalShape('professionQualificationLibrary', value => {
+      return validateProfessionQualificationLibraryStateV1(
+        value as import('./professionQualificationLibrary').ProfessionQualificationLibraryStateV1,
+        professionDefinitions,
+      ).length === 0;
+    });
+    if (state.professionQualificationLibrary !== undefined) {
+      const qualificationErrors = validateProfessionQualificationLibraryStateV1(
+        state.professionQualificationLibrary as import('./professionQualificationLibrary').ProfessionQualificationLibraryStateV1,
+        professionDefinitions,
+      );
+      if (qualificationErrors.length) {
+        throw new Error(`职业资格定义库存档无效：${qualificationErrors.join('；')}`);
+      }
     }
     optionalShape('techniqueTemplateExamples', Array.isArray);
     if (Array.isArray(state.techniqueTemplateExamples)) {
