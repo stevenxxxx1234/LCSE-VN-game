@@ -401,7 +401,7 @@ assert.ok(rules.validateMemberCohort({
 assert.ok(rules.validateMemberCohort({
   ...memberCohort,
   count: 4,
-}, context).errors.includes('FACTION_MEMBER_COHORT_GENDER_DISTRIBUTION_TOTAL_MISMATCH'));
+}, context).errors.includes('FACTION_COHORT_MEMBER_GENDER_DISTRIBUTION_TOTAL_MISMATCH'));
 
 assert.ok(rules.validateMemberCohort({
   ...memberCohort,
