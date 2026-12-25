@@ -931,18 +931,30 @@ interface PlayerJobInterviewStrategyAssessmentSnapshotV1 {
   thresholdPreview: ReturnType<typeof calculatePlayerJobInterviewThresholdPreviewV1>;
   context: PlayerJobInterviewStrategyAssessmentContextV1;
   fingerprint: string;
+  roundNumber: 1 | 2 | 3 | 4 | 5 | 6 | 7;
+  progressRevision?: number;
   sourceWorldVersion: number;
   evaluatedAtWorldHours: number;
 }
 
 function resolvePlayerJobInterviewStrategyAssessmentSnapshotV1(input: {
   factionId: string; applicationId: string; actorCharacterId: string;
+  roundNumber?: 1 | 2 | 3 | 4 | 5 | 6 | 7;
 }): PlayerJobInterviewStrategyAssessmentSnapshotV1 {
+  const roundNumber=input.roundNumber ?? 1;
   const source=resolvePlayerInterviewSource(input.factionId,input.applicationId);
   if(source.applicantCharacterId!==input.actorCharacterId)throw new Error('PLAYER_JOB_INTERVIEW_ASSESSMENT_APPLICANT_MISMATCH');
   const interview=source.application.playerInterview;
-  if(!interview||interview.status!=='interviewers-materialized')throw new Error('PLAYER_JOB_INTERVIEW_ASSESSMENT_REQUIRES_MATERIALIZED_INTERVIEWERS');
-  const strategy=interview.strategy;
+  if(!interview)throw new Error('PLAYER_JOB_INTERVIEW_ASSESSMENT_REQUIRES_MATERIALIZED_INTERVIEWERS');
+  const progress=interview.roundProgress;
+  if(roundNumber===1){
+    if(interview.status!=='interviewers-materialized'||progress)throw new Error('PLAYER_JOB_INTERVIEW_ASSESSMENT_REQUIRES_FIRST_ROUND_PREPARATION');
+  }else if(interview.status!=='interview-in-progress'||!progress||progress.status!=='continued'
+    ||progress.currentRound!==roundNumber-1||progress.nextRoundNumber!==roundNumber
+    ||progress.rounds.length!==progress.currentRound){
+    throw new Error('PLAYER_JOB_INTERVIEW_ASSESSMENT_NEXT_ROUND_NOT_READY');
+  }
+  const strategy=roundNumber===1?interview.strategy:progress?.roundStrategies?.find(row=>row.round===roundNumber);
   if(!strategy||strategy.status!=='locked'||!strategy.general.locked)throw new Error('PLAYER_JOB_INTERVIEW_ASSESSMENT_REQUIRES_LOCKED_STRATEGY');
   if(strategy.executionStatus!=='not-executed'||strategy.itemOffer?.executionStatus&&strategy.itemOffer.executionStatus!=='not-executed'
     ||strategy.cashOffer?.executionStatus&&strategy.cashOffer.executionStatus!=='not-executed')throw new Error('PLAYER_JOB_INTERVIEW_ASSESSMENT_STRATEGY_ALREADY_EXECUTED');
@@ -1030,7 +1042,7 @@ function resolvePlayerJobInterviewStrategyAssessmentSnapshotV1(input: {
   }else if(strategy.mode==='erotic')throw new Error('PLAYER_JOB_INTERVIEW_ASSESSMENT_EROTIC_MODE_WITHOUT_AFFECTION_BRANCH');
 
   const context:PlayerJobInterviewStrategyAssessmentContextV1={
-    schemaVersion:1,applicationId:input.applicationId,factionName:faction.name,
+    schemaVersion:1,applicationId:input.applicationId,factionName:faction.name,roundNumber,
     ...(typeof (faction as any).organizationType==='string'&&(faction as any).organizationType?{organizationType:(faction as any).organizationType}:{}),
     jobs:openings.map(opening=>({jobOpeningId:opening.id,title:opening.title,description:opening.description,
       requiredSkillCategory:opening.requiredSkillCategory,requiredSkillSubCategory:opening.requiredSkillSubCategory,
@@ -1051,18 +1063,19 @@ function resolvePlayerJobInterviewStrategyAssessmentSnapshotV1(input: {
   // The evaluation transaction itself increments interview.revision and worldVersion;
   // including either here would make a freshly committed evaluation self-invalidating.
   const fingerprint=interviewFingerprint({
-    sourceFingerprint:source.fingerprint,
+    roundNumber,sourceFingerprint:source.fingerprint,
     strategyRequestFingerprint:strategy.requestFingerprint,selectedInterviewerIds:selectedIds,
     interviewerProfiles:selectedCharacters.map(row=>({characterId:row.characterId,name:row.name,gender:row.gender,age:row.age,
       description:row.description,personalityTraitsText:row.personalityTraitsText,motivation:row.motivation,preferences:row.preferences?.text||''})),
     reviewerRelations,professionFit,context,playerBalance,
   });
   return {source,interview,strategy,applicant,selectedCharacters,reviewerRelations,thresholdSelectedIds,professionFit,thresholdPreview,context,fingerprint,
-    sourceWorldVersion:worldVersion,evaluatedAtWorldHours:now};
+    roundNumber,progressRevision:progress?.revision,sourceWorldVersion:worldVersion,evaluatedAtWorldHours:now};
 }
 
 export async function evaluatePlayerJobInterviewStrategyForAdmission(input:{
   factionId:string;applicationId:string;actorCharacterId:string;requestId:string;aiConfig:AIConfig;
+  roundNumber?: 1 | 2 | 3 | 4 | 5 | 6 | 7;
 }):Promise<FactionAdmissionApplicationRecord>{
   if(!input||!INTERVIEW_PREPARATION_REQUEST_PATTERN.test(input.requestId||''))throw new Error('PLAYER_JOB_INTERVIEW_ASSESSMENT_REQUEST_ID_INVALID');
   if(!input.factionId?.trim()||!input.applicationId?.trim()||!input.actorCharacterId?.trim())throw new Error('PLAYER_JOB_INTERVIEW_ASSESSMENT_INPUT_INVALID');
@@ -1075,12 +1088,12 @@ export async function evaluatePlayerJobInterviewStrategyForAdmission(input:{
   }
   const aiReview=await generatePlayerJobInterviewStrategyTextAssessment(initial.context,initial.strategy.requestFingerprint,input.aiConfig);
   const quality=calculatePlayerJobInterviewStrategyQualityScoreV1(aiReview);
-  const requestFingerprint=interviewFingerprint({requestId:input.requestId,applicationId:input.applicationId,
+  const requestFingerprint=interviewFingerprint({requestId:input.requestId,applicationId:input.applicationId,roundNumber:initial.roundNumber,
     strategyRequestFingerprint:initial.strategy.requestFingerprint,evaluationFingerprint:initial.fingerprint,sourceFingerprint:initial.source.fingerprint});
   const evaluation:FactionAdmissionInterviewEvaluationV1={
     schemaVersion:1,status:'pre-scene-reviewed',requestId:input.requestId,requestFingerprint,
     evaluationFingerprint:initial.fingerprint,sourceFingerprint:initial.source.fingerprint,
-    strategyRequestFingerprint:initial.strategy.requestFingerprint,sourceWorldVersion:initial.sourceWorldVersion,
+    strategyRequestFingerprint:initial.strategy.requestFingerprint,roundNumber:initial.roundNumber,sourceWorldVersion:initial.sourceWorldVersion,
     evaluatedAtWorldHours:useGameStore.getState().gameTimeInHours,selectedInterviewerIds:[...initial.interview.selectedCandidateIds],
     system:{reviewers:initial.reviewerRelations.map(row=>({...row,thresholdSelected:initial.thresholdSelectedIds.includes(row.characterId)})),
       professionFit:initial.professionFit,thresholdPreview:initial.thresholdPreview},
@@ -1095,12 +1108,13 @@ export async function evaluatePlayerJobInterviewStrategyForAdmission(input:{
     expectedWorldVersion:initial.sourceWorldVersion,
     parameters:{factionId:input.factionId,applicationId:input.applicationId,requestId:input.requestId,
       sourceFingerprint:initial.source.fingerprint,strategyRequestFingerprint:initial.strategy.requestFingerprint,
-      evaluationFingerprint:initial.fingerprint,strategyQualityScore:quality.strategyQualityScore,
+      evaluationFingerprint:initial.fingerprint,roundNumber:initial.roundNumber,strategyQualityScore:quality.strategyQualityScore,
       relationshipValues:initial.reviewerRelations.map(row=>({characterId:row.characterId,interviewerToApplicantAffinity:row.interviewerToApplicantAffinity})),
       professionFitScore:initial.professionFit.overallScore},
     beforeExecute:async()=>{
-      const latest=resolvePlayerJobInterviewStrategyAssessmentSnapshotV1(input);
+      const latest=resolvePlayerJobInterviewStrategyAssessmentSnapshotV1({...input,roundNumber:initial.roundNumber});
       if(latest.source.fingerprint!==initial.source.fingerprint||latest.interview.revision!==initial.interview.revision
+        ||latest.progressRevision!==initial.progressRevision
         ||latest.strategy.status!=='locked'||latest.strategy.requestFingerprint!==initial.strategy.requestFingerprint
         ||latest.strategy.evaluation||latest.fingerprint!==initial.fingerprint)throw new Error('PLAYER_JOB_INTERVIEW_ASSESSMENT_SOURCE_CHANGED_REQUIRES_REVIEW');
     },
@@ -1108,29 +1122,53 @@ export async function evaluatePlayerJobInterviewStrategyForAdmission(input:{
       const countries=useWorldStore.getState().countries||[],factions=allWorldFactions(countries).filter(row=>row.id===input.factionId);
       if(factions.length!==1)throw new Error('PLAYER_JOB_INTERVIEW_ASSESSMENT_FACTION_NOT_FOUND');
       const applications=factions[0].factionAdmissionApplications||[],rows=applications.filter(row=>row.applicationId===input.applicationId);
-      if(rows.length!==1||!rows[0].playerInterview||rows[0].playerInterview.status!=='interviewers-materialized'
-        ||rows[0].playerInterview.revision!==initial.interview.revision||rows[0].playerInterview.strategy?.status!=='locked'
-        ||rows[0].playerInterview.strategy?.requestFingerprint!==initial.strategy.requestFingerprint||rows[0].playerInterview.strategy?.evaluation){
+      const liveInterview=rows[0]?.playerInterview,liveProgress=liveInterview?.roundProgress;
+      const liveStrategy=!liveInterview?undefined:initial.roundNumber===1?liveInterview.strategy
+        :liveProgress?.roundStrategies?.find(row=>row.round===initial.roundNumber);
+      const roundStateMatches=initial.roundNumber===1
+        ?liveInterview?.status==='interviewers-materialized'&&!liveProgress
+        :liveInterview?.status==='interview-in-progress'&&liveProgress?.status==='continued'
+          &&liveProgress.currentRound===initial.roundNumber-1&&liveProgress.nextRoundNumber===initial.roundNumber
+          &&liveProgress.revision===initial.progressRevision;
+      if(rows.length!==1||!liveInterview||!roundStateMatches||liveInterview.revision!==initial.interview.revision
+        ||liveStrategy?.status!=='locked'||liveStrategy.requestFingerprint!==initial.strategy.requestFingerprint||liveStrategy.evaluation){
         throw new Error('PLAYER_JOB_INTERVIEW_ASSESSMENT_APPLICATION_CHANGED');
       }
-      if(resolvePlayerJobInterviewStrategyAssessmentSnapshotV1(input).fingerprint!==initial.fingerprint)throw new Error('PLAYER_JOB_INTERVIEW_ASSESSMENT_COMMIT_SNAPSHOT_CHANGED');
-      const nextStrategy:FactionAdmissionInterviewStrategyV1={...rows[0].playerInterview.strategy!,evaluation};
-      const nextInterview:FactionAdmissionPlayerInterviewV1={...rows[0].playerInterview,strategy:nextStrategy,revision:rows[0].playerInterview.revision+1};
+      if(resolvePlayerJobInterviewStrategyAssessmentSnapshotV1({...input,roundNumber:initial.roundNumber}).fingerprint!==initial.fingerprint)
+        throw new Error('PLAYER_JOB_INTERVIEW_ASSESSMENT_COMMIT_SNAPSHOT_CHANGED');
+      const nextStrategy:FactionAdmissionInterviewStrategyV1={...liveStrategy,evaluation};
+      let nextInterview:FactionAdmissionPlayerInterviewV1;
+      if(initial.roundNumber===1){
+        nextInterview={...liveInterview,strategy:nextStrategy,revision:liveInterview.revision+1};
+      }else{
+        const roundStrategies=(liveProgress!.roundStrategies||[]).map(row=>row.round===initial.roundNumber?nextStrategy:row);
+        const nextProgress:FactionAdmissionInterviewProgressV1={...liveProgress!,roundStrategies,
+          revision:liveProgress!.revision+1,updatedAtWorldHours:useGameStore.getState().gameTimeInHours};
+        nextInterview={...liveInterview,roundProgress:nextProgress,revision:liveInterview.revision+1};
+      }
       const nextCountries=mapWorldFactions(countries,faction=>faction.id===input.factionId?{
         ...faction,factionAdmissionApplications:applications.map(application=>application.applicationId===input.applicationId?{...application,playerInterview:nextInterview}:application),
       }:faction);
       await useWorldStore.getState()._internal_setCountries(nextCountries);
       const savedFaction=allWorldFactions(useWorldStore.getState().countries||[]).find(row=>row.id===input.factionId);
       const savedRows=(savedFaction?.factionAdmissionApplications||[]).filter(row=>row.applicationId===input.applicationId);
-      if(savedRows.length!==1||JSON.stringify(savedRows[0].playerInterview?.strategy?.evaluation)!==JSON.stringify(evaluation)
-        ||savedRows[0].playerInterview?.revision!==nextInterview.revision)throw new Error('PLAYER_JOB_INTERVIEW_ASSESSMENT_READBACK_MISMATCH');
+      const savedInterview=savedRows[0]?.playerInterview;
+      const savedStrategy=!savedInterview?undefined:initial.roundNumber===1?savedInterview.strategy
+        :savedInterview.roundProgress?.roundStrategies?.find(row=>row.round===initial.roundNumber);
+      if(savedRows.length!==1||JSON.stringify(savedStrategy?.evaluation)!==JSON.stringify(evaluation)
+        ||savedInterview?.revision!==nextInterview.revision
+        ||(initial.roundNumber>1&&savedInterview?.roundProgress?.revision!==nextInterview.roundProgress?.revision))
+        throw new Error('PLAYER_JOB_INTERVIEW_ASSESSMENT_READBACK_MISMATCH');
       committed=savedRows[0];return savedRows[0];
     },
   });
   if(!committed){
     const faction=allWorldFactions(useWorldStore.getState().countries||[]).find(row=>row.id===input.factionId);
     const rows=(faction?.factionAdmissionApplications||[]).filter(row=>row.applicationId===input.applicationId);
-    const replayed=rows[0]?.playerInterview?.strategy?.evaluation;
+    const replayInterview=rows[0]?.playerInterview;
+    const replayStrategy=!replayInterview?undefined:initial.roundNumber===1?replayInterview.strategy
+      :replayInterview.roundProgress?.roundStrategies?.find(row=>row.round===initial.roundNumber);
+    const replayed=replayStrategy?.evaluation;
     if(rows.length!==1||!replayed||replayed.requestId!==input.requestId||replayed.requestFingerprint!==requestFingerprint
       ||replayed.evaluationFingerprint!==initial.fingerprint)throw new Error('PLAYER_JOB_INTERVIEW_ASSESSMENT_POST_COMMIT_READBACK_MISMATCH');
     return structuredClone(rows[0]);

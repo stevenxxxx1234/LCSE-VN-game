@@ -103,8 +103,12 @@ export function FactionAdmissionInterviewPanel({ factionId, applicantCharacterId
   const [message, setMessage] = useState('');
   const inventory = useInventoryStore(state => state.inventory);
   const protagonist = useCharacterStore(state => state.getProtagonist());
-  const savedStrategy = interview?.strategy;
   const roundProgress = interview?.roundProgress;
+  const activeRoundNumber = interview?.status === 'interview-in-progress' && roundProgress?.status === 'continued'
+    ? roundProgress.nextRoundNumber || ((roundProgress.currentRound + 1) as 2 | 3 | 4 | 5 | 6 | 7)
+    : 1;
+  const savedStrategy = activeRoundNumber === 1 ? interview?.strategy
+    : roundProgress?.roundStrategies?.find(row => row.round === activeRoundNumber);
   const [generalStrategyText, setGeneralStrategyText] = useState(savedStrategy?.general.text || '');
   const [generalStrategyLocked, setGeneralStrategyLocked] = useState(savedStrategy?.general.locked || false);
   const [offeredItemIds, setOfferedItemIds] = useState<string[]>(savedStrategy?.itemOffer?.itemIds || []);
@@ -125,7 +129,8 @@ export function FactionAdmissionInterviewPanel({ factionId, applicantCharacterId
   }, [application.applicationId, interview?.generationRequestId, interview?.revision, candidateIds]);
 
   useEffect(() => {
-    const saved = interview?.strategy;
+    const saved = activeRoundNumber === 1 ? interview?.strategy
+      : interview?.roundProgress?.roundStrategies?.find(row => row.round === activeRoundNumber);
     setGeneralStrategyText(saved?.general.text || '');
     setGeneralStrategyLocked(saved?.general.locked || false);
     setOfferedItemIds(saved?.itemOffer?.itemIds || []);
@@ -140,7 +145,7 @@ export function FactionAdmissionInterviewPanel({ factionId, applicantCharacterId
     setAffectionStrategyText(saved?.affectionOffer?.description || '');
     setAffectionStrategyLocked(saved?.affectionOffer?.locked || false);
     setConfirmStrategyLock(false);
-  }, [application.applicationId, interview?.revision, interview?.strategy?.revision]);
+  }, [application.applicationId, interview?.revision, activeRoundNumber, savedStrategy?.revision, savedStrategy?.evaluation?.evaluationFingerprint]);
 
   const toggleCandidate = (candidateId: string, checked: boolean) => {
     setSelectedIds(current => {
@@ -190,10 +195,12 @@ export function FactionAdmissionInterviewPanel({ factionId, applicantCharacterId
     && candidate.materializedCharacterId
     && candidate.character.gender === '女性'
   );
-  const strategyIsLocked = interview?.strategy?.status === 'locked';
+  const strategyIsLocked = savedStrategy?.status === 'locked';
 
   const saveStrategy = async (lockStrategy: boolean) => {
-    if (busy || strategyIsLocked || interview?.status !== 'interviewers-materialized') return;
+    if (busy || strategyIsLocked || !((activeRoundNumber === 1 && interview?.status === 'interviewers-materialized' && !roundProgress)
+      || (activeRoundNumber > 1 && interview?.status === 'interview-in-progress' && roundProgress?.status === 'continued'
+        && roundProgress.nextRoundNumber === activeRoundNumber))) return;
     setBusy(true);
     setError('');
     setMessage('');
@@ -205,6 +212,7 @@ export function FactionAdmissionInterviewPanel({ factionId, applicantCharacterId
         applicationId: application.applicationId,
         actorCharacterId: applicantCharacterId,
         requestId: makeRequestId('strategy'),
+        roundNumber: activeRoundNumber as 1 | 2 | 3 | 4 | 5 | 6 | 7,
         generalText: generalStrategyText,
         generalLocked: generalStrategyLocked,
         itemOffer: offeredItemIds.length ? {
@@ -238,12 +246,15 @@ export function FactionAdmissionInterviewPanel({ factionId, applicantCharacterId
   };
 
   const evaluateStrategy = async () => {
-    if (busy || interview?.status !== 'interviewers-materialized' || interview.strategy?.status !== 'locked' || interview.strategy.evaluation) return;
+    if (busy || !savedStrategy || savedStrategy.status !== 'locked' || savedStrategy.evaluation
+      || !((activeRoundNumber === 1 && interview?.status === 'interviewers-materialized' && !roundProgress)
+        || (activeRoundNumber > 1 && interview?.status === 'interview-in-progress' && roundProgress?.status === 'continued'
+          && roundProgress.nextRoundNumber === activeRoundNumber))) return;
     setBusy(true); setError(''); setMessage('');
     try {
       await evaluatePlayerJobInterviewStrategyForAdmission({
         factionId, applicationId: application.applicationId, actorCharacterId: applicantCharacterId,
-        requestId: makeRequestId('strategy-review'), aiConfig,
+        requestId: makeRequestId('strategy-review'), roundNumber: activeRoundNumber as 1 | 2 | 3 | 4 | 5 | 6 | 7, aiConfig,
       });
       setMessage('策略文本与系统数值评估已保存。当前仍未生成面试场景、扣除资金、转移物品或改变关系；最终结果要在场景轮次结束后判定。');
     } catch (reason) { setError(reason instanceof Error ? reason.message : String(reason)); }
@@ -436,14 +447,15 @@ export function FactionAdmissionInterviewPanel({ factionId, applicantCharacterId
           </div>;
         })()}
       {interview.status === 'interview-in-progress' && roundProgress?.status === 'continued'
-        && roundProgress.nextRoundNumber && <div className="space-y-1 rounded border border-indigo-900/60 bg-gray-950/60 p-3">
+        && roundProgress.nextRoundNumber && !savedStrategy && <div className="space-y-1 rounded border border-indigo-900/60 bg-gray-950/60 p-3">
           <p className="text-xs font-semibold text-indigo-200">已确认继续面试 · 下一轮：第 {roundProgress.nextRoundNumber}/7 轮</p>
           <p className="text-[10px] text-gray-400">上一轮结果和继续决定已持久化。下一步将依据当前面试官关系与职业匹配状态配置新一轮策略；当前尚未生成下一轮场景。</p>
         </div>}
-      {interview.status === 'interviewers-materialized' && <div className="space-y-3 rounded border border-sky-900/60 bg-gray-950/40 p-3">
+      {(interview.status === 'interviewers-materialized' || (interview.status === 'interview-in-progress' && roundProgress?.status === 'continued'))
+        && <div className="space-y-3 rounded border border-sky-900/60 bg-gray-950/40 p-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <div className="text-xs font-semibold text-sky-200">PRE-10 · 第 1 轮面试策略</div>
+            <div className="text-xs font-semibold text-sky-200">PRE-10 · 第 {activeRoundNumber} 轮面试策略</div>
             <p className="text-[10px] text-gray-400">可提交物品研究成果/礼物意向、资金方案和（有女性面试官时）情爱互动策略。仅记录意向，不会在锁定时扣款或转移物品。</p>
           </div>
           <span className="text-[10px] text-gray-400">{strategyIsLocked ? '本轮策略已锁定' : savedStrategy ? '草稿已保存，可继续编辑' : '尚未保存策略'}</span>
@@ -476,11 +488,11 @@ export function FactionAdmissionInterviewPanel({ factionId, applicantCharacterId
             {savedStrategy.evaluation.aiReview.affectionOfferReview&&<p>情爱策略连贯性：{savedStrategy.evaluation.aiReview.affectionOfferReview.coherenceScore}/100 · {savedStrategy.evaluation.aiReview.affectionOfferReview.summary}</p>}
             {savedStrategy.evaluation.aiReview.riskFlags.length>0&&<p className="text-amber-300">风险提示：{savedStrategy.evaluation.aiReview.riskFlags.join('；')}</p>}
             <p className="text-[10px] text-amber-300">这是场景前策略评估，不是最终面试通过或录用结论。当前尚未生成面试场景、转移物品、扣除资金或改变关系。</p>
-            {!interview.roundProgress && <div className="flex flex-wrap items-center gap-2 border-t border-gray-800 pt-2">
+            {activeRoundNumber === 1 && !interview.roundProgress && <div className="flex flex-wrap items-center gap-2 border-t border-gray-800 pt-2">
               <p className="flex-1 text-[10px] text-gray-400">评估证据仍有效时，可开始第 1 轮。场景和轮次回执将同一事务提交；本轮不会直接判定最终录用。</p>
               <button type="button" disabled={busy} onClick={startInterviewRound}
                 className="rounded bg-indigo-700 px-3 py-2 text-[10px] font-semibold text-white disabled:opacity-40">
-                {busy ? '场景生成中…' : '开始第 1 轮面试'}
+                {busy ? '场景生成中…' : `开始第 ${activeRoundNumber} 轮面试`}
               </button>
             </div>}
           </div>}

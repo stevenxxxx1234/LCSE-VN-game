@@ -15,7 +15,7 @@ export interface PlayerJobInterviewStrategyAssessmentItemV1 {
   itemId: string; name: string; description: string; category: string; type: string; grade: string; value: number;
 }
 export interface PlayerJobInterviewStrategyAssessmentContextV1 {
-  schemaVersion: 1; applicationId: string; factionName: string; organizationType?: string;
+  schemaVersion: 1; applicationId: string; factionName: string; roundNumber: 1 | 2 | 3 | 4 | 5 | 6 | 7; organizationType?: string;
   jobs: PlayerJobInterviewStrategyAssessmentJobV1[];
   interviewers: PlayerJobInterviewStrategyAssessmentInterviewerV1[];
   strategy: {
@@ -102,9 +102,10 @@ function validateInterviewer(value: unknown): PlayerJobInterviewStrategyAssessme
 }
 export function validatePlayerJobInterviewStrategyAssessmentContextV1(value: unknown): PlayerJobInterviewStrategyAssessmentContextV1 {
   if(!record(value))throw new Error('PLAYER_JOB_INTERVIEW_ASSESSMENT_CONTEXT_INVALID');
-  keys(value,['schemaVersion','applicationId','factionName','organizationType','jobs','interviewers','strategy'],'context');
+  keys(value,['schemaVersion','applicationId','factionName','roundNumber','organizationType','jobs','interviewers','strategy'],'context');
   if(value.schemaVersion!==1)throw new Error('PLAYER_JOB_INTERVIEW_ASSESSMENT_CONTEXT_VERSION_INVALID');
   const applicationId=textValue(value.applicationId,'申请 ID',180), factionName=textValue(value.factionName,'组织名称',100);
+  const roundNumber=intValue(value.roundNumber,'面试轮次',1,7) as 1|2|3|4|5|6|7;
   const organizationType=value.organizationType===undefined?undefined:textValue(value.organizationType,'组织类型',80,false);
   if(!Array.isArray(value.jobs)||value.jobs.length<1||value.jobs.length>50)throw new Error('PLAYER_JOB_INTERVIEW_ASSESSMENT_JOB_SET_INVALID');
   const jobs=value.jobs.map(validateJob);
@@ -154,7 +155,7 @@ export function validatePlayerJobInterviewStrategyAssessmentContextV1(value: unk
     affectionOffer={description:textValue(value.strategy.affectionOffer.description,'情爱互动策略',2000),targetNames};
   }
   if(value.strategy.mode==='erotic'&&!affectionOffer)throw new Error('PLAYER_JOB_INTERVIEW_ASSESSMENT_EROTIC_BRANCH_MISSING');
-  return {schemaVersion:1,applicationId,factionName,...(organizationType?{organizationType}:{}),jobs,interviewers,
+  return {schemaVersion:1,applicationId,factionName,roundNumber,...(organizationType?{organizationType}:{}),jobs,interviewers,
     strategy:{generalText,mode:value.strategy.mode,...(itemOffer?{itemOffer}:{}),...(cashOffer?{cashOffer}:{}),...(affectionOffer?{affectionOffer}:{})}};
 }
 function recordResponse(value:unknown,label:string):Record<string,unknown>{if(!record(value))throw new Error('PLAYER_JOB_INTERVIEW_ASSESSMENT_RESPONSE_INVALID:'+label);return value;}

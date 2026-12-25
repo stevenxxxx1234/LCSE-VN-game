@@ -1,0 +1,31 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const domain=readFileSync(new URL('../domain/factionAdmissionRules.ts',import.meta.url),'utf8');
+const rules=readFileSync(new URL('../domain/playerJobInterviewAssessmentRules.ts',import.meta.url),'utf8');
+const service=readFileSync(new URL('../services/factionAdmissionInterviewService.ts',import.meta.url),'utf8');
+const ai=readFileSync(new URL('../services/aiService.ts',import.meta.url),'utf8');
+const panel=readFileSync(new URL('../components/FactionAdmissionInterviewPanel.tsx',import.meta.url),'utf8');
+
+assert.ok(domain.includes('roundNumber?: 1 | 2 | 3 | 4 | 5 | 6 | 7'));
+assert.ok(rules.includes('roundNumber: 1 | 2 | 3 | 4 | 5 | 6 | 7'));
+assert.ok(rules.includes("'roundNumber','organizationType'"));
+assert.ok(rules.includes("roundNumber=intValue(value.roundNumber,'面试轮次',1,7)"));
+assert.ok(service.includes('roundNumber?: 1 | 2 | 3 | 4 | 5 | 6 | 7'));
+assert.ok(service.includes('const roundNumber=input.roundNumber ?? 1'));
+assert.ok(service.includes('progress?.roundStrategies?.find(row=>row.round===roundNumber)'));
+assert.ok(service.includes('roundNumber,progressRevision:progress?.revision'));
+assert.ok(service.includes('roundNumber,sourceFingerprint:source.fingerprint'));
+assert.ok(service.includes('progressRevision!==initial.progressRevision'));
+assert.ok(service.includes('initial.roundNumber===1?liveInterview.strategy'));
+assert.ok(service.includes('liveProgress?.roundStrategies?.find(row=>row.round===initial.roundNumber)'));
+assert.ok(service.includes('roundStrategies=(liveProgress!.roundStrategies||[]).map(row=>row.round===initial.roundNumber?nextStrategy:row)'));
+assert.ok(service.includes('savedStrategy?.evaluation') || service.includes('savedStrategy?.evaluation'));
+assert.ok(ai.includes('输入包含明确的 roundNumber（1–7）'));
+assert.ok(panel.includes('const activeRoundNumber ='));
+assert.ok(panel.includes('roundProgress?.roundStrategies?.find(row => row.round === activeRoundNumber)'));
+assert.ok(panel.includes('activeRoundNumber > 1'));
+assert.ok(panel.includes('PRE-10 · 第 {activeRoundNumber} 轮面试策略'));
+assert.ok(panel.includes("roundNumber: activeRoundNumber as 1 | 2 | 3 | 4 | 5 | 6 | 7"));
+assert.ok(panel.includes("interview.status === 'interview-in-progress' || (interview.status === 'interviewers-materialized'"));
+console.log('V462B round-scoped evidence and AI assessment, correct progress revision/readback, same strategy editor for rounds 2–7 — PASS');

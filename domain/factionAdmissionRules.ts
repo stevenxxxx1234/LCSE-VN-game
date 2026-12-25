@@ -57,6 +57,8 @@ export interface FactionAdmissionInterviewEvaluationV1 {
   evaluationFingerprint: string;
   sourceFingerprint: string;
   strategyRequestFingerprint: string;
+  /** Optional for legacy V456 round-one evaluation snapshots. */
+  roundNumber?: 1 | 2 | 3 | 4 | 5 | 6 | 7;
   sourceWorldVersion: number;
   evaluatedAtWorldHours: number;
   selectedInterviewerIds: string[];

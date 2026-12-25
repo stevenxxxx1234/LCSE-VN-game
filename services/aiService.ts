@@ -357,7 +357,7 @@ export async function generatePlayerJobInterviewStrategyTextAssessment(
   const provider=getAiProvider(aiConfig) as any;
   if(typeof provider.generateJsonWithSystem!=='function')throw new Error('当前 AI 提供方不支持结构化策略评估。');
   const systemPrompt=`你是玩家求职面试的策略文本评估器，不是世界状态写入器，也不是最终录用裁决器。
-只依据输入的岗位、组织、面试官公开面板信息和玩家策略文本，评估逻辑、因果链、岗位目标匹配、针对性，以及可选物品/资金/情爱分支是否与目标一致。
+输入包含明确的 roundNumber（1–7）。只评估该轮新提交的策略相对于前序面试轮次的适配，不得把新一轮当作首轮，也不得臆造前序策略内容；只依据输入的岗位、组织、面试官公开面板信息和玩家策略文本，评估逻辑、因果链、岗位目标匹配、针对性，以及可选物品/资金/情爱分支是否与目标一致。
 禁止猜测或修改人物好感度、技能等阶、职业资格、余额、物品所有权、股权、组织资产、真实内心状态、关系变化或录用结果；这些均由确定性领域规则或后续实际场景系统处理。
 所有 evidenceQuotes 必须逐字引用输入中的至少四个字符的连续片段，不得伪造。没有依据的主张应降低分数并指出风险。
 严格返回 JSON：schemaVersion=1、applicationId、strategyRequestFingerprint、overall{logicScore,causalScore,jobAlignmentScore,targetSpecificityScore,summary,evidenceQuotes}、interviewerReviews[{characterId,targetingScore,summary,evidenceQuotes}]、可选 itemOfferReview{relevanceScore,summary,evidenceQuotes}、可选 cashOfferReview{purposeFitScore,summary,evidenceQuotes}、可选 affectionOfferReview{coherenceScore,summary,evidenceQuotes}、riskFlags[]。分数必须是0到100整数；面试官评估必须与输入面试官逐一对应；不存在的分支不得输出评估。不得输出额外字段。
