@@ -13,6 +13,7 @@ assert.ok(admissionRules.includes('revision: number;'));
 assert.ok(interviewService.includes('export async function selectPlayerJobInterviewersForAdmission('));
 assert.ok(interviewService.includes('validatePlayerJobInterviewerSelectionV1(candidateIds, input.selectedCandidateIds)'));
 assert.ok(interviewService.includes('PLAYER_JOB_INTERVIEW_SELECTED_CANDIDATE_NAME_ALREADY_EXISTS'));
+assert.ok(interviewService.includes('assertInterviewerNamesRemainAvailable(drafts.map(row => row.character.name))'));
 assert.ok(interviewService.includes("commandType: 'faction.admission.interview.select'"));
 assert.ok(interviewService.includes('beforeExecute: async () =>'));
 assert.ok(interviewService.includes('PLAYER_JOB_INTERVIEW_SOURCE_CHANGED_REQUIRES_REGENERATION'));

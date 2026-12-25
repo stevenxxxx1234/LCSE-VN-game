@@ -22,6 +22,7 @@ assert.ok(interviewRules.includes('validatePlayerJobInterviewerSelectionV1'));
 assert.ok(persistence.includes('preparePlayerJobInterviewerCharacterDrafts({ context: initial.context, candidates: seeds })'));
 assert.ok(persistence.includes('beforeExecute: async () =>'));
 assert.ok(persistence.includes('PLAYER_JOB_INTERVIEW_SOURCE_CHANGED_REQUIRES_RETRY'));
+assert.ok(persistence.includes('assertInterviewerNamesRemainAvailable(drafts.map(row => row.character.name))'));
 assert.ok(persistence.includes('executeAuthoritativeMutation({'));
 assert.ok(persistence.includes('faction.admission.interview.prepare'));
 assert.ok(persistence.includes('const playerInterview: FactionAdmissionPlayerInterviewV1 = {'));

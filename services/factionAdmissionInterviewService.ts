@@ -175,8 +175,10 @@ export async function preparePlayerJobInterviewForAdmission(input: {
       if (latest.application.playerInterview || latest.applicantCharacterId !== input.actorCharacterId || latest.fingerprint !== initial.fingerprint) {
         throw new Error('PLAYER_JOB_INTERVIEW_SOURCE_CHANGED_REQUIRES_RETRY');
       }
+      assertInterviewerNamesRemainAvailable(drafts.map(row => row.character.name));
     },
     mutate: async () => {
+      assertInterviewerNamesRemainAvailable(drafts.map(row => row.character.name));
       const countries = useWorldStore.getState().countries || [];
       const faction = allWorldFactions(countries).find(row => row.id === input.factionId);
       if (!faction) throw new Error('PLAYER_JOB_INTERVIEW_FACTION_NOT_FOUND_AT_COMMIT');
