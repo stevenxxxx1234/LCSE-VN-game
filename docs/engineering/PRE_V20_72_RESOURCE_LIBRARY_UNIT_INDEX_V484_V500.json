@@ -1,0 +1,368 @@
+{
+  "schemaVersion": 1,
+  "stage": "V20.72.0-preparatory-engineering",
+  "branch": "feature/pre-01-02-technique-progression",
+  "sourceHead": "b64cf7fef4eaaa3a721f4340bc2784371efc25d54f8accf9e278a9094de41415",
+  "repositoryPushedAt": "2026-12-25T19:26:01Z",
+  "treeEntryCount": 1586,
+  "stageAcceptance": "NOT_ACCEPTED",
+  "latestExactHeadRun": null,
+  "note": "This is a live artifact inventory. Artifact presence or a single CI run is not full PRE-01–PRE-12 or V20.72.0-preparatory release acceptance.",
+  "units": [
+    {
+      "id": "PRE-09/V484",
+      "name": "Course/Facility tri-state resolver",
+      "files": [
+        "domain/professionFacilityCourseBindings.ts",
+        "tests/v484-profession-facility-course-bindings.test.mjs",
+        "docs/engineering/PRE_V20_72_PRE09_FACILITY_COURSE_CROSS_BINDINGS_V484.md"
+      ],
+      "script": "test:v484-profession-facility-course-bindings",
+      "artifacts": [
+        {
+          "path": "domain/professionFacilityCourseBindings.ts",
+          "present": false
+        },
+        {
+          "path": "tests/v484-profession-facility-course-bindings.test.mjs",
+          "present": false
+        },
+        {
+          "path": "docs/engineering/PRE_V20_72_PRE09_FACILITY_COURSE_CROSS_BINDINGS_V484.md",
+          "present": false
+        }
+      ],
+      "packageScriptPresent": false,
+      "workflowStepPresent": false
+    },
+    {
+      "id": "PRE-09/V485",
+      "name": "Facility blueprint browser editor",
+      "files": [
+        "components/ProfessionFacilityLibraryPanel.tsx",
+        "tests/v485-profession-facility-library-ui.test.mjs",
+        "docs/engineering/PRE_V20_72_PRE09_PROFESSION_FACILITY_LIBRARY_UI_V485.md"
+      ],
+      "script": "test:v485-profession-facility-library-ui",
+      "artifacts": [
+        {
+          "path": "components/ProfessionFacilityLibraryPanel.tsx",
+          "present": false
+        },
+        {
+          "path": "tests/v485-profession-facility-library-ui.test.mjs",
+          "present": false
+        },
+        {
+          "path": "docs/engineering/PRE_V20_72_PRE09_PROFESSION_FACILITY_LIBRARY_UI_V485.md",
+          "present": false
+        }
+      ],
+      "packageScriptPresent": false,
+      "workflowStepPresent": false
+    },
+    {
+      "id": "PRE-09/V486",
+      "name": "Book definition domain catalog",
+      "files": [
+        "domain/professionBookCatalog.ts",
+        "tests/v486-profession-book-catalog.test.mjs",
+        "docs/engineering/PRE_V20_72_PRE09_PROFESSION_BOOK_CATALOG_V486.md"
+      ],
+      "script": "test:v486-profession-book-catalog",
+      "artifacts": [
+        {
+          "path": "domain/professionBookCatalog.ts",
+          "present": false
+        },
+        {
+          "path": "tests/v486-profession-book-catalog.test.mjs",
+          "present": false
+        },
+        {
+          "path": "docs/engineering/PRE_V20_72_PRE09_PROFESSION_BOOK_CATALOG_V486.md",
+          "present": false
+        }
+      ],
+      "packageScriptPresent": false,
+      "workflowStepPresent": false
+    },
+    {
+      "id": "PRE-09/V487",
+      "name": "Book WorldStore and SaveBundle",
+      "files": [
+        "tests/v487-profession-book-catalog-world-store-save.test.mjs",
+        "docs/engineering/PRE_V20_72_PRE09_PROFESSION_BOOK_CATALOG_STORE_SAVE_V487.md"
+      ],
+      "script": "test:v487-profession-book-catalog-world-store-save",
+      "artifacts": [
+        {
+          "path": "tests/v487-profession-book-catalog-world-store-save.test.mjs",
+          "present": false
+        },
+        {
+          "path": "docs/engineering/PRE_V20_72_PRE09_PROFESSION_BOOK_CATALOG_STORE_SAVE_V487.md",
+          "present": false
+        }
+      ],
+      "packageScriptPresent": false,
+      "workflowStepPresent": false
+    },
+    {
+      "id": "PRE-09/V488",
+      "name": "Book browser editor",
+      "files": [
+        "components/ProfessionBookLibraryPanel.tsx",
+        "tests/v488-profession-book-library-ui.test.mjs",
+        "docs/engineering/PRE_V20_72_PRE09_PROFESSION_BOOK_LIBRARY_UI_V488.md"
+      ],
+      "script": "test:v488-profession-book-library-ui",
+      "artifacts": [
+        {
+          "path": "components/ProfessionBookLibraryPanel.tsx",
+          "present": false
+        },
+        {
+          "path": "tests/v488-profession-book-library-ui.test.mjs",
+          "present": false
+        },
+        {
+          "path": "docs/engineering/PRE_V20_72_PRE09_PROFESSION_BOOK_LIBRARY_UI_V488.md",
+          "present": false
+        }
+      ],
+      "packageScriptPresent": false,
+      "workflowStepPresent": false
+    },
+    {
+      "id": "PRE-09/V489",
+      "name": "Tool definition domain catalog",
+      "files": [
+        "domain/professionToolCatalog.ts",
+        "tests/v489-profession-tool-catalog.test.mjs",
+        "docs/engineering/PRE_V20_72_PRE09_PROFESSION_TOOL_CATALOG_V489.md"
+      ],
+      "script": "test:v489-profession-tool-catalog",
+      "artifacts": [
+        {
+          "path": "domain/professionToolCatalog.ts",
+          "present": false
+        },
+        {
+          "path": "tests/v489-profession-tool-catalog.test.mjs",
+          "present": false
+        },
+        {
+          "path": "docs/engineering/PRE_V20_72_PRE09_PROFESSION_TOOL_CATALOG_V489.md",
+          "present": false
+        }
+      ],
+      "packageScriptPresent": false,
+      "workflowStepPresent": false
+    },
+    {
+      "id": "PRE-09/V490",
+      "name": "Tool WorldStore and SaveBundle",
+      "files": [
+        "tests/v490-profession-tool-catalog-world-store-save.test.mjs",
+        "docs/engineering/PRE_V20_72_PRE09_PROFESSION_TOOL_CATALOG_STORE_SAVE_V490.md"
+      ],
+      "script": "test:v490-profession-tool-catalog-world-store-save",
+      "artifacts": [
+        {
+          "path": "tests/v490-profession-tool-catalog-world-store-save.test.mjs",
+          "present": false
+        },
+        {
+          "path": "docs/engineering/PRE_V20_72_PRE09_PROFESSION_TOOL_CATALOG_STORE_SAVE_V490.md",
+          "present": false
+        }
+      ],
+      "packageScriptPresent": false,
+      "workflowStepPresent": false
+    },
+    {
+      "id": "PRE-09/V491",
+      "name": "Profession Tool browser editor",
+      "files": [
+        "components/ProfessionToolLibraryPanel.tsx",
+        "tests/v491-profession-tool-library-ui.test.mjs",
+        "docs/engineering/PRE_V20_72_PRE09_PROFESSION_TOOL_LIBRARY_UI_V491.md"
+      ],
+      "script": "test:v491-profession-tool-library-ui",
+      "artifacts": [
+        {
+          "path": "components/ProfessionToolLibraryPanel.tsx",
+          "present": false
+        },
+        {
+          "path": "tests/v491-profession-tool-library-ui.test.mjs",
+          "present": false
+        },
+        {
+          "path": "docs/engineering/PRE_V20_72_PRE09_PROFESSION_TOOL_LIBRARY_UI_V491.md",
+          "present": false
+        }
+      ],
+      "packageScriptPresent": false,
+      "workflowStepPresent": false
+    },
+    {
+      "id": "PRE-09/V492",
+      "name": "Book/Tool tri-state resource resolver",
+      "files": [
+        "domain/professionResourceReferenceBindings.ts",
+        "tests/v492-profession-resource-reference-bindings.test.mjs",
+        "docs/engineering/PRE_V20_72_PRE09_BOOK_TOOL_CROSS_CATALOG_BINDINGS_V492.md"
+      ],
+      "script": "test:v492-profession-resource-reference-bindings",
+      "artifacts": [
+        {
+          "path": "domain/professionResourceReferenceBindings.ts",
+          "present": false
+        },
+        {
+          "path": "tests/v492-profession-resource-reference-bindings.test.mjs",
+          "present": false
+        },
+        {
+          "path": "docs/engineering/PRE_V20_72_PRE09_BOOK_TOOL_CROSS_CATALOG_BINDINGS_V492.md",
+          "present": false
+        }
+      ],
+      "packageScriptPresent": false,
+      "workflowStepPresent": false
+    },
+    {
+      "id": "PRE-09/V493",
+      "name": "Book/Tool transaction gates",
+      "files": [
+        "tests/v493-profession-resource-transaction-gates.test.mjs",
+        "docs/engineering/PRE_V20_72_PRE09_BOOK_TOOL_TRANSACTION_GATES_V493.md"
+      ],
+      "script": "test:v493-profession-resource-transaction-gates",
+      "artifacts": [
+        {
+          "path": "tests/v493-profession-resource-transaction-gates.test.mjs",
+          "present": false
+        },
+        {
+          "path": "docs/engineering/PRE_V20_72_PRE09_BOOK_TOOL_TRANSACTION_GATES_V493.md",
+          "present": false
+        }
+      ],
+      "packageScriptPresent": false,
+      "workflowStepPresent": false
+    },
+    {
+      "id": "PRE-09/V494",
+      "name": "Tool UI follow-up unit",
+      "files": [
+        "tests/v494-profession-tool-library-ui.test.mjs",
+        "docs/engineering/PRE_V20_72_PRE09_PROFESSION_TOOL_LIBRARY_UI_V494.md"
+      ],
+      "script": "test:v494-profession-tool-library-ui",
+      "artifacts": [
+        {
+          "path": "tests/v494-profession-tool-library-ui.test.mjs",
+          "present": false
+        },
+        {
+          "path": "docs/engineering/PRE_V20_72_PRE09_PROFESSION_TOOL_LIBRARY_UI_V494.md",
+          "present": false
+        }
+      ],
+      "packageScriptPresent": false,
+      "workflowStepPresent": false
+    },
+    {
+      "id": "PRE-09/V495",
+      "name": "Existing Item/book-study boundary audit",
+      "files": [
+        "tests/v495-existing-item-book-study-boundary.test.mjs",
+        "docs/engineering/PRE_V20_72_PRE09_EXISTING_ITEM_BOOK_STUDY_BOUNDARY_V495.md"
+      ],
+      "script": "test:v495-existing-item-book-study-boundary",
+      "artifacts": [
+        {
+          "path": "tests/v495-existing-item-book-study-boundary.test.mjs",
+          "present": false
+        },
+        {
+          "path": "docs/engineering/PRE_V20_72_PRE09_EXISTING_ITEM_BOOK_STUDY_BOUNDARY_V495.md",
+          "present": false
+        }
+      ],
+      "packageScriptPresent": false,
+      "workflowStepPresent": false
+    },
+    {
+      "id": "PRE-09/V496",
+      "name": "Profession resource snapshot rebind domain",
+      "files": [
+        "domain/professionResourceSnapshotRebinding.ts",
+        "tests/v496-profession-resource-snapshot-rebinding.test.mjs",
+        "docs/engineering/PRE_V20_72_PRE09_RESOURCE_SNAPSHOT_REBINDING_V496.md"
+      ],
+      "script": "test:v496-profession-resource-snapshot-rebinding",
+      "artifacts": [
+        {
+          "path": "domain/professionResourceSnapshotRebinding.ts",
+          "present": false
+        },
+        {
+          "path": "tests/v496-profession-resource-snapshot-rebinding.test.mjs",
+          "present": false
+        },
+        {
+          "path": "docs/engineering/PRE_V20_72_PRE09_RESOURCE_SNAPSHOT_REBINDING_V496.md",
+          "present": false
+        }
+      ],
+      "packageScriptPresent": false,
+      "workflowStepPresent": false
+    },
+    {
+      "id": "PRE-09/V497",
+      "name": "Atomic profession/resource rebind Store",
+      "files": [
+        "tests/v497-profession-update-resource-rebind-store.test.mjs",
+        "docs/engineering/PRE_V20_72_PRE09_PROFESSION_UPDATE_RESOURCE_REBIND_STORE_V497.md"
+      ],
+      "script": "test:v497-profession-update-resource-rebind-store",
+      "artifacts": [
+        {
+          "path": "tests/v497-profession-update-resource-rebind-store.test.mjs",
+          "present": false
+        },
+        {
+          "path": "docs/engineering/PRE_V20_72_PRE09_PROFESSION_UPDATE_RESOURCE_REBIND_STORE_V497.md",
+          "present": false
+        }
+      ],
+      "packageScriptPresent": false,
+      "workflowStepPresent": false
+    },
+    {
+      "id": "PRE-09/V500",
+      "name": "Course instructor Job Profile requirements",
+      "files": [
+        "tests/v500-course-instructor-job-profile-requirements.test.mjs",
+        "docs/engineering/PRE_V20_72_PRE09_COURSE_INSTRUCTOR_JOB_PROFILE_REQUIREMENTS_V500.md"
+      ],
+      "script": "test:v500-profession-course-instructor-job-profile-requirements",
+      "artifacts": [
+        {
+          "path": "tests/v500-course-instructor-job-profile-requirements.test.mjs",
+          "present": false
+        },
+        {
+          "path": "docs/engineering/PRE_V20_72_PRE09_COURSE_INSTRUCTOR_JOB_PROFILE_REQUIREMENTS_V500.md",
+          "present": false
+        }
+      ],
+      "packageScriptPresent": false,
+      "workflowStepPresent": false
+    }
+  ]
+}
