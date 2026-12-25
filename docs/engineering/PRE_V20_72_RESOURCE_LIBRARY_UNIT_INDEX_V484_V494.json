@@ -1,0 +1,400 @@
+{
+  "schemaVersion": 1,
+  "stage": "V20.72.0-preparatory-engineering",
+  "branch": "feature/pre-01-02-technique-progression",
+  "sourceHead": "1db30ab1d609a865afb15e3862b168fb0bab8d104518ef182918e6391118ed72",
+  "repositoryPushedAt": "2026-12-25T19:02:26Z",
+  "treeEntryCount": 1582,
+  "stageAcceptance": "NOT_ACCEPTED",
+  "note": "This index records artifact existence only. It does not assert the full PRE-01–PRE-12 acceptance gate or browser/runtime/Windows/save migration completion.",
+  "units": [
+    {
+      "id": "PRE-09/V484",
+      "title": "Course/Facility tri-state cross-catalog resolver",
+      "paths": [
+        "domain/professionFacilityCourseBindings.ts",
+        "tests/v484-profession-facility-course-bindings.test.mjs",
+        "docs/engineering/PRE_V20_72_PRE09_FACILITY_COURSE_CROSS_BINDINGS_V484.md"
+      ],
+      "script": "test:v484-profession-facility-course-bindings",
+      "artifacts": [
+        {
+          "path": "domain/professionFacilityCourseBindings.ts",
+          "present": false
+        },
+        {
+          "path": "tests/v484-profession-facility-course-bindings.test.mjs",
+          "present": false
+        },
+        {
+          "path": "docs/engineering/PRE_V20_72_PRE09_FACILITY_COURSE_CROSS_BINDINGS_V484.md",
+          "present": false
+        }
+      ],
+      "packageScriptPresent": false,
+      "workflowPathFilterPresent": false,
+      "workflowStepPresent": false
+    },
+    {
+      "id": "PRE-09/V485",
+      "title": "Profession Facility Blueprint browser editor",
+      "paths": [
+        "components/ProfessionFacilityLibraryPanel.tsx",
+        "tests/v485-profession-facility-library-ui.test.mjs",
+        "docs/engineering/PRE_V20_72_PRE09_PROFESSION_FACILITY_LIBRARY_UI_V485.md"
+      ],
+      "script": "test:v485-profession-facility-library-ui",
+      "artifacts": [
+        {
+          "path": "components/ProfessionFacilityLibraryPanel.tsx",
+          "present": false
+        },
+        {
+          "path": "tests/v485-profession-facility-library-ui.test.mjs",
+          "present": false
+        },
+        {
+          "path": "docs/engineering/PRE_V20_72_PRE09_PROFESSION_FACILITY_LIBRARY_UI_V485.md",
+          "present": false
+        }
+      ],
+      "packageScriptPresent": false,
+      "workflowPathFilterPresent": false,
+      "workflowStepPresent": false
+    },
+    {
+      "id": "PRE-09/V486",
+      "title": "Profession Book Definition domain catalog",
+      "paths": [
+        "domain/professionBookCatalog.ts",
+        "tests/v486-profession-book-catalog.test.mjs",
+        "docs/engineering/PRE_V20_72_PRE09_PROFESSION_BOOK_CATALOG_V486.md"
+      ],
+      "script": "test:v486-profession-book-catalog",
+      "artifacts": [
+        {
+          "path": "domain/professionBookCatalog.ts",
+          "present": false
+        },
+        {
+          "path": "tests/v486-profession-book-catalog.test.mjs",
+          "present": false
+        },
+        {
+          "path": "docs/engineering/PRE_V20_72_PRE09_PROFESSION_BOOK_CATALOG_V486.md",
+          "present": false
+        }
+      ],
+      "packageScriptPresent": false,
+      "workflowPathFilterPresent": false,
+      "workflowStepPresent": false
+    },
+    {
+      "id": "PRE-09/V487",
+      "title": "Profession Book WorldStore and SaveBundle",
+      "paths": [
+        "stores/useWorldStore.ts",
+        "domain/gameCommand.ts",
+        "domain/saveBundleContract.ts",
+        "tests/v487-profession-book-catalog-world-store-save.test.mjs",
+        "docs/engineering/PRE_V20_72_PRE09_PROFESSION_BOOK_CATALOG_STORE_SAVE_V487.md"
+      ],
+      "script": "test:v487-profession-book-catalog-world-store-save",
+      "artifacts": [
+        {
+          "path": "stores/useWorldStore.ts",
+          "present": true
+        },
+        {
+          "path": "domain/gameCommand.ts",
+          "present": true
+        },
+        {
+          "path": "domain/saveBundleContract.ts",
+          "present": true
+        },
+        {
+          "path": "tests/v487-profession-book-catalog-world-store-save.test.mjs",
+          "present": false
+        },
+        {
+          "path": "docs/engineering/PRE_V20_72_PRE09_PROFESSION_BOOK_CATALOG_STORE_SAVE_V487.md",
+          "present": false
+        }
+      ],
+      "packageScriptPresent": false,
+      "workflowPathFilterPresent": true,
+      "workflowStepPresent": false
+    },
+    {
+      "id": "PRE-09/V488",
+      "title": "Profession Book browser editor",
+      "paths": [
+        "components/ProfessionBookLibraryPanel.tsx",
+        "tests/v488-profession-book-library-ui.test.mjs",
+        "docs/engineering/PRE_V20_72_PRE09_PROFESSION_BOOK_LIBRARY_UI_V488.md"
+      ],
+      "script": "test:v488-profession-book-library-ui",
+      "artifacts": [
+        {
+          "path": "components/ProfessionBookLibraryPanel.tsx",
+          "present": false
+        },
+        {
+          "path": "tests/v488-profession-book-library-ui.test.mjs",
+          "present": false
+        },
+        {
+          "path": "docs/engineering/PRE_V20_72_PRE09_PROFESSION_BOOK_LIBRARY_UI_V488.md",
+          "present": false
+        }
+      ],
+      "packageScriptPresent": false,
+      "workflowPathFilterPresent": false,
+      "workflowStepPresent": false
+    },
+    {
+      "id": "PRE-09/V489",
+      "title": "Profession Tool Definition domain catalog",
+      "paths": [
+        "domain/professionToolCatalog.ts",
+        "tests/v489-profession-tool-catalog.test.mjs",
+        "docs/engineering/PRE_V20_72_PRE09_PROFESSION_TOOL_CATALOG_V489.md"
+      ],
+      "script": "test:v489-profession-tool-catalog",
+      "artifacts": [
+        {
+          "path": "domain/professionToolCatalog.ts",
+          "present": false
+        },
+        {
+          "path": "tests/v489-profession-tool-catalog.test.mjs",
+          "present": false
+        },
+        {
+          "path": "docs/engineering/PRE_V20_72_PRE09_PROFESSION_TOOL_CATALOG_V489.md",
+          "present": false
+        }
+      ],
+      "packageScriptPresent": false,
+      "workflowPathFilterPresent": false,
+      "workflowStepPresent": false
+    },
+    {
+      "id": "PRE-09/V490",
+      "title": "Profession Tool WorldStore and SaveBundle",
+      "paths": [
+        "stores/useWorldStore.ts",
+        "domain/gameCommand.ts",
+        "domain/saveBundleContract.ts",
+        "tests/v490-profession-tool-catalog-world-store-save.test.mjs",
+        "docs/engineering/PRE_V20_72_PRE09_PROFESSION_TOOL_CATALOG_STORE_SAVE_V490.md"
+      ],
+      "script": "test:v490-profession-tool-catalog-world-store-save",
+      "artifacts": [
+        {
+          "path": "stores/useWorldStore.ts",
+          "present": true
+        },
+        {
+          "path": "domain/gameCommand.ts",
+          "present": true
+        },
+        {
+          "path": "domain/saveBundleContract.ts",
+          "present": true
+        },
+        {
+          "path": "tests/v490-profession-tool-catalog-world-store-save.test.mjs",
+          "present": false
+        },
+        {
+          "path": "docs/engineering/PRE_V20_72_PRE09_PROFESSION_TOOL_CATALOG_STORE_SAVE_V490.md",
+          "present": false
+        }
+      ],
+      "packageScriptPresent": false,
+      "workflowPathFilterPresent": true,
+      "workflowStepPresent": false
+    },
+    {
+      "id": "PRE-09/V491",
+      "title": "Profession Tool browser editor",
+      "paths": [
+        "components/ProfessionToolLibraryPanel.tsx",
+        "tests/v491-profession-tool-library-ui.test.mjs",
+        "docs/engineering/PRE_V20_72_PRE09_PROFESSION_TOOL_LIBRARY_UI_V491.md"
+      ],
+      "script": "test:v491-profession-tool-library-ui",
+      "artifacts": [
+        {
+          "path": "components/ProfessionToolLibraryPanel.tsx",
+          "present": false
+        },
+        {
+          "path": "tests/v491-profession-tool-library-ui.test.mjs",
+          "present": false
+        },
+        {
+          "path": "docs/engineering/PRE_V20_72_PRE09_PROFESSION_TOOL_LIBRARY_UI_V491.md",
+          "present": false
+        }
+      ],
+      "packageScriptPresent": false,
+      "workflowPathFilterPresent": false,
+      "workflowStepPresent": false
+    },
+    {
+      "id": "PRE-09/V492",
+      "title": "Book/Tool cross-catalog tri-state resolver and SaveBundle",
+      "paths": [
+        "domain/professionResourceReferenceBindings.ts",
+        "domain/saveBundleContract.ts",
+        "tests/v492-profession-resource-reference-bindings.test.mjs",
+        "docs/engineering/PRE_V20_72_PRE09_BOOK_TOOL_CROSS_CATALOG_BINDINGS_V492.md"
+      ],
+      "script": "test:v492-profession-resource-reference-bindings",
+      "artifacts": [
+        {
+          "path": "domain/professionResourceReferenceBindings.ts",
+          "present": false
+        },
+        {
+          "path": "domain/saveBundleContract.ts",
+          "present": true
+        },
+        {
+          "path": "tests/v492-profession-resource-reference-bindings.test.mjs",
+          "present": false
+        },
+        {
+          "path": "docs/engineering/PRE_V20_72_PRE09_BOOK_TOOL_CROSS_CATALOG_BINDINGS_V492.md",
+          "present": false
+        }
+      ],
+      "packageScriptPresent": false,
+      "workflowPathFilterPresent": true,
+      "workflowStepPresent": false
+    },
+    {
+      "id": "PRE-09/V493",
+      "title": "Book/Tool transaction preview/commit/readback gates",
+      "paths": [
+        "stores/useWorldStore.ts",
+        "tests/v493-profession-resource-transaction-gates.test.mjs",
+        "docs/engineering/PRE_V20_72_PRE09_BOOK_TOOL_TRANSACTION_GATES_V493.md"
+      ],
+      "script": "test:v493-profession-resource-transaction-gates",
+      "artifacts": [
+        {
+          "path": "stores/useWorldStore.ts",
+          "present": true
+        },
+        {
+          "path": "tests/v493-profession-resource-transaction-gates.test.mjs",
+          "present": false
+        },
+        {
+          "path": "docs/engineering/PRE_V20_72_PRE09_BOOK_TOOL_TRANSACTION_GATES_V493.md",
+          "present": false
+        }
+      ],
+      "packageScriptPresent": false,
+      "workflowPathFilterPresent": true,
+      "workflowStepPresent": false
+    },
+    {
+      "id": "PRE-09/V494",
+      "title": "Profession Tool browser editor follow-up",
+      "paths": [
+        "components/ProfessionToolLibraryPanel.tsx",
+        "tests/v494-profession-tool-library-ui.test.mjs",
+        "docs/engineering/PRE_V20_72_PRE09_PROFESSION_TOOL_LIBRARY_UI_V494.md"
+      ],
+      "script": "test:v494-profession-tool-library-ui",
+      "artifacts": [
+        {
+          "path": "components/ProfessionToolLibraryPanel.tsx",
+          "present": false
+        },
+        {
+          "path": "tests/v494-profession-tool-library-ui.test.mjs",
+          "present": false
+        },
+        {
+          "path": "docs/engineering/PRE_V20_72_PRE09_PROFESSION_TOOL_LIBRARY_UI_V494.md",
+          "present": false
+        }
+      ],
+      "packageScriptPresent": false,
+      "workflowPathFilterPresent": false,
+      "workflowStepPresent": false
+    }
+  ],
+  "latestRuns": [
+    {
+      "id": 51833378270,
+      "number": 865,
+      "sha": "1db30ab1d609a865afb15e3862b168fb0bab8d104518ef182918e6391118ed72",
+      "status": "completed",
+      "conclusion": "failure",
+      "url": "https://github.com/stevenxxxx1234/LCSE-VN-game/actions/runs/51833378270"
+    },
+    {
+      "id": 51833277943,
+      "number": 864,
+      "sha": "f3b7f504120531c7043fc5df8fb88c18471193636f601a5d5e8af32293b13c02",
+      "status": "completed",
+      "conclusion": "failure",
+      "url": "https://github.com/stevenxxxx1234/LCSE-VN-game/actions/runs/51833277943"
+    },
+    {
+      "id": 51831896917,
+      "number": 863,
+      "sha": "b56eff6cc3c674991f59a56d19004a8fc4f8593d0ccefe5a51dfe9e68fb6f094",
+      "status": "completed",
+      "conclusion": "failure",
+      "url": "https://github.com/stevenxxxx1234/LCSE-VN-game/actions/runs/51831896917"
+    },
+    {
+      "id": 51831570625,
+      "number": 862,
+      "sha": "884193c9eb5cf1a0afc87183343de1f95ae3e25177fd973d59442de76f1c2a5e",
+      "status": "completed",
+      "conclusion": "failure",
+      "url": "https://github.com/stevenxxxx1234/LCSE-VN-game/actions/runs/51831570625"
+    },
+    {
+      "id": 51831494448,
+      "number": 861,
+      "sha": "19e42635553f0c4da20d53fc0866a213ee73f358698ddf96b38abd7d2e20eb79",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "url": "https://github.com/stevenxxxx1234/LCSE-VN-game/actions/runs/51831494448"
+    },
+    {
+      "id": 51831089405,
+      "number": 860,
+      "sha": "decce5aadf13cdb118ad91d727a5a21bba9b3b9194a2e626fbaf09c17c270a3c",
+      "status": "completed",
+      "conclusion": "failure",
+      "url": "https://github.com/stevenxxxx1234/LCSE-VN-game/actions/runs/51831089405"
+    },
+    {
+      "id": 51830929564,
+      "number": 859,
+      "sha": "4da7cfeb95812375dfc9042dfd256741cb9ee7fbe98e74914a345bbe29f0e629",
+      "status": "completed",
+      "conclusion": "failure",
+      "url": "https://github.com/stevenxxxx1234/LCSE-VN-game/actions/runs/51830929564"
+    },
+    {
+      "id": 51830715231,
+      "number": 858,
+      "sha": "14dc3a7f7189be62d2a499e70232462d4ff3e1b3bcb67c04f68fedd67c8d2969",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "url": "https://github.com/stevenxxxx1234/LCSE-VN-game/actions/runs/51830715231"
+    }
+  ]
+}
