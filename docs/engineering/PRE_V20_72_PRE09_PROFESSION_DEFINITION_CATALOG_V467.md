@@ -41,3 +41,8 @@ V467 establishes only the registry/data contract and its deterministic validatio
 - Added `test:v467-profession-definition-catalog` and a corresponding feature workflow step.
 - The test covers seeded catalog validation, the distinct 5/12 career-grade scales, ability-rank separation, female-only title enforcement, private-service metadata, blank non-active female-erotic reference, skill-tree integrity/cycle detection, qualification references, salary ranges, global content policy, uniqueness collisions, AI locked-field enforcement, versioning, deterministic fingerprint and immutable seed access.
 - Full branch Actions remains the authoritative result for strict TypeScript/build and historical PRE regressions; browser E2E, Windows runtime, full-save migration and final PRE acceptance remain open gates.
+
+
+## V467 correction note
+
+The first full Actions run exposed a validator mismatch: human-readable catalog tags were passed through the identifier-only validator. The V467 seed records intentionally use localized display tags, not IDs. V467 now validates tags as non-empty unique text while keeping ID validation for actual references. The same CI run also verified all existing PRE-01–12 regression steps up to the V467 gate; a fresh run is used for the corrected catalog.

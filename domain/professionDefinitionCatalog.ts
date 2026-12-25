@@ -413,6 +413,13 @@ function validateIdList(values: readonly string[], code: string, errors: string[
   addError(errors, new Set(values).size !== values.length, code + ':DUPLICATE_ID');
 }
 
+function validateTextList(values: readonly string[], code: string, errors: string[]): void {
+  addError(errors, !Array.isArray(values), code + ':NOT_ARRAY');
+  if (!Array.isArray(values)) return;
+  addError(errors, values.some(value => typeof value !== 'string' || !value.trim()), code + ':INVALID_TEXT');
+  addError(errors, new Set(values).size !== values.length, code + ':DUPLICATE');
+}
+
 function findSkillCategory(category: ProfessionSkillCategoryV1) {
   return ABILITY_CATEGORY_CATALOG.find(row => row.id === category);
 }
@@ -596,7 +603,7 @@ export function validateProfessionDefinitionV1(definition: ProfessionDefinitionV
     'PROFESSION_DEFINITION:PRIVATE_SERVICE_POLICY');
   }
 
-  validateIdList(definition.tags || [], 'PROFESSION_DEFINITION:TAGS', errors);
+  validateTextList(definition.tags || [], 'PROFESSION_DEFINITION:TAGS', errors);
   addError(errors, !Array.isArray(definition.lockedFields)
     || definition.lockedFields.some(field => !ALLOWED_LOCKED_FIELDS.has(field))
     || new Set(definition.lockedFields).size !== definition.lockedFields.length,
