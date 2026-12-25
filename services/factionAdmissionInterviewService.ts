@@ -865,6 +865,8 @@ interface PlayerJobInterviewStrategyAssessmentSnapshotV1 {
   source: PlayerInterviewSourceSnapshot;
   interview: FactionAdmissionPlayerInterviewV1;
   strategy: FactionAdmissionInterviewStrategyV1;
+  applicant: Character;
+  selectedCharacters: Character[];
   reviewerRelations: PlayerJobInterviewInterviewerRelationV1[];
   thresholdSelectedIds: string[];
   professionFit: ReturnType<typeof calculatePlayerJobInterviewProfessionFitV1>;
@@ -997,7 +999,7 @@ function resolvePlayerJobInterviewStrategyAssessmentSnapshotV1(input: {
       description:row.description,personalityTraitsText:row.personalityTraitsText,motivation:row.motivation,preferences:row.preferences?.text||''})),
     reviewerRelations,professionFit,context,playerBalance,
   });
-  return {source,interview,strategy,reviewerRelations,thresholdSelectedIds,professionFit,thresholdPreview,context,fingerprint,
+  return {source,interview,strategy,applicant,selectedCharacters,reviewerRelations,thresholdSelectedIds,professionFit,thresholdPreview,context,fingerprint,
     sourceWorldVersion:worldVersion,evaluatedAtWorldHours:now};
 }
 
@@ -1342,14 +1344,17 @@ export async function startPlayerJobInterviewRoundForAdmission(input: {
     if (!accepted) {
       throw new Error(useGameStore.getState().error || 'PLAYER_JOB_INTERVIEW_SCENE_DISPATCH_REJECTED');
     }
-    if (!committedApplication) throw new Error('PLAYER_JOB_INTERVIEW_SCENE_RECEIPT_NOT_COMMITTED');
+    // TypeScript cannot observe assignment inside the async narrative callback;
+    // take an explicit post-dispatch snapshot after the action has completed.
+    const sceneCommittedApplication = committedApplication as FactionAdmissionApplicationRecord | null;
+    if (!sceneCommittedApplication) throw new Error('PLAYER_JOB_INTERVIEW_SCENE_RECEIPT_NOT_COMMITTED');
     // The existing erotic action path still schedules the female status-card
     // projection after its narrative commit. PRE-10 waits for that same projection
     // before the subsequent asynchronous interviewer-result panel is produced.
     if (mode === 'erotic') await awaitPostCommitEroticStatusRefresh(
-      committedApplication.playerInterview?.roundProgress?.rounds[0]?.sceneSegmentId || '',
+      sceneCommittedApplication.playerInterview?.roundProgress?.rounds[0]?.sceneSegmentId || '',
     );
-    return structuredClone(committedApplication);
+    return structuredClone(sceneCommittedApplication);
   } catch (error) {
     if (hasActiveTurnTransaction()) {
       try {

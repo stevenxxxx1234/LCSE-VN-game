@@ -31,3 +31,6 @@ Adds `test:v459-player-interview-round-scene-transaction` as a blocking CI step.
 
 
 Pre-CI review repair: the round runner imports its versioned progress/receipt contracts explicitly, and same-request replay now verifies that the stored C-application belongs to the invoking protagonist before returning its existing receipt.
+
+
+CI #793 TypeScript repair: the shared strategy-assessment snapshot now explicitly returns the already-resolved applicant and selected live interviewer Characters for round prompt construction. The scene callback's committed application is read through an explicit post-dispatch typed snapshot because assignment is made inside an async callback and is not visible to TypeScript control-flow analysis. Runtime/transaction logic is unchanged.
