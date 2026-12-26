@@ -53,6 +53,8 @@ on:
       - domain/v511ModelExtensions.ts
       - tests/v511-profession-course-completion-ledger.test.mjs
       - domain/professionCourseOfferingRuntime.ts
+      - domain/professionCareerProgressionRules.ts
+      - tests/v513-profession-career-progression.test.mjs
       - tests/v512-profession-course-offering-runtime.test.mjs
       - docs/engineering/PRE_V20_72_PRE09_PROFESSION_COURSE_COMPLETION_LEDGER_V511.md
       - docs/engineering/PRE_V20_72_PRE09_RUNTIME_UNIT_INDEX.md
