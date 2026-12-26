@@ -123,6 +123,7 @@ import { NPC_JOB_EMPLOYER_REVIEW_RULESET_V1 } from '../domain/npcJobEmployerRevi
 import { NPC_SOCIAL_RULESET_V1, resolveNpcSocialEncounterCandidate } from '../domain/npcSocialRules';
 import { createNpcInsightGoalContract, createNpcInsightTaskIdentity, NPC_INSIGHT_RULESET_V1, NPC_INSIGHT_TASK_TYPE, validateNpcInsightGoalContract, type NpcInsightGoalContract } from '../domain/npcInsightRules';
 import { createNpcBookStudyGoalContract, createNpcBookStudyTaskIdentity, NPC_BOOK_STUDY_RULESET_V1, NPC_BOOK_STUDY_TASK_TYPE, validateNpcBookStudyGoalContract, type NpcBookStudyGoalContract } from '../domain/npcBookStudyRules';
+import { validateGeneratedNpcTechniqueReferences } from '../domain/generatedNpcTechniqueRules';
 import { generateSpeech } from './ttsService';
 import { clearSpeechGeneration, getSpeechGenerationSnapshot, markSpeechFailed, markSpeechGenerating } from './speechGenerationStatus';
 import * as interactionEngine from './interactionEngine'; // 引擎接入
@@ -2979,6 +2980,17 @@ async function processSimulationAction(prompt: string, daysToAdvance: number) {
     const { _setError, clearError } = useGameStore.getState();
     
     const result = await aiService.simulateWorldAction(prompt, daysToAdvance, getProtagonist()!, aiConfig);
+
+    // AI may propose new NPCs, but it cannot mint learned techniques outside
+    // the authoritative immutable world library. Validate the whole batch
+    // before any protagonist, world or NPC state is changed.
+    const techniqueReferenceErrors = validateGeneratedNpcTechniqueReferences(
+        result.newNpcs || [],
+        useWorldStore.getState().techniqueLibrary || [],
+    );
+    if (techniqueReferenceErrors.length) {
+        throw new Error(`世界模拟生成 NPC 的功法引用未通过权威功法库校验：${techniqueReferenceErrors.join('；')}`);
+    }
 
     if (result.protagonistUpdate) {
         _internal_updateCharacter(getProtagonist()!.characterId || getProtagonist()!.name, result.protagonistUpdate);
