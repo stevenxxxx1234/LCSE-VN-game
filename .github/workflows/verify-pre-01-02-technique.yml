@@ -55,6 +55,12 @@ on:
       - domain/professionCourseOfferingRuntime.ts
       - domain/professionCareerProgressionRules.ts
       - tests/v513-profession-career-progression.test.mjs
+      - domain/v513ModelExtensions.ts
+      - domain/professionJobProfileCandidateEligibility.ts
+      - services/professionCareerProgressionService.ts
+      - services/professionalService.ts
+      - stores/useCharacterStore.ts
+      - tests/v513-profession-career-store-integration.test.mjs
       - tests/v512-profession-course-offering-runtime.test.mjs
       - docs/engineering/PRE_V20_72_PRE09_PROFESSION_COURSE_COMPLETION_LEDGER_V511.md
       - docs/engineering/PRE_V20_72_PRE09_RUNTIME_UNIT_INDEX.md
