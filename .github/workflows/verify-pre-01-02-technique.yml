@@ -13,6 +13,13 @@ on:
       - docs/engineering/PRE_V20_72_PRE04_DUAL_CULTIVATION_SCENE_RULESET_V1_V496.md
       - services/actionHandler.ts
       - domain/generatedNpcTechniqueRules.ts
+      - domain/factionOrganizationStructureRules.ts
+      - domain/saveBundlePreflight.ts
+      - services/factionIdentityService.ts
+      - stores/useCharacterStore.ts
+      - services/turnTransaction.ts
+      - tests/v508-character-equity-reference-closure.test.mjs
+      - tests/v228-save-preflight.test.mjs
       - tests/v507-generated-npc-technique-library-gate.test.mjs
       - services/authoritativeCharacterService.ts
       - types.ts
@@ -858,6 +865,9 @@ jobs:
         run: npm run test:v502-faction-delete-reference-guard
       - name: Run V506-R2 PRE-08 faction reference SaveBundle, Undo and runtime restore preflight
         run: npm run test:v228-p1a-save-preflight
+
+      - name: Run V508 PRE-08 character equity reference closure
+        run: npm run test:v508-character-equity-reference-closure
 
       - name: Run V442 TerritoryPopulation demographics and profile validation
         run: npm run test:v442-territory-population-model
