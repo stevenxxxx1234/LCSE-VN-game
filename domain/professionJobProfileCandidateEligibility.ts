@@ -91,18 +91,17 @@ export function inspectProfessionJobProfileCandidateEligibilityV1(input: {
   );
   if (anyCareerRecord && anyCareerRecord.professionDefinitionVersion !== owner.definitionVersion) {
     unknown.push('PROFESSION_CAREER_DEFINITION_VERSION_MIGRATION_REQUIRED');
-  } else if (profile.minimumCareerGrade > 1) {
-    if (!careerProgression) unknown.push('CAREER_GRADE_EVIDENCE_NOT_MATERIALIZED');
-    else {
-      const careerErrors = validateProfessionCareerProgressionForDefinitionV1({
-        progression: careerProgression, profession: owner,
-        nowWorldHours: typeof input.nowWorldHours === 'number' ? input.nowWorldHours : 0,
-      });
-      if (careerErrors.length) unknown.push('PROFESSION_CAREER_PROGRESS_INVALID:' + careerErrors.join('|'));
-      else if (careerProgression.currentCareerGrade < profile.minimumCareerGrade) {
-        blocked.push('PROFESSION_CAREER_GRADE_INSUFFICIENT');
-      }
+  } else if (careerProgression) {
+    const careerErrors = validateProfessionCareerProgressionForDefinitionV1({
+      progression: careerProgression, profession: owner,
+      nowWorldHours: typeof input.nowWorldHours === 'number' ? input.nowWorldHours : 0,
+    });
+    if (careerErrors.length) unknown.push('PROFESSION_CAREER_PROGRESS_INVALID:' + careerErrors.join('|'));
+    else if (careerProgression.currentCareerGrade < profile.minimumCareerGrade) {
+      blocked.push('PROFESSION_CAREER_GRADE_INSUFFICIENT');
     }
+  } else if (profile.minimumCareerGrade > 1) {
+    unknown.push('CAREER_GRADE_EVIDENCE_NOT_MATERIALIZED');
   }
   const requiredQualificationIds = unique([
     ...(owner.entryRequirements?.requiredQualificationIds || []),
