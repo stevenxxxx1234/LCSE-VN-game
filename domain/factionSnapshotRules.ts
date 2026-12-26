@@ -28,7 +28,21 @@ export function createInitialFactionSnapshot(input: {
   if (!faction?.id?.trim()) throw new Error('初始势力快照缺少稳定 FactionId。');
   if (!Number.isSafeInteger(input.capturedAtHours) || input.capturedAtHours < 0
     || !Number.isSafeInteger(input.capturedWorldVersion) || input.capturedWorldVersion < 0) throw new Error('初始势力快照的世界时间或版本无效。');
+  const organizationStructure = (faction as Faction & { organizationStructure?: { equityHoldings?: unknown } }).organizationStructure;
+  if (organizationStructure?.equityHoldings !== undefined && !Array.isArray(organizationStructure.equityHoldings)) {
+    throw new Error('势力股权持有人结构无效，初始快照未创建。');
+  }
+  const characterEquityHolderIds = Array.isArray(organizationStructure?.equityHoldings)
+    ? organizationStructure!.equityHoldings!.flatMap((holding: any) => {
+      if (holding?.holderKind !== 'character') return [];
+      if (typeof holding.holderId !== 'string' || !holding.holderId.trim()) {
+        throw new Error('势力角色股权持有人缺少稳定 CharacterId，初始快照未创建。');
+      }
+      return [holding.holderId];
+    })
+    : [];
   const refs = new Set<string>([
+    ...characterEquityHolderIds,
     ...(Array.isArray(faction.memberCharacterIds) ? faction.memberCharacterIds : []),
     ...(Array.isArray(faction.roleAssignments) ? faction.roleAssignments.map(row => row.characterId) : []),
     ...(Array.isArray(faction.applications) ? faction.applications.map(row => row.characterId) : []),
@@ -105,7 +119,21 @@ export function validateInitialFactionSnapshot(value: unknown): { ok: boolean; s
     }
     ids.add(character.characterId);
   }
+  const snapshotOrganizationStructure = (row.faction as Faction & { organizationStructure?: { equityHoldings?: unknown } }).organizationStructure;
+  if (snapshotOrganizationStructure?.equityHoldings !== undefined && !Array.isArray(snapshotOrganizationStructure.equityHoldings)) {
+    return { ok: false, error: '初始势力快照股权持有人结构无效。' };
+  }
+  const characterEquityHolderIds = Array.isArray(snapshotOrganizationStructure?.equityHoldings)
+    ? snapshotOrganizationStructure!.equityHoldings!.flatMap((holding: any) => {
+      if (holding?.holderKind !== 'character') return [];
+      return typeof holding.holderId === 'string' && holding.holderId.trim() ? [holding.holderId] : [''];
+    })
+    : [];
+  if (characterEquityHolderIds.some(id => !id)) {
+    return { ok: false, error: '初始势力快照含有无效的角色股权持有人身份。' };
+  }
   const referenced = new Set<string>([
+    ...characterEquityHolderIds,
     ...(row.faction.memberCharacterIds || []),
     ...((row.faction.roleAssignments || []).map(role => role.characterId)),
     ...((row.faction.applications || []).map(application => application.characterId)),
@@ -156,6 +184,18 @@ export function remapInitialFactionSnapshotReferences(snapshot: InitialFactionSn
   faction.leaderCharacterId = remap(faction.leaderCharacterId);
   faction.ownerCharacterId = remap(faction.ownerCharacterId);
   faction.controllerCharacterId = remap(faction.controllerCharacterId);
+  const organizationStructure = (faction as Faction & { organizationStructure?: { equityHoldings?: unknown } }).organizationStructure;
+  if (Array.isArray(organizationStructure?.equityHoldings)) {
+    (faction as Faction & { organizationStructure?: unknown }).organizationStructure = {
+      ...organizationStructure,
+      equityHoldings: organizationStructure.equityHoldings.map((holding: any) => {
+        if (holding?.holderKind !== 'character') return holding;
+        const holderId = remap(holding.holderId);
+        if (!holderId) throw new Error('势力角色股权持有人无法绑定到新世界角色。');
+        return { ...holding, holderId };
+      }),
+    };
+  }
   return faction as Omit<Faction, 'initialSnapshot'>;
 }
 
