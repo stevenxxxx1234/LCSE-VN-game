@@ -23,7 +23,6 @@ import { resolveProfessionDefinitionSnapshotForJobProfileV1 } from '../domain/pr
 import '../domain/v495ModelExtensions';
 import '../domain/v513ModelExtensions';
 import { createProfessionCareerProgressionV1, fingerprintProfessionCareerEvidenceV1 } from '../domain/professionCareerProgressionRules';
-import { resolveProfessionDefinitionSnapshotForJobProfileV1 } from '../domain/professionJobProfileRules';
 import { inspectProfessionPrivateServiceTargetV1, type ProfessionPrivateServiceTargetEvaluationV1 } from '../domain/professionPrivateServiceRules';
 import '../domain/v427ModelExtensions';
 
