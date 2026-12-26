@@ -2,6 +2,7 @@ import type { Character } from '../types';
 import '../domain/v493ModelExtensions';
 import { resolveProfessionQualificationCredentialStatusV1 } from './professionQualificationRules';
 import { validateCharacterProfessionCredentialLedgerV1 } from './professionQualificationCharacterLedger';
+import { resolveCharacterProfessionCareerProgressionV1, validateCharacterProfessionCareerProgressionLedgerV1, validateProfessionCareerProgressionForDefinitionV1 } from './professionCareerProgressionRules';
 import type { FactionJobOpening } from './v215ModelExtensions';
 import type { ProfessionDefinitionLibraryStateV1 } from './professionDefinitionLibrary';
 import type { ProfessionJobProfileLibraryStateV1 } from './professionJobProfileLibrary';
@@ -72,8 +73,37 @@ export function inspectProfessionJobProfileCandidateEligibilityV1(input: {
     else if ((current as number) < minimumCultivationTier) blocked.push('CULTIVATION_TIER_BELOW_PROFESSION_ENTRY_MINIMUM');
   }
   if (owner.entryRequirements?.minimumAptitudeTier !== undefined) unknown.push('PROFESSION_APTITUDE_EVIDENCE_NOT_MATERIALIZED');
-  // Profession career grade is independent of Ability skill tier and existing employment contract tier.
-  if (profile.minimumCareerGrade > 1) unknown.push('CAREER_GRADE_EVIDENCE_NOT_MATERIALIZED');
+  // Career grade is a Character-owned, exact-definition ledger. Never infer it from
+  // Ability skill tier, Profession.tier, or C-layer organizationPositionTier.
+  const careerRows = (character as Character & { professionCareerProgressions?: unknown }).professionCareerProgressions;
+  if (careerRows !== undefined) {
+    const careerLedger = validateCharacterProfessionCareerProgressionLedgerV1({
+      characterId: character.characterId,
+      progressions: careerRows,
+      nowWorldHours: typeof input.nowWorldHours === 'number' ? input.nowWorldHours : 0,
+    });
+    if (!careerLedger.ok) unknown.push('PROFESSION_CAREER_LEDGER_INVALID:' + careerLedger.errors.join('|'));
+  }
+  const anyCareerRecord = Array.isArray(careerRows)
+    ? careerRows.find((row: any) => row?.professionDefinitionId === owner.id) as any : undefined;
+  const careerProgression = resolveCharacterProfessionCareerProgressionV1(
+    character, owner.id, owner.definitionVersion,
+  );
+  if (anyCareerRecord && anyCareerRecord.professionDefinitionVersion !== owner.definitionVersion) {
+    unknown.push('PROFESSION_CAREER_DEFINITION_VERSION_MIGRATION_REQUIRED');
+  } else if (profile.minimumCareerGrade > 1) {
+    if (!careerProgression) unknown.push('CAREER_GRADE_EVIDENCE_NOT_MATERIALIZED');
+    else {
+      const careerErrors = validateProfessionCareerProgressionForDefinitionV1({
+        progression: careerProgression, profession: owner,
+        nowWorldHours: typeof input.nowWorldHours === 'number' ? input.nowWorldHours : 0,
+      });
+      if (careerErrors.length) unknown.push('PROFESSION_CAREER_PROGRESS_INVALID:' + careerErrors.join('|'));
+      else if (careerProgression.currentCareerGrade < profile.minimumCareerGrade) {
+        blocked.push('PROFESSION_CAREER_GRADE_INSUFFICIENT');
+      }
+    }
+  }
   const requiredQualificationIds = unique([
     ...(owner.entryRequirements?.requiredQualificationIds || []),
     ...profile.requiredQualificationIds,
