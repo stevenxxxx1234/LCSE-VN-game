@@ -31,7 +31,7 @@ assert.deepEqual(book.validateProfessionBookLibraryStateV1(bs,ps),[]);
 assert.equal(book.resolveCurrentProfessionBookCatalogV1(bs,ps).length,1);
 assert.throws(()=>book.createProfessionBookDefinitionsBulkV1(book.createEmptyProfessionBookLibraryStateV1(),ps,{
  definitions:[{...bookDef,displayName:'厨师烹饪手册'}],source:'manual',createdAtWorldHours:2,
-}),/PROFESSION_DEFINITION_TEXT|FORBIDDEN|DOMAIN_TERM/i);
+}),/PROHIBITED_OCCUPATION_CONTENT|GLOBAL_CONTENT_POLICY|PROFESSION_DEFINITION_TEXT|FORBIDDEN|DOMAIN_TERM/i);
 bs=book.updateProfessionBookDefinitionV1({state:bs,professions:ps,definitionId:bookId,expectedVersion:1,
  candidate:{...bookDef,definitionVersion:2,description:'补充专业案例与规范索引。'},source:'manual',updatedAtWorldHours:3});
 const aiBook={...bookDef,id:aiBookId,lifecycle:'proposed',
