@@ -182,6 +182,10 @@ on:
       - tests/pre09-resource-book-tool-catalogs.test.mjs
       - tests/pre09-res02-resource-library-store-save.test.mjs
       - tests/pre09-res03-job-profile-book-tool-bindings.test.mjs
+      - components/ProfessionResourceLibraryPanel.tsx
+      - components/ProfessionDefinitionLibraryPanel.tsx
+      - tests/pre09-res04-resource-library-ui.test.mjs
+      - docs/engineering/PRE_V20_72_PRE09_RES04_BOOK_TOOL_UI.md
       - docs/engineering/PRE_V20_72_PRE09_RES03_JOB_PROFILE_BOOK_TOOL_BINDINGS.md
       - domain/professionJobProfileReferenceBindings.ts
       - docs/engineering/PRE_V20_72_PRE09_RES02_BOOK_TOOL_STORE_SAVE.md
@@ -769,6 +773,9 @@ jobs:
 
       - name: Run PRE-09 RES-03 job profile book and tool bindings
         run: npm run test:pre09-res03-job-profile-book-tool-bindings
+
+      - name: Run PRE-09 RES-04 resource library UI wiring
+        run: npm run test:pre09-res04-resource-library-ui
 
       - name: Run V442 TerritoryPopulation demographics and profile validation
         run: npm run test:v442-territory-population-model
