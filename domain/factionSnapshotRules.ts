@@ -91,7 +91,21 @@ export function createInitialFactionSnapshot(input: {
   const techniqueLibrary = Array.isArray(input.techniqueLibrary) ? input.techniqueLibrary : [];
   const referencedTechniqueDefinitionIds = new Set<string>();
   for (const character of memberCharacterSnapshots) {
-    const abilities = normalizeAbilityList(Array.isArray(character.skills) ? character.skills : [], 0);
+    const rawSkills = Array.isArray(character.skills) ? character.skills as unknown[] : [];
+    const abilities = normalizeAbilityList(rawSkills, 0);
+    const normalizedById = new Map(abilities.map(ability => [ability.id, ability]));
+    for (const rawValue of rawSkills) {
+      if (!rawValue || typeof rawValue !== 'object' || Array.isArray(rawValue)) continue;
+      const raw = rawValue as Record<string, unknown>;
+      const hasRawReference = raw.definitionId !== undefined || raw.definitionVersion !== undefined;
+      if (!hasRawReference) continue;
+      const normalized = typeof raw.id === 'string' ? normalizedById.get(raw.id) : undefined;
+      if (typeof raw.definitionId !== 'string' || !raw.definitionId.trim()
+        || typeof raw.definitionVersion !== 'number' || !Number.isSafeInteger(raw.definitionVersion) || raw.definitionVersion < 1
+        || !normalized || !isTechniqueProgressionCategory(normalized.category)) {
+        throw new Error('初始势力成员功法定义引用格式无效，快照未创建。');
+      }
+    }
     for (const ability of abilities) {
       if (!isTechniqueProgressionCategory(ability.category)) continue;
       const hasReference = ability.definitionId !== undefined || ability.definitionVersion !== undefined;
@@ -164,7 +178,21 @@ export function validateInitialFactionSnapshot(value: unknown): { ok: boolean; s
       definitionKeys.add(key);
     }
     for (const character of row.memberCharacterSnapshots) {
-      const abilities = normalizeAbilityList(Array.isArray(character.skills) ? character.skills : [], 0);
+      const rawSkills = Array.isArray(character.skills) ? character.skills as unknown[] : [];
+      const abilities = normalizeAbilityList(rawSkills, 0);
+      const normalizedById = new Map(abilities.map(ability => [ability.id, ability]));
+      for (const rawValue of rawSkills) {
+        if (!rawValue || typeof rawValue !== 'object' || Array.isArray(rawValue)) continue;
+        const raw = rawValue as Record<string, unknown>;
+        const hasRawReference = raw.definitionId !== undefined || raw.definitionVersion !== undefined;
+        if (!hasRawReference) continue;
+        const normalized = typeof raw.id === 'string' ? normalizedById.get(raw.id) : undefined;
+        if (typeof raw.definitionId !== 'string' || !raw.definitionId.trim()
+          || typeof raw.definitionVersion !== 'number' || !Number.isSafeInteger(raw.definitionVersion) || raw.definitionVersion < 1
+          || !normalized || !isTechniqueProgressionCategory(normalized.category)) {
+          return { ok: false, error: '初始势力成员功法定义引用格式无效。' };
+        }
+      }
       for (const ability of abilities) {
         if (!isTechniqueProgressionCategory(ability.category)) continue;
         if (ability.definitionId === undefined && ability.definitionVersion === undefined) continue;
