@@ -6,10 +6,10 @@
 
 - 仓库：`stevenxxxx1234/LCSE-VN-game`
 - 开发分支：`feature/pre-01-02-technique-progression`
-- 本文档同步前的源码 HEAD：`f2e0b27c926c595a28559166e0b393acb90c6dcea966ab6d8c3a1d6fb8627911`（V500 代码/测试修复提交）
-- 本文档同步前仓库 API 最后推送时间：`2026-12-26T14:59:33Z`
+- 本文档同步前的源码 HEAD：`5b151b39c0c55a218585c88a15cac49e7ed6eae57136e1528fe5c08eb68872d4`（V502 后的实时源码核对基线）
+- 本文档同步前仓库 API 最后推送时间：`2026-12-26T15:18:11Z`
 - 最近已完成全量验证：Run #929 / `51963655777`，HEAD `f272af713d1bf1b87df85fe099e880f8a39e858e8cfec60de7b070b5b698e673`，`success`；130/130 steps 完成，覆盖 V499、全仓 TypeScript、生产构建与既有保护回归。
-- 当前 HEAD 后续验证：Run #937 / `51966815140`，HEAD `beb79b2e...`，截至本次文档同步仍为 `pending`；包含 V499 断言语法修复、V501 sequential executor 和 V502 faction delete guard。
+- 当前 HEAD 后续验证：Run #937 / `51966815140`，HEAD `beb79b2e...`，`failure`；V499/V501/V502 已进入该工作流，最终在 V500 测试因旧的内联命令键断言而失败。该断言与 V501 已抽出的执行器不匹配，已按当前真实委托边界修正。
 - Run #934 / `51965517578` 在 V499 定向测试因静态测试缺少一个右括号而失败（Node SyntaxError，非生产代码失败）；V496/V497/V498 均已在该次运行通过。该断言已在 `beb79b2e...` 修复。
 - #929 验证链接：https://github.com/stevenxxxx1234/LCSE-VN-game/actions/runs/51963655777
 - #932 验证链接：https://github.com/stevenxxxx1234/LCSE-VN-game/actions/runs/51964782753
@@ -41,7 +41,7 @@
 | PRE-08 多层组织、总部/分支/子公司、控制权和股权 | 层级、控制权、股权规则及编辑持久化已实现；V502 增加删除前反向引用阻断；合并/导入/恢复级联仍未闭合 | `domain/factionOrganizationStructureRules.ts`、`services/factionIdentityService.ts`、`components/FactionOrganizationEditor.tsx`；V430/V431/V502 | 已有多层 parent 图、显式控制图、独立股权台账和环检测；V502 的 `findFactionOrganizationReferenceBlockers` 在删除前检查 parent/controller/equity-holder/headquarters/diplomacy 五类入边并 fail closed，避免悬空 FactionId。搬迁保持稳定 FactionId，因此不重写组织图；禁止根据股权自动推导控制权。仍需核实合并、导入、旧档恢复与存档回读中的引用闭合；V502 全量 CI 待最新 HEAD 结论。 |
 | PRE-09 职业定义、Job Profile、资格、课程/书籍/工具/设施资源 | 部分实现，最近闭合点 V495 + RES-05 | `professionDefinitionLibrary`、`professionJobProfileLibrary`、`professionQualificationLibrary`、Course/Book/Tool/Facility Catalog、`professionJobProfileReferenceBindings.ts`、`professionQualificationCharacterLedger.ts`、`professionJobProfileCandidateEligibility.ts`；V467—V495、RES-01—05 | V492—V495 已有候选资格共用门禁、角色持有的资格凭证账本、职业/岗位版本固定和私人服务单一目标。课程/书籍/工具/设施目前以资源元数据和引用核对为主；缺少的实际学习/课程完成/资格签发/工具持有/设施访问证据必须保持 UNKNOWN，不能伪造为合格。需要在后续教育运行时接入前闭合实际资格来源。 |
 | PRE-10 多面试官、1—7 轮、策略评估、薪酬接受与雇佣 | 核心流程已实现并有多项集成测试；阶段未验收 | `services/factionAdmissionInterviewService.ts`、Player Job Interview Rules/Panel、V446—V466；V463 验证仍使用当前 mode-aware GameAction/TurnTransaction | 已实现 1—3 位面试官、最多 7 轮、分支策略与独立锁定、最终薪酬报价接受回执及 C 层正式雇佣绑定。仍需端到端核实人物/关系回读、资金/岗位配额/合同和中断恢复；不得由叙事文本直接转账、转物品、入职或改关系。破格应聘仅主角可用。 |
-| PRE-11 多年巡航与 NPC/世界同步 | V500 时间跨度和 24 小时标准 Tick 切片、V501 顺序执行器/重放键/失败停止均已提交；真实长跨度世界结果与事务恢复仍未闭合 | `domain/storyCruiseRules.ts`、`components/GameScreen.tsx`、`domain/gameActionContract.ts`、`services/actionHandler.ts`、`domain/worldScheduler.ts`、`domain/worldTickRuntime.ts`；V207/V372/V378/V500/V501 | 巡航读取现有时间控件（360 天/游戏年），最长 20 游戏年；每个不超过 24h 的切片复用原有权威 Tick，普通 Tick 十年上限、LOD 1/6/24/168 小时、每 Tick 32 项预算不变；末尾仅触发一次世界叙事事件。V501 抽出严格顺序执行器，按 requestId+sliceIndex 生成稳定子命令 ID，重放时键一致，单片失败立即停止并向原外层 TurnTransaction 抛错。测试覆盖纯计划/顺序/失败停止/键重放，不等于真实 TurnTransaction 中途故障恢复证明。AI 巡航正文仍先生成整批再运行每日切片，未证明逐年叙事幕与世界状态交错同步；仍需真实 1 年/10 年运行、薪资/工作/社交/关系/年度汇总/世界事件和归档时间线守恒、事务回滚/恢复/重放及浏览器存档读回。V501/V502 最新 CI 待结论。 |
+| PRE-11 多年巡航与 NPC/世界同步 | V500 时间跨度和 24 小时标准 Tick 切片、V501 顺序执行器/重放键/失败停止、V502 Faction 删除反向引用阻断均已提交；V500 旧内联命令键测试断言已定位并修复；真实长跨度世界结果与事务恢复仍未闭合 | `domain/storyCruiseRules.ts`、`components/GameScreen.tsx`、`domain/gameActionContract.ts`、`services/actionHandler.ts`、`domain/worldScheduler.ts`、`domain/worldTickRuntime.ts`；V207/V372/V378/V500/V501 | 巡航读取现有时间控件（360 天/游戏年），最长 20 游戏年；每个不超过 24h 的切片复用原有权威 Tick，普通 Tick 十年上限、LOD 1/6/24/168 小时、每 Tick 32 项预算不变；末尾仅触发一次世界叙事事件。V501 抽出严格顺序执行器，按 requestId+sliceIndex 生成稳定子命令 ID，重放时键一致，单片失败立即停止并向原外层 TurnTransaction 抛错。测试覆盖纯计划/顺序/失败停止/键重放，不等于真实 TurnTransaction 中途故障恢复证明。AI 巡航正文仍先生成整批再运行每日切片，未证明逐年叙事幕与世界状态交错同步；仍需真实 1 年/10 年运行、薪资/工作/社交/关系/年度汇总/世界事件和归档时间线守恒、事务回滚/恢复/重放及浏览器存档读回。V501/V502 最新 CI 待结论。 |
 | PRE-12 追加式完整场景历史仓库 | 核心实现和集成测试较完整，发布验收未闭合 | `domain/storyArchiveRules.ts`、`services/storyArchiveRepository.ts`、`stores/useStoryArchiveStore.ts`、SaveBundle；V370、V372、V374、V375、V378—V382 | 已覆盖生成分段追加、generation+cursor 回滚、CAS 原子激活、不可变世界槽位引用、独立嵌入导出/分阶段导入、损坏归档 fail-closed 和旧 IDB 迁移兼容。仍需与多年巡航恢复、NPC 有界记忆/按证据引用读取、整套存档替换及浏览器运行验收联合测试。 |
 
 ## 4. 当前可认定的检查点
@@ -74,3 +74,11 @@
 ## 7. 不作为实时事实的旧资料
 
 以下项目状态资料仅作历史记录，不能覆盖本文件对当前分支源码和 CI 的核实结果：`docs/engineering/CURRENT_PRESTAGE_CHECKPOINT_2026-12-25.md`、`docs/CURRENT_ENGINEERING_STATUS.md`、`docs/engineering/PRE_V20_72_PREPARATORY_AUDIT.md` 和旧的 `PRE_V20_72_RESOURCE_LIBRARY_UNIT_INDEX_V484_*` 文件。后续只允许一个实时 PRE 阶段交叉核对入口；历史报告不再平行生成相同目标的“当前状态”。
+
+
+## 8. 最新 CI 诊断增补（2026-12-26T15:22Z）
+
+- 本次核对时仓库 API 开发分支 HEAD：`5b151b39c0c55a218585c88a15cac49e7ed6eae57136e1528fe5c08eb68872d4`；最后推送时间：`2026-12-26T15:18:11Z`。
+- Run #937（`51966815140`）在 V500 失败。日志显示测试仍要求 `services/actionHandler.ts` 内联出现 `world.advance:cruise:<requestId>:<sliceIndex>`。V501 已将该生成逻辑抽入 `domain/storyCruiseRules.ts::executeStoryCruiseTickPlan`，由执行器将 `commandId` 传给 `advanceTimeAndWorld(slice.hours, { commandId, ... })`；V501 专项测试已覆盖键格式、顺序、同 requestId 重放与失败停止。
+- 本次只修正 V500 测试契约，使其检查当前执行器委托边界与 commandId 向权威 Tick 的传递，不改生产逻辑，不放宽普通 Tick 的上限、调度 LOD、任务预算或巡航切片语义。
+- PRE-11 仍为部分实现：真实 1 年/10 年世界运行、外层 TurnTransaction 中途失败回滚/重放、NPC/工资/关系/归档时间守恒和浏览器保存恢复尚未通过集成验收。

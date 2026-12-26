@@ -43,8 +43,10 @@ assert.match(screen, /maxDurationHours/u);
 assert.match(screen, /disabled=\{isInteracting \|\| isHalted/u);
 assert.match(actionSource, /planStoryCruiseTickSlices\(hoursToAdvance\)/u);
 assert.match(actionSource, /executeStoryCruiseTickPlan\(cruiseTickSlices, cruiseRequestId[\s\S]*?advanceTimeAndWorld\(slice\.hours/u);
-assert.match(actionSource, /world\.advance:cruise:\$\{cruiseRequestId\}:\$\{slice\.index\}/u,
-  'every daily slice has a stable request-scoped idempotency key');
+assert.match(actionSource, /executeStoryCruiseTickPlan\(cruiseTickSlices, cruiseRequestId/u,
+  'the handler delegates ordered daily slices to the V501 executor');
+assert.match(actionSource, /await advanceTimeAndWorld\(slice\.hours,\s*\{\s*commandId,/u,
+  'each slice passes the executor-issued stable command ID into the authoritative world Tick');
 assert.match(actionSource, /emitNarrativeWorldEvents: slice\.emitNarrativeWorldEvents/u);
 assert.match(actionSource, /shouldEmitNarrativeWorldEvents = options\.emitNarrativeWorldEvents \?\? \(daysToAdvance > 0\)/u,
   'ordinary world advances keep the previous narrative world-event cadence by default');
