@@ -1,4 +1,5 @@
 import type { Character } from '../types';
+import { normalizeAbilityList } from './abilityCatalog';
 import { isTechniqueProgressionCategory } from './techniqueProgressionRules';
 import {
   resolveAndValidateTechniqueAbilityReference,
@@ -26,13 +27,12 @@ export function validateGeneratedNpcTechniqueReferences(
       errors.push(`SIMULATION_NPC_INVALID:${npcIndex}`);
       return;
     }
-    // Match CharacterStore's existing normalization contract: absent or
-    // malformed legacy skill containers normalize to an empty list.
-    const skills = Array.isArray(npc.skills) ? npc.skills : [];
+    // Use the exact CharacterStore normalizer so legacy SkillType-only rows
+    // cannot evade this gate by omitting their canonical category field.
+    const rawSkills = Array.isArray(npc.skills) ? npc.skills : [];
+    const skills = normalizeAbilityList(rawSkills, 0);
     skills.forEach((candidate, skillIndex) => {
-      if (!candidate || !isTechniqueProgressionCategory(String((candidate as { category?: unknown }).category || ''))) {
-        return;
-      }
+      if (!isTechniqueProgressionCategory(candidate.category)) return;
       try {
         const definition = resolveAndValidateTechniqueAbilityReference(definitions, candidate);
         if (!definition) {
