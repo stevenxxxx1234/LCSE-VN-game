@@ -79,7 +79,7 @@ const qualDefs=owner({qualificationIds:['qualification.v492']}),qualProfiles=act
  requiredQualificationIds:['qualification.v492'],skillRequirements:[]}));
 const qualGate=evaluator.inspectProfessionJobProfileCandidateEligibilityV1({character:actor,opening,
  professionJobProfileLibrary:qualProfiles,professionDefinitionLibrary:qualDefs});
-assert.equal(qualGate.status,'UNKNOWN');assert.ok(qualGate.reasons.includes('QUALIFICATION_OR_CAREER_HISTORY_EVIDENCE_NOT_MATERIALIZED'));
+assert.equal(qualGate.status,'UNKNOWN');assert.ok(qualGate.reasons.includes('CHARACTER_CREDENTIAL_LEDGER_NOT_MATERIALIZED'));
 const courseDefs=owner({courseIds:['course.v492']}),courseProfiles=activate(courseDefs,draft(courseDefs,{
  requiredCourseIds:['course.v492'],skillRequirements:[]}));
 assert.equal(evaluator.inspectProfessionJobProfileCandidateEligibilityV1({character:actor,opening,

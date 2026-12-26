@@ -26,3 +26,7 @@ Adds `test:v494-profession-qualification-candidate-gate` to the blocking workflo
 
 ## V494-R1 test-harness correction
 The test now uses `null` (not `undefined`) for the missing world-hour case, because the local helper's default parameter otherwise replaces `undefined` with the normal world-hour. The expiry boundary now evaluates the *same expired credential* immediately before and at its expiry hour. The compilation command also includes the model-extension files used by the established V492 strict test compilation. Runtime policy is unchanged.
+
+
+## V494-R2 cross-unit regression correction
+After V494 replaced the V492 qualification placeholder with the Character-owned credential-ledger evaluator, the earlier V492 test still asserted the placeholder's old reason code. Its status assertion remained correct (`UNKNOWN`), but the reason changed to the more precise `CHARACTER_CREDENTIAL_LEDGER_NOT_MATERIALIZED`. The shared V492 regression now asserts the current V494 runtime contract; no production logic was modified by this repair.
