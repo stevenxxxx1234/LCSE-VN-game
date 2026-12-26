@@ -107,18 +107,13 @@ assert.equal(binding.inspectProfessionJobProfileVacancyBindingV1({
   opening: missing, professionJobProfileLibrary: profileState, professionDefinitionLibrary: professionState,
 }).status, 'UNKNOWN');
 
-const activeState = {
-  ...profileState,
-  revision: profileState.revision + 1,
-  records: [...profileState.records, {
-    schemaVersion: 1,
-    recordId: profileId + '@2',
-    changeKind: 'update',
-    createdAtWorldHours: 3,
-    definition: { ...profileDefinition, definitionVersion: 2, lifecycle: 'active' },
-  }],
-};
-assert.deepEqual(library.validateProfessionJobProfileLibraryStateV1(activeState, professionState), []);
+const factionId='faction.v489-vacancy';
+const activationFingerprint=library.fingerprintProfessionJobOpeningSnapshotV1(opening);
+const activeState=library.activateProfessionJobProfileForVacancyV1(profileState,professionState,{
+  profileId,expectedVersion:1,factionId,openingId:opening.id,opening,
+  openingSnapshotFingerprint:activationFingerprint,activatedByCharacterId:'system',activatedAtWorldHours:3,
+});
+assert.deepEqual(library.validateProfessionJobProfileLibraryStateV1(activeState,professionState),[]);
 const active = binding.inspectProfessionJobProfileVacancyBindingV1({
   opening: { ...opening, professionJobProfileVersion: 2 },
   professionJobProfileLibrary: activeState,
@@ -128,18 +123,10 @@ assert.equal(active.status, 'RESOLVED');
 assert.equal(active.gate, 'SATISFIED');
 assert.equal(active.profileLifecycle, 'active');
 
-const retiredState = {
-  ...profileState,
-  revision: profileState.revision + 1,
-  records: [...profileState.records, {
-    schemaVersion: 1,
-    recordId: profileId + '@2',
-    changeKind: 'retire',
-    createdAtWorldHours: 3,
-    definition: { ...profileDefinition, definitionVersion: 2, lifecycle: 'retired' },
-  }],
-};
-assert.deepEqual(library.validateProfessionJobProfileLibraryStateV1(retiredState, professionState), []);
+const retiredState=library.retireProfessionJobProfileDefinitionV1({
+  state:activeState,professions:professionState,profileId,expectedVersion:2,retiredAtWorldHours:4,
+});
+assert.deepEqual(library.validateProfessionJobProfileLibraryStateV1(retiredState,professionState),[]);
 const retired = binding.inspectProfessionJobProfileVacancyBindingV1({
   opening: { ...opening, professionJobProfileVersion: 2 },
   professionJobProfileLibrary: retiredState,

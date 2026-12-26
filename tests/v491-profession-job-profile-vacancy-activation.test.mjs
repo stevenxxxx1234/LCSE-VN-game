@@ -28,14 +28,15 @@ const opening={id:openingId,title:'高级法律服务岗位',description:'专业
  annualSalary:90000,openingsRemaining:2,active:true,professionJobProfileId:profileId,professionJobProfileVersion:1};
 const before=binding.inspectProfessionJobProfileVacancyBindingV1({opening,professionJobProfileLibrary:draft,professionDefinitionLibrary:professionState});
 assert.equal(before.status,'RESOLVED');assert.equal(before.gate,'BLOCKED');
-const input={profileId,expectedVersion:1,factionId,openingId,openingSnapshotFingerprint:'a1b2c3d4',
+const openingSnapshotFingerprint=profile.fingerprintProfessionJobOpeningSnapshotV1(opening);
+const input={profileId,expectedVersion:1,factionId,openingId,opening,openingSnapshotFingerprint,
  activatedByCharacterId:'system',activatedAtWorldHours:3};
 const active=profile.activateProfessionJobProfileForVacancyV1(draft,professionState,input);
 assert.equal(active.revision,draft.revision+1);
 const record=active.records.find(row=>row.definition.id===profileId&&row.definition.definitionVersion===2);
 assert.ok(record);assert.equal(record.changeKind,'activate');
 assert.deepEqual(record.activationEvidence,{factionId,openingId,profileId,sourceProfileVersion:1,activatedProfileVersion:2,
- vacancyProfileId:profileId,vacancyProfileVersion:1,openingSnapshotFingerprint:'a1b2c3d4',
+ vacancyProfileId:profileId,vacancyProfileVersion:1,openingSnapshotFingerprint,
  activatedByCharacterId:'system',activatedAtWorldHours:3});
 assert.deepEqual(profile.validateProfessionJobProfileLibraryStateV1(active,professionState),[]);
 const after=binding.inspectProfessionJobProfileVacancyBindingV1({opening:{...opening,professionJobProfileVersion:2},
@@ -51,7 +52,13 @@ assert.throws(()=>profile.updateProfessionJobProfileDefinitionV1({state:active,p
  source:'manual',updatedAtWorldHours:5}),/ACTIVE_PROFILE_IMMUTABLE/);
 assert.throws(()=>profile.activateProfessionJobProfileForVacancyV1(draft,professionState,{...input,expectedVersion:2}),/VERSION_CONFLICT/);
 assert.throws(()=>profile.activateProfessionJobProfileForVacancyV1(draft,professionState,{...input,openingSnapshotFingerprint:'bad'}),
- /VACANCY_ACTIVATION_INPUT_INVALID/);
+ /VACANCY_SNAPSHOT_FINGERPRINT_MISMATCH/);
+assert.throws(()=>profile.activateProfessionJobProfileForVacancyV1(draft,professionState,{...input,opening:{...opening,professionJobProfileId:'job-profile.other'}}),
+ /VACANCY_EXACT_PROFILE_BINDING_REQUIRED/);
+assert.throws(()=>profile.activateProfessionJobProfileForVacancyV1(draft,professionState,{...input,opening:{...opening,active:false}}),
+ /VACANCY_NOT_ACTIVE/);
+assert.throws(()=>profile.activateProfessionJobProfileForVacancyV1(draft,professionState,{...input,opening:{...opening,requiredSkillCategory:'cultivation_profession'}}),
+ /VACANCY_CAREER_TRACK_MISMATCH/);
 const forged={...active,records:active.records.map(row=>row.changeKind==='activate'
  ?{...row,activationEvidence:{...row.activationEvidence,openingId:'opening.other'}}:row)};
 assert.ok(profile.validateProfessionJobProfileLibraryStateV1(forged,professionState)

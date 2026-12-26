@@ -2,6 +2,7 @@ import type { ProfessionDefinitionLibraryStateV1 } from './professionDefinitionL
 import { resolveCurrentProfessionDefinitionCatalogV1 } from './professionDefinitionLibrary';
 import { resolveProfessionDefinitionSnapshotForJobProfileV1, validateProfessionJobProfileDefinitionV1, validateProfessionJobProfileAiProposalV1 } from './professionJobProfileRules';
 import type { ProfessionJobProfileDefinitionV1 } from './professionJobProfileRules';
+import type { FactionJobOpening } from './v215ModelExtensions';
 
 export const PROFESSION_JOB_PROFILE_LIBRARY_SCHEMA_VERSION_V1 = 1 as const;
 export const MAX_PROFESSION_JOB_PROFILE_BULK_CREATE_V1 = 100;
@@ -15,7 +16,8 @@ export interface ProfessionJobProfileVacancyActivationEvidenceV1 {
 }
 export interface ProfessionJobProfileVacancyActivationInputV1 {
   profileId: string; expectedVersion: number; factionId: string; openingId: string;
-  openingSnapshotFingerprint: string; activatedByCharacterId: string; activatedAtWorldHours: number;
+  opening: FactionJobOpening; openingSnapshotFingerprint: string;
+  activatedByCharacterId: string; activatedAtWorldHours: number;
 }
 export interface ProfessionJobProfileLibraryVersionRecordV1 {
  schemaVersion: 1; recordId: string; changeKind: ProfessionJobProfileLibraryChangeKindV1;
@@ -30,6 +32,13 @@ export interface ProfessionJobProfileLibraryFilterV1 {
 export interface ProfessionJobProfileCreateInputV1 { definition: ProfessionJobProfileDefinitionV1; source: 'manual' | 'ai'; createdAtWorldHours: number; }
 export interface ProfessionJobProfileBulkCreateInputV1 { definitions: readonly ProfessionJobProfileDefinitionV1[]; source: 'manual' | 'ai'; createdAtWorldHours: number; }
 const ID=/^[a-zA-Z0-9][a-zA-Z0-9._:-]{2,119}$/u;
+/** Stable eight-hex snapshot fingerprint used to pin one exact saved vacancy during activation. */
+export function fingerprintProfessionJobOpeningSnapshotV1(opening: FactionJobOpening): string {
+ const input=JSON.stringify(opening) ?? 'null';
+ let hash=2166136261;
+ for(let index=0;index<input.length;index+=1){hash^=input.charCodeAt(index);hash=Math.imul(hash,16777619);}
+ return (hash>>>0).toString(16).padStart(8,'0');
+}
 const RECORD=/^[a-zA-Z0-9][a-zA-Z0-9._:-]{2,119}@[1-9]\d*$/u;
 const clone=<T,>(x:T):T=>structuredClone(x);
 const rid=(d:ProfessionJobProfileDefinitionV1)=>d.id+'@'+d.definitionVersion;
@@ -212,11 +221,22 @@ export function activateProfessionJobProfileForVacancyV1(
  hour(input.activatedAtWorldHours);assertState(clone(state),professions);
  if(!ID.test(input.profileId||'')||!ID.test(input.factionId||'')||!ID.test(input.openingId||'')
   ||!ID.test(input.activatedByCharacterId||'')||!/^[0-9a-f]{8}$/u.test(input.openingSnapshotFingerprint||'')
+  ||!input.opening||typeof input.opening!=='object'
   ||!Number.isSafeInteger(input.expectedVersion)||input.expectedVersion<1)
   throw new Error('PROFESSION_JOB_PROFILE_LIBRARY:VACANCY_ACTIVATION_INPUT_INVALID');
  const current=currentRows(state.records).find(row=>row.id===input.profileId);
  if(!current||current.definitionVersion!==input.expectedVersion)throw new Error('PROFESSION_JOB_PROFILE_LIBRARY:VERSION_CONFLICT');
  if(!['draft','proposed'].includes(current.lifecycle))throw new Error('PROFESSION_JOB_PROFILE_LIBRARY:ACTIVATION_REQUIRES_DRAFT_OR_PROPOSED');
+ const opening=input.opening;
+ if(opening.id!==input.openingId||opening.professionJobProfileId!==current.id
+  ||opening.professionJobProfileVersion!==current.definitionVersion)
+  throw new Error('PROFESSION_JOB_PROFILE_LIBRARY:VACANCY_EXACT_PROFILE_BINDING_REQUIRED');
+ if(opening.active!==true)throw new Error('PROFESSION_JOB_PROFILE_LIBRARY:VACANCY_NOT_ACTIVE');
+ const requiredCategory=current.careerTrack==='life'?'life_profession':'cultivation_profession';
+ if(opening.requiredSkillCategory!==requiredCategory)
+  throw new Error('PROFESSION_JOB_PROFILE_LIBRARY:VACANCY_CAREER_TRACK_MISMATCH');
+ if(fingerprintProfessionJobOpeningSnapshotV1(opening)!==input.openingSnapshotFingerprint)
+  throw new Error('PROFESSION_JOB_PROFILE_LIBRARY:VACANCY_SNAPSHOT_FINGERPRINT_MISMATCH');
  const owner=snapshot(professions,current);
  if(!owner)throw new Error('PROFESSION_JOB_PROFILE_LIBRARY:PROFESSION_NOT_FOUND');
  const currentOwner=resolveCurrentProfessionDefinitionCatalogV1(professions,{includeRetired:true})
