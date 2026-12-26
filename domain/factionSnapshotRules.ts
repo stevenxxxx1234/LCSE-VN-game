@@ -123,7 +123,7 @@ export function createInitialFactionSnapshot(input: {
   const techniqueDefinitions = techniqueLibrary
     .filter(definition => referencedTechniqueDefinitionIds.has(definition.definitionId))
     .sort((a, b) => a.definitionId.localeCompare(b.definitionId) || a.definitionVersion - b.definitionVersion)
-    .map(clone);
+    .map(definition => clone(definition));
   for (const definitionId of referencedTechniqueDefinitionIds) {
     if (!techniqueDefinitions.some(definition => definition.definitionId === definitionId)) {
       throw new Error(`初始势力成员功法定义 ${definitionId} 缺少完整版本历史，快照未创建。`);
