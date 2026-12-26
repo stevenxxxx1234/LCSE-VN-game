@@ -219,4 +219,4 @@
 - V507 已关闭世界模拟 newNpcs 的 AI 功法定义绕过；V510 针对另一独立入口：InitialFactionSnapshot 保存人物技能实例但未保存其 TechniqueDefinition 版本，导致新世界恢复后技能引用悬空。
 - 快照捕获现在收集被引用 definitionId 的完整版本历史，哈希/验证包含该定义包；模板应用在任何国家/人物写入前预检目标库、导入缺失版本并水合技能快照。旧式无引用技能继续兼容，旧快照的有引用技能只有在目标库仍能精确解析时才允许导入。
 - WorldStore 通过新的 typed command 原子导入定义版本；相同版本内容冲突或版本历史不完整时 fail-closed，不覆盖既有定义。
-- 新增 V510 测试和 workflow step。Run #1011 / `51996460516` 的 V509 step success；V510 step 因 fixture 使用旧 member CharacterId，在半截引用检查前触发缺失成员拒绝。已修正 fixture，Run #1016 / `51997189720` 当前 pending，包含 V507/V508/V509/V510 及完整 PRE 回归。
+- 新增 V510 测试和 workflow step。Run #1011 / `51996460516` 的 V509 step success；V510 step 因 fixture 使用旧 member CharacterId，在半截引用检查前触发缺失成员拒绝。已修正 fixture，Run #1016 / `51997189720` 是 fixture 修正后的首轮验证；随后增加完整版本历史与跨时点生命周期状态合并，Run #1020 / `51997782723` 包含最新代码/测试/workflow，当前 pending。
