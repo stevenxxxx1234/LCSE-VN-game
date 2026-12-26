@@ -160,3 +160,9 @@
 
 - V506 功能断言已通过：主存档、Undo 历史和实际恢复的引用闭合拒绝有效。随后 V228 的旧源码守卫暴露一条历史断言仍寻找已被现行 StoryArchive 激活事务取代的 `idbWriteManyAtomic(writes)` 调用。
 - 已将守卫改为验证 `validateSaveBundle(parsed)` 必须先于现行 `commitStoryArchiveActivation(activation, archiveExpectedManifestRaw, writes)` 原子激活边界；生产导入路径未修改，语义校验仍先于原子替换。
+
+
+## 20. PRE-08/V506-R2 全量门禁触发
+
+- V506 功能断言已在 Run #947 中通过；同一运行的 V228 历史源码守卫因旧原子写入函数名而失败，已更新为当前 StoryArchive 激活事务边界。
+- 为确保修订后的 V228/V506 功能测试与源码守卫进入受保护工作流，CI step 已明确标记为 V506-R2，下一次 workflow 将重新执行该完整 preflight 脚本。
