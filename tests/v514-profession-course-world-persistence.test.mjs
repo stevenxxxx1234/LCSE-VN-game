@@ -74,7 +74,8 @@ try{
   assert.match(worldStore,/professionCourseOfferingState: createEmptyProfessionCourseOfferingStateV1\(\)/);
   assert.match(snapshotContract,/professionCourseOfferingState\?: ProfessionCourseOfferingStateV1/);
   assert.match(transaction,/professionCourseOfferingState: cloneSerializable\(world\.professionCourseOfferingState/);
-  assert.match(transaction,/职业课程 Offering 引用无效/);
+  assert.match(transaction,/validateProfessionCareerCourseReferenceClosureV1/);
+  assert.match(transaction,/professionCourseOfferingState: restoredCourseOfferingState/);
   assert.match(save,/validateProfessionCourseOfferingStateV1/);
   assert.match(workflow,/test:v514-profession-course-world-persistence/);
   console.log('V514-01 Profession Course Offering world persistence, SaveBundle roundtrip, legacy compatibility and undo capture/restore guards — PASS');
