@@ -92,7 +92,12 @@ export function createInitialFactionSnapshot(input: {
   const referencedTechniqueDefinitionIds = new Set<string>();
   for (const character of memberCharacterSnapshots) {
     const rawSkills = Array.isArray(character.skills) ? character.skills as unknown[] : [];
-    const abilities = normalizeAbilityList(rawSkills, 0);
+    let abilities: ReturnType<typeof normalizeAbilityList>;
+    try {
+      abilities = normalizeAbilityList(rawSkills, 0);
+    } catch {
+      throw new Error('初始势力成员功法定义引用格式无效，快照未创建。');
+    }
     const normalizedById = new Map(abilities.map(ability => [ability.id, ability] as const));
     for (const rawValue of rawSkills) {
       if (!rawValue || typeof rawValue !== 'object' || Array.isArray(rawValue)) continue;
@@ -179,8 +184,13 @@ export function validateInitialFactionSnapshot(value: unknown): { ok: boolean; s
     }
     for (const character of row.memberCharacterSnapshots) {
       const rawSkills = Array.isArray(character.skills) ? character.skills as unknown[] : [];
-      const abilities = normalizeAbilityList(rawSkills, 0);
-      const normalizedById = new Map(abilities.map(ability => [ability.id, ability]));
+      let abilities: ReturnType<typeof normalizeAbilityList>;
+      try {
+        abilities = normalizeAbilityList(rawSkills, 0);
+      } catch {
+        return { ok: false, error: '初始势力成员功法定义引用格式无效。' };
+      }
+      const normalizedById = new Map(abilities.map(ability => [ability.id, ability] as const));
       for (const rawValue of rawSkills) {
         if (!rawValue || typeof rawValue !== 'object' || Array.isArray(rawValue)) continue;
         const raw = rawValue as Record<string, unknown>;
