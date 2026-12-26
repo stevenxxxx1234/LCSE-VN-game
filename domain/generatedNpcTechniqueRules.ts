@@ -9,10 +9,12 @@ import {
 /**
  * AI world-simulation NPCs are new authoritative identities, not a legacy-save
  * migration surface. Any technique they arrive with must point to one exact
- * immutable world-library definition whose complete payload matches.
+ * immutable world-library definition. The definition, not AI-authored numeric
+ * fields, supplies the authoritative ability snapshot.
  *
  * Non-technique skills retain their existing compatibility behavior. This
- * guard deliberately does not create definitions or infer numeric effects.
+ * guard deliberately does not create definitions or infer numeric effects; it
+ * hydrates them from the selected immutable definition.
  */
 export interface GeneratedNpcTechniqueCanonicalizationResult {
   npcs: Character[];
