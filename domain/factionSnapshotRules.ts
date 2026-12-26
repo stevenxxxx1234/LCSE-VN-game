@@ -1,5 +1,8 @@
 import type { Character, Faction } from '../types';
 import type { InitialFactionSnapshotV1 } from './v217ModelExtensions';
+import { normalizeAbilityList } from './abilityCatalog';
+import { isTechniqueProgressionCategory } from './techniqueProgressionRules';
+import { resolveAndValidateTechniqueAbilityReference, validateTechniqueDefinitionRecord, type TechniqueDefinitionRecord } from './techniqueLibraryRules';
 
 export const INITIAL_FACTION_SNAPSHOT_LIBRARY_KEY = 'vnSimulatorInitialFactionSnapshots_v1';
 export const INITIAL_WORLD_TEMPLATE_LIBRARY_KEY = 'visualNovelSetupTemplateLibrary_v1';
@@ -23,6 +26,7 @@ function hash(value: unknown): string {
 
 export function createInitialFactionSnapshot(input: {
   faction: Faction; characters: readonly Character[]; capturedAtHours: number; capturedWorldVersion: number;
+  techniqueLibrary?: readonly TechniqueDefinitionRecord[];
 }): InitialFactionSnapshotV1 {
   const { faction, characters } = input;
   if (!faction?.id?.trim()) throw new Error('初始势力快照缺少稳定 FactionId。');
@@ -84,6 +88,32 @@ export function createInitialFactionSnapshot(input: {
     }
     snapshotNameOwners.set(normalizedName, character.characterId!);
   }
+  const techniqueLibrary = Array.isArray(input.techniqueLibrary) ? input.techniqueLibrary : [];
+  const referencedTechniqueDefinitionIds = new Set<string>();
+  for (const character of memberCharacterSnapshots) {
+    const abilities = normalizeAbilityList(Array.isArray(character.skills) ? character.skills : [], 0);
+    for (const ability of abilities) {
+      if (!isTechniqueProgressionCategory(ability.category)) continue;
+      const hasReference = ability.definitionId !== undefined || ability.definitionVersion !== undefined;
+      if (!hasReference) continue; // legacy technique rows remain on their existing compatibility path.
+      const definition = resolveAndValidateTechniqueAbilityReference(techniqueLibrary, ability);
+      if (!definition) throw new Error('初始势力成员功法缺少可解析的权威定义引用，快照未创建。');
+      referencedTechniqueDefinitionIds.add(definition.definitionId);
+    }
+  }
+  const techniqueDefinitions = techniqueLibrary
+    .filter(definition => referencedTechniqueDefinitionIds.has(definition.definitionId))
+    .sort((a, b) => a.definitionId.localeCompare(b.definitionId) || a.definitionVersion - b.definitionVersion)
+    .map(clone);
+  for (const definitionId of referencedTechniqueDefinitionIds) {
+    if (!techniqueDefinitions.some(definition => definition.definitionId === definitionId)) {
+      throw new Error(`初始势力成员功法定义 ${definitionId} 缺少完整版本历史，快照未创建。`);
+    }
+  }
+  for (const definition of techniqueDefinitions) {
+    const errors = validateTechniqueDefinitionRecord(definition);
+    if (errors.length) throw new Error(`初始势力功法定义无效：${errors.join('；')}`);
+  }
   const factionData = clone(faction) as Faction & { initialSnapshot?: unknown };
   delete factionData.initialSnapshot;
   factionData.memberCharacterIds = [...new Set([...(factionData.memberCharacterIds || []), ...nameToId.values()])].sort();
@@ -97,6 +127,7 @@ export function createInitialFactionSnapshot(input: {
     capturedWorldVersion: input.capturedWorldVersion,
     faction: factionData as Omit<Faction, 'initialSnapshot'>,
     memberCharacterSnapshots,
+    ...(techniqueDefinitions.length ? { techniqueDefinitions } : {}),
   };
   const snapshotHash = hash(payload);
   return { ...payload, snapshotId: `initial-faction:${faction.id}:${input.capturedAtHours}:${snapshotHash}`, snapshotHash };
@@ -114,9 +145,38 @@ export function validateInitialFactionSnapshot(value: unknown): { ok: boolean; s
     || typeof row.snapshotHash !== 'string' || !/^[a-f0-9]{8}$/u.test(row.snapshotHash)) {
     return { ok: false, error: '初始势力快照字段或版本无效。' };
   }
+  if (row.techniqueDefinitions !== undefined) {
+    if (!Array.isArray(row.techniqueDefinitions) || row.techniqueDefinitions.length > 5_000) {
+      return { ok: false, error: '初始势力快照功法定义库无效。' };
+    }
+    const definitionKeys = new Set<string>();
+    for (const definition of row.techniqueDefinitions) {
+      const errors = validateTechniqueDefinitionRecord(definition);
+      const key = `${definition.definitionId}@${definition.definitionVersion}`;
+      if (errors.length || definitionKeys.has(key)) {
+        return { ok: false, error: '初始势力快照功法定义存在无效或重复版本。' };
+      }
+      definitionKeys.add(key);
+    }
+    for (const character of row.memberCharacterSnapshots) {
+      const abilities = normalizeAbilityList(Array.isArray(character.skills) ? character.skills : [], 0);
+      for (const ability of abilities) {
+        if (!isTechniqueProgressionCategory(ability.category)) continue;
+        if (ability.definitionId === undefined && ability.definitionVersion === undefined) continue;
+        try {
+          if (!resolveAndValidateTechniqueAbilityReference(row.techniqueDefinitions, ability)) {
+            return { ok: false, error: '初始势力成员功法定义引用缺失。' };
+          }
+        } catch {
+          return { ok: false, error: '初始势力成员功法定义引用无效。' };
+        }
+      }
+    }
+  }
   const payload = {
     schemaVersion: 1 as const, sourceFactionId: row.sourceFactionId, capturedAtHours: row.capturedAtHours,
     capturedWorldVersion: row.capturedWorldVersion, faction: row.faction, memberCharacterSnapshots: row.memberCharacterSnapshots,
+    ...(row.techniqueDefinitions !== undefined ? { techniqueDefinitions: row.techniqueDefinitions } : {}),
   };
   if (hash(payload) !== row.snapshotHash || row.snapshotId !== `initial-faction:${row.sourceFactionId}:${row.capturedAtHours}:${row.snapshotHash}`) {
     return { ok: false, error: '初始势力快照哈希不匹配，拒绝使用已变化的数据。' };
