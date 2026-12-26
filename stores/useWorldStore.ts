@@ -12,7 +12,7 @@ import { mergeWorldGraphAdditions, normalizeWorldGraphIds } from '../domain/worl
 import '../domain/v213ModelExtensions';
 import {
     buildTechniqueDefinition, buildTechniqueDefinitionBatch, collectTechniqueDefinitionReferences,
-    resolveCurrentTechniqueDefinition, type CreateTechniqueDefinitionInput,
+    mergeTechniqueDefinitionSnapshotBundle, resolveCurrentTechniqueDefinition, type CreateTechniqueDefinitionInput,
     type TechniqueDefinitionRecord, type TechniqueDefinitionReference,
 } from '../domain/techniqueLibraryRules';
 import {
@@ -226,6 +226,7 @@ interface WorldState {
     getTechniqueTemplateExampleReferences: (exampleId: string) => Promise<TechniqueDefinitionRecord[]>;
     createTechniqueDefinition: (input: Omit<CreateTechniqueDefinitionInput, 'definitionId'> & { definitionId?: string }) => Promise<TechniqueDefinitionRecord>;
     createTechniqueDefinitionsBulk: (inputs: readonly (Omit<CreateTechniqueDefinitionInput, 'definitionId'> & { definitionId?: string })[]) => Promise<TechniqueDefinitionRecord[]>;
+    importTechniqueDefinitionSnapshots: (definitions: readonly TechniqueDefinitionRecord[]) => Promise<TechniqueDefinitionRecord[]>;
     updateTechniqueDefinition: (definitionId: string, expectedVersion: number, patch: Partial<Omit<CreateTechniqueDefinitionInput, 'definitionId' | 'definitionVersion' | 'createdAtWorldHours' | 'updatedAtWorldHours' | 'createdBy' | 'source'>>, updatedAtWorldHours: number) => Promise<TechniqueDefinitionRecord>;
     duplicateTechniqueDefinition: (definitionId: string, newDefinitionId?: string, createdAtWorldHours?: number) => Promise<TechniqueDefinitionRecord>;
     retireTechniqueDefinition: (definitionId: string, expectedVersion: number, updatedAtWorldHours: number) => Promise<TechniqueDefinitionRecord>;
@@ -1036,6 +1037,33 @@ export const useWorldStore = create<WorldState>()(
                             techniqueLibrary: [...(state.techniqueLibrary || []), ...records],
                         }));
                         return records;
+                    },
+                );
+            },
+
+            importTechniqueDefinitionSnapshots: async definitions => {
+                const currentRows = get().techniqueLibrary || [];
+                const preview = mergeTechniqueDefinitionSnapshotBundle(currentRows, definitions);
+                if (preview.length === currentRows.length) return currentRows;
+                const addedRows = preview.slice(currentRows.length);
+                return await commitWorldCommand(
+                    'world.technique-library.snapshot-import',
+                    'world:technique-library:snapshot-import',
+                    {
+                        definitionIds: addedRows.map(row => row.definitionId),
+                        definitionVersions: addedRows.map(row => row.definitionVersion),
+                        count: addedRows.length,
+                    },
+                    () => {
+                        // Recompute against the latest library inside the same
+                        // authoritative transaction; never overwrite an existing
+                        // immutable version or silently accept a version-set conflict.
+                        const latestRows = get().techniqueLibrary || [];
+                        const latestMerged = mergeTechniqueDefinitionSnapshotBundle(latestRows, definitions);
+                        if (latestMerged.length !== latestRows.length) {
+                            set(state => ({ techniqueLibrary: latestMerged }));
+                        }
+                        return latestMerged;
                     },
                 );
             },
