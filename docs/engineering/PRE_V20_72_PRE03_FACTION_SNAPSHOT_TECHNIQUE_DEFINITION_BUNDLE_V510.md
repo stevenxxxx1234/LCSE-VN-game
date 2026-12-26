@@ -41,7 +41,7 @@
 - 模板应用在国家写入前完成定义库预检/导入和技能水合；
 - FactionScreen 捕获时传入权威 techniqueLibrary，WorldStore import action 使用专用 typed command。
 
-新增 npm script `test:v510-faction-snapshot-technique-definition-bundle` 和受保护 workflow step。最终 Run #1008（workflow run id `51995240420`）包含 V507/V508/V509/V510 及完整 PRE 回归，当前 pending；只有完整 workflow 通过后，V510 才标记 CI 验收完成。
+新增 npm script `test:v510-faction-snapshot-technique-definition-bundle` 和受保护 workflow step。Run #1010（`51995378461`）的全仓 TypeScript、生产构建及 V507/V508 等先行步骤通过，但在 V509 独立测试编译阶段失败，V510 定向 step 尚未执行。Run #1014（`51996502589`）包含修正后的 V509/V510 与完整 PRE 回归，当前 pending；只有完整 workflow 通过后，V510 才标记 CI 验收完成。
 
 ## 交付不变量
 
