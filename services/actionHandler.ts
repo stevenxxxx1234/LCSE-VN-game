@@ -123,7 +123,7 @@ import { NPC_JOB_EMPLOYER_REVIEW_RULESET_V1 } from '../domain/npcJobEmployerRevi
 import { NPC_SOCIAL_RULESET_V1, resolveNpcSocialEncounterCandidate } from '../domain/npcSocialRules';
 import { createNpcInsightGoalContract, createNpcInsightTaskIdentity, NPC_INSIGHT_RULESET_V1, NPC_INSIGHT_TASK_TYPE, validateNpcInsightGoalContract, type NpcInsightGoalContract } from '../domain/npcInsightRules';
 import { createNpcBookStudyGoalContract, createNpcBookStudyTaskIdentity, NPC_BOOK_STUDY_RULESET_V1, NPC_BOOK_STUDY_TASK_TYPE, validateNpcBookStudyGoalContract, type NpcBookStudyGoalContract } from '../domain/npcBookStudyRules';
-import { validateGeneratedNpcTechniqueReferences } from '../domain/generatedNpcTechniqueRules';
+import { canonicalizeGeneratedNpcTechniqueReferences } from '../domain/generatedNpcTechniqueRules';
 import { generateSpeech } from './ttsService';
 import { clearSpeechGeneration, getSpeechGenerationSnapshot, markSpeechFailed, markSpeechGenerating } from './speechGenerationStatus';
 import * as interactionEngine from './interactionEngine'; // 引擎接入
@@ -2984,13 +2984,14 @@ async function processSimulationAction(prompt: string, daysToAdvance: number) {
     // AI may propose new NPCs, but it cannot mint learned techniques outside
     // the authoritative immutable world library. Validate the whole batch
     // before any protagonist, world or NPC state is changed.
-    const techniqueReferenceErrors = validateGeneratedNpcTechniqueReferences(
+    const canonicalizedNpcBatch = canonicalizeGeneratedNpcTechniqueReferences(
         result.newNpcs || [],
         useWorldStore.getState().techniqueLibrary || [],
     );
-    if (techniqueReferenceErrors.length) {
-        throw new Error(`世界模拟生成 NPC 的功法引用未通过权威功法库校验：${techniqueReferenceErrors.join('；')}`);
+    if (canonicalizedNpcBatch.errors.length) {
+        throw new Error(`世界模拟生成 NPC 的功法引用未通过权威功法库校验：${canonicalizedNpcBatch.errors.join('；')}`);
     }
+    const canonicalNewNpcs = canonicalizedNpcBatch.npcs;
 
     if (result.protagonistUpdate) {
         _internal_updateCharacter(getProtagonist()!.characterId || getProtagonist()!.name, result.protagonistUpdate);
@@ -2998,8 +2999,8 @@ async function processSimulationAction(prompt: string, daysToAdvance: number) {
     if (result.worldUpdate) {
         await useWorldStore.getState()._internal_applyWorldUpdate(result.worldUpdate);
     }
-    if (result.newNpcs && result.newNpcs.length > 0) {
-        result.newNpcs.forEach(npc => {
+    if (canonicalNewNpcs.length > 0) {
+        canonicalNewNpcs.forEach(npc => {
             const finalNpc = sanitizeAndCalculateStats(npc, {});
             _internal_addOrUpdateCharacter(finalNpc);
         });
