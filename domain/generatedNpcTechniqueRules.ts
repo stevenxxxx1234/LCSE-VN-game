@@ -22,11 +22,14 @@ export function validateGeneratedNpcTechniqueReferences(
   }
   const errors: string[] = [];
   npcs.forEach((npc, npcIndex) => {
-    if (!npc || !Array.isArray(npc.skills)) {
-      errors.push(`SIMULATION_NPC_SKILLS_INVALID:${npcIndex}`);
+    if (!npc || typeof npc !== 'object') {
+      errors.push(`SIMULATION_NPC_INVALID:${npcIndex}`);
       return;
     }
-    npc.skills.forEach((candidate, skillIndex) => {
+    // Match CharacterStore's existing normalization contract: absent or
+    // malformed legacy skill containers normalize to an empty list.
+    const skills = Array.isArray(npc.skills) ? npc.skills : [];
+    skills.forEach((candidate, skillIndex) => {
       if (!candidate || !isTechniqueProgressionCategory(String((candidate as { category?: unknown }).category || ''))) {
         return;
       }
