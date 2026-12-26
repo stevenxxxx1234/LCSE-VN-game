@@ -837,7 +837,7 @@ jobs:
       - name: Run PRE-09 RES-05 resource consumer bindings
         run: npm run test:pre09-res05-resource-consumer-bindings
 
-      - name: Run V507-R2 generated simulation NPC technique library gate
+      - name: Run V507-R3 generated simulation NPC technique library gate
         run: npm run test:v507-generated-npc-technique-library-gate
 
       - name: Run V496 PRE-04 dual-cultivation scene rules and request contract
