@@ -25,6 +25,7 @@ const service=readFileSync('services/professionalService.ts','utf8');
 const store=readFileSync('stores/useCharacterStore.ts','utf8');
 assert.match(service,/professionJobProfileId:latestProfileEligibility\.profileId/);
 assert.match(service,/professionDefinitionVersion:latestProfileEligibility\.professionDefinitionVersion/);
+assert.match(service,/origin: 'profession:hire-contract', commandType: 'profession\.hire'/);
 assert.match(service,/inspectProfessionPrivateServiceTargetV1/);
 assert.match(service,/profession:private-service-target:bind/);
 assert.match(service,/PROFESSION_PRIVATE_SERVICE_TARGET_READBACK_MISMATCH/);

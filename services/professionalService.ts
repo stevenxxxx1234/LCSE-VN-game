@@ -351,7 +351,8 @@ export async function hireCharacterToFaction(input: {
       if (!latestSkillQualification.ok) throw new Error('正式写入前岗位所需技能已不再满足，入职已回滚。');
       useCharacterStore.getState()._internal_updateCharacter(employee.characterId!, {
         professions: [...latestEmployee.professions, prepared.profession],
-      }, { origin: 'profession:hire-contract', parameters: { contractId: input.contractId, factionId: input.factionId } });
+      }, { origin: 'profession:hire-contract', commandType: 'profession.hire',
+        parameters: { contractId: input.contractId, factionId: input.factionId } });
       return prepared.profession;
     },
   });

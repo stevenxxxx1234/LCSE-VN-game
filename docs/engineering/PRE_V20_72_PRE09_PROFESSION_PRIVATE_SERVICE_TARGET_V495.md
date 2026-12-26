@@ -30,3 +30,7 @@ Adds `test:v495-profession-private-service-target` to the blocking workflow. Cov
 
 ## V495-R1 TypeScript module-augmentation repair
 The initial full typecheck correctly identified that the new model-extension file had no top-level import/export, so its relative `declare module '../types'` was parsed as an illegal ambient declaration. The file now imports `../types`, making it an external module augmentation in the same shape as the repository's established versioned model extensions. The `Profession` fields and runtime behavior are unchanged.
+
+
+## V495-R2 C-layer command identity correction
+The CharacterStore contract pin guard intentionally accepts new version-bound contracts only from the C-layer hire command. The existing `_internal_updateCharacter` call already supplied the dedicated `profession:hire-contract` origin but omitted its `commandType` metadata, so the new guard would otherwise reject a correctly authorized hire. The authoritative hire write now explicitly carries `commandType: 'profession.hire'`; the test asserts the exact paired origin/command identity.
