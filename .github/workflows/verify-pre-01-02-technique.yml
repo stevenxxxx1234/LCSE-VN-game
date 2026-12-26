@@ -52,6 +52,8 @@ on:
       - domain/professionCourseCompletionLedger.ts
       - domain/v511ModelExtensions.ts
       - tests/v511-profession-course-completion-ledger.test.mjs
+      - domain/professionCourseOfferingRuntime.ts
+      - tests/v512-profession-course-offering-runtime.test.mjs
       - docs/engineering/PRE_V20_72_PRE09_PROFESSION_COURSE_COMPLETION_LEDGER_V511.md
       - docs/engineering/PRE_V20_72_PRE09_RUNTIME_UNIT_INDEX.md
       - docs/engineering/PRE_V20_72_PREPARATORY_CROSSWALK_LIVE_2026-12-26.md
@@ -835,6 +837,9 @@ jobs:
 
       - name: Run V511 PRE-09 Profession Course Completion Evidence Ledger
         run: npm run test:v511-profession-course-completion-ledger
+
+      - name: Run V512 PRE-09 Profession Course Offering and Session Runtime
+        run: npm run test:v512-profession-course-offering-runtime
 
       - name: Run V494 PRE-09 profession qualification candidate gate
         run: npm run test:v494-profession-qualification-candidate-gate
