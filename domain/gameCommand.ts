@@ -11,6 +11,7 @@ export type GameCommandType =
   | 'character.profession-qualification.credential.issue'
   | 'character.profession-qualification.credential.revoke'
   | 'character.profession-course.completion.record'
+  | 'character.profession-career.progress'
   | 'territory.affiliation.grant'
   | 'territory.affiliation.end'
   | 'territory.governance.charter.establish'
