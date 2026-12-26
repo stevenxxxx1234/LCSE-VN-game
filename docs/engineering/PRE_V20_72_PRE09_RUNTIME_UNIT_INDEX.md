@@ -12,7 +12,9 @@ This index tracks candidate-side runtime enforcement separately from PRE-09 defi
 
 | PRE-09/V493 | Character-owned versioned qualification credential ledger, append/revoke, validation, and protected CharacterStore persistence | `domain/professionQualificationCharacterLedger.ts`; `domain/v493ModelExtensions.ts`; `tests/v493-character-profession-credential-ledger.test.mjs` | Implemented; Run #1028 full CI 140/140 success; issuer/assessment transaction intentionally not included |
 
-| PRE-09/V511 | Profession Course eligibility tri-state, exact-version completion receipt and protected Character-owned append-only ledger | `domain/professionCourseCompletionLedger.ts`; `domain/v511ModelExtensions.ts`; `tests/v511-profession-course-completion-ledger.test.mjs`; V511 report | Implemented as evidence contract/ledger; Run #1028 V511 step and full CI 140/140 success; authoritative offering/session/attendance issuer runtime remains V512 scope |
+| PRE-09/V511 | Profession Course eligibility tri-state, exact-version completion receipt and protected Character-owned append-only ledger | `domain/professionCourseCompletionLedger.ts`; `domain/v511ModelExtensions.ts`; `tests/v511-profession-course-completion-ledger.test.mjs`; V511 report | Implemented as evidence contract/ledger; Run #1038 step 113 and full CI 141/141 success; authoritative offering/session rules are V512, while world persistence and trusted issuer remain open |
+
+| PRE-09/V512 | Profession Course Offering/Session domain runtime: opening, capacity, enrollment/withdrawal, schedule, attendance, assessment, completion and V511 receipt construction | `domain/professionCourseOfferingRuntime.ts`; `tests/v512-profession-course-offering-runtime.test.mjs`; V512 report | Implemented as pure domain runtime; Run #1038 step 114 and full CI 141/141 success. Does not yet provide authoritative WorldStore persistence, SaveBundle/Undo, trusted Character/instructor authorization, resource evidence materialization, cross-store receipt issuance, NPC scheduling or browser UI |
 
 | PRE-09/V493-R1 | Reject malformed non-array persisted credential-ledger payload instead of normalizing it to an empty ledger | `stores/useCharacterStore.ts`; V493 report | Boundary correction; Run #1028 full CI 140/140 success |
 
@@ -29,3 +31,6 @@ This index tracks candidate-side runtime enforcement separately from PRE-09 defi
 | PRE-09/V495-R1 | Make the additive Profession model-extension declaration an external module augmentation, as required for relative module merging | `domain/v495ModelExtensions.ts`; V495 report | Type-level repair; Run #1028 full CI 140/140 success |
 
 | PRE-09/V495-R2 | Pass the authoritative `profession.hire` command identity into the guarded new-contract write so exact profile pins can be committed | `services/professionalService.ts`; V495 test/report | Integration-boundary repair; Run #1028 full CI 140/140 success |
+
+
+| PRE-09/V512-R1 | Correct candidate identity/life-status source, use a real offering in BLOCKED/UNKNOWN tests, and assert Course—Profession version binding | `domain/professionCourseOfferingRuntime.ts`; `tests/v512-profession-course-offering-runtime.test.mjs` | Corrective implementation/test contract; Run #1038 step 114 and full CI 141/141 success |

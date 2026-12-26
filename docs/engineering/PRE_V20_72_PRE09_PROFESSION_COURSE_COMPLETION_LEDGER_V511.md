@@ -64,13 +64,13 @@ Run #1028：`52002728841`，触发提交 `7aed430b85401873fd5cf5c2d4a68f29a3665b
 
 ## 5. 未完成边界（不得误报为课程运行时已完成）
 
-V511 只建立领域规则、回执结构和 Character 账本保护边界；它尚未实现：
+V511 的证据契约与 Character 账本已由 V512 的纯领域课程运行规则补充，但下列权威集成仍未实现：
 
-1. Profession Course Offering / 班级开设、排课、报名容量与退课状态的权威 WorldStore 运行时；
-2. 实际课程 Session、逐次签到、出勤累计和教师/机构授权验证；
-3. 书籍/工具实际持有与设施访问的权威证据服务；
-4. 由真实课程运行记录生成完成回执的可信 issuer service；
-5. NPC 自主选课、日程冲突、上课与世界 Tick 联动；
+1. V512 Offering/Session 状态尚未接入权威 WorldStore 命令、SaveBundle、TurnSnapshot/Undo 与跨 Store 回滚/恢复；
+2. V512 的 instructorCharacterIds 仍是输入身份引用；尚未由 CharacterStore 验证教师实体、职业资格、组织任职或机构授权；
+3. 书籍/工具实际持有与设施访问仍缺权威证据服务；不能把 catalog 引用当作物品持有或设施准入；
+4. V512 可基于 Offering/Session 生成 V511 回执，但尚无可信 issuer 将其与 Character 回执账本写入、enrollment 关闭做成同一原子 TurnTransaction；不能仅凭回执 ID 标记已完成；
+5. NPC 自主选课、日程冲突、上课与 World Tick 联动；
 6. 浏览器 UI、旧档/跨 Store 回放与课程完成到 V493 资格签发的端到端闭环。
 
-因此，V511 的 evidence materialization 输入仍须由未来权威课程服务从真实世界状态解析，不能让 AI 正文或普通调用方自行声明为已完成。缺少证据继续保持 UNKNOWN。下一独立单元应是 V512 Profession Course Offering/Session Runtime，复用本回执契约，不再另造第二套课程库或完成回执账本。
+V512 不替代 Faction Academy 或 NPC Book Study，不自动授予技能或资格凭证。课程证据必须由后续权威服务从真实世界状态物化，不能让 AI 正文或普通调用方自声明为已完成。缺少证据继续保持 UNKNOWN。下一独立单元为 PRE-09/V513 authoritative course offering persistence and transaction integration，复用 V511/V512，不另造课程库、Offering/Session 规则或完成回执账本。
