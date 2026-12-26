@@ -255,3 +255,12 @@
 - 老存档缺少 Offering state 时维持兼容；V372/V503/V504 的旧事务行为由原有回归保护。
 - Run #1062 曾因 V372 测试模块桩未覆盖新增依赖而失败；修复已包含在 Run #1065 触发提交中。Run #1065 完成前，V514-01 不标记 CI-closed。
 - V514-01 不代表课程开课/报名/签到/考核已经有权威 mutation service；教师授权、资源证据物化、V511 回执跨 Store 原子签发仍属于后续 V514 单元。
+
+
+## 33. PRE-09/V514-02 closure and V514-03 Offering runtime command boundary
+
+- Run #1070 / `52025072096` completed 144/144 steps; V514-01 and V514-02 dedicated tests passed, with full TypeScript/build and existing V372/V503/V504 transaction regression gates.
+- V514-02 closes V513 Career Grade records against exact Profession Definition versions and V511 Course Completion receipts against exact Course/Profession snapshots, completed V512 Offering/Enrollment/attendance, and actual Character identities. SaveBundle main preflight, TurnHistory import preflight and TurnTransaction applySnapshot all use the same read-only closure. Missing/corrupt evidence fails closed.
+- V514-03 adds a single authoritative `world.profession-course.offering.mutate` command boundary for create, enroll, withdraw, session start/completion, attendance, assessment and Offering completion. All writes join TurnTransaction; next-state reference closure is checked before mutation and readback is verified after.
+- Enrollment evidence is derived from the Character's exact V513 progression, V493 qualification credential ledger and V511 prerequisite receipts. Caller-supplied evidence is not accepted. Required book/tool ownership and facility access are not inferred; missing materialized evidence returns UNKNOWN without issuing a command.
+- Offering completion alone does not mint a Character completion receipt. Trusted instructor/issuer authorization and atomic V511 receipt + V512 enrollment completion remain a separate next unit. Course/Profession activation gates are also still outstanding; only already-active exact versions can be offered.

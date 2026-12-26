@@ -26,6 +26,9 @@ on:
       - tests/v510-faction-snapshot-technique-definition-bundle.test.mjs
       - domain/saveBundlePreflight.ts
       - domain/professionCareerCourseReferenceClosure.ts
+      - services/professionCourseOfferingService.ts
+      - domain/gameCommand.ts
+      - tests/v514-profession-course-offering-service.test.mjs
       - domain/professionCourseCompletionLedger.ts
       - tests/v514-profession-career-course-reference-closure.test.mjs
       - services/factionIdentityService.ts
@@ -922,6 +925,9 @@ jobs:
 
       - name: Run V514-02 PRE-09 Career Grade and Course receipt reference closure
         run: npm run test:v514-profession-career-course-reference-closure
+
+      - name: Run V514-03 PRE-09 authoritative Course Offering mutation service
+        run: npm run test:v514-profession-course-offering-service
 
       - name: Run V510 PRE-03 faction snapshot technique definition bundle
         run: npm run test:v510-faction-snapshot-technique-definition-bundle

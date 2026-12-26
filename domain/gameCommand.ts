@@ -98,6 +98,7 @@ export type GameCommandType =
   | 'world.profession-course-library.update'
   | 'world.profession-course-library.duplicate'
   | 'world.profession-course-library.retire'
+  | 'world.profession-course.offering.mutate'
   | 'world.profession-book-library.create'
   | 'world.profession-book-library.update'
   | 'world.profession-book-library.duplicate'

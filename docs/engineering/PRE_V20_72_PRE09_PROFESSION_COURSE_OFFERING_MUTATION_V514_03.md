@@ -1,0 +1,24 @@
+# PRE-09/V514-03 — Authoritative Course Offering Mutation Service
+
+## Status
+Code committed; full workflow CI pending.
+
+## Scope delivered
+- Adds one authoritative `world.profession-course.offering.mutate` command for Offering creation, candidate enrollment/withdrawal, session start/completion, attendance, assessment and Offering completion.
+- All operations execute through `executeAuthoritativeMutation` and the existing TurnTransaction boundary; state revision CAS and readback are enforced.
+- Creation requires exact active Course and Profession definition versions, a live creator, live assigned instructors, and active exact-profession facilities when facilities are assigned.
+- Enrollment does not accept caller-provided evidence. It derives current career grade from the candidate's exact V513 progression, prerequisite completion receipts from the V511 Character ledger, and qualification credentials from the V493 Character ledger.
+- Required book/tool ownership and facility access are deliberately not inferred from course participation, character location, or arbitrary IDs. If required evidence is not materialized, enrollment returns UNKNOWN and emits no mutation command.
+- Attendance recorder must be an assigned live instructor; assessment actor must be one of the live reviewers. Assessment outcome is derived from the course minimum score, not caller supplied.
+- Completing an Offering does not mark enrollments completed and does not mint Character receipts; those are reserved for the trusted issuer/receipt unit.
+
+## Files
+- `domain/gameCommand.ts`
+- `domain/professionCareerCourseReferenceClosure.ts`
+- `services/professionCourseOfferingService.ts`
+- `tests/v514-profession-course-offering-service.test.mjs`
+
+## Remaining PRE-09 boundaries
+- Course/Profession/Qualification/Facility catalog activation gates are not implemented; this service only offers already-active exact versions.
+- Teacher qualification, institution authorization, book/tool possession, and facility-access evidence still require authoritative materialization.
+- Atomic V511 receipt issuance plus V512 Enrollment completion remains a separate unit.

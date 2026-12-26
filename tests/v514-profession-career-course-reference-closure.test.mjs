@@ -89,6 +89,13 @@ const incomplete=closure.validateProfessionCareerCourseReferenceClosureV1({...in
 assert.equal(incomplete.ok,false);
 assert.ok(incomplete.errors.some(error=>error.includes('COMPLETED_ENROLLMENT_WITHOUT_RECEIPT')
   ||error.includes('ENROLLMENT_RECEIPT_MISMATCH')));
+const malformed=closure.validateProfessionCareerCourseReferenceClosureV1({
+  characters:[],professionDefinitionLibrary:{schemaVersion:1,revision:0,records:[]},
+  professionCourseLibrary:{schemaVersion:1,revision:0,records:[]},
+  offeringState:{schemaVersion:1,revision:1,offerings:[null]},nowWorldHours:0,
+});
+assert.equal(malformed.ok,false);
+assert.ok(malformed.errors.some(error=>error.includes('OFFERING')));
 const preflight=readFileSync('domain/saveBundlePreflight.ts','utf8');
 const transaction=readFileSync('services/turnTransaction.ts','utf8');
 assert.match(preflight,/validateProfessionCareerCourseReferenceClosureV1/);

@@ -50,14 +50,27 @@ export function validateProfessionCareerCourseReferenceClosureV1(
     validCharacters.push(validCharacter);
     characterById.set(character.characterId, validCharacter);
   }
-  const resolveProfession = (id: string, version: number) =>
-    resolveProfessionDefinitionSnapshotForJobProfileV1(professions, id, version);
+  const resolveProfession = (id: string, version: number) => {
+    try {
+      return Array.isArray(professions.records)
+        ? resolveProfessionDefinitionSnapshotForJobProfileV1(professions, id, version) : null;
+    } catch { return null; }
+  };
+  const courseRows = Array.isArray(courses.records) ? courses.records : [];
   const resolveCourse = (id: string, version: number) =>
-    courses.records.find(row => row.definition?.id === id && row.definition.definitionVersion === version)?.definition || null;
-  const offeringErrors = validateProfessionCourseOfferingStateV1({
-    state: offerings, resolveCourse, resolveProfession, nowWorldHours: input.nowWorldHours,
-  });
-  errors.push(...offeringErrors.map(error => 'PROFESSION_CAREER_COURSE_REFERENCE:OFFERING:' + error));
+    courseRows.find(row => row.definition?.id === id && row.definition.definitionVersion === version)?.definition || null;
+  let offeringErrors: string[];
+  try {
+    offeringErrors = validateProfessionCourseOfferingStateV1({
+      state: offerings, resolveCourse, resolveProfession, nowWorldHours: input.nowWorldHours,
+    });
+  } catch (error) {
+    return { ok: false, errors: ['PROFESSION_CAREER_COURSE_REFERENCE:OFFERING_VALIDATOR_FAILED:' + String(error)] };
+  }
+  if (offeringErrors.length) {
+    return { ok: false, errors: [...new Set(offeringErrors.map(error =>
+      'PROFESSION_CAREER_COURSE_REFERENCE:OFFERING:' + error))] };
+  }
   const offeringById = new Map(offerings.offerings.map(row => [row.offeringId, row]));
   const receiptByCharacterAndId = new Map<string, ProfessionCourseCompletionReceiptV1>();
 
@@ -133,6 +146,20 @@ export function validateProfessionCareerCourseReferenceClosureV1(
         const enrollment = offering.enrollments.find(row => row.characterId === character.characterId);
         if (!enrollment || enrollment.status !== 'completed' || enrollment.completionReceiptId !== receipt.receiptId) {
           errors.push('PROFESSION_CAREER_COURSE_REFERENCE:ENROLLMENT_RECEIPT_MISMATCH:' + receipt.receiptId);
+        }
+        const assessmentRecord = offering.assessments.find(row => row.characterId === character.characterId);
+        if (course.assessmentPolicy.required
+          && (!receipt.assessment || !assessmentRecord || assessmentRecord.outcome !== 'passed')) {
+          errors.push('PROFESSION_CAREER_COURSE_REFERENCE:REQUIRED_ASSESSMENT_MISSING:' + receipt.receiptId);
+        }
+        if (receipt.assessment && (!assessmentRecord
+          || assessmentRecord.assessmentId !== receipt.assessment.assessmentId
+          || assessmentRecord.kind !== receipt.assessment.kind
+          || assessmentRecord.score !== receipt.assessment.score
+          || assessmentRecord.outcome !== 'passed'
+          || assessmentRecord.assessedAtWorldHours !== receipt.assessment.assessedAtWorldHours
+          || !sameIds(assessmentRecord.reviewerCharacterIds, receipt.assessment.reviewerCharacterIds))) {
+          errors.push('PROFESSION_CAREER_COURSE_REFERENCE:ASSESSMENT_RECEIPT_MISMATCH:' + receipt.receiptId);
         }
         const attendanceHours = offering.sessions.reduce((total, session) => {
           const record = session.attendanceRecords.find(row => row.characterId === character.characterId);
