@@ -324,7 +324,7 @@ export class OpenAICompatibleProvider implements IAIProvider {
         prompt: string,
         daysToAdvance: number,
         protagonist: Character,
-        worldState: { countries: Country[] }
+        worldState: { countries: Country[]; techniqueLibrary: import('../domain/techniqueLibraryRules').TechniqueDefinitionRecord[] }
     ): Promise<{ protagonistUpdate: Partial<Character>, worldUpdate: any, newNpcs: Character[], message: string }> {
         throw new AIError("此功能尚未在此AI平台实现。");
     }
