@@ -207,3 +207,9 @@
 - V508 关闭实时世界/SaveBundle/Undo 中的角色股权引用后，继续审计初始模板快照发现：旧快照只捕获成员/职位/申请/学员/管理身份，没有捕获非成员 character equity holder；重绑定也会保留源世界 holderId。
 - V509 将角色股权持有人加入初始快照引用集合，缺失角色时拒绝创建；验证器检查 holderId 对应的角色快照；模板应用时重绑定为新世界 CharacterId，股权比例不变。
 - 新增 V509 专项测试和 workflow step。Run #987 / `51994099858` 当前 queued；Run #985 / `51993824417` 为 V508 代码及 V431 断言修订验证，当前 in progress。两项必须分别通过才关闭 V508/V509。
+
+## 27. PRE-01/03 V507 与 PRE-08 V508 完整 CI 交付确认
+
+- Run #985 / `51993824417`，commit `1d436f0a8f5efccf9d48078ddfbc7c862c2ef1b9f41960fe6727ce904ef0707b`：完整 workflow 137/137 success。
+- V507 生成 NPC 功法库引用门禁、V508 CharacterId 股权引用闭合、V228 SaveBundle/Undo、V506 FactionId 引用闭合均已通过；全仓 TypeScript、生产构建以及既有 PRE-01/02、NPC、双模式、持久化、PRE-04、PRE-11、PRE-08 回归通过。
+- V507 与 V508 的代码/测试/报告均已提交并完成 CI 验收；V509 是独立的初始模板快照股权身份重绑定单元，等待 Run #992。
