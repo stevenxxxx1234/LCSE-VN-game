@@ -385,16 +385,16 @@ export function appendCharacterProfessionCourseCompletionReceiptV1(input: {
   });
   if (!current.ok) throw new Error('CHARACTER_COURSE_LEDGER_CURRENT_INVALID:' + current.errors.join('|'));
   if (input.receipt.characterId !== input.characterId) throw new Error('CHARACTER_COURSE_LEDGER_OWNER_MISMATCH');
+  const errors = validateProfessionCourseCompletionReceiptV1(input.receipt, input.nowWorldHours);
+  if (errors.length) throw new Error('CHARACTER_COURSE_LEDGER_NEW_RECEIPT_INVALID:' + errors.join('|'));
   const existingById = current.receipts.find(row => row.receiptId === input.receipt.receiptId);
   if (existingById) {
-    if (existingById.evidenceFingerprint === input.receipt.evidenceFingerprint) return current.receipts;
+    if (stableSerialize(existingById) === stableSerialize(input.receipt)) return current.receipts;
     throw new Error('CHARACTER_COURSE_LEDGER_RECEIPT_ID_CONFLICT');
   }
   if (current.receipts.some(row => row.requestId === input.receipt.requestId)) {
     throw new Error('CHARACTER_COURSE_LEDGER_REQUEST_ALREADY_USED');
   }
-  const errors = validateProfessionCourseCompletionReceiptV1(input.receipt, input.nowWorldHours);
-  if (errors.length) throw new Error('CHARACTER_COURSE_LEDGER_NEW_RECEIPT_INVALID:' + errors.join('|'));
   const next = [...current.receipts, structuredClone(input.receipt)];
   const result = validateCharacterProfessionCourseCompletionLedgerV1({
     characterId: input.characterId, receipts: next, nowWorldHours: input.nowWorldHours,
