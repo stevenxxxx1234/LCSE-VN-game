@@ -46,7 +46,7 @@ const service = read('services/factionIdentityService.ts');
 const editor = read('components/FactionOrganizationEditor.tsx');
 const saveStart = service.indexOf('export async function saveFactionOrganization');
 const saveSource = service.slice(saveStart);
-const referenceValidation = saveSource.indexOf('validateFactionOrganizationReferenceClosure(nextCountries)');
+const referenceValidation = saveSource.indexOf('validateFactionOrganizationReferenceClosure(nextCountries, useCharacterStore.getState().getAllCharacters())');
 const worldCommit = saveSource.indexOf('await useWorldStore.getState()._internal_setCountries(nextCountries)');
 const structureReadback = saveSource.indexOf('organizationStructure ?? null');
 assert.ok(service.includes('organizationStructure?: FactionOrganizationStructureV1 | null'),
