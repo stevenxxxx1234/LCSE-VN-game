@@ -77,13 +77,14 @@ assert.deepEqual(
   ['SIMULATION_NPC_TECHNIQUE_DEFINITION_REQUIRED:0:0'],
   'an AI-authored technique without a canonical reference is rejected',
 );
-assert.ok(
-  gate.validateGeneratedNpcTechniqueReferences([npc([{
-    ...canonicalAbility,
-    name: '模型擅自改写的功法名称',
-  }])], [definition]).some(value => value.includes('TECHNIQUE_REFERENCE_INVALID')),
-  'a referenced technique whose payload differs from its immutable definition is rejected',
-);
+const spoofedPayload = gate.canonicalizeGeneratedNpcTechniqueReferences([npc([{
+  ...canonicalAbility,
+  name: '模型擅自改写的功法名称',
+  description: '模型擅自改写的效果说明',
+}])], [definition]);
+assert.deepEqual(spoofedPayload.errors, []);
+assert.equal(spoofedPayload.npcs[0].skills[0].name, definition.name,
+  'AI-authored technique payload is replaced with the exact immutable library snapshot');
 assert.deepEqual(
   gate.validateGeneratedNpcTechniqueReferences([npc([{
     id: 'skill:v507:ordinary',
