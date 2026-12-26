@@ -2561,7 +2561,14 @@ async function settleCommittedDualCultivationScene(
     if (ids.some(id => !id) || new Set(ids).size !== ids.length) {
         throw new Error('DUAL_CULTIVATION_SETTLEMENT_CHARACTER_IDS_INVALID');
     }
-    const entries: Array<{ characterId: string; gainEp: number; beforeEp: number; afterEp: number }> = [];
+    const entries: Array<{
+        characterId: string;
+        targetSceneEpGain: number;
+        passiveBaselineEp: number;
+        additionalSceneEpGain: number;
+        beforeEp: number;
+        afterEp: number;
+    }> = [];
     for (const contribution of contributions) {
         const matches = useCharacterStore.getState().getAllCharacters()
             .filter(character => character.characterId === contribution.characterId);
