@@ -14,7 +14,7 @@ import { validateFactionMembershipPolicy } from '../domain/factionMembershipRule
 import type { FactionPositionPolicy, FactionPositionRoleKind } from '../domain/factionPositionRules';
 import { validateFactionPositionPolicy } from '../domain/factionPositionRules';
 import type { FactionOrganizationStructureV1 } from '../domain/factionOrganizationStructureRules';
-import { findFactionOrganizationReferenceBlockers, validateFactionOrganizationStructure } from '../domain/factionOrganizationStructureRules';
+import { findFactionOrganizationReferenceBlockers, validateFactionOrganizationReferenceClosure } from '../domain/factionOrganizationStructureRules';
 import '../domain/v430ModelExtensions';
 import '../domain/v427ModelExtensions';
 import { prepareFactionMembershipDeparture } from '../domain/factionMembershipLifecycleRules';
@@ -294,7 +294,7 @@ export async function saveFactionOrganization(input: { factionId: string; update
       return next;
     });
     if (organizationStructureSpecified) {
-      const structureValidation = validateFactionOrganizationStructure(nextCountries);
+      const structureValidation = validateFactionOrganizationReferenceClosure(nextCountries);
       if (!structureValidation.ok) {
         throw new Error(`组织层级、控制权与股权结构无效：${structureValidation.errors.join('；')}`);
       }

@@ -139,7 +139,7 @@
 ## 16. PRE-08/V506 Faction 引用闭合（已提交，待 CI）
 
 - 将原有 parent/controller/equity 图校验扩展为统一 `validateFactionOrganizationReferenceClosure`，额外验证 `headquartersFactionId` 与 diplomacy `targetFactionId` 指向的 FactionId 仍存在；不把股权推导为控制权，不修改 A/B/C 成员或职业雇佣语义。
-- 完整 SaveBundle 主世界在导入前调用该验证；`turnSnapshotContract.validateTurnSnapshotShape` 对 Undo 快照使用同一验证，因此主存档导入、回合快照导入和运行时回滚共用唯一引用闭合规则。
+- `saveFactionOrganization` 的组织变更、完整 SaveBundle 主世界导入、Undo 历史导入和实际 `applySnapshot` 恢复均调用同一引用闭合规则；验证在恢复任何 live store 之前执行。
 - V506 扩展既有 V228 SaveBundle preflight harness：验证有效图可导入，parent/headquarters/diplomacy 任一悬空引用均在写入前 fail closed，Undo snapshot 也拒绝无效图。
 - V502 仍负责删除前的 incoming-reference blocker；V506 负责持久化/回退边界的 dangling-reference 拒绝，两者互补而不重复。
 
@@ -148,3 +148,9 @@
 
 - 为避免每次创建 TurnSnapshot 都扫描完整世界势力图，引用闭合验证只在 SaveBundle 主存档导入、Undo 历史导入和实际 `applySnapshot` 恢复时执行；快照捕获仍沿用现有结构校验与权威写入边界，不增加每回合重复图遍历。
 - 运行时恢复在 `ecsManager.fromJSON` 等任何 live store 写入之前 fail closed；Undo 导入使用同一 `validateFactionOrganizationReferenceClosure`。V506 测试增加顺序断言。
+
+
+## 18. PRE-08/V506 组织写入边界统一
+
+- `services/factionIdentityService.ts::saveFactionOrganization` 从较窄的 parent/controller/equity validator 切换到完整 `validateFactionOrganizationReferenceClosure`；同一图验证覆盖 parent/controller/equity/headquarters/diplomacy target，避免组织结构修改在已有悬空 diplomacy/headquarters 引用的世界中继续提交。
+- V506 对该写入边界增加源码契约断言，确认不存在并行的较弱组织校验路径。删除仍由 V502 incoming-reference blocker 负责，不与更新校验混淆。

@@ -191,6 +191,12 @@ validOrganizationSnapshot.world.countries = validOrganizationCountries;
 assert.doesNotThrow(() => makeBundle(dataWithCharacters({ snapshots: [validOrganizationSnapshot] })),
   'Undo snapshots preserve valid cross-faction references');
 
+const factionIdentitySource = fs.readFileSync('services/factionIdentityService.ts', 'utf8');
+assert.match(factionIdentitySource, /validateFactionOrganizationReferenceClosure\(nextCountries\)/u,
+  'organization mutations use the same complete FactionId reference closure validator');
+assert.doesNotMatch(factionIdentitySource, /validateFactionOrganizationStructure\(nextCountries\)/u,
+  'no parallel weaker organization-only mutation validator remains');
+
 const turnTransactionSource = fs.readFileSync('services/turnTransaction.ts', 'utf8');
 const applySnapshotStart = turnTransactionSource.indexOf('async function applySnapshot(');
 const referenceGuardAt = turnTransactionSource.indexOf('validateFactionOrganizationReferenceClosure(snapshot.world.countries)', applySnapshotStart);
