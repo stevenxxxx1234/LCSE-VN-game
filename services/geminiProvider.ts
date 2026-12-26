@@ -154,28 +154,7 @@ const skillSchema = {
         category: { type: Type.STRING, description: "能力类别。功法类必须精确复制世界状态 techniqueLibrary 定义的 category。" },
         subCategory: { type: Type.STRING, description: "能力子类别。功法类必须精确复制库定义。" },
         definitionId: { type: Type.STRING, description: "功法库定义 ID；功法类技能必填，且只能取自 techniqueLibrary。" },
-        definitionVersion: { type: Type.INTEGER, description: "功法库定义版本；功法类技能必填，必须与 definitionId 对应。" },
-        potentialTier: { type: Type.INTEGER, description: "功法潜力等阶，功法类必须复制库定义。" },
-        qualityTier: { type: Type.INTEGER, description: "功法品质等阶，功法类必须复制库定义。" },
-        templateId: { type: Type.STRING, description: "功法模板 ID，按库定义原样复制。" },
-        templateVersion: { type: Type.INTEGER, description: "功法模板版本，按库定义原样复制。" },
-        effectMode: { type: Type.STRING, description: "功法效果模式，按库定义原样复制。" },
-        effectScope: { type: Type.STRING, description: "功法效果作用域，按库定义原样复制。" },
-        femaleOnly: { type: Type.BOOLEAN, description: "女性专属标识，按库定义原样复制。" },
-        dualCultivation: { type: Type.BOOLEAN, description: "双修标识，按库定义原样复制。" },
-        femaleNpcOnly: { type: Type.BOOLEAN, description: "女性 NPC 限定标识，按库定义原样复制。" },
-        minimumCultivationTier: { type: Type.INTEGER, description: "最低修为要求，按库定义原样复制。" },
-        minimumEnlightenmentTier: { type: Type.INTEGER, description: "最低悟道要求，按库定义原样复制。" },
-        minimumAptitudeTier: { type: Type.INTEGER, description: "最低资质要求，按库定义原样复制。" },
-        requiredProfessionCategory: { type: Type.STRING, description: "职业类别要求，按库定义原样复制。" },
-        minimumProfessionTier: { type: Type.INTEGER, description: "最低职业等阶，按库定义原样复制。" },
-        elementalAffinity: { type: Type.ARRAY, items: { type: Type.STRING }, description: "元素亲和要求，按库定义原样复制。" },
-        damageMode: { type: Type.STRING, description: "攻击模式，按库定义原样复制。" },
-        combatChannel: { type: Type.STRING, description: "战斗通道，按库定义原样复制。" },
-        physicalRatio: { type: Type.NUMBER, description: "物理比例，按库定义原样复制。" },
-        energyRatio: { type: Type.NUMBER, description: "能量比例，按库定义原样复制。" },
-        techniqueEffectKind: { type: Type.STRING, description: "功法效果类型，按库定义原样复制。" },
-        effectProfile: { type: Type.OBJECT, description: "完整效果参数对象，必须逐字段复制库定义，不得自行计算或修改。" }
+        definitionVersion: { type: Type.INTEGER, description: "功法库定义版本；功法类技能必填，必须与 definitionId 对应。" }
     },
     required: ["id", "name", "description", "type", "tier", "subTier"]
 };
@@ -563,8 +542,9 @@ ${JSON.stringify(worldState, null, 2)}
 
 **功法与技能权威规则（强制）:**
 - `worldState.techniqueLibrary` 是本世界当前可供新角色获得的唯一功法定义目录。
-- 新 NPC 的功法类技能（technique / spirit_technique / secret_art）只能从该目录中选择；必须原样复制对应定义的 definitionId、definitionVersion、category、subCategory、potentialTier、qualityTier、templateId/templateVersion、效果模式/作用域、性别/双修限制、门槛、元素、伤害通道、比例和完整 effectProfile。
-- 只允许新建技能实例 id；不得改写定义字段、编造新功法、猜测缺失数值或只凭名称匹配。
+- 新 NPC 的功法类技能（technique / spirit_technique / secret_art）只能从该目录中选择；必须原样提供对应定义的 definitionId、definitionVersion、category、subCategory。
+- 系统会按该精确引用从权威目录补全所有不可变数值与效果快照；模型不得输出、改写或猜测这些字段。
+- 只允许新建技能实例 id；不得编造新功法或只凭名称匹配。
 - 没有合适的目录定义时，不要给 NPC 添加该功法；普通非功法技能按原规则返回。
 - 不得将旧版 SkillType-only 功法行伪装成新功法；所有新功法必须带完整库引用。
 **任务:**
