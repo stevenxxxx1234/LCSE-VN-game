@@ -60,7 +60,7 @@ assert.throws(()=>profile.activateProfessionJobProfileForVacancyV1(draft,profess
 assert.throws(()=>profile.activateProfessionJobProfileForVacancyV1(draft,professionState,{...input,opening:{...opening,requiredSkillCategory:'cultivation_profession'}}),
  /VACANCY_CAREER_TRACK_MISMATCH/);
 const forged={...active,records:active.records.map(row=>row.changeKind==='activate'
- ?{...row,activationEvidence:{...row.activationEvidence,openingId:'opening.other'}}:row)};
+ ?{...row,activationEvidence:{...row.activationEvidence,vacancyProfileVersion:99}}:row)};
 assert.ok(profile.validateProfessionJobProfileLibraryStateV1(forged,professionState)
  .includes('PROFESSION_JOB_PROFILE_LIBRARY:ACTIVATION_EVIDENCE'));
 const changedProfession=profession.updateProfessionDefinitionV1({state:professionState,definitionId:professionId,expectedVersion:1,
