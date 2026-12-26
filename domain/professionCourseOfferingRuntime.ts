@@ -447,9 +447,9 @@ export function enrollProfessionCourseCandidateV1(input: {
   }
   const eligibility = evaluateProfessionCourseEnrollmentEligibilityV1({
     character: {
-      characterId: enrollment.characterId,
-      lifeStatus: enrollment.lifeStatusAtEnrollment,
-      currentCareerGrade: enrollment.eligibilityEvidence.currentCareerGrade,
+      characterId: input.character.characterId,
+      lifeStatus: input.character.lifeStatus,
+      currentCareerGrade: input.evidence.currentCareerGrade ?? input.character.currentCareerGrade,
     }, course: input.course, profession: input.profession,
     evidence: input.evidence, nowWorldHours: input.nowWorldHours,
     courseStartAtWorldHours: offering.startsAtWorldHours,
