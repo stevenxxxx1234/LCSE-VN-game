@@ -13,7 +13,12 @@ assert.ok(panel.includes('创建岗位标准（draft，不发布招聘）'));
 assert.ok(panel.includes('不会创建招聘空缺、雇佣角色、工资合同或组织职位'));
 assert.ok(panel.includes('resolveCurrentProfessionJobProfileCatalogV1'));
 assert.ok(panel.includes('validateProfessionJobProfileLibraryStateV1'));
-assert.ok(domain.includes('ACTIVATION_REQUIRES_VACANCY_BINDING_GATE'));
+// V491 separates editor lifecycle updates from vacancy-scoped activation.
+assert.ok(domain.includes('LIFECYCLE_CHANGE_REQUIRES_EXPLICIT_TRANSITION'));
+assert.ok(domain.includes('ACTIVE_PROFILE_IMMUTABLE'));
+assert.ok(domain.includes('export function activateProfessionJobProfileForVacancyV1('));
+assert.ok(domain.includes('VACANCY_EXACT_PROFILE_BINDING_REQUIRED'));
+assert.ok(!panel.includes('activateProfessionJobProfileForVacancyV1'));
 assert.ok(parent.includes("import ProfessionJobProfileLibraryPanel from './ProfessionJobProfileLibraryPanel'"));
 assert.ok(parent.includes('setJobProfileLibraryVisible(true)'));
 assert.ok(parent.includes('<ProfessionJobProfileLibraryPanel onClose='));
