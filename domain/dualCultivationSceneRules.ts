@@ -146,7 +146,7 @@ function resolveMainHeartGrowthBonusBps(character: Character, owned: readonly Ab
 }
 
 function validateLivingDuration(character: Character, durationHours: number): void {
-  if (character.lifeStatus === 'deceased') throw new Error('DUAL_CULTIVATION_PARTICIPANT_DECEASED');
+  if ((character as Character & { lifeStatus?: string }).lifeStatus === 'deceased') throw new Error('DUAL_CULTIVATION_PARTICIPANT_DECEASED');
   const lifespan = Number(character.lifespanDays);
   const ageDays = Number.isFinite(character.ageInDays)
     ? Number(character.ageInDays) : Math.max(0, Number(character.age) || 0) * 365;
