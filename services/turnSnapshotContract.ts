@@ -4,7 +4,6 @@ import { validateLcseRuntimeSnapshot } from '../domain/lcse/persistence';
 import { validateWorldTickRuntimeState, type WorldTickRuntimeState } from '../domain/worldTickRuntime';
 import { validateTechniqueDefinitionRecord, type TechniqueDefinitionRecord } from '../domain/techniqueLibraryRules';
 import { validateTechniqueTemplateExampleRecord, type TechniqueTemplateExampleRecord } from '../domain/techniqueTemplateExamples';
-import { validateFactionOrganizationReferenceClosure } from '../domain/factionOrganizationStructureRules';
 
 export type GameTurnMode = 'story' | 'interaction' | 'cruise';
 export type GameTurnSnapshotStatus = 'pending' | 'committed' | 'restoring';
@@ -120,7 +119,6 @@ export function validateTurnSnapshotShape(value: unknown): value is GameTurnSnap
         || !isRecord(world.cultivationSystemMap)
         || !Object.values(world.cultivationSystemMap).every(isFiniteNumber)
         || (world.worldTickRuntime !== undefined && !validateWorldTickRuntimeState(world.worldTickRuntime).valid)) return false;
-    if (!validateFactionOrganizationReferenceClosure(world.countries).ok) return false;
 
     // Optional for snapshots created before PRE-03 introduced the canonical
     // technique library. When present, every immutable definition/version must

@@ -142,3 +142,9 @@
 - 完整 SaveBundle 主世界在导入前调用该验证；`turnSnapshotContract.validateTurnSnapshotShape` 对 Undo 快照使用同一验证，因此主存档导入、回合快照导入和运行时回滚共用唯一引用闭合规则。
 - V506 扩展既有 V228 SaveBundle preflight harness：验证有效图可导入，parent/headquarters/diplomacy 任一悬空引用均在写入前 fail closed，Undo snapshot 也拒绝无效图。
 - V502 仍负责删除前的 incoming-reference blocker；V506 负责持久化/回退边界的 dangling-reference 拒绝，两者互补而不重复。
+
+
+## 17. PRE-08/V506-R1 验证时机收敛
+
+- 为避免每次创建 TurnSnapshot 都扫描完整世界势力图，引用闭合验证只在 SaveBundle 主存档导入、Undo 历史导入和实际 `applySnapshot` 恢复时执行；快照捕获仍沿用现有结构校验与权威写入边界，不增加每回合重复图遍历。
+- 运行时恢复在 `ecsManager.fromJSON` 等任何 live store 写入之前 fail closed；Undo 导入使用同一 `validateFactionOrganizationReferenceClosure`。V506 测试增加顺序断言。

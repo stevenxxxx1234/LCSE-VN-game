@@ -226,6 +226,10 @@ function preflightTurnHistory(data: Record<string, string | null>): void {
       throw new Error(`回合历史第 ${index + 1} 个快照结构无效，拒绝导入不可恢复的回退记录`);
     }
     const snapshot = rawSnapshot as GameTurnSnapshot;
+    const organizationReferences = validateFactionOrganizationReferenceClosure(snapshot.world.countries);
+    if (!organizationReferences.ok) {
+      throw new Error(`回合快照“${snapshot.id}”势力组织引用预检失败：${organizationReferences.errors.join('；')}`);
+    }
     if (seenSnapshotIds.has(snapshot.id)) throw new Error(`回合历史存在重复快照 ID“${snapshot.id}”，拒绝导入歧义回退记录`);
     seenSnapshotIds.add(snapshot.id);
 

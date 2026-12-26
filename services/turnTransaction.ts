@@ -13,6 +13,7 @@ import type { GameTurnMode, GameTurnSnapshot } from './turnSnapshotContract';
 import type { Character, StorySegment } from '../types';
 import { postcheckWorld } from '../execution/postcheck';
 import { assertValidTurnSnapshot, selectLatestCommittedSnapshot } from './turnSnapshotContract';
+import { validateFactionOrganizationReferenceClosure } from '../domain/factionOrganizationStructureRules';
 import { setDomainEventTransactionId, setDomainEventTransactionStatus, reconcileDomainEventTransactions, flushDomainEventJournal, getDomainEventJournalSnapshot } from './domainEventJournal';
 import { useCharacterInventoryStore } from '../stores/useCharacterInventoryStore';
 import { useSystemInventoryStore } from '../stores/useSystemInventoryStore';
@@ -149,6 +150,10 @@ async function captureSnapshot(mode: GameTurnMode): Promise<GameTurnSnapshot> {
 async function applySnapshot(snapshot: GameTurnSnapshot, reloadPortraits = true): Promise<void> {
     // Validate the entire cross-store snapshot before touching any live store.
     assertValidTurnSnapshot(snapshot);
+    const organizationReferences = validateFactionOrganizationReferenceClosure(snapshot.world.countries);
+    if (!organizationReferences.ok) {
+        throw new Error(`回退快照势力组织引用无效：${organizationReferences.errors.join('；')}`);
+    }
     const persistentGraph = normalizeSnapshotPersistentGraph(snapshot, `回退快照“${snapshot.id}”`);
     if (snapshot.storyArchiveGenerationId !== undefined && snapshot.storyArchiveCursor !== undefined) {
         const archiveRepository = await import('./storyArchiveRepository');

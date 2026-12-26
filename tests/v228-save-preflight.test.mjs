@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const saves = require('../.test-build/domain/saveBundleContract.js');
@@ -187,5 +188,12 @@ validOrganizationSnapshot.world.countries = validOrganizationCountries;
 assert.doesNotThrow(() => makeBundle(dataWithCharacters({ snapshots: [validOrganizationSnapshot] })),
   'Undo snapshots preserve valid cross-faction references');
 
-console.log('PRE-08/V506 Faction reference closure: main SaveBundle import and Undo snapshot preflight reject dangling parent, headquarters and diplomacy IDs while preserving valid graphs.');
+const turnTransactionSource = fs.readFileSync('services/turnTransaction.ts', 'utf8');
+const applySnapshotStart = turnTransactionSource.indexOf('async function applySnapshot(');
+const referenceGuardAt = turnTransactionSource.indexOf('validateFactionOrganizationReferenceClosure(snapshot.world.countries)', applySnapshotStart);
+const firstLiveMutationAt = turnTransactionSource.indexOf('ecsManager.fromJSON', applySnapshotStart);
+assert.ok(applySnapshotStart >= 0 && referenceGuardAt > applySnapshotStart && firstLiveMutationAt > referenceGuardAt,
+  'Undo restore validates organization references before mutating any live store');
+
+console.log('PRE-08/V506 Faction reference closure: main SaveBundle import, Undo snapshot import and runtime restore reject dangling parent, headquarters and diplomacy IDs while preserving valid graphs.');
 console.log('V20.28 P1-A save import preflight: deterministic identity migration, protagonist resolution, NPC ownership migration, cross-container/equipment uniqueness, checksum-independent semantic validation and undo-history preflight passed.');
