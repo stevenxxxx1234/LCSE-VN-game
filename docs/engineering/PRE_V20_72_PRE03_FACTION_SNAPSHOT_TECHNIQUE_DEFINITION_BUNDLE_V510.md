@@ -43,7 +43,15 @@
 - 模板应用在国家写入前完成定义库预检/导入和技能水合；
 - FactionScreen 捕获时传入权威 techniqueLibrary，WorldStore import action 使用专用 typed command。
 
-V510 定向测试在 Run #1011（`51996460516`）已完成编译并执行；唯一失败是测试 fixture 沿用了原成员 CharacterId，导致快照在检查半截定义引用前先正确拒绝缺失成员。已修正 fixture，使 faction roster 与测试角色身份一致，确保断言实际覆盖半截 definitionId/version。Run #1016（`51997189720`）包含修正后的 V510 fixture 和完整 PRE 回归，当前 pending；只有完整 workflow 通过后，V510 才标记 CI 验收完成。
+V510 定向测试与完整保护工作流最终在 Run #1023（`52000243629`）通过：139/139 steps success，包含全仓 TypeScript、生产构建、V509 初始势力快照身份重绑定、V510 功法定义包及末尾 technique/NPC/双模式/存档回归。Run #1011 曾暴露 fixture 沿用旧成员 CharacterId 的问题，已修正；Run #1020 曾暴露生命周期合并索引的 TypeScript 类型错误，已修正并由 Run #1023 验证。
+
+## V510-R1：跨时点快照生命周期合并闭合
+
+- 同一 `definitionId@definitionVersion` 的不可变定义内容仍必须完全一致；`status` 是生命周期字段，不参与不可变内容冲突比较。
+- 导入包内部重复版本按 `active < superseded < retired` 保留更后进状态。
+- 与当前世界库合并时，现有版本也只能向更后进生命周期状态迁移；旧快照不能把已 `superseded` 或 `retired` 的定义重新激活。
+- 测试覆盖包内重复版本合并、当前库 `active → superseded`、禁止 `superseded → active` 回退，以及同版本定义内容冲突和版本历史不完整拒绝。
+- V510-R1 与 V510 同一工程目标，作为修正子项登记，不另建平行快照导入服务。
 
 ## 交付不变量
 
