@@ -72,6 +72,7 @@ function canonicalizeTechniqueAbility(
 export function canonicalizeGeneratedNpcTechniqueReferences(
   npcs: readonly Character[],
   definitions: readonly TechniqueDefinitionRecord[],
+  options: { requireReferences?: boolean } = {},
 ): GeneratedNpcTechniqueCanonicalizationResult {
   if (!Array.isArray(npcs) || !Array.isArray(definitions)) {
     return { npcs: [...(Array.isArray(npcs) ? npcs : [])], errors: ['SIMULATION_NPC_TECHNIQUE_INPUT_INVALID'] };
@@ -101,7 +102,12 @@ export function canonicalizeGeneratedNpcTechniqueReferences(
         }
         return [ability];
       }
-      if (!hasReference || typeof raw.definitionId !== 'string' || !raw.definitionId.trim()
+      if (!hasReference) {
+        if (options.requireReferences === false) return [ability]; // legacy snapshot skills remain readable.
+        errors.push(`SIMULATION_NPC_TECHNIQUE_DEFINITION_REQUIRED:${npcIndex}:${skillIndex}`);
+        return [ability];
+      }
+      if (typeof raw.definitionId !== 'string' || !raw.definitionId.trim()
         || typeof raw.definitionVersion !== 'number' || !Number.isSafeInteger(raw.definitionVersion) || raw.definitionVersion < 1) {
         errors.push(`SIMULATION_NPC_TECHNIQUE_DEFINITION_REQUIRED:${npcIndex}:${skillIndex}`);
         return [ability];
