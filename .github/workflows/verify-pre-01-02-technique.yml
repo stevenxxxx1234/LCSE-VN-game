@@ -841,6 +841,9 @@ jobs:
       - name: Run V512 PRE-09 Profession Course Offering and Session Runtime
         run: npm run test:v512-profession-course-offering-runtime
 
+      - name: Run V513 PRE-09 Profession Career Grade Progression
+        run: npm run test:v513-profession-career-progression
+
       - name: Run V494 PRE-09 profession qualification candidate gate
         run: npm run test:v494-profession-qualification-candidate-gate
 
