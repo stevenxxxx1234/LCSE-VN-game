@@ -95,6 +95,14 @@ const blocked=offeringRules.enrollProfessionCourseCandidateV1({
 });
 assert.equal(blocked.eligibility.status,'BLOCKED');
 assert.equal(blocked.state.offerings[0].enrollments.length,0);
+const notAlive=offeringRules.enrollProfessionCourseCandidateV1({
+  state:freshState,offeringId:offering.offeringId,course,profession,
+  character:{characterId:'character.not-alive.v512',lifeStatus:'deceased',currentCareerGrade:1},
+  evidence,nowWorldHours:198,
+});
+assert.equal(notAlive.eligibility.status,'BLOCKED');
+assert.ok(notAlive.eligibility.reasons.includes('COURSE_CANDIDATE_CHARACTER_INVALID_OR_NOT_ALIVE'));
+assert.equal(notAlive.state.offerings[0].enrollments.length,0);
 assert.throws(()=>offeringRules.enrollProfessionCourseCandidateV1({
   state,offeringId:offering.offeringId,course,profession,
   character:{characterId:'character.second.v512',lifeStatus:'alive',currentCareerGrade:1},
