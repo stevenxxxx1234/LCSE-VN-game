@@ -37,7 +37,7 @@ V506 的 `validateFactionOrganizationReferenceClosure` 已覆盖 FactionId 的 p
 - 扩展 `tests/v228-save-preflight.test.mjs`：主存档与 Undo 历史分别覆盖合法角色股权引用、缺失 CharacterId 拒绝；同时更新运行时 Undo 验证顺序断言。
 - 新增 `tests/v508-character-equity-reference-closure.test.mjs`：覆盖权威 CharacterId 集合、缺失引用错误、人物删除阻断器、组织编辑传递权威人物图、SaveBundle/Undo/运行时恢复的验证顺序。
 - 新增 npm script `test:v508-character-equity-reference-closure` 并加入受保护 workflow。
-- 最终修订触发 Run #980（workflow run id `51993352868`），当前状态 pending。Run #980 的 V508 专项、V228、全仓 TypeScript、生产构建及既有 PRE-08/身份/存档回归全部通过前，不标记 CI 验收完成。
+- CI 历史：Run #980 因 V507 Gemini 提示词未转义反引号导致 TypeScript 解析失败；Run #981/#983 的全仓 TypeScript/生产构建通过，但 V431 旧源码断言仍要求旧版单参数验证器调用，导致该测试失败。已同步 V431 断言。Run #985 当前 in progress，包含修订后的 V431 与 V508；Run #990 为包含最新 V508/V509 代码的后续完整验证。V508 只有在最终完整 workflow 的 V228、V508 专项、全仓 TypeScript、生产构建及 PRE-08/身份/存档回归全部通过后，才标记 CI 验收完成。
 
 ## 保持的不变量
 
