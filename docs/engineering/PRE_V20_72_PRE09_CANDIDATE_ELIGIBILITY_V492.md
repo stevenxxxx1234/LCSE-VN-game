@@ -28,3 +28,7 @@ V489–V491b allowed a saved vacancy to pin and activate an exact Job Profile ve
 
 ## Verification
 Adds `test:v492-profession-job-profile-candidate-eligibility` to the blocking feature workflow. Tests cover legacy pass-through, exact version, partial/missing references, skill-node threshold, female-only policy, and `UNKNOWN` for career/qualification/course evidence. Full workflow also runs strict TypeScript, production build, R1 baseline verification and existing technique/NPC/dual-mode/save regressions.
+
+
+## V492 test-harness correction
+The first full feature run passed TypeScript/build and all preceding PRE gates, then exposed a test-fixture mistake: the local `run(character = actor, ...)` helper applies JavaScript's default parameter when called with `undefined`, so the purported missing-candidate check actually retested the eligible Character. The assertion now passes `null` explicitly to exercise the evaluator's missing-snapshot branch, and it separately asserts the vacancy-binding helper's `JOB_PROFILE_LIBRARY_NOT_AVAILABLE` UNKNOWN result. No runtime behavior was weakened.

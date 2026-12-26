@@ -3,6 +3,7 @@ import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 const require=createRequire(import.meta.url);
 const evaluator=require('../.test-build/domain/professionJobProfileCandidateEligibility.js');
+const vacancyBinding=require('../.test-build/domain/professionJobProfileVacancyBinding.js');
 const catalog=require('../.test-build/domain/professionDefinitionCatalog.js');
 const dl=require('../.test-build/domain/professionDefinitionLibrary.js');
 const pl=require('../.test-build/domain/professionJobProfileLibrary.js');
@@ -53,9 +54,16 @@ const actor={characterId:'character.v492-applicant',name:'申请人',gender:'女
 const run=(character=actor,vacancy=opening,jobProfiles=profiles,professionDefs=defs)=>evaluator.inspectProfessionJobProfileCandidateEligibilityV1({
  character,opening:vacancy,professionJobProfileLibrary:jobProfiles,professionDefinitionLibrary:professionDefs});
 assert.equal(run().status,'ELIGIBLE');
-assert.equal(run(undefined).status,'UNKNOWN');
+assert.equal(run(null).status,'UNKNOWN');
 assert.equal(run(actor,{...opening0,professionJobProfileVersion:undefined}).status,'BLOCKED');
-assert.equal(evaluator.inspectProfessionJobProfileCandidateEligibilityV1({character:actor,opening,professionDefinitionLibrary:defs}).status,'UNKNOWN');
+const unavailableBinding=vacancyBinding.inspectProfessionJobProfileVacancyBindingV1({
+ opening,professionDefinitionLibrary:defs,
+});
+assert.equal(unavailableBinding.status,'UNKNOWN');
+assert.equal(unavailableBinding.reason,'JOB_PROFILE_LIBRARY_NOT_AVAILABLE');
+assert.equal(evaluator.inspectProfessionJobProfileCandidateEligibilityV1({
+ character:actor,opening,professionDefinitionLibrary:defs,
+}).status,'UNKNOWN');
 assert.equal(run(actor,{...opening,professionJobProfileVersion:1}).status,'BLOCKED');
 assert.equal(run(actor,{...opening0,professionJobProfileId:undefined,professionJobProfileVersion:undefined}).status,'NOT_REQUIRED');
 assert.equal(run({...actor,skills:[{...skill,tier:1}]}).status,'BLOCKED');

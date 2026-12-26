@@ -4,4 +4,6 @@ This index tracks candidate-side runtime enforcement separately from PRE-09 defi
 
 | Unit | Scope | Code / test | Status |
 |---|---|---|---|
-| PRE-09/V492 | Exact active Job Profile applicant eligibility across NPC discovery, NPC application pre-write, and authoritative C-layer hire preflight | `domain/professionJobProfileCandidateEligibility.ts`; `tests/v492-profession-job-profile-candidate-eligibility.test.mjs`; workflow `test:v492-profession-job-profile-candidate-eligibility` | Implemented; blocking CI pending |
+| PRE-09/V492 | Exact active Job Profile applicant eligibility across NPC discovery, NPC application pre-write, and authoritative C-layer hire preflight | `domain/professionJobProfileCandidateEligibility.ts`; `tests/v492-profession-job-profile-candidate-eligibility.test.mjs`; workflow `test:v492-profession-job-profile-candidate-eligibility` | Implemented; first CI found test fixture default-parameter bug; V492-R1 corrected, blocking CI rerun pending |
+
+| PRE-09/V492-R1 | Correct missing-candidate test setup and add direct no-profile-library UNKNOWN contract assertion | `tests/v492-profession-job-profile-candidate-eligibility.test.mjs`; V492 report | Test-only repair; runtime gate unchanged |
