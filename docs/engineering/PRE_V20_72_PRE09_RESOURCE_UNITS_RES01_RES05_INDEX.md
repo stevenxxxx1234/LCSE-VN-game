@@ -13,7 +13,7 @@ Checkpoint branch: `feature/pre-01-02-technique-progression`. This index identif
 ## Corrections and verification
 - RES-01 test/factory/policy corrections: c86320d74b3a2fd253f9cd7e13790860f243e87eafd411bdb1df002a2ace5652, e3bfb90fa33783e8c4cc611c042dd82b6022eb66bb580c4ddfee541afb226d2d. CI run 51880522646 succeeded for the latter only.
 - RES-02 correction: 32b44bbfc4ca67a5065cb5a04dbf015357f81ff7e5c5cb607b5a5df740872e37 declares WorldState fields and narrows command inputs. The earlier RES-04 run 51881079110 failed TypeScript; do not treat it as accepted.
-- Verify latest HEAD workflow before closing any unit. RES-02 through RES-05 remain pending full verification at the corrected HEAD.
+- Corrected code checkpoint 32b44bbfc4ca67a5065cb5a04dbf015357f81ff7e5c5cb607b5a5df740872e37: CI run 51881252465 completed successfully (122 successful steps, including full TypeScript, production build and RES-01–05 tests). This verifies the listed units at that commit, not browser acceptance or the whole PRE-09 stage.
 - RES-01 through RES-05 are metadata, reference, persistence and editor work. They do not instantiate physical items, grant skills, conduct study, hire staff, or establish employment. Existing book study and dual-mode rules remain authoritative.
 - RES-03 extends V488 rather than replacing it; RES-05 extends the same inspector. Do not recreate parallel resource catalogs or a second reference authority.
 - These unit IDs are distinct from older V484–V497 resource planning numbers. Do not infer completion from an old index or mark PRE-09 / PRE-01–12 / stage accepted without integrated acceptance.
