@@ -706,10 +706,26 @@ export function mergeTechniqueDefinitionSnapshotBundle(
     if (errors.length) throw new Error(`TECHNIQUE_SNAPSHOT_DEFINITION_INVALID:${errors.join('|')}`);
     const key = keyOf(row);
     const previous = incomingByKey.get(key);
-    if (previous && stableReferenceValue(previous) !== stableReferenceValue(row)) {
-      throw new Error(`TECHNIQUE_SNAPSHOT_DUPLICATE_VERSION_CONFLICT:${key}`);
+    if (previous) {
+      const previousContent: Partial<TechniqueDefinitionRecord> = { ...previous };
+      const nextContent: Partial<TechniqueDefinitionRecord> = { ...row };
+      delete previousContent.status;
+      delete nextContent.status;
+      if (stableReferenceValue(previousContent) !== stableReferenceValue(nextContent)) {
+        throw new Error(`TECHNIQUE_SNAPSHOT_DUPLICATE_VERSION_CONFLICT:${key}`);
+      }
+      // Snapshots may have been captured at different world times. Lifecycle
+      // status is not immutable definition content; retain the furthest
+      // progressed status so an older snapshot cannot reactivate a version.
+      const lifecycleRank: Record<TechniqueDefinitionRecord['status'], number> = {
+        active: 0,
+        superseded: 1,
+        retired: 2,
+      };
+      if (lifecycleRank[row.status] > lifecycleRank[previous.status]) incomingByKey.set(key, row);
+    } else {
+      incomingByKey.set(key, row);
     }
-    incomingByKey.set(key, row);
   }
 
   const incomingGroups = new Map<string, TechniqueDefinitionRecord[]>();
