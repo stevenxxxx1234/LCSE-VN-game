@@ -209,7 +209,7 @@ export function validateProfessionCareerProgressionForDefinitionV1(input: {
     const skillNodeIds = new Set(receipt.skillEvidence.map(row => row.nodeId));
     if (rule.requiredSkillNodeIds.some(id => !skillNodeIds.has(id))) errors.push('PROFESSION_CAREER_PROMOTION_SKILL_EVIDENCE_MISSING');
     if (rule.requiredQualificationIds.some(id => !receipt.qualificationCredentialIds.includes(id))) errors.push('PROFESSION_CAREER_PROMOTION_QUALIFICATION_EVIDENCE_MISSING');
-    if (rule.minimumServiceHours !== undefined
+    if (rule.minimumServiceHours !== undefined && rule.minimumServiceHours > 0
       && (!validHour(receipt.verifiedServiceHours) || receipt.verifiedServiceHours < rule.minimumServiceHours)) {
       errors.push('PROFESSION_CAREER_PROMOTION_SERVICE_EVIDENCE_MISSING');
     }
