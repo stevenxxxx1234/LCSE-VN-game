@@ -2,6 +2,13 @@ import { buildRuleProtocol, protocolSystemPrefix } from '../rules/ruleProtocol';
 import { auditAppend } from '../audit/turnLog';
 import { postcheckWorld } from '../execution/postcheck';
 import { createGameActionRequest, selectTargetsForMode, validateGameActionRequest, type GameActionRequest, type GameActionRequestInput } from '../domain/gameActionContract';
+import {
+    resolveDualCultivationScenePlan,
+    calculateDualCultivationSceneEpGain,
+    addDualCultivationSceneEp,
+    type DualCultivationScenePlan,
+} from '../domain/dualCultivationSceneRules';
+import { resolveAuthoritativeEP } from '../domain/numericCalculationRules';
 import { createNarrativeActionProposal, validateActionProposal, applyActionProposalProfilePatch } from '../domain/actionProposal';
 import { planNpcScheduleUpdates } from '../domain/worldScheduler';
 import { appendScheduleTimelineEntries, appendIntentTimelineEntry, appendRecordedCharacterEvent, appendCharacterSceneEntryWithResult, isCharacterSceneTimelineReadbackConsistent, advanceCharacterPeriodSummaries, ensureCharacterActivityTimeline } from '../domain/characterTimelineRules';
@@ -20,7 +27,7 @@ import '../domain/v214ModelExtensions';
 import { beginTurnTransaction, commitTurnTransaction, rollbackTurnTransaction, discardCommittedTurnSnapshot, clearTurnHistory, assertActiveTurnTransaction, hasActiveTurnTransaction, isTurnTransactionActive } from './turnTransaction';
 import { executeAuthoritativeMutation } from './authoritativeMutation';
 import { flushPendingStorageWrites } from './persistentStorage';
-import { updateCharacterAuthoritatively } from './authoritativeCharacterService';
+import { updateCharacterAuthoritatively, updateCharacterByIdAuthoritatively } from './authoritativeCharacterService';
 import * as characterLifecycle from './characterLifecycle';
 import { canonicalizeGender, inferGenderFromText, isFemaleSex } from './genderUtils';
 import { validateDualModeText } from './dualModeValidator';
@@ -1264,7 +1271,7 @@ async function executeReadyNpcPracticeTasks(
  * Global time is one canonical command. Aging, salary, passive income, schedules,
  * affinity drift and world-event updates all join this single rollback snapshot.
  */
-export async function advanceTimeAndWorld(hoursToAdvance: number, options: { commandId?: string } = {}): Promise<void> {
+export async function advanceTimeAndWorld(hoursToAdvance: number, options: { commandId?: string; dualCultivationScene?: { segmentId: string; plan: DualCultivationScenePlan } } = {}): Promise<void> {
     if (!Number.isFinite(hoursToAdvance) || hoursToAdvance < 0 || hoursToAdvance > 24 * 365 * 10) {
         throw new Error('游戏时间推进必须是有限的非负数值，且单次不能超过十年');
     }
@@ -1273,21 +1280,45 @@ export async function advanceTimeAndWorld(hoursToAdvance: number, options: { com
     const fromHours = game.gameTimeInHours;
     const worldVersion = game.worldVersion || 0;
     const protagonist = useCharacterStore.getState().getProtagonist();
-    const commandId = options.commandId || `world.advance:${worldVersion}:${fromHours}:${hoursToAdvance}`;
+    if (options.dualCultivationScene
+        && (options.dualCultivationScene.plan.durationHours !== hoursToAdvance
+            || !options.dualCultivationScene.segmentId)) {
+        throw new Error('DUAL_CULTIVATION_SETTLEMENT_DURATION_OR_SEGMENT_MISMATCH');
+    }
+    const commandId = options.dualCultivationScene
+        ? `world.advance:dual-cultivation:${options.dualCultivationScene.segmentId}`
+        : options.commandId || `world.advance:${worldVersion}:${fromHours}:${hoursToAdvance}`;
     const tickId = commandId;
     const tickStartedAtReal = Date.now();
     let tickRuntimeSummary: WorldTickProcessSummary | null = null;
+    let dualCultivationSettlement: Awaited<ReturnType<typeof settleCommittedDualCultivationScene>> | null = null;
     await executeAuthoritativeMutation({
         mode: 'story', commandType: 'world.advance',
         actorId: protagonist?.characterId || 'system', commandId,
         origin: 'world-clock:advance-and-simulate',
-        parameters: { fromHours, elapsedHours: hoursToAdvance, worldVersion, tickId, tickStartedAtReal },
-        beforeExecute: async () => { tickRuntimeSummary = await advanceTimeAndWorldCore(hoursToAdvance, tickId); },
+        parameters: {
+            fromHours, elapsedHours: hoursToAdvance, worldVersion, tickId, tickStartedAtReal,
+            ...(options.dualCultivationScene ? {
+                dualCultivationSceneSegmentId: options.dualCultivationScene.segmentId,
+                dualCultivationRulesetId: options.dualCultivationScene.plan.rulesetId,
+                dualCultivationParticipantIds: [options.dualCultivationScene.plan.protagonist.characterId,
+                    ...options.dualCultivationScene.plan.participants.map(row => row.characterId)],
+            } : {}),
+        },
+        beforeExecute: async () => {
+            tickRuntimeSummary = await advanceTimeAndWorldCore(hoursToAdvance, tickId);
+            if (options.dualCultivationScene) {
+                dualCultivationSettlement = await settleCommittedDualCultivationScene(
+                    options.dualCultivationScene.segmentId, options.dualCultivationScene.plan,
+                );
+            }
+        },
         mutate: () => {
             if (!tickRuntimeSummary) throw new Error('WORLD_TICK_RUNTIME_SUMMARY_MISSING');
             return {
                 fromHours, toHours: useGameStore.getState().gameTimeInHours, tickId,
                 tickCompletedAtReal: Date.now(), tickRuntime: buildWorldTickJournalSummary(tickRuntimeSummary, useWorldStore.getState().worldTickRuntime),
+                ...(dualCultivationSettlement ? { dualCultivationSettlement } : {}),
             };
         },
     });
@@ -1434,10 +1465,33 @@ async function projectCommittedNarrativeRelationships(
 async function advanceWorldAfterCommittedNarrative(
     hoursToAdvance: number,
     mode: 'story' | 'interaction',
+    segmentId: string,
 ): Promise<void> {
     if (hoursToAdvance === 0) return;
     await runPostCommitInternalProjection(mode, '本轮世界时间推进', async () => {
-        await advanceTimeAndWorld(hoursToAdvance);
+        const segment = useGameStore.getState().storyHistory.find(item => item.id === segmentId);
+        if (!segment) throw new Error('世界时间推进找不到已提交场景，拒绝执行。');
+        const sceneSnapshot = segment.dualCultivationScene;
+        if (sceneSnapshot) {
+            if (sceneSnapshot.durationHours !== hoursToAdvance || sceneSnapshot.schemaVersion !== 1) {
+                throw new Error('双修场景归档时长/版本与本轮世界推进不匹配。');
+            }
+            await advanceTimeAndWorld(hoursToAdvance, {
+                dualCultivationScene: {
+                    segmentId,
+                    plan: {
+                        rulesetId: sceneSnapshot.rulesetId as DualCultivationScenePlan['rulesetId'],
+                        durationHours: sceneSnapshot.durationHours,
+                        femaleAverageCharm: sceneSnapshot.femaleAverageCharm,
+                        protagonistCharm: sceneSnapshot.protagonistCharm,
+                        protagonist: sceneSnapshot.protagonist,
+                        participants: sceneSnapshot.participants,
+                    },
+                },
+            });
+        } else {
+            await advanceTimeAndWorld(hoursToAdvance);
+        }
     });
 }
 
@@ -2464,6 +2518,99 @@ interface ActionOptions {
  * existing mode-specific generation, validation, and game-state pipeline.
  * Relationship schemas, relationship calculations, and mode rule texts are untouched.
  */
+
+function resolveAuthoritativeDualCultivationPlan(request: GameActionRequest): DualCultivationScenePlan | null {
+    const scene = request.dualCultivationScene;
+    if (!scene) return null;
+    if (request.mode !== 'erotic' || request.source !== 'erotic-panel-action') {
+        throw new Error('双修场景只能由现有情爱快捷面板提交。');
+    }
+    const characterStore = useCharacterStore.getState();
+    const protagonist = characterStore.getProtagonist();
+    if (!protagonist?.characterId) throw new Error('双修场景缺少稳定身份的主角。');
+    const characters = characterStore.getAllCharacters();
+    const protagonistMatches = characters.filter(character => character.characterId === protagonist.characterId);
+    if (protagonistMatches.length !== 1) throw new Error('双修主角 CharacterId 不唯一，拒绝结算。');
+    const charmByCharacterId: Record<string, number> = Object.create(null);
+    for (const character of characters) {
+        if (!character.characterId) continue;
+        charmByCharacterId[character.characterId] = systemCalculator.calculateCharm(character);
+    }
+    return resolveDualCultivationScenePlan({
+        protagonist,
+        participants: scene.participants,
+        characters,
+        durationHours: scene.durationHours,
+        charmByCharacterId,
+    });
+}
+
+async function settleCommittedDualCultivationScene(
+    segmentId: string,
+    plan: DualCultivationScenePlan,
+): Promise<{ segmentId: string; rulesetId: string; durationHours: number; entries: Array<{
+    characterId: string; gainEp: number; beforeEp: number; afterEp: number;
+}> }> {
+    if (!segmentId || plan.durationHours <= 0 || !Number.isInteger(plan.durationHours)) {
+        throw new Error('DUAL_CULTIVATION_SETTLEMENT_REFERENCE_INVALID');
+    }
+    const contributions = [plan.protagonist, ...plan.participants];
+    const ids = contributions.map(row => row.characterId);
+    if (ids.some(id => !id) || new Set(ids).size !== ids.length) {
+        throw new Error('DUAL_CULTIVATION_SETTLEMENT_CHARACTER_IDS_INVALID');
+    }
+    const entries: Array<{ characterId: string; gainEp: number; beforeEp: number; afterEp: number }> = [];
+    for (const contribution of contributions) {
+        const matches = useCharacterStore.getState().getAllCharacters()
+            .filter(character => character.characterId === contribution.characterId);
+        if (matches.length !== 1) throw new Error('DUAL_CULTIVATION_SETTLEMENT_TARGET_NOT_UNIQUE');
+        const current = matches[0];
+        if ((current as typeof current & { lifeStatus?: string }).lifeStatus === 'deceased') {
+            throw new Error('DUAL_CULTIVATION_SETTLEMENT_TARGET_DECEASED');
+        }
+        const stats = current.combatStats;
+        const beforeEp = resolveAuthoritativeEP(
+            stats?.cultivationEP, stats?.cultivationLevel?.tier ?? 0, stats?.cultivationLevel?.subTier ?? 0,
+        );
+        const gainEp = calculateDualCultivationSceneEpGain(contribution, plan.durationHours);
+        const afterEp = addDualCultivationSceneEp(beforeEp, gainEp);
+        const store = useCharacterStore.getState();
+        const projected = store.sanitizeAndCalculateStats({
+            ...current,
+            combatStats: { ...stats, cultivationEP: afterEp },
+        }, current);
+        const expectedEntityVersion = (current as typeof current & { entityVersion?: number }).entityVersion;
+        const childCommandId = `dual-cultivation:scene:${segmentId}:${contribution.characterId}`;
+        await updateCharacterByIdAuthoritatively(
+            contribution.characterId,
+            { combatStats: projected.combatStats },
+            'dual-cultivation:scene-settlement',
+            expectedEntityVersion,
+            childCommandId,
+        );
+        const readback = useCharacterStore.getState().getAllCharacters()
+            .filter(character => character.characterId === contribution.characterId);
+        if (readback.length !== 1) throw new Error('DUAL_CULTIVATION_SETTLEMENT_READBACK_NOT_UNIQUE');
+        const readbackStats = readback[0].combatStats;
+        const readbackEp = resolveAuthoritativeEP(
+            readbackStats?.cultivationEP,
+            readbackStats?.cultivationLevel?.tier ?? 0,
+            readbackStats?.cultivationLevel?.subTier ?? 0,
+        );
+        const tolerance = Math.max(1e-9, Math.abs(afterEp) * 1e-10);
+        if (!Number.isFinite(readbackEp) || Math.abs(readbackEp - afterEp) > tolerance) {
+            throw new Error('DUAL_CULTIVATION_SETTLEMENT_EP_READBACK_MISMATCH');
+        }
+        entries.push({ characterId: contribution.characterId, gainEp, beforeEp, afterEp: readbackEp });
+    }
+    return {
+        segmentId,
+        rulesetId: plan.rulesetId,
+        durationHours: plan.durationHours,
+        entries,
+    };
+}
+
 export async function dispatchGameAction(input: GameActionRequestInput): Promise<boolean> {
     if (input.onNarrativePrepared && !input.generateText) {
         useGameStore.getState()._setError('面试场景回执只能用于文本生成行动。');
@@ -2488,6 +2635,12 @@ export async function dispatchGameAction(input: GameActionRequestInput): Promise
     const validation = validateGameActionRequest(request);
     if (!validation.ok) {
         useGameStore.getState()._setError(`行动请求未通过检查：${validation.errors.join('；')}`);
+        return false;
+    }
+    try {
+        if (request.dualCultivationScene) resolveAuthoritativeDualCultivationPlan(request);
+    } catch (error) {
+        useGameStore.getState()._setError(error instanceof Error ? error.message : String(error));
         return false;
     }
     if (request.actionKind === 'story-cruise') {
@@ -2787,7 +2940,7 @@ async function processNarrativeAction(prompt: string, isInteraction: boolean, op
     } catch (e) { console.warn('faction member register', e); }
 
 
-    const segmentWithId = { ...nextSegment, story: validationResult.sanitizedText, id: crypto.randomUUID(), isInteractionSegment: isInteraction };
+    let segmentWithId = { ...nextSegment, story: validationResult.sanitizedText, id: crypto.randomUUID(), isInteractionSegment: isInteraction };
     try {
         const pc = postcheckWorld();
         if (!pc.ok) console.warn('[postcheck]', pc.issues);
@@ -2821,6 +2974,21 @@ async function processNarrativeAction(prompt: string, isInteraction: boolean, op
         try { auditAppend({ ts: Date.now(), mode: 'story', intent: prompt.slice(0, 2000), actionProposal: { proposalId: proposal.proposalId, accepted: true, changes: proposal.changes.length } }); } catch {}
     }
     
+    if (options.request?.dualCultivationScene) {
+        if (!isInteraction) throw new Error('双修场景不能写入剧情模式。');
+        const refreshedPlan = resolveAuthoritativeDualCultivationPlan(options.request);
+        if (!refreshedPlan) throw new Error('双修场景权威计算计划缺失。');
+        segmentWithId = {
+            ...segmentWithId,
+            dualCultivationScene: {
+                schemaVersion: 1,
+                ...refreshedPlan,
+                protagonist: { ...refreshedPlan.protagonist, selectedAbilityIds: [...refreshedPlan.protagonist.selectedAbilityIds], selectedAbilityNames: [...refreshedPlan.protagonist.selectedAbilityNames] },
+                participants: refreshedPlan.participants.map(row => ({ ...row, selectedAbilityIds: [...row.selectedAbilityIds], selectedAbilityNames: [...row.selectedAbilityNames] })),
+            },
+        };
+    }
+
     if (nextSegment.itemsInScene && nextSegment.itemsInScene.length > 0) {
         const processedItems = nextSegment.itemsInScene.map((itemDesc: NonNullable<StorySegment['itemsInScene']>[number]) => {
             const { stats, value, charmBonus, eroticTags } = systemCalculator.calculateItemStats(itemDesc);
@@ -2993,7 +3161,7 @@ export async function processPlayerAction(prompt: string, isInteraction: boolean
                 narrativeOutcome, isInteraction ? 'interaction' : 'story',
             );
             await advanceWorldAfterCommittedNarrative(
-                options.hoursToAdvance, isInteraction ? 'interaction' : 'story',
+                options.hoursToAdvance, isInteraction ? 'interaction' : 'story', narrativeOutcome.segmentId,
             );
         } else {
             // Non-narrative simulation/adjudication preserves the original single

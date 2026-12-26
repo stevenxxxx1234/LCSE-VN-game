@@ -8,6 +8,7 @@ export async function updateCharacterByIdAuthoritatively(
   updates: Partial<Character>,
   origin = 'character-sheet:edit',
   expectedEntityVersion?: number,
+  commandId?: string,
 ): Promise<void> {
   if (!characterId || !/^char_[A-Za-z0-9_-]{8,80}$/.test(characterId) || !updates || typeof updates !== 'object' || Array.isArray(updates)) {
     throw new Error('角色修改请求缺少有效 CharacterId 或更新数据');
@@ -22,6 +23,7 @@ export async function updateCharacterByIdAuthoritatively(
     targetId: characterId,
     origin,
     parameters: { characterId, fields },
+    commandId,
     mutate: () => {
       const latest = useCharacterStore.getState().getAllCharacters().find(character => character.characterId === characterId);
       if (!latest) throw new Error(`角色身份 ${characterId} 在修改提交前已不存在`);

@@ -11,6 +11,11 @@ on:
       - tests/v496-dual-cultivation-scene-rules.test.mjs
       - package.json
       - docs/engineering/PRE_V20_72_PRE04_DUAL_CULTIVATION_SCENE_RULESET_V1_V496.md
+      - services/actionHandler.ts
+      - services/authoritativeCharacterService.ts
+      - types.ts
+      - tests/v497-dual-cultivation-authoritative-settlement.test.mjs
+      - docs/engineering/PRE_V20_72_PRE04_DUAL_CULTIVATION_AUTHORITATIVE_SETTLEMENT_V497.md
       - domain/professionPrivateServiceRules.ts
       - domain/v495ModelExtensions.ts
       - tests/v494-profession-qualification-candidate-gate.test.mjs
@@ -816,6 +821,9 @@ jobs:
 
       - name: Run V496 PRE-04 dual-cultivation scene rules and request contract
         run: npm run test:v496-dual-cultivation-scene-rules
+
+      - name: Run V497 PRE-04 committed scene authoritative EP settlement
+        run: npm run test:v497-dual-cultivation-authoritative-settlement
 
       - name: Run V442 TerritoryPopulation demographics and profile validation
         run: npm run test:v442-territory-population-model

@@ -306,6 +306,30 @@ export interface RelationshipChangeCandidate {
     evidence: string;
 }
 
+export interface DualCultivationGrowthContributionSnapshot {
+    characterId: string;
+    characterName: string;
+    selectedAbilityIds: string[];
+    selectedAbilityNames: string[];
+    startingCultivationTier: number;
+    baseCultivationEpPerHour: number;
+    aptitudeMultiplier: number;
+    mainHeartGrowthBonusBps: number;
+    charmBonusBps: number;
+    dualCultivationGrowthBonusBps: number;
+    totalEpPerHour: number;
+}
+
+export interface DualCultivationSceneSnapshot {
+    schemaVersion: 1;
+    rulesetId: string;
+    durationHours: number;
+    femaleAverageCharm: number;
+    protagonistCharm: number;
+    protagonist: DualCultivationGrowthContributionSnapshot;
+    participants: DualCultivationGrowthContributionSnapshot[];
+}
+
 export interface StorySegment {
     id: string;
     story: string;
@@ -319,6 +343,8 @@ export interface StorySegment {
     affinityChanges?: { source: string; target: string; change: number; reason: string; }[];
     /** 剧情模式的关系候选；提交前须经证据、端点和领域规则校验。 */
     relationshipChanges?: RelationshipChangeCandidate[];
+    /** Server-authored PRE-04 calculation snapshot; never accepted from the AI DTO. */
+    dualCultivationScene?: DualCultivationSceneSnapshot;
 }
 
 export interface WorldEvent {
@@ -482,7 +508,7 @@ export interface Character {
 }
 
 // Helper type for what the AI returns as a story segment
-export type StorySegmentFromAI = Omit<StorySegment, 'id' | 'isInteractionSegment' | 'audioUrl'>;
+export type StorySegmentFromAI = Omit<StorySegment, 'id' | 'isInteractionSegment' | 'audioUrl' | 'dualCultivationScene'>;
 
 export interface GameDataPayload {
     storySegment?: StorySegmentFromAI;
