@@ -6,7 +6,7 @@ import {
   resolveCharacterProfessionCareerProgressionV1,
   type ProfessionCareerProgressionV1,
 } from '../domain/professionCareerProgressionRules';
-import { resolveProfessionDefinitionSnapshotForJobProfileV1 } from '../domain/professionJobProfileRules';
+import { resolveProfessionDefinitionSnapshotForJobProfileV1 } from '../domain/professionDefinitionLibrary';
 import { executeAuthoritativeMutation } from './authoritativeMutation';
 import { useCharacterStore } from '../stores/useCharacterStore';
 import { useGameStore } from '../stores/useGameStore';
@@ -77,7 +77,7 @@ export async function promoteCharacterProfessionCareerV1(input: {
     progression.progressionId, input.requestId,
   ]);
   await executeAuthoritativeMutation({
-    mode: 'story',
+    mode: 'interaction',
     commandType: 'character.profession-career.progress',
     actorId: input.characterId,
     targetId: input.characterId,
