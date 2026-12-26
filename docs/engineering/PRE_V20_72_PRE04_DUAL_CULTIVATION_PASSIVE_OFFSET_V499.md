@@ -34,7 +34,7 @@ A future balance change requires a new ruleset version.
 ## Evidence
 - V496 arithmetic tests verify all twelve pinned rates, each contribution's ordinary passive baseline, and the conservation equation for final scene growth.
 - V499 source-boundary test verifies that the immutable snapshot carries the baseline, standard Tick completes first, and settlement uses only the remainder.
-- CI #926 (129/129) validated V496—V498 on the parent baseline. New V499 code requires a fresh full workflow result.
+- CI #929 (`51963655777`) validated the V499 implementation at HEAD `f272af713d1bf1b87df85fe099e880f8a39e858e8cfec60de7b070b5b698e673`: `success`, 130/130 steps, including full TypeScript, production build, V496—V499 and existing regressions. https://github.com/stevenxxxx1234/LCSE-VN-game/actions/runs/51963655777
 
 ## Still open
 Real browser execution and fault-injection tests for the hidden checkpoint (mid-participant failure, rollback, retry/replay, and authoritative readback) remain necessary before PRE-04 can be closed.
