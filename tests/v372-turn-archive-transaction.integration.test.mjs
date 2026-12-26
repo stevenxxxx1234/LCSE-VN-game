@@ -6,6 +6,15 @@ import ts from 'typescript';
 
 const require = createRequire(import.meta.url);
 const sourcePath = path.resolve('services/turnTransaction.ts');
+const cruiseRulesPath = path.resolve('domain/storyCruiseRules.ts');
+const cruiseRulesCompiled = ts.transpileModule(fs.readFileSync(cruiseRulesPath, 'utf8'), {
+  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true },
+}).outputText;
+const cruiseRulesModule = new Module(cruiseRulesPath);
+cruiseRulesModule.filename = cruiseRulesPath;
+cruiseRulesModule.paths = Module._nodeModulePaths(path.dirname(cruiseRulesPath));
+cruiseRulesModule._compile(cruiseRulesCompiled, cruiseRulesPath);
+const { planStoryCruiseTickSlices, executeStoryCruiseTickPlan } = cruiseRulesModule.exports;
 const id = 'char_12345678';
 const protagonist = { characterId: id, name: '主角', portraitUrl: null, fullBodyPortraitUrl: null };
 const ecsState = {
@@ -176,7 +185,48 @@ try {
   assert.equal(hasActiveTurnTransaction(), false, 'completed rollback releases the transaction write context');
   assert.equal(turnHistory.snapshots.length, 3, 'rolled-back fourth transaction does not remain as a committed Undo entry');
 
-  console.log('V372 real turnTransaction lifecycle: multiple commits append all queued scenes beyond the 80-row UI window with participant evidence; failed next commit rolls back archive cursor and GameStore together; transaction lock released.');
+  // PRE-11/V503: prove that a real outer cruise TurnTransaction rolls back
+  // world time, Tick state, queued scenes and the append-only archive cursor
+  // when a later daily slice fails after an earlier slice already mutated state.
+  const cruiseBaselineTime = game.gameTimeInHours;
+  const cruiseBaselineStory = structuredClone(game.storyHistory);
+  const cruiseBaselineWorld = structuredClone(world.getState());
+  const cruiseBaselineCursor = archive.cursor;
+  const cruiseTransaction = await beginTurnTransaction('cruise');
+  game.isStoryCruising = true;
+  const cruiseAttempts = [];
+  await assert.rejects(
+    executeStoryCruiseTickPlan(planStoryCruiseTickSlices(49), 'v503-cruise-failure', async (slice, commandId) => {
+      cruiseAttempts.push(commandId);
+      game.gameTimeInHours += slice.hours;
+      world.setState({
+        ...world.getState(),
+        worldEvents: [...world.getState().worldEvents, `cruise-event-${slice.index}`],
+        worldTickRuntime: { ...world.getState().worldTickRuntime, lastCruiseCommandId: commandId },
+      });
+      const scene = { id: `v503-cruise-scene-${slice.index}`, story: `cruise slice ${slice.index}` };
+      archive.queuePendingSegment(scene, [id], game.gameTimeInHours);
+      appendStory(scene);
+      if (slice.index === 1) throw new Error('injected-cruise-daily-tick-failure');
+    }),
+    /injected-cruise-daily-tick-failure/u,
+  );
+  assert.deepEqual(cruiseAttempts, [
+    'world.advance:cruise:v503-cruise-failure:0',
+    'world.advance:cruise:v503-cruise-failure:1',
+  ], 'a failed daily Tick stops later cruise slices');
+  await rollbackTurnTransaction(cruiseTransaction);
+  assert.equal(game.gameTimeInHours, cruiseBaselineTime, 'failed cruise restores world time');
+  assert.deepEqual(game.storyHistory, cruiseBaselineStory, 'failed cruise restores the GameStore scene window');
+  assert.deepEqual(world.getState(), cruiseBaselineWorld, 'failed cruise restores world events and Tick runtime');
+  assert.equal(archive.cursor, cruiseBaselineCursor, 'failed cruise restores the append-only archive cursor');
+  assert.deepEqual(archive.pendingSegments, [], 'failed cruise discards uncommitted queued scenes');
+  assert.equal(game.isStoryCruising, false, 'failed cruise clears the active cruise state through snapshot recovery');
+  assert.equal(hasActiveTurnTransaction(), false, 'failed cruise releases the outer transaction lock');
+  assert.equal(turnHistory.snapshots.length, 3, 'failed cruise leaves no committed Undo entry');
+
+  console.log('PRE-11/V503 cruise transaction recovery: failed second daily Tick stops the plan and restores world time, Tick state, GameStore, archive cursor, pending scenes and transaction lock.');
+  console.log('V372 real turnTransaction lifecycle: archive append, 80-row UI window, participant evidence and commit-failure rollback pass.');
 } finally {
   Module._load = originalLoad;
 }

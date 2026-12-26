@@ -846,6 +846,9 @@ jobs:
       - name: Run V501 PRE-11 sequential cruise execution and retry keys
         run: npm run test:v501-story-cruise-sequential-executor
 
+      - name: Run V503 PRE-11 cruise TurnTransaction failure recovery
+        run: npm run test:v503-story-cruise-transaction-recovery
+
       - name: Run V502 PRE-08 faction delete reference guard
         run: npm run test:v502-faction-delete-reference-guard
 

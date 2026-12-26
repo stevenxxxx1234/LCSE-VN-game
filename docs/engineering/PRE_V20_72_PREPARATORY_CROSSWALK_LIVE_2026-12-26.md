@@ -82,3 +82,11 @@
 - Run #937（`51966815140`）在 V500 失败。日志显示测试仍要求 `services/actionHandler.ts` 内联出现 `world.advance:cruise:<requestId>:<sliceIndex>`。V501 已将该生成逻辑抽入 `domain/storyCruiseRules.ts::executeStoryCruiseTickPlan`，由执行器将 `commandId` 传给 `advanceTimeAndWorld(slice.hours, { commandId, ... })`；V501 专项测试已覆盖键格式、顺序、同 requestId 重放与失败停止。
 - 本次只修正 V500 测试契约，使其检查当前执行器委托边界与 commandId 向权威 Tick 的传递，不改生产逻辑，不放宽普通 Tick 的上限、调度 LOD、任务预算或巡航切片语义。
 - PRE-11 仍为部分实现：真实 1 年/10 年世界运行、外层 TurnTransaction 中途失败回滚/重放、NPC/工资/关系/归档时间守恒和浏览器保存恢复尚未通过集成验收。
+
+
+## 9. PRE-11/V503 事务恢复验收单元（已提交，待 CI）
+
+- V503 复用既有 `services/turnTransaction.ts` 的真实快照/回滚路径与 V501 `executeStoryCruiseTickPlan`，不另建巡航事务或平行存档机制。
+- 测试注入第二个 24 小时切片失败（第一片及第二片部分写入均已发生），断言顺序执行立即停止，并由外层 `TurnTransaction` 恢复世界时间、worldTickRuntime、worldEvents、GameStore 场景窗口、Append-only Archive Cursor、pending scenes、巡航标志及事务锁。
+- 测试复用既有 V372 事务集成 harness；PRE-11/V503 以独立 package script 和 CI step 标记，避免再复制一套 TurnTransaction mock/测试基础设施。
+- V503 不等于真实 1 年/10 年完整模拟验收；工资、雇主扣款、被动收入、班次、社交、修炼/悟道/书籍学习、年度/十年总结、浏览器保存恢复仍需进一步集成验收。
