@@ -163,7 +163,7 @@ export function validateCharacterProfessionCareerProgressionLedgerV1(input: {
     if (professionIds.has(row.professionDefinitionId)) errors.push('PROFESSION_CAREER_DEFINITION_DUPLICATE');
     professionIds.add(row.professionDefinitionId);
     const receiptIds = new Set<string>(), requestIds = new Set<string>(), sourceIds = new Set<string>();
-    let grade = row.initialCareerGrade, previousAt = row.startedAtWorldHours;
+    let grade: number = row.initialCareerGrade, previousAt = row.startedAtWorldHours;
     for (const receipt of row.promotionReceipts) {
       errors.push(...validatePromotionReceiptShape(receipt, row, grade, previousAt, input.nowWorldHours));
       if (isRecord(receipt)) {
@@ -320,7 +320,7 @@ export function evaluateProfessionCareerPromotionEligibilityV1(input: {
       if (!Array.isArray(raw)) unknown.push('PROFESSION_CAREER_CREDENTIAL_LEDGER_NOT_MATERIALIZED');
       else {
         const ledger = validateCharacterProfessionCredentialLedgerV1({
-          characterId: character.characterId, credentials: raw,
+          characterId: character.characterId!, credentials: raw,
           nowWorldHours: validHour(nowWorldHours) ? nowWorldHours : 0,
         });
         if (!ledger.ok) unknown.push('PROFESSION_CAREER_CREDENTIAL_LEDGER_INVALID:' + ledger.errors.join('|'));
