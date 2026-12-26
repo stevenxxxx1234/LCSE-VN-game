@@ -102,7 +102,7 @@ export function canonicalizeGeneratedNpcTechniqueReferences(
         return [ability];
       }
       if (!hasReference || typeof raw.definitionId !== 'string' || !raw.definitionId.trim()
-        || !Number.isSafeInteger(raw.definitionVersion) || Number(raw.definitionVersion) < 1) {
+        || typeof raw.definitionVersion !== 'number' || !Number.isSafeInteger(raw.definitionVersion) || raw.definitionVersion < 1) {
         errors.push(`SIMULATION_NPC_TECHNIQUE_DEFINITION_REQUIRED:${npcIndex}:${skillIndex}`);
         return [ability];
       }
