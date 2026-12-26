@@ -21,6 +21,7 @@ const node = base.skillTree.nodes.find(row => row.prerequisiteNodeIds.length ===
 const profession = {
   ...structuredClone(base),
   definitionVersion: base.definitionVersion + 1,
+  lifecycle: 'active',
   promotionRules: [{
     fromTier: 1, toTier: 2,
     requiredSkillNodeIds: [node.nodeId],
