@@ -65,6 +65,14 @@ assert.deepEqual(
   [],
   'non-technique skills retain their existing compatibility behavior',
 );
+assert.deepEqual(
+  gate.validateGeneratedNpcTechniqueReferences([{
+    characterId: 'char_v507_generated_without_skill_list',
+    name: '未提供技能列表的新 NPC',
+  }], []),
+  [],
+  'an omitted skill list retains CharacterStore normalization to an empty list',
+);
 assert.ok(
   gate.validateGeneratedNpcTechniqueReferences([
     npc([canonicalAbility]),
