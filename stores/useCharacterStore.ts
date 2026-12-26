@@ -736,7 +736,7 @@ export const useCharacterStore = create<CharacterState>()(
                 const { useInteractionStore } = (window as any).stores;
                 const char = ecsManager.getComponent<Character>(name, 'character');
                 if (!char) return;
-                if (!forcePurge && char.characterId) {
+                if (char.characterId) {
                     const equityBlockers = findCharacterOrganizationReferenceBlockers(
                         useWorldStore.getState().countries || [],
                         char.characterId,
