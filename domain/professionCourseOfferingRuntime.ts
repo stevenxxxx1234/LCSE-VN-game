@@ -579,9 +579,11 @@ export function recordProfessionCourseAssessmentV1(input: {
     || !['passed', 'failed'].includes(input.assessment.outcome)
     || !Number.isFinite(input.assessment.score) || input.assessment.score < 0 || input.assessment.score > 100
     || !validWorldHour(input.assessment.assessedAtWorldHours)
-    || input.assessment.assessedAtWorldHours < offering.endsAtWorldHours
     || input.assessment.assessedAtWorldHours > input.nowWorldHours
     || !uniqueIds(input.assessment.reviewerCharacterIds)) throw new Error('COURSE_ASSESSMENT_RECORD_INVALID');
+  if (input.assessment.assessedAtWorldHours < offering.endsAtWorldHours) {
+    throw new Error('COURSE_ASSESSMENT_BEFORE_OFFERING_END');
+  }
   if (input.course.assessmentPolicy.required) {
     if (!input.course.assessmentPolicy.allowedAssessmentKinds.includes(input.assessment.kind)
       || input.assessment.reviewerCharacterIds.length < input.course.assessmentPolicy.minimumReviewerCount
