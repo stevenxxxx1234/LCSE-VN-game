@@ -31,7 +31,7 @@
 - 成员与股东姓名重复时快照创建 fail-closed；
 - 删除快照成员后哈希/身份闭合验证失败。
 
-新增 npm script `test:v509-initial-faction-snapshot-character-equity` 并加入受保护 workflow。Run #1010（`51995378461`）已通过全仓 TypeScript、生产构建和此前 132 个回归步骤，但 V509 独立测试编译因未加载 factionIdentityRules 的模块增强而失败；已在快照规则中显式引入该类型增强，并把 factionIdentityRules 纳入 V509 编译入口。Run #1014（`51996502589`）包含修正后的 V509 与 V510，当前 pending。未通过前不标记 CI 验收通过。
+V509 专项测试在 Run #1011（`51996460516`）已 `completed/success`：非成员股东捕获、唯一姓名约束、快照引用闭合和新世界 CharacterId 重绑定均通过。Run #1011 后续在 V510 测试 fixture 处失败，不影响 V509 定向 step。Run #1016（`51997189720`）包含 V510 fixture 修正和最新 V509/V510 workflow，当前 pending；等待完整 workflow 通过后关闭。
 
 ## 不变量
 
