@@ -32,8 +32,9 @@ export function createInitialFactionSnapshot(input: {
   if (organizationStructure?.equityHoldings !== undefined && !Array.isArray(organizationStructure.equityHoldings)) {
     throw new Error('势力股权持有人结构无效，初始快照未创建。');
   }
-  const characterEquityHolderIds = Array.isArray(organizationStructure?.equityHoldings)
-    ? organizationStructure!.equityHoldings!.flatMap((holding: any) => {
+  const rawCharacterEquityHoldings = organizationStructure?.equityHoldings;
+  const characterEquityHolderIds = Array.isArray(rawCharacterEquityHoldings)
+    ? rawCharacterEquityHoldings.flatMap((holding: any) => {
       if (holding?.holderKind !== 'character') return [];
       if (typeof holding.holderId !== 'string' || !holding.holderId.trim()) {
         throw new Error('势力角色股权持有人缺少稳定 CharacterId，初始快照未创建。');
@@ -123,8 +124,9 @@ export function validateInitialFactionSnapshot(value: unknown): { ok: boolean; s
   if (snapshotOrganizationStructure?.equityHoldings !== undefined && !Array.isArray(snapshotOrganizationStructure.equityHoldings)) {
     return { ok: false, error: '初始势力快照股权持有人结构无效。' };
   }
-  const characterEquityHolderIds = Array.isArray(snapshotOrganizationStructure?.equityHoldings)
-    ? snapshotOrganizationStructure!.equityHoldings!.flatMap((holding: any) => {
+  const rawSnapshotCharacterEquityHoldings = snapshotOrganizationStructure?.equityHoldings;
+  const characterEquityHolderIds = Array.isArray(rawSnapshotCharacterEquityHoldings)
+    ? rawSnapshotCharacterEquityHoldings.flatMap((holding: any) => {
       if (holding?.holderKind !== 'character') return [];
       return typeof holding.holderId === 'string' && holding.holderId.trim() ? [holding.holderId] : [''];
     })
