@@ -15,7 +15,8 @@ const courseAId='course.custom.course-ledger.v511.a';
 const courseBId='course.custom.course-ledger.v511.b';
 const professionDefinition={
   ...structuredClone(seed),id:professionId,definitionVersion:1,lifecycle:'active',
-  courseIds:[courseAId,courseBId],
+  courseIds:[courseAId,courseBId],qualificationIds:['qualification.custom.v511'],
+  bookIds:['book.custom.v511'],toolIds:['tool.custom.v511'],facilityIds:['facility.custom.v511'],
   provenance:{sourceKind:'player-authored',sourceId:professionId,createdUnderCatalogVersion:1},
 };
 const professionState=professionLibrary.createProfessionDefinitionV1(
@@ -124,7 +125,10 @@ assert.throws(()=>makeReceipt(courseA,{deliveryMode:'remote'}),/DELIVERY_MODE_NO
 assert.throws(()=>makeReceipt(courseA,{instructorCharacterIds:[]}),/INSTRUCTOR_EVIDENCE_INVALID/);
 assert.throws(()=>makeReceipt(courseA,{assessment:{...assessment,score:79}}),/ASSESSMENT_REQUIREMENT_NOT_MET/);
 assert.throws(()=>makeReceipt(courseA,{assessment:{...assessment,reviewerCharacterIds:['reviewer.only']}}),/ASSESSMENT_REQUIREMENT_NOT_MET/);
-assert.throws(()=>makeReceipt(courseA,{facilityIds:['facility.other']}),/FACILITY_EVIDENCE_INVALID/);
+const facilityCourse=makeCourse(courseAId,{requiredFacilityIds:['facility.custom.v511']});
+assert.throws(()=>makeReceipt(facilityCourse,{
+  facilityIds:['facility.other'],evidence:{...noRequirements,accessibleFacilityIds:['facility.custom.v511']},
+}),/FACILITY_EVIDENCE_INVALID/);
 
 const appended=rules.appendCharacterProfessionCourseCompletionReceiptV1({
   characterId:character.characterId,current:[],receipt,nowWorldHours:220,
