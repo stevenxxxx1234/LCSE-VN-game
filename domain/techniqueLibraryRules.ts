@@ -736,6 +736,12 @@ export function mergeTechniqueDefinitionSnapshotBundle(
   }
 
   const additions: TechniqueDefinitionRecord[] = [];
+  const mergedCurrentByKey = new Map(currentByKey);
+  const lifecycleRank: Record<TechniqueDefinitionStatus, number> = {
+    active: 0,
+    superseded: 1,
+    retired: 2,
+  };
   for (const [definitionId, group] of incomingGroups) {
     const currentGroup = current.filter(row => row.definitionId === definitionId);
     if (currentGroup.length === 0) {
@@ -758,8 +764,16 @@ export function mergeTechniqueDefinitionSnapshotBundle(
       if (stableReferenceValue(existingContent) !== stableReferenceValue(snapshotContent)) {
         throw new Error(`TECHNIQUE_SNAPSHOT_DEFINITION_CONTENT_CONFLICT:${keyOf(snapshotRow)}`);
       }
+      // Lifecycle state only moves forward across world snapshots. A stale
+      // snapshot must never reactivate a superseded or retired definition.
+      if (lifecycleRank[snapshotRow.status] > lifecycleRank[existing.status]) {
+        mergedCurrentByKey.set(keyOf(snapshotRow), snapshotRow);
+      }
     }
   }
-  return additions.length ? [...current, ...additions] : [...current];
+  const mergedCurrent = current.map(row => mergedCurrentByKey.get(keyOf(row)) || row);
+  return additions.length || mergedCurrent.some((row, index) => row !== current[index])
+    ? [...mergedCurrent, ...additions]
+    : [...current];
 }
 
