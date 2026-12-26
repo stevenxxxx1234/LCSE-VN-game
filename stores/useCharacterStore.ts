@@ -909,14 +909,18 @@ export const useCharacterStore = create<CharacterState>()(
                             JSON.stringify(row) === JSON.stringify(nextCareerProgressions[index]));
                         const additions = nextCareerProgressions.slice(currentCareerProgressions.length);
                         const professionRows = updates.professions || char.professions || [];
-                        if (!unchanged || nextCareerProgressions.length !== currentCareerProgressions.length + additions.length
-                            || additions.length !== 1 || additions.some(row => row.initialCareerGrade !== 1
+                        const contractId = commandMeta?.parameters?.contractId;
+                        const newHireContract = professionRows.find(profession => profession.id === contractId
+                            && profession.contractStatus === 'active'
+                            && !char.professions.some(existing => existing.id === contractId));
+                        if (!unchanged || additions.length !== 1 || additions.some(row => row.initialCareerGrade !== 1
                                 || row.currentCareerGrade !== 1 || row.promotionReceipts.length !== 0
-                                || row.startedAtWorldHours !== useGameStore.getState().gameTimeInHours)
-                            || additions.some(row => !professionRows.some(profession => profession.contractStatus === 'active'
-                                && profession.professionDefinitionId === row.professionDefinitionId
-                                && profession.professionDefinitionVersion === row.professionDefinitionVersion))) {
-                            throw new Error('入职只能为已固定职业定义的新活动合同初始化一次 1 阶职业生涯记录。');
+                                || row.startedAtWorldHours !== useGameStore.getState().gameTimeInHours
+                                || row.updatedAtWorldHours !== useGameStore.getState().gameTimeInHours)
+                            || !newHireContract || additions.some(row =>
+                                newHireContract.professionDefinitionId !== row.professionDefinitionId
+                                || newHireContract.professionDefinitionVersion !== row.professionDefinitionVersion)) {
+                            throw new Error('入职只能为本次新增且已固定职业定义的活动合同初始化一次 1 阶职业生涯记录。');
                         }
                     } else {
                         if (nextCareerProgressions.length !== currentCareerProgressions.length) {
@@ -937,7 +941,9 @@ export const useCharacterStore = create<CharacterState>()(
                             || after.promotionReceipts.length !== before.promotionReceipts.length + 1
                             || before.promotionReceipts.some((row, index) => JSON.stringify(row) !== JSON.stringify(after.promotionReceipts[index]))
                             || after.currentCareerGrade !== before.currentCareerGrade + 1
-                            || after.updatedAtWorldHours !== useGameStore.getState().gameTimeInHours) {
+                            || after.updatedAtWorldHours !== useGameStore.getState().gameTimeInHours
+                            || after.promotionReceipts[after.promotionReceipts.length - 1]?.promotedAtWorldHours
+                                !== useGameStore.getState().gameTimeInHours) {
                             throw new Error('职业晋升必须保持定义固定并仅追加一条连续等级凭证。');
                         }
                     }
