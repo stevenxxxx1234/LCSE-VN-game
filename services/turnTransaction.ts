@@ -150,10 +150,6 @@ async function captureSnapshot(mode: GameTurnMode): Promise<GameTurnSnapshot> {
 async function applySnapshot(snapshot: GameTurnSnapshot, reloadPortraits = true): Promise<void> {
     // Validate the entire cross-store snapshot before touching any live store.
     assertValidTurnSnapshot(snapshot);
-    const organizationReferences = validateFactionOrganizationReferenceClosure(snapshot.world.countries);
-    if (!organizationReferences.ok) {
-        throw new Error(`回退快照势力组织引用无效：${organizationReferences.errors.join('；')}`);
-    }
     const persistentGraph = normalizeSnapshotPersistentGraph(snapshot, `回退快照“${snapshot.id}”`);
     if (snapshot.storyArchiveGenerationId !== undefined && snapshot.storyArchiveCursor !== undefined) {
         const archiveRepository = await import('./storyArchiveRepository');
@@ -179,6 +175,13 @@ async function applySnapshot(snapshot: GameTurnSnapshot, reloadPortraits = true)
         seenSnapshotIds.add(characterId);
         return { ...sourceCharacter, characterId } as Character;
     });
+    const organizationReferences = validateFactionOrganizationReferenceClosure(
+        snapshot.world.countries,
+        normalizedSnapshotCharacters,
+    );
+    if (!organizationReferences.ok) {
+        throw new Error(`回退快照势力组织引用无效：${organizationReferences.errors.join('；')}`);
+    }
     const protagonistCharacter = snapshot.characters.protagonistId
         ? normalizedSnapshotCharacters.find(character => character.characterId === snapshot.characters.protagonistId || character.name === snapshot.characters.protagonistId)
         : undefined;
