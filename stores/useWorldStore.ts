@@ -1061,7 +1061,7 @@ export const useWorldStore = create<WorldState>()(
                         const latestRows = get().techniqueLibrary || [];
                         const latestMerged = mergeTechniqueDefinitionSnapshotBundle(latestRows, definitions);
                         if (latestMerged.length !== latestRows.length) {
-                            set(state => ({ techniqueLibrary: latestMerged }));
+                            set({ techniqueLibrary: latestMerged });
                         }
                         return latestMerged;
                     },
