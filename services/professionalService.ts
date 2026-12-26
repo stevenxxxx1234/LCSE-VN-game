@@ -20,6 +20,8 @@ import { quotePlayerInterviewSalaryV1, type InterviewSalaryQuoteBoundV1 } from '
 import type { FactionJobOpening } from '../domain/v215ModelExtensions';
 import { inspectProfessionJobProfileCandidateEligibilityV1, type ProfessionJobProfileCandidateEligibilityV1 } from '../domain/professionJobProfileCandidateEligibility';
 import '../domain/v495ModelExtensions';
+import '../domain/v513ModelExtensions';
+import { createProfessionCareerProgressionV1, fingerprintProfessionCareerEvidenceV1 } from '../domain/professionCareerProgressionRules';
 import { resolveProfessionDefinitionSnapshotForJobProfileV1 } from '../domain/professionJobProfileRules';
 import { inspectProfessionPrivateServiceTargetV1, type ProfessionPrivateServiceTargetEvaluationV1 } from '../domain/professionPrivateServiceRules';
 import '../domain/v427ModelExtensions';
@@ -245,7 +247,7 @@ export async function hireCharacterToFaction(input: {
     throw new Error('合同 ID 已存在且内容不一致');
   }
   const now = useGameStore.getState().gameTimeInHours;
-  let preparedHire: { profession: Profession; expectedEntityVersion: number } | null = null;
+  let preparedHire: { profession: Profession; expectedEntityVersion: number; careerProgressions?: NonNullable<Character['professionCareerProgressions']> } | null = null;
   const committedProfession = await executeAuthoritativeMutation({
     mode: 'story', commandType: 'profession.hire', actorId: employee.characterId!, targetId: employee.characterId!,
     commandId: `profession-hire:${input.contractId}`, origin: 'profession:hire',
@@ -317,6 +319,51 @@ export async function hireCharacterToFaction(input: {
           organizationPositionReceipts: [],
         } : {}),
       };
+      let nextCareerProgressions = latestEmployee.professionCareerProgressions || [];
+      let careerProgressionsChanged = false;
+      if (latestProfileEligibility?.status === 'ELIGIBLE') {
+        const professionDefinition = resolveProfessionDefinitionSnapshotForJobProfileV1(
+          useWorldStore.getState().professionDefinitionLibrary,
+          latestProfileEligibility.professionDefinitionId!,
+          latestProfileEligibility.professionDefinitionVersion!,
+        );
+        if (!professionDefinition || professionDefinition.lifecycle !== 'active') {
+          throw new Error('PROFESSION_CAREER_PINNED_DEFINITION_NOT_MATERIALIZED');
+        }
+        const existingCareer = nextCareerProgressions.find(row =>
+          row.professionDefinitionId === professionDefinition.id);
+        if (existingCareer) {
+          if (existingCareer.professionDefinitionVersion !== professionDefinition.definitionVersion) {
+            throw new Error('PROFESSION_CAREER_DEFINITION_VERSION_MIGRATION_REQUIRED');
+          }
+        } else {
+          const entryEvidenceFingerprint = fingerprintProfessionCareerEvidenceV1({
+            source: 'profession.hire',
+            characterId: latestEmployee.characterId,
+            professionDefinitionId: professionDefinition.id,
+            professionDefinitionVersion: professionDefinition.definitionVersion,
+            profileId: latestProfileEligibility.profileId,
+            profileVersion: latestProfileEligibility.profileVersion,
+            gender: latestEmployee.gender,
+            cultivationTier: latestEmployee.combatStats?.cultivationLevel?.tier,
+            skills: (latestEmployee.skills || []).map(skill => ({
+              id: skill.id, category: (skill as any).category, subCategory: (skill as any).subCategory,
+              tier: skill.tier, definitionId: (skill as any).definitionId,
+            })).sort((a, b) => String(a.id).localeCompare(String(b.id))),
+            qualificationCredentialIds: (latestEmployee.professionQualificationCredentials || [])
+              .map(row => row.credentialId).sort(),
+            startedAtWorldHours: now,
+          });
+          const initialCareer = createProfessionCareerProgressionV1({
+            characterId: latestEmployee.characterId!,
+            profession: professionDefinition,
+            startedAtWorldHours: now,
+            entryEvidenceFingerprint,
+          });
+          nextCareerProgressions = [...nextCareerProgressions, initialCareer];
+          careerProgressionsChanged = true;
+        }
+      }
       // PRE-07: an employment contract is layer C (operational role), not
       // automatic layer B organization membership or school enrollment. Preserve
       // both existing relations exactly; applicants may separately apply for
@@ -334,7 +381,8 @@ export async function hireCharacterToFaction(input: {
           throw new Error('招聘岗位名额未能正确扣减，入职已回滚。');
         }
       }
-      preparedHire = { profession: committedProfession, expectedEntityVersion: latestEmployee.entityVersion || 0 };
+      preparedHire = { profession: committedProfession, expectedEntityVersion: latestEmployee.entityVersion || 0,
+        ...(careerProgressionsChanged ? { careerProgressions: nextCareerProgressions } : {}) };
     },
     mutate: () => {
       const prepared = preparedHire;
@@ -351,7 +399,8 @@ export async function hireCharacterToFaction(input: {
       if (!latestSkillQualification.ok) throw new Error('正式写入前岗位所需技能已不再满足，入职已回滚。');
       useCharacterStore.getState()._internal_updateCharacter(employee.characterId!, {
         professions: [...latestEmployee.professions, prepared.profession],
-      }, { origin: 'profession:hire-contract', commandType: 'profession.hire',
+        ...(prepared.careerProgressions ? { professionCareerProgressions: prepared.careerProgressions } : {}),
+      }, { origin: 'profession:hire', commandType: 'profession.hire',
         parameters: { contractId: input.contractId, factionId: input.factionId } });
       return prepared.profession;
     },
