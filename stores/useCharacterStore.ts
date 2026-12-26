@@ -891,7 +891,7 @@ export const useCharacterStore = create<CharacterState>()(
                 if (Object.prototype.hasOwnProperty.call(updates, 'professionCareerProgressions')) {
                     const currentCareerProgressions = char.professionCareerProgressions || [];
                     const nextCareerProgressions = updates.professionCareerProgressions || [];
-                    const isHireInitialization = commandMeta?.origin === 'profession:hire'
+                    const isHireInitialization = commandMeta?.origin === 'profession:hire-contract'
                         && commandMeta.commandType === 'profession.hire';
                     const isPromotion = commandMeta?.origin === 'profession-career:progression-ledger:store'
                         && commandMeta.commandType === 'character.profession-career.progress';

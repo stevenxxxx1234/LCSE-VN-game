@@ -400,7 +400,7 @@ export async function hireCharacterToFaction(input: {
       useCharacterStore.getState()._internal_updateCharacter(employee.characterId!, {
         professions: [...latestEmployee.professions, prepared.profession],
         ...(prepared.careerProgressions ? { professionCareerProgressions: prepared.careerProgressions } : {}),
-      }, { origin: 'profession:hire', commandType: 'profession.hire',
+      }, { origin: 'profession:hire-contract', commandType: 'profession.hire',
         parameters: { contractId: input.contractId, factionId: input.factionId } });
       return prepared.profession;
     },
