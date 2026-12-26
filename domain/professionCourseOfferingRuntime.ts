@@ -406,6 +406,8 @@ export function appendProfessionCourseOfferingV1(input: {
   profession: ProfessionDefinitionV1;
   nowWorldHours: number;
 }): ProfessionCourseOfferingStateV1 {
+  if (!input.state || input.state.schemaVersion !== 1 || !Number.isSafeInteger(input.state.revision)
+    || input.state.revision < 0 || !Array.isArray(input.state.offerings)) throw new Error('COURSE_OFFERING_STATE_INVALID');
   const errors = validateProfessionCourseOfferingV1({
     offering: input.offering, course: input.course, profession: input.profession, nowWorldHours: input.nowWorldHours,
   });
