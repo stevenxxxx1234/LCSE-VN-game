@@ -24,6 +24,7 @@ import '../domain/v213ModelExtensions';
 import '../domain/v214ModelExtensions';
 import '../domain/v444ModelExtensions';
 import '../domain/v493ModelExtensions';
+import '../domain/v495ModelExtensions';
 import { validateCharacterProfessionCredentialLedgerV1 } from '../domain/professionQualificationCharacterLedger';
 import '../domain/v216ModelExtensions';
 import { projectCharacterRuntimeExtensions } from '../domain/characterRuntimeExtensions';
@@ -664,6 +665,23 @@ export const useCharacterStore = create<CharacterState>()(
                         get().protagonistId,
                         { relationships: char.relationships ?? candidate.relationships, affinities: char.affinities ?? candidate.affinities });
                 }
+                if (existingCharacter) {
+                    const previousById = new Map((existingCharacter.professions || []).map(row => [row.id, row]));
+                    const nextById = new Map((char.professions || []).map(row => [row.id, row]));
+                    const immutableFields = ['professionJobProfileId','professionJobProfileVersion',
+                        'professionDefinitionId','professionDefinitionVersion','privateServiceTargetCharacterId'] as const;
+                    for (const previous of existingCharacter.professions || []) {
+                        if (!immutableFields.some(field => (previous as any)[field] !== undefined)) continue;
+                        if (!nextById.has(previous.id)) throw new Error('导入更新不能删除已固定职业合同。');
+                        const next = nextById.get(previous.id) as any;
+                        for (const field of immutableFields) {
+                            if ((previous as any)[field] !== next[field]) {
+                                throw new Error('导入更新不能更改已固定职业合同字段：' + field);
+                            }
+                        }
+                    }
+                    void previousById;
+                }
                 const incomingCredentialLedger = (char as any).professionQualificationCredentials;
                 const existingCredentialLedger = (existingCharacter as any)?.professionQualificationCredentials;
                 if (incomingCredentialLedger !== undefined
@@ -756,6 +774,52 @@ export const useCharacterStore = create<CharacterState>()(
                 assertCharacterDeathTransitionAllowed(char, updates);
                 assertCharacterPolicyMutationAllowed(char, updates, commandMeta?.origin);
                 assertExclusivePolicyTargetAllowed(char, get().protagonistId, updates);
+                if (updates.professions !== undefined) {
+                    const existingProfessions = Array.isArray(char.professions) ? char.professions : [];
+                    const incomingProfessions = Array.isArray(updates.professions) ? updates.professions : [];
+                    const incomingById = new Map(incomingProfessions.map(row => [row.id, row]));
+                    const existingById = new Map(existingProfessions.map(row => [row.id, row]));
+                    const pinnedFields = ['professionJobProfileId','professionJobProfileVersion',
+                        'professionDefinitionId','professionDefinitionVersion'] as const;
+                    const commandType = commandMeta?.commandType || '';
+                    const origin = commandMeta?.origin || '';
+                    for (const previous of existingProfessions) {
+                        const isPinned = pinnedFields.some(field => (previous as any)[field] !== undefined);
+                        if (isPinned && !incomingById.has(previous.id)) {
+                            throw new Error('已绑定职业标准版本的雇佣合同不能通过通用职业列表更新删除。');
+                        }
+                        const next = incomingById.get(previous.id) as any;
+                        if (!next) continue;
+                        for (const field of pinnedFields) {
+                            if ((previous as any)[field] !== next[field]) {
+                                throw new Error('雇佣合同已固定的职业标准和定义版本不可更改：' + field);
+                            }
+                        }
+                        const priorTarget = (previous as any).privateServiceTargetCharacterId;
+                        const nextTarget = next.privateServiceTargetCharacterId;
+                        if (priorTarget !== nextTarget) {
+                            const allowed = priorTarget === undefined && typeof nextTarget === 'string' && !!nextTarget.trim()
+                                && origin === 'profession:private-service-target:bind'
+                                && commandType === 'economy.service.deliver';
+                            if (!allowed) throw new Error('专属私人服务客户绑定只能在首笔已交付服务的权威交易中设置一次。');
+                        }
+                    }
+                    for (const next of incomingProfessions as any[]) {
+                        if (existingById.has(next.id)) continue;
+                        if (next.privateServiceTargetCharacterId !== undefined) {
+                            throw new Error('私人服务客户不能在雇佣创建时预设，必须由首笔实际交付交易绑定。');
+                        }
+                        const carriesBinding = pinnedFields.some(field => next[field] !== undefined);
+                        if (carriesBinding) {
+                            const allowed = origin === 'profession:hire-contract' && commandType === 'profession.hire'
+                                && typeof next.professionJobProfileId === 'string' && !!next.professionJobProfileId.trim()
+                                && Number.isSafeInteger(next.professionJobProfileVersion) && next.professionJobProfileVersion > 0
+                                && typeof next.professionDefinitionId === 'string' && !!next.professionDefinitionId.trim()
+                                && Number.isSafeInteger(next.professionDefinitionVersion) && next.professionDefinitionVersion > 0;
+                            if (!allowed) throw new Error('固定职业标准只能由正式 C 层雇佣交易写入。');
+                        }
+                    }
+                }
                 if (Object.prototype.hasOwnProperty.call(updates, 'professionQualificationCredentials')
                     && !(commandMeta?.origin === 'profession-qualification:credential-ledger:store'
                         && ['character.profession-qualification.credential.issue', 'character.profession-qualification.credential.revoke'].includes(commandMeta.commandType || ''))) {

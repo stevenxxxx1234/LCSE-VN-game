@@ -5,6 +5,9 @@ on:
     branches:
       - feature/pre-01-02-technique-progression
     paths:
+      - tests/v495-profession-private-service-target.test.mjs
+      - domain/professionPrivateServiceRules.ts
+      - domain/v495ModelExtensions.ts
       - tests/v494-profession-qualification-candidate-gate.test.mjs
       - domain/professionQualificationCharacterLedger.ts
       - domain/v493ModelExtensions.ts
@@ -787,6 +790,9 @@ jobs:
 
       - name: Run V494 PRE-09 profession qualification candidate gate
         run: npm run test:v494-profession-qualification-candidate-gate
+
+      - name: Run V495 PRE-09 pinned profession contract and one-client private-service gate
+        run: npm run test:v495-profession-private-service-target
 
       - name: Run PRE-09 RES-01 separate Profession Book and Tool metadata catalogs
         run: npm run test:pre09-resource-book-tool-catalogs

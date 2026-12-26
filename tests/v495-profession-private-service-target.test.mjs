@@ -1,0 +1,34 @@
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+import {readFileSync} from 'node:fs';
+const require=createRequire(import.meta.url);
+const rules=require('../.test-build/domain/professionPrivateServiceRules.js');
+const policy={enabled:true,targetCardinality:'exactly-one-character',relationshipThresholdForResignationReview:35};
+const base={policy,professionId:'profession.contract.495',providerCharacterId:'character.provider',
+ requestedClientCharacterId:'character.client',serviceHistory:[]};
+let result=rules.inspectProfessionPrivateServiceTargetV1(base);
+assert.equal(result.status,'ELIGIBLE');assert.equal(result.targetCharacterId,'character.client');assert.equal(result.shouldBindTarget,true);
+result=rules.inspectProfessionPrivateServiceTargetV1({...base,existingTargetCharacterId:'character.client'});
+assert.equal(result.status,'ELIGIBLE');assert.equal(result.shouldBindTarget,false);
+assert.equal(rules.inspectProfessionPrivateServiceTargetV1({...base,existingTargetCharacterId:'character.other'}).status,'BLOCKED');
+assert.equal(rules.inspectProfessionPrivateServiceTargetV1({...base,requestedClientCharacterId:'character.provider'}).status,'BLOCKED');
+const receipt={professionId:base.professionId,providerCharacterId:base.providerCharacterId,clientCharacterId:'character.client',status:'delivered'};
+assert.equal(rules.inspectProfessionPrivateServiceTargetV1({...base,serviceHistory:[receipt]}).status,'ELIGIBLE');
+assert.equal(rules.inspectProfessionPrivateServiceTargetV1({...base,requestedClientCharacterId:'character.other',serviceHistory:[receipt]}).status,'BLOCKED');
+assert.equal(rules.inspectProfessionPrivateServiceTargetV1({...base,serviceHistory:[receipt,{...receipt,clientCharacterId:'character.other'}]}).status,'BLOCKED');
+assert.equal(rules.inspectProfessionPrivateServiceTargetV1({...base,serviceHistory:[{...receipt,status:'pending'}]}).status,'UNKNOWN');
+const truncated=Array.from({length:500},(_,i)=>({professionId:'other.profession',providerCharacterId:base.providerCharacterId,
+ clientCharacterId:'character.other',status:'delivered'}));
+assert.equal(rules.inspectProfessionPrivateServiceTargetV1({...base,serviceHistory:truncated}).status,'UNKNOWN');
+assert.equal(rules.inspectProfessionPrivateServiceTargetV1({...base,policy:undefined}).status,'NOT_REQUIRED');
+const service=readFileSync('services/professionalService.ts','utf8');
+const store=readFileSync('stores/useCharacterStore.ts','utf8');
+assert.match(service,/professionJobProfileId:latestProfileEligibility\.profileId/);
+assert.match(service,/professionDefinitionVersion:latestProfileEligibility\.professionDefinitionVersion/);
+assert.match(service,/inspectProfessionPrivateServiceTargetV1/);
+assert.match(service,/profession:private-service-target:bind/);
+assert.match(service,/PROFESSION_PRIVATE_SERVICE_TARGET_READBACK_MISMATCH/);
+assert.match(store,/雇佣合同已固定的职业标准和定义版本不可更改/);
+assert.match(store,/专属私人服务客户绑定只能在首笔已交付服务的权威交易中设置一次/);
+assert.match(store,/导入更新不能更改已固定职业合同字段/);
+console.log('PRE-09/V495 pinned profession contract and one-client private service gate — PASS');

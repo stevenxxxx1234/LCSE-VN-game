@@ -18,7 +18,10 @@ import { applyFactionMembershipServiceDelivery } from '../domain/factionMembersh
 import { applyFactionPositionServiceDelivery } from '../domain/factionPositionRules';
 import { quotePlayerInterviewSalaryV1, type InterviewSalaryQuoteBoundV1 } from '../domain/playerJobInterviewSalaryPolicy';
 import type { FactionJobOpening } from '../domain/v215ModelExtensions';
-import { inspectProfessionJobProfileCandidateEligibilityV1 } from '../domain/professionJobProfileCandidateEligibility';
+import { inspectProfessionJobProfileCandidateEligibilityV1, type ProfessionJobProfileCandidateEligibilityV1 } from '../domain/professionJobProfileCandidateEligibility';
+import '../domain/v495ModelExtensions';
+import { resolveProfessionDefinitionSnapshotForJobProfileV1 } from '../domain/professionJobProfileRules';
+import { inspectProfessionPrivateServiceTargetV1, type ProfessionPrivateServiceTargetEvaluationV1 } from '../domain/professionPrivateServiceRules';
 import '../domain/v427ModelExtensions';
 
 function findCharacter(id: string): Character {
@@ -33,7 +36,7 @@ function locateFaction(countries: readonly Country[], factionId: string) {
   return matches[0] || null;
 }
 
-function assertProfessionJobProfileCandidateEligible(character: Character, opening: FactionJobOpening): void {
+function assertProfessionJobProfileCandidateEligible(character: Character, opening: FactionJobOpening): ProfessionJobProfileCandidateEligibilityV1 {
   const world = useWorldStore.getState();
   const result = inspectProfessionJobProfileCandidateEligibilityV1({
     character, opening,
@@ -43,6 +46,43 @@ function assertProfessionJobProfileCandidateEligible(character: Character, openi
   });
   if (result.status === 'BLOCKED') throw new Error('PROFESSION_JOB_PROFILE_CANDIDATE_BLOCKED:' + result.reasons.join('|'));
   if (result.status === 'UNKNOWN') throw new Error('PROFESSION_JOB_PROFILE_CANDIDATE_UNKNOWN:' + result.reasons.join('|'));
+  return result;
+}
+
+function assertProfessionPrivateServiceTargetAllowed(
+  provider: Character, profession: Profession, requestedClientCharacterId: string,
+): ProfessionPrivateServiceTargetEvaluationV1 | undefined {
+  const refs=[profession.professionJobProfileId,profession.professionJobProfileVersion,
+    profession.professionDefinitionId,profession.professionDefinitionVersion];
+  if(refs.every(value=>value===undefined))return undefined;
+  if(typeof profession.professionJobProfileId!=='string'||!profession.professionJobProfileId.trim()
+    ||!Number.isSafeInteger(profession.professionJobProfileVersion)||(profession.professionJobProfileVersion||0)<1
+    ||typeof profession.professionDefinitionId!=='string'||!profession.professionDefinitionId.trim()
+    ||!Number.isSafeInteger(profession.professionDefinitionVersion)||(profession.professionDefinitionVersion||0)<1)
+    throw new Error('PROFESSION_PRIVATE_SERVICE_BINDING_UNKNOWN:CONTRACT_PROFILE_REFERENCE_INCOMPLETE');
+  const world=useWorldStore.getState();
+  const profileRows=(world.professionJobProfileLibrary?.records||[]).filter(row=>
+    row.definition.id===profession.professionJobProfileId
+    &&row.definition.definitionVersion===profession.professionJobProfileVersion);
+  if(profileRows.length!==1)throw new Error('PROFESSION_PRIVATE_SERVICE_BINDING_UNKNOWN:PINNED_PROFILE_NOT_UNIQUE');
+  const profileRecord=profileRows[0];
+  if(profileRecord.definition.lifecycle!=='active'||!profileRecord.activationEvidence)
+    throw new Error('PROFESSION_PRIVATE_SERVICE_BINDING_BLOCKED:PINNED_PROFILE_NOT_ACTIVE');
+  if(profileRecord.definition.professionDefinitionId!==profession.professionDefinitionId
+    ||profileRecord.definition.professionDefinitionVersion!==profession.professionDefinitionVersion)
+    throw new Error('PROFESSION_PRIVATE_SERVICE_BINDING_BLOCKED:PINNED_PROFESSION_OWNER_MISMATCH');
+  const definition=world.professionDefinitionLibrary
+    ?resolveProfessionDefinitionSnapshotForJobProfileV1(world.professionDefinitionLibrary,
+      profession.professionDefinitionId,profession.professionDefinitionVersion):null;
+  if(!definition)throw new Error('PROFESSION_PRIVATE_SERVICE_BINDING_UNKNOWN:PINNED_PROFESSION_SNAPSHOT_NOT_FOUND');
+  const result=inspectProfessionPrivateServiceTargetV1({
+    policy:definition.privateServicePolicy,professionId:profession.id,providerCharacterId:provider.characterId||'',
+    requestedClientCharacterId,existingTargetCharacterId:profession.privateServiceTargetCharacterId,
+    serviceHistory:provider.serviceHistory||[],
+  });
+  if(result.status==='BLOCKED')throw new Error('PROFESSION_PRIVATE_SERVICE_TARGET_BLOCKED:'+result.reasons.join('|'));
+  if(result.status==='UNKNOWN')throw new Error('PROFESSION_PRIVATE_SERVICE_TARGET_UNKNOWN:'+result.reasons.join('|'));
+  return result.status==='ELIGIBLE'?result:undefined;
 }
 
 function createServiceDeliveryAttemptEventId(): string {
@@ -142,6 +182,7 @@ export async function hireCharacterToFaction(input: {
     throw new Error(`招聘单位资金不足以覆盖现有及新合同的一个月工资承诺（需要 ${committedPayroll}）。`);
   }
   const jobOpening = input.jobOpeningId ? (found.faction.jobOpenings || []).find(row => row.id === input.jobOpeningId) : undefined;
+  let initialProfileEligibility: ProfessionJobProfileCandidateEligibilityV1 | undefined;
   if (input.jobOpeningId) {
     if (!jobOpening || validateFactionJobOpening(jobOpening).length || !jobOpening.active || jobOpening.openingsRemaining <= 0) throw new Error('该招聘岗位不存在、已关闭或名额已满。');
     const salaryBindingValid = input.interviewSalaryQuote
@@ -150,7 +191,7 @@ export async function hireCharacterToFaction(input: {
     if (jobOpening.title !== name || jobOpening.description !== description || !salaryBindingValid
       || jobOpening.positionTier !== input.tier || jobOpening.requiredSkillCategory !== requiredSkillCategory
       || jobOpening.requiredSkillSubCategory !== requiredSkillSubCategory) throw new Error('岗位合同参数与公开招聘条件或已接受薪酬报价不一致。');
-    assertProfessionJobProfileCandidateEligible(employee, jobOpening);
+    initialProfileEligibility=assertProfessionJobProfileCandidateEligible(employee,jobOpening);
   } else if (input.interviewSalaryQuote) {
     throw new Error('正式雇佣的面试薪酬报价必须绑定公开招聘岗位。');
   }
@@ -196,7 +237,11 @@ export async function hireCharacterToFaction(input: {
       && existing.linkedSkillSubCategory === requiredSkillSubCategory
       && JSON.stringify(existing.schedule ?? null) === JSON.stringify(schedule ?? null)
       && existing.organizationPositionTier === positionGrade.organizationPositionTier
-      && existing.organizationPositionRoleKind === positionGrade.organizationPositionRoleKind) return existing;
+      && existing.organizationPositionRoleKind === positionGrade.organizationPositionRoleKind
+      && existing.professionJobProfileId === (initialProfileEligibility?.status==='ELIGIBLE'?initialProfileEligibility.profileId:undefined)
+      && existing.professionJobProfileVersion === (initialProfileEligibility?.status==='ELIGIBLE'?initialProfileEligibility.profileVersion:undefined)
+      && existing.professionDefinitionId === (initialProfileEligibility?.status==='ELIGIBLE'?initialProfileEligibility.professionDefinitionId:undefined)
+      && existing.professionDefinitionVersion === (initialProfileEligibility?.status==='ELIGIBLE'?initialProfileEligibility.professionDefinitionVersion:undefined)) return existing;
     throw new Error('合同 ID 已存在且内容不一致');
   }
   const now = useGameStore.getState().gameTimeInHours;
@@ -217,7 +262,8 @@ export async function hireCharacterToFaction(input: {
       const latestEmployerBalance = latestFaction?.faction.assets?.currency ?? 0;
       const latestPayrollCommitment = latestFaction ? calculateOneMonthPayrollCommitment(useCharacterStore.getState().getAllCharacters(), input.factionId, input.annualSalary) : Number.MAX_SAFE_INTEGER;
       const latestOpening = input.jobOpeningId ? latestFaction?.faction.jobOpenings?.find(row => row.id === input.jobOpeningId) : undefined;
-      if (latestOpening) assertProfessionJobProfileCandidateEligible(latestEmployee, latestOpening);
+      const latestProfileEligibility=latestOpening
+        ?assertProfessionJobProfileCandidateEligible(latestEmployee,latestOpening):undefined;
       const latestSalaryBindingValid = !input.jobOpeningId ? !input.interviewSalaryQuote
         : !!latestOpening && (input.interviewSalaryQuote
           ? isValidInterviewSalaryQuoteForHire(input.interviewSalaryQuote, latestOpening, input.annualSalary, input.jobOpeningId)
@@ -243,8 +289,18 @@ export async function hireCharacterToFaction(input: {
         || latestEmployee.professions.some(row => row.id === input.contractId)) {
         throw new Error('正式入职前岗位、技能、雇主资金或角色状态发生变化');
       }
+      if(latestProfileEligibility?.status==='ELIGIBLE'
+        &&(!latestProfileEligibility.profileId||!Number.isSafeInteger(latestProfileEligibility.profileVersion)
+          ||!latestProfileEligibility.professionDefinitionId||!Number.isSafeInteger(latestProfileEligibility.professionDefinitionVersion)))
+        throw new Error('PROFESSION_JOB_PROFILE_ELIGIBLE_PIN_MISSING');
       const committedProfession: Profession = {
         id: input.contractId, name, description, type: latestSkill.type, tier: input.tier,
+        ...(latestProfileEligibility?.status==='ELIGIBLE'?{
+          professionJobProfileId:latestProfileEligibility.profileId!,
+          professionJobProfileVersion:latestProfileEligibility.profileVersion!,
+          professionDefinitionId:latestProfileEligibility.professionDefinitionId!,
+          professionDefinitionVersion:latestProfileEligibility.professionDefinitionVersion!,
+        }:{}),
         annualSalary: input.annualSalary, employerName: latestFaction.faction.name,
         employerFactionId: input.factionId, ...(input.jobOpeningId ? { jobOpeningId: input.jobOpeningId } : {}), linkedSkillId: input.skillId,
         linkedSkillCategory: requiredSkillCategory as any,
@@ -448,6 +504,8 @@ export async function deliverProfessionalService(input: DeliverProfessionalServi
   const client = findCharacter(input.clientCharacterId);
   const existingProvider = (provider.serviceHistory || []).find(row => row.id === input.receiptId);
   const existingClient = (client.serviceHistory || []).find(row => row.id === input.receiptId);
+  const replayProfession=provider.professions.find(row=>row.id===input.professionId);
+  if(existingProvider&&replayProfession)assertProfessionPrivateServiceTargetAllowed(provider,replayProfession,client.characterId||'');
   if (existingProvider || existingClient) {
     if (!existingProvider || !existingClient || JSON.stringify(existingProvider) !== JSON.stringify(existingClient)) {
       throw new Error('服务收据 ID 已使用但双方记录不一致，拒绝重复扣款');
@@ -471,6 +529,7 @@ export async function deliverProfessionalService(input: DeliverProfessionalServi
   if (!profession || !isProfessionLinkedToSkill(profession, skill as any)) {
     throw new Error('服务提供者的在职合同未绑定该生活职业技能，或技能专业方向不匹配');
   }
+  assertProfessionPrivateServiceTargetAllowed(provider,profession,client.characterId||'');
   if (input.contributionFactionId !== undefined
     && (typeof input.contributionFactionId !== 'string' || !input.contributionFactionId.trim()
       || profession.employerFactionId !== input.contributionFactionId
@@ -505,6 +564,8 @@ export async function deliverProfessionalService(input: DeliverProfessionalServi
         || !latestProfession || !isProfessionLinkedToSkill(latestProfession, latestSkill as any)) {
         throw new Error('服务交付前服务资格或参与者状态发生变化');
       }
+      const latestPrivateServiceTarget=assertProfessionPrivateServiceTargetAllowed(
+        latestProvider,latestProfession,latestClient.characterId||'');
       if (!Number.isSafeInteger(latestClient.assets.currency) || latestClient.assets.currency < input.fee) throw new Error('服务交付前客户资金已变化');
       const latestProviderAfter = latestProvider.assets.currency + input.fee;
       if (!Number.isSafeInteger(latestProviderAfter)) throw new Error('服务收入超出资金安全整数范围');
@@ -517,9 +578,28 @@ export async function deliverProfessionalService(input: DeliverProfessionalServi
         description: `购买服务：${title}`, referenceId: receipt.id, counterpartyCharacterId: latestProvider.characterId! };
       const providerAssets = appendEconomyLedger({ ...latestProvider.assets, currency: latestProviderAfter }, [providerEntry]);
       const clientAssets = appendEconomyLedger({ ...latestClient.assets, currency: latestClientAfter }, [clientEntry]);
-      useCharacterStore.getState()._internal_updateCharacter(provider.characterId!, {
-        assets: providerAssets, serviceHistory: [...(latestProvider.serviceHistory || []), receipt].slice(-500),
-      }, { origin: 'economy:service-provider-credit', parameters: { receiptId: receipt.id, fee: input.fee } });
+      const nextProviderProfessions=latestPrivateServiceTarget?.targetCharacterId
+        ?latestProvider.professions.map(row=>row.id===input.professionId
+          ?{...row,privateServiceTargetCharacterId:latestPrivateServiceTarget.targetCharacterId}:row)
+        :latestProvider.professions;
+      const targetWasBound=!!latestPrivateServiceTarget?.targetCharacterId
+        &&latestProfession.privateServiceTargetCharacterId!==latestPrivateServiceTarget.targetCharacterId;
+      useCharacterStore.getState()._internal_updateCharacter(provider.characterId!,{
+        assets:providerAssets,
+        serviceHistory:[...(latestProvider.serviceHistory||[]),receipt].slice(-500),
+        ...(latestPrivateServiceTarget?.targetCharacterId?{professions:nextProviderProfessions}:{}),
+      },{
+        origin:targetWasBound?'profession:private-service-target:bind':'economy:service-provider-credit',
+        commandType:'economy.service.deliver',
+        parameters:{receiptId:receipt.id,fee:input.fee,...(latestPrivateServiceTarget?.targetCharacterId
+          ?{privateServiceTargetCharacterId:latestPrivateServiceTarget.targetCharacterId}:{})},
+      });
+      if(latestPrivateServiceTarget?.targetCharacterId){
+        const targets=findCharacter(provider.characterId!).professions.filter(row=>row.id===input.professionId)
+          .map(row=>row.privateServiceTargetCharacterId);
+        if(targets.length!==1||targets[0]!==latestPrivateServiceTarget.targetCharacterId)
+          throw new Error('PROFESSION_PRIVATE_SERVICE_TARGET_READBACK_MISMATCH');
+      }
       useCharacterStore.getState()._internal_updateCharacter(client.characterId!, {
         assets: clientAssets, serviceHistory: [...(latestClient.serviceHistory || []), receipt].slice(-500),
       }, { origin: 'economy:service-client-debit', parameters: { receiptId: receipt.id, fee: input.fee } });
