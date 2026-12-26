@@ -18,6 +18,8 @@ on:
       - components/DualCultivationSceneDialog.tsx
       - components/EroticShortcutPanel.tsx
       - tests/v498-dual-cultivation-scene-ui.test.mjs
+      - docs/engineering/PRE_V20_72_PRE04_DUAL_CULTIVATION_PASSIVE_OFFSET_V499.md
+      - tests/v499-dual-cultivation-passive-offset.test.mjs
       - docs/engineering/PRE_V20_72_PRE04_DUAL_CULTIVATION_AUTHORITATIVE_SETTLEMENT_V497.md
       - domain/professionPrivateServiceRules.ts
       - domain/v495ModelExtensions.ts
@@ -830,6 +832,9 @@ jobs:
 
       - name: Run V498 PRE-04 dual-cultivation scene selection UI
         run: npm run test:v498-dual-cultivation-scene-ui
+
+      - name: Run V499 PRE-04 passive-growth offset and pinned tier rates
+        run: npm run test:v499-dual-cultivation-passive-offset
 
       - name: Run V442 TerritoryPopulation demographics and profile validation
         run: npm run test:v442-territory-population-model

@@ -1,7 +1,6 @@
 import type { Character } from '../types';
 import { normalizeAbilityList, type AbilityRecord } from './abilityCatalog';
-import { getTierFromEP, resolveAuthoritativeEP } from './numericCalculationRules';
-import { PASSIVE_EP_GROWTH_V1, TIER_ENERGY_VALUES } from './numericRulePack';
+import { calculatePassiveEpGains, getTierFromEP, resolveAuthoritativeEP } from './numericCalculationRules';
 import { isFemaleGenderLabel } from './genderRules';
 import { resolveDualCultivationSceneBonusBps, resolveTechniqueRuntimeBonuses } from './techniqueRules';
 import type { TechniqueCapabilityContext } from './techniqueProgressionRules';
@@ -18,9 +17,12 @@ export const DUAL_CULTIVATION_SCENE_RULESET_V1 = Object.freeze({
   maxParticipants: 32,
   maxSelectedAbilityIdsPerParticipant: 32,
   maxSceneDualBonusBps: 15_000,
-  // Tier 1 is anchored to the existing 0.01 EP/hour passive base over its
-  // four-EP tier interval. Higher rates scale with the existing tier intervals.
-  tierOneReferenceIntervalEP: TIER_ENERGY_VALUES[1] - TIER_ENERGY_VALUES[0],
+  // Frozen V1 rates calibrated from the current 12-stage cultivation EP bands.
+  // Later numeric-pack edits must not silently mutate this released ruleset.
+  cultivationEpPerHourByTier: Object.freeze({
+    1: 0.01, 2: 0.04, 3: 0.2, 4: 1, 5: 5, 6: 25,
+    7: 125, 8: 625, 9: 3_125, 10: 15_625, 11: 78_125, 12: 390_625,
+  }),
   charmBonusBps: Object.freeze([
     { min: 110, bonusBps: 7_000 },
     { min: 100, bonusBps: 5_000 },
@@ -35,7 +37,7 @@ export const DUAL_CULTIVATION_SCENE_RULESET_V1 = Object.freeze({
     { min: 80, bonusBps: 3_000 },
     { min: 70, bonusBps: 2_000 },
   ]),
-  aptitudeMultipliers: PASSIVE_EP_GROWTH_V1.aptitudeMultipliers,
+  aptitudeMultipliers: Object.freeze({ 1: 1, 2: 1.5, 3: 2, 4: 2.5, 5: 3 }),
 } as const);
 
 export interface DualCultivationSceneParticipantInput {
@@ -59,6 +61,7 @@ export interface DualCultivationGrowthContribution {
   mainHeartGrowthBonusBps: number;
   charmBonusBps: number;
   dualCultivationGrowthBonusBps: number;
+  baselinePassiveCultivationEpPerHour: number;
   totalEpPerHour: number;
 }
 
@@ -107,12 +110,13 @@ function resolveTierBaseRate(character: Character): { tier: number; epPerHour: n
     stats?.cultivationEP, stats?.cultivationLevel?.tier ?? 0, stats?.cultivationLevel?.subTier ?? 0,
   );
   const tier = Math.max(1, Math.min(12, getTierFromEP(ep).tier));
-  const interval = TIER_ENERGY_VALUES[tier] - TIER_ENERGY_VALUES[tier - 1];
-  return {
-    tier,
-    epPerHour: PASSIVE_EP_GROWTH_V1.baseCultivationEPPerHour
-      * interval / DUAL_CULTIVATION_SCENE_RULESET_V1.tierOneReferenceIntervalEP,
-  };
+  const epPerHour = DUAL_CULTIVATION_SCENE_RULESET_V1.cultivationEpPerHourByTier[
+    tier as keyof typeof DUAL_CULTIVATION_SCENE_RULESET_V1.cultivationEpPerHourByTier
+  ];
+  if (!Number.isFinite(epPerHour) || epPerHour <= 0) {
+    throw new Error('DUAL_CULTIVATION_TIER_BASE_RATE_UNAVAILABLE');
+  }
+  return { tier, epPerHour };
 }
 
 function isEligibleFemaleNpcDualAbility(ability: AbilityRecord): boolean {
@@ -164,6 +168,17 @@ function buildContribution(input: {
   const { character, selectedAbilities, charmBonusBps, dualBonusBps } = input;
   const owned = normalizeAbilityList(character.skills || []);
   const { tier, epPerHour } = resolveTierBaseRate(character);
+  const currentCultivationEp = resolveAuthoritativeEP(
+    character.combatStats?.cultivationEP,
+    character.combatStats?.cultivationLevel?.tier ?? 0,
+    character.combatStats?.cultivationLevel?.subTier ?? 0,
+  );
+  const ordinaryPassiveProjection = calculatePassiveEpGains(character, 1);
+  const projectedPassiveEp = ordinaryPassiveProjection?.cultivationEP ?? currentCultivationEp;
+  const baselinePassiveCultivationEpPerHour = projectedPassiveEp - currentCultivationEp;
+  if (!Number.isFinite(baselinePassiveCultivationEpPerHour) || baselinePassiveCultivationEpPerHour < 0) {
+    throw new Error('DUAL_CULTIVATION_PASSIVE_BASELINE_INVALID');
+  }
   const aptitudeMultiplier = resolveAptitudeMultiplier(character);
   const mainHeartGrowthBonusBps = resolveMainHeartGrowthBonusBps(character, owned);
   const totalEpPerHour = epPerHour
@@ -185,6 +200,7 @@ function buildContribution(input: {
     mainHeartGrowthBonusBps,
     charmBonusBps,
     dualCultivationGrowthBonusBps: dualBonusBps,
+    baselinePassiveCultivationEpPerHour,
     totalEpPerHour,
   };
 }
@@ -306,6 +322,24 @@ export function calculateDualCultivationSceneEpGain(
   const gain = contribution.totalEpPerHour * durationHours;
   if (!Number.isFinite(gain) || gain < 0) throw new Error('DUAL_CULTIVATION_GROWTH_OVERFLOW');
   return gain;
+}
+
+/** The normal world Tick has already booked passive EP; apply only the scene remainder. */
+export function calculateDualCultivationSceneAdditionalEpGain(
+  contribution: DualCultivationGrowthContribution,
+  durationHours: number,
+): number {
+  if (!Number.isInteger(durationHours) || durationHours <= 0
+    || !Number.isFinite(contribution.baselinePassiveCultivationEpPerHour)
+    || contribution.baselinePassiveCultivationEpPerHour < 0) {
+    throw new Error('DUAL_CULTIVATION_PASSIVE_OFFSET_INPUT_INVALID');
+  }
+  const targetSceneGain = calculateDualCultivationSceneEpGain(contribution, durationHours);
+  const alreadyBookedPassiveGain = contribution.baselinePassiveCultivationEpPerHour * durationHours;
+  if (!Number.isFinite(alreadyBookedPassiveGain) || alreadyBookedPassiveGain < 0) {
+    throw new Error('DUAL_CULTIVATION_PASSIVE_OFFSET_OVERFLOW');
+  }
+  return Math.max(0, targetSceneGain - alreadyBookedPassiveGain);
 }
 
 export function addDualCultivationSceneEp(currentEp: number, gain: number): number {

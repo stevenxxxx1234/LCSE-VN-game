@@ -317,6 +317,7 @@ export interface DualCultivationGrowthContributionSnapshot {
     mainHeartGrowthBonusBps: number;
     charmBonusBps: number;
     dualCultivationGrowthBonusBps: number;
+    baselinePassiveCultivationEpPerHour: number;
     totalEpPerHour: number;
 }
 

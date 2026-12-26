@@ -1,0 +1,22 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+const action = fs.readFileSync('services/actionHandler.ts', 'utf8');
+const rules = fs.readFileSync('domain/dualCultivationSceneRules.ts', 'utf8');
+const types = fs.readFileSync('types.ts', 'utf8');
+const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+const workflow = fs.readFileSync('.github/workflows/verify-pre-01-02-technique.yml', 'utf8');
+
+assert.match(rules, /calculatePassiveEpGains\(character, 1\)/u);
+assert.match(rules, /baselinePassiveCultivationEpPerHour/u);
+assert.match(rules, /calculateDualCultivationSceneAdditionalEpGain/u);
+assert.match(rules, /Math\.max\(0, targetSceneGain - alreadyBookedPassiveGain\)/u);
+assert.match(rules, /cultivationEpPerHourByTier: Object\.freeze\(/u);
+assert.doesNotMatch(rules, /TIER_ENERGY_VALUES/u);
+assert.match(types, /baselinePassiveCultivationEpPerHour: number/u);
+assert.match(action, /advanceTimeAndWorldCore\(hoursToAdvance, tickId\)[\s\S]*?settleCommittedDualCultivationScene/u);
+assert.match(action, /calculateDualCultivationSceneAdditionalEpGain\(contribution, plan\.durationHours\)/u);
+assert.match(action, /targetSceneEpGain,[\s\S]*?passiveBaselineEp:[\s\S]*?additionalSceneEpGain/u);
+assert.doesNotMatch(action, /const gainEp = calculateDualCultivationSceneEpGain\(contribution, plan\.durationHours\)/u);
+assert.ok(pkg.scripts['test:v499-dual-cultivation-passive-offset']);
+assert.match(workflow, /Run V499 PRE-04 passive-growth offset and pinned tier rates/u);
+console.log('V499 PRE-04 passive-growth offset and pinned V1 rate invariants — PASS');

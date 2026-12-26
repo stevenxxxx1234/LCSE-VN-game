@@ -4,6 +4,7 @@ import { postcheckWorld } from '../execution/postcheck';
 import { createGameActionRequest, selectTargetsForMode, validateGameActionRequest, type GameActionRequest, type GameActionRequestInput } from '../domain/gameActionContract';
 import {
     resolveDualCultivationScenePlan,
+    calculateDualCultivationSceneAdditionalEpGain,
     calculateDualCultivationSceneEpGain,
     addDualCultivationSceneEp,
     type DualCultivationScenePlan,
@@ -2549,7 +2550,8 @@ async function settleCommittedDualCultivationScene(
     segmentId: string,
     plan: DualCultivationScenePlan,
 ): Promise<{ segmentId: string; rulesetId: string; durationHours: number; entries: Array<{
-    characterId: string; gainEp: number; beforeEp: number; afterEp: number;
+    characterId: string; targetSceneEpGain: number; passiveBaselineEp: number;
+    additionalSceneEpGain: number; beforeEp: number; afterEp: number;
 }> }> {
     if (!segmentId || plan.durationHours <= 0 || !Number.isInteger(plan.durationHours)) {
         throw new Error('DUAL_CULTIVATION_SETTLEMENT_REFERENCE_INVALID');
@@ -2572,8 +2574,9 @@ async function settleCommittedDualCultivationScene(
         const beforeEp = resolveAuthoritativeEP(
             stats?.cultivationEP, stats?.cultivationLevel?.tier ?? 0, stats?.cultivationLevel?.subTier ?? 0,
         );
-        const gainEp = calculateDualCultivationSceneEpGain(contribution, plan.durationHours);
-        const afterEp = addDualCultivationSceneEp(beforeEp, gainEp);
+        const targetSceneEpGain = calculateDualCultivationSceneEpGain(contribution, plan.durationHours);
+        const additionalSceneEpGain = calculateDualCultivationSceneAdditionalEpGain(contribution, plan.durationHours);
+        const afterEp = addDualCultivationSceneEp(beforeEp, additionalSceneEpGain);
         const store = useCharacterStore.getState();
         const projected = store.sanitizeAndCalculateStats({
             ...current,
@@ -2601,7 +2604,14 @@ async function settleCommittedDualCultivationScene(
         if (!Number.isFinite(readbackEp) || Math.abs(readbackEp - afterEp) > tolerance) {
             throw new Error('DUAL_CULTIVATION_SETTLEMENT_EP_READBACK_MISMATCH');
         }
-        entries.push({ characterId: contribution.characterId, gainEp, beforeEp, afterEp: readbackEp });
+        entries.push({
+            characterId: contribution.characterId,
+            targetSceneEpGain,
+            passiveBaselineEp: contribution.baselinePassiveCultivationEpPerHour * plan.durationHours,
+            additionalSceneEpGain,
+            beforeEp,
+            afterEp: readbackEp,
+        });
     }
     return {
         segmentId,

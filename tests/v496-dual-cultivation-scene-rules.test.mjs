@@ -79,6 +79,34 @@ assert.ok(plan.participants[0].dualCultivationGrowthBonusBps > 0);
 assert.equal(plan.protagonist.baseCultivationEpPerHour, 0.01);
 assert.equal(plan.participants[0].baseCultivationEpPerHour, 0.04,
   'Tier 2 uses its 16 EP interval relative to Tier 1 interval 4');
+assert.deepEqual({ ...rules.DUAL_CULTIVATION_SCENE_RULESET_V1.cultivationEpPerHourByTier }, {
+  1: 0.01, 2: 0.04, 3: 0.2, 4: 1, 5: 5, 6: 25,
+  7: 125, 8: 625, 9: 3_125, 10: 15_625, 11: 78_125, 12: 390_625,
+}, 'V1 cultivation rates remain pinned across all twelve stages');
+assert.ok(plan.protagonist.baselinePassiveCultivationEpPerHour > 0);
+assert.ok(plan.participants[0].baselinePassiveCultivationEpPerHour > 0);
+for (const contribution of [plan.protagonist, ...plan.participants]) {
+  const targetTotal = rules.calculateDualCultivationSceneEpGain(contribution, plan.durationHours);
+  const ordinaryPassiveAlreadyBooked = contribution.baselinePassiveCultivationEpPerHour * plan.durationHours;
+  const sceneOnlyRemainder = rules.calculateDualCultivationSceneAdditionalEpGain(contribution, plan.durationHours);
+  assert.ok(sceneOnlyRemainder >= 0);
+  assert.ok(Math.abs(sceneOnlyRemainder + ordinaryPassiveAlreadyBooked
+    - Math.max(targetTotal, ordinaryPassiveAlreadyBooked)) < 1e-8,
+    'world Tick passive EP is counted once; scene target is not added twice');
+}
+const tierThree = makeCharacter('char_dual_tier3_0001', '三阶角色', '男性', [maleHeart], 21, maleHeart.id);
+const tierTwelve = makeCharacter('char_dual_tier12_0001', '十二阶角色', '男性', [maleHeart], 39_062_501, maleHeart.id);
+const rateFor = character => rules.resolveDualCultivationScenePlan({
+  protagonist: character, participants: sceneInput.participants, characters: [character, female],
+  durationHours: 1,
+  charmByCharacterId: { [character.characterId]: 85, [female.characterId]: 110 },
+}).protagonist.baseCultivationEpPerHour;
+assert.equal(rateFor(tierThree), 0.2);
+assert.equal(rateFor(tierTwelve), 390_625);
+assert.throws(() => rules.calculateDualCultivationSceneAdditionalEpGain({
+  ...plan.protagonist, baselinePassiveCultivationEpPerHour: -1,
+}, 24), /DUAL_CULTIVATION_PASSIVE_OFFSET_INPUT_INVALID/);
+
 assert.ok(plan.protagonist.mainHeartGrowthBonusBps > 0,
   'protagonist ordinary main-heart bonus remains an independent factor');
 assert.ok(rules.calculateDualCultivationSceneEpGain(plan.protagonist, 24) > 0);
