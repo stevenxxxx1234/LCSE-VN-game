@@ -1,4 +1,4 @@
-import type { Country, Faction } from '../types';
+import type { Character, Country, Faction } from '../types';
 import './v213ModelExtensions';
 import { normalizeWorldGraphIds } from './worldGraphRules';
 import { allWorldFactions } from './worldTerritory';
@@ -288,6 +288,7 @@ export function getFactionOrganizationStructure(
  */
 export function validateFactionOrganizationReferenceClosure(
   worldCountries: readonly Country[],
+  worldCharacters?: readonly Pick<Character, 'characterId'>[],
 ): FactionOrganizationStructureValidation {
   const structureValidation = validateFactionOrganizationStructure(worldCountries);
   if (!structureValidation.ok) return structureValidation;
@@ -305,6 +306,9 @@ export function validateFactionOrganizationReferenceClosure(
   }
 
   const errors: string[] = [];
+  const characterIds = worldCharacters
+    ? new Set(worldCharacters.map(character => character?.characterId).filter((id): id is string => typeof id === 'string' && !!id.trim()))
+    : undefined;
   for (const faction of factions.values()) {
     const headquartersFactionId = (faction as Faction & { headquartersFactionId?: unknown }).headquartersFactionId;
     if (headquartersFactionId !== undefined && headquartersFactionId !== null && headquartersFactionId !== '') {
@@ -312,6 +316,15 @@ export function validateFactionOrganizationReferenceClosure(
         errors.push('FACTION_ORGANIZATION_HEADQUARTERS_ID_INVALID');
       } else if (!factions.has(headquartersFactionId)) {
         errors.push('FACTION_ORGANIZATION_HEADQUARTERS_NOT_FOUND');
+      }
+    }
+
+    const structure = (faction as Faction & { organizationStructure?: FactionOrganizationStructureV1 }).organizationStructure;
+    if (characterIds && Array.isArray(structure?.equityHoldings)) {
+      for (const holding of structure.equityHoldings) {
+        if (holding.holderKind === 'character' && !characterIds.has(holding.holderId)) {
+          errors.push('FACTION_ORGANIZATION_EQUITY_CHARACTER_HOLDER_NOT_FOUND');
+        }
       }
     }
 
@@ -393,4 +406,34 @@ export function findFactionOrganizationReferenceBlockers(
     a.sourceFactionId.localeCompare(b.sourceFactionId)
     || a.relationKind.localeCompare(b.relationKind),
   );
+}
+export interface FactionOrganizationCharacterReferenceBlocker {
+  sourceFactionId: string;
+  sourceFactionName: string;
+  targetCharacterId: string;
+  relationKind: 'equity-holder';
+}
+
+/** Find incoming character equity references that would dangle on character removal. */
+export function findCharacterOrganizationReferenceBlockers(
+  worldCountries: readonly Country[],
+  targetCharacterId: string,
+): FactionOrganizationCharacterReferenceBlocker[] {
+  if (typeof targetCharacterId !== 'string' || !targetCharacterId.trim()) {
+    throw new Error('FACTION_ORGANIZATION_CHARACTER_REFERENCE_TARGET_INVALID');
+  }
+  const blockers: FactionOrganizationCharacterReferenceBlocker[] = [];
+  for (const faction of allWorldFactions(worldCountries)) {
+    const structure = (faction as Faction & { organizationStructure?: FactionOrganizationStructureV1 }).organizationStructure;
+    if (Array.isArray(structure?.equityHoldings)
+      && structure.equityHoldings.some(row => row.holderKind === 'character' && row.holderId === targetCharacterId)) {
+      blockers.push({
+        sourceFactionId: faction.id,
+        sourceFactionName: faction.name,
+        targetCharacterId,
+        relationKind: 'equity-holder',
+      });
+    }
+  }
+  return blockers.sort((a, b) => a.sourceFactionId.localeCompare(b.sourceFactionId));
 }
