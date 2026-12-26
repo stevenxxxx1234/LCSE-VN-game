@@ -23,6 +23,8 @@ import { sanitizeEconomyLedger } from '../domain/economy';
 import '../domain/v213ModelExtensions';
 import '../domain/v214ModelExtensions';
 import '../domain/v444ModelExtensions';
+import '../domain/v493ModelExtensions';
+import { validateCharacterProfessionCredentialLedgerV1 } from '../domain/professionQualificationCharacterLedger';
 import '../domain/v216ModelExtensions';
 import { projectCharacterRuntimeExtensions } from '../domain/characterRuntimeExtensions';
 import { makeAdministrativeSpatialBinding, resolveAdministrativeLocationRef } from '../domain/spatialBindingRules';
@@ -465,6 +467,17 @@ export const useCharacterStore = create<CharacterState>()(
                         } catch { return []; }
                     })
                     : [];
+                const rawCredentialLedger = (merged as any).professionQualificationCredentials;
+                let safeProfessionQualificationCredentials: Character['professionQualificationCredentials'];
+                if (rawCredentialLedger !== undefined) {
+                    const credentialValidation = validateCharacterProfessionCredentialLedgerV1({
+                        characterId: ensureCharacterId(merged.characterId, merged.name || 'legacy', merged.name || '未知'),
+                        credentials: Array.isArray(rawCredentialLedger) ? rawCredentialLedger : [],
+                        nowWorldHours: useGameStore.getState().gameTimeInHours,
+                    });
+                    if (credentialValidation.ok) safeProfessionQualificationCredentials = credentialValidation.credentials;
+                    else console.warn('[profession-qualification] rejected Character credential ledger:', credentialValidation.errors);
+                }
                 const rawServiceHistory = Array.isArray((merged as any).serviceHistory) ? (merged as any).serviceHistory.slice(-500) : [];
                 const seenReceiptIds = new Set<string>();
                 const safeServiceHistory = rawServiceHistory.flatMap((receipt: any) => {
@@ -543,6 +556,8 @@ export const useCharacterStore = create<CharacterState>()(
                         ? (merged as any).portraitAssetId : undefined,
                     stats: [], attributes: [], assets: safeAssets, skills: safeSkills, professions: safeProfessions,
                     professionQualifications: safeProfessionQualifications,
+                    ...(rawCredentialLedger !== undefined && safeProfessionQualificationCredentials
+                        ? { professionQualificationCredentials: safeProfessionQualificationCredentials } : {}),
                     affinities: merged.affinities || [],
                     preferences: { ...(merged.preferences || { text: '', isLocked: false }), text: assertWorldTextAllowed(String(merged.preferences?.text || ''), '人物喜好') },
                     relationships: merged.relationships || [],
@@ -610,6 +625,9 @@ export const useCharacterStore = create<CharacterState>()(
             _internal_setProtagonist: (char) => {
                 assertAuthoritativeWriteContext('设置主角');
                 const uniqueName = assertUniqueCharacterDisplayName(get().getAllCharacters(), char.name);
+                if ((char as any).professionQualificationCredentials !== undefined) {
+                    throw new Error('角色职业资格凭证不能通过主角初始化注入。');
+                }
                 const finalChar = get().sanitizeAndCalculateStats({ ...char, name: uniqueName, characterId: createCharacterId(), isFollowed: true, preventDeath: false, protagonistExclusive: false }, {});
                 const command = createGameCommand({
                     commandType: 'character.create', targetId: finalChar.characterId || null,
@@ -645,6 +663,12 @@ export const useCharacterStore = create<CharacterState>()(
                         get().getAllCharacters().filter(row => row.characterId !== existingCharacter?.characterId),
                         get().protagonistId,
                         { relationships: char.relationships ?? candidate.relationships, affinities: char.affinities ?? candidate.affinities });
+                }
+                const incomingCredentialLedger = (char as any).professionQualificationCredentials;
+                const existingCredentialLedger = (existingCharacter as any)?.professionQualificationCredentials;
+                if (incomingCredentialLedger !== undefined
+                    && JSON.stringify(incomingCredentialLedger) !== JSON.stringify(existingCredentialLedger || [])) {
+                    throw new Error('角色职业资格凭证不能通过通用 upsert 导入或覆盖。');
                 }
                 if (existingCharacter && char.name !== existingCharacter.name) {
                     throw new Error('角色显示姓名不能通过 upsert 修改；请使用按 CharacterId 的正式重命名命令');
@@ -732,6 +756,11 @@ export const useCharacterStore = create<CharacterState>()(
                 assertCharacterDeathTransitionAllowed(char, updates);
                 assertCharacterPolicyMutationAllowed(char, updates, commandMeta?.origin);
                 assertExclusivePolicyTargetAllowed(char, get().protagonistId, updates);
+                if (Object.prototype.hasOwnProperty.call(updates, 'professionQualificationCredentials')
+                    && !(commandMeta?.origin === 'profession-qualification:credential-ledger:store'
+                        && ['character.profession-qualification.credential.issue', 'character.profession-qualification.credential.revoke'].includes(commandMeta.commandType || ''))) {
+                    throw new Error('角色职业资格凭证只能通过已验证的资格签发/撤销事务写入。');
+                }
                 if (updates.relationships !== undefined || updates.affinities !== undefined) {
                     const candidate = { ...char, ...updates } as Character;
                     assertCharacterRelationshipProjectionAllowed(candidate, get().getAllCharacters().filter(row => row.characterId !== char.characterId), get().protagonistId,

@@ -8,6 +8,8 @@ export type GameCommandType =
   | 'character.purge'
   | 'character.rename'
   | 'character.clear'
+  | 'character.profession-qualification.credential.issue'
+  | 'character.profession-qualification.credential.revoke'
   | 'territory.affiliation.grant'
   | 'territory.affiliation.end'
   | 'territory.governance.charter.establish'

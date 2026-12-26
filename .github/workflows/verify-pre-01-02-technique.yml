@@ -5,6 +5,11 @@ on:
     branches:
       - feature/pre-01-02-technique-progression
     paths:
+      - domain/professionQualificationCharacterLedger.ts
+      - domain/v493ModelExtensions.ts
+      - stores/useCharacterStore.ts
+      - domain/gameCommand.ts
+      - tests/v493-character-profession-credential-ledger.test.mjs
       - .github/workflows/verify-pre-01-02-technique.yml
       - types.ts
       - domain/techniqueProgressionRules.ts
@@ -775,6 +780,9 @@ jobs:
 
       - name: Run V492 PRE-09 bound Job Profile candidate eligibility runtime
         run: npm run test:v492-profession-job-profile-candidate-eligibility
+
+      - name: Run V493 PRE-09 Character-owned qualification credential ledger
+        run: npm run test:v493-character-profession-credential-ledger
 
       - name: Run PRE-09 RES-01 separate Profession Book and Tool metadata catalogs
         run: npm run test:pre09-resource-book-tool-catalogs
