@@ -39,6 +39,7 @@ function assertProfessionJobProfileCandidateEligible(character: Character, openi
     character, opening,
     professionJobProfileLibrary: world.professionJobProfileLibrary,
     professionDefinitionLibrary: world.professionDefinitionLibrary,
+    nowWorldHours: useGameStore.getState().gameTimeInHours,
   });
   if (result.status === 'BLOCKED') throw new Error('PROFESSION_JOB_PROFILE_CANDIDATE_BLOCKED:' + result.reasons.join('|'));
   if (result.status === 'UNKNOWN') throw new Error('PROFESSION_JOB_PROFILE_CANDIDATE_UNKNOWN:' + result.reasons.join('|'));

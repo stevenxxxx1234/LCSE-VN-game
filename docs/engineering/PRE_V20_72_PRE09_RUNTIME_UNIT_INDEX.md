@@ -11,3 +11,5 @@ This index tracks candidate-side runtime enforcement separately from PRE-09 defi
 | PRE-09/V493 | Character-owned versioned qualification credential ledger, append/revoke, validation, and protected CharacterStore persistence | `domain/professionQualificationCharacterLedger.ts`; `domain/v493ModelExtensions.ts`; `tests/v493-character-profession-credential-ledger.test.mjs` | Implemented; blocking CI pending; issuer/assessment transaction intentionally not included |
 
 | PRE-09/V493-R1 | Reject malformed non-array persisted credential-ledger payload instead of normalizing it to an empty ledger | `stores/useCharacterStore.ts`; V493 report | Boundary correction; CI pending |
+
+| PRE-09/V494 | Apply Character-owned V493 credentials as exact profession entry evidence across NPC discovery, application and final C-layer hire | `domain/professionJobProfileCandidateEligibility.ts`; `tests/v494-profession-qualification-candidate-gate.test.mjs` | Implemented; blocking CI pending |

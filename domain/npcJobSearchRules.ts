@@ -45,6 +45,7 @@ export function discoverNpcJobOpeningCandidates(input: {
   characters: readonly Character[] | undefined;
   professionJobProfileLibrary?: ProfessionJobProfileLibraryStateV1;
   professionDefinitionLibrary?: ProfessionDefinitionLibraryStateV1;
+  nowWorldHours?: number;
 }): NpcJobSearchResult {
   const character = input.character;
   if (!character || !character.characterId || !Array.isArray(character.skills)
@@ -88,6 +89,7 @@ export function discoverNpcJobOpeningCandidates(input: {
         character, opening,
         professionJobProfileLibrary: input.professionJobProfileLibrary,
         professionDefinitionLibrary: input.professionDefinitionLibrary,
+        nowWorldHours: input.nowWorldHours,
       });
       if (eligibility.status === 'BLOCKED' || eligibility.status === 'UNKNOWN') {
         rejectedCount += 1;

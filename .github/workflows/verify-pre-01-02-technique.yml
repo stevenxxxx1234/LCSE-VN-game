@@ -5,6 +5,7 @@ on:
     branches:
       - feature/pre-01-02-technique-progression
     paths:
+      - tests/v494-profession-qualification-candidate-gate.test.mjs
       - domain/professionQualificationCharacterLedger.ts
       - domain/v493ModelExtensions.ts
       - stores/useCharacterStore.ts
@@ -783,6 +784,9 @@ jobs:
 
       - name: Run V493 PRE-09 Character-owned qualification credential ledger
         run: npm run test:v493-character-profession-credential-ledger
+
+      - name: Run V494 PRE-09 profession qualification candidate gate
+        run: npm run test:v494-profession-qualification-candidate-gate
 
       - name: Run PRE-09 RES-01 separate Profession Book and Tool metadata catalogs
         run: npm run test:pre09-resource-book-tool-catalogs

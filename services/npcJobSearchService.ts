@@ -1,5 +1,6 @@
 import { useCharacterStore } from '../stores/useCharacterStore';
 import { useWorldStore } from '../stores/useWorldStore';
+import { useGameStore } from '../stores/useGameStore';
 import { discoverNpcJobOpeningCandidates } from '../domain/npcJobSearchRules';
 import type { NpcJobSearchResult } from '../domain/npcJobSearchRules';
 
@@ -19,5 +20,6 @@ export function discoverNpcJobOpenings(characterId: string): NpcJobSearchResult 
     characters: useCharacterStore.getState().getAllCharacters(),
     professionJobProfileLibrary: world.professionJobProfileLibrary,
     professionDefinitionLibrary: world.professionDefinitionLibrary,
+    nowWorldHours: useGameStore.getState().gameTimeInHours,
   });
 }

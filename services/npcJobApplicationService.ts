@@ -77,6 +77,7 @@ export async function submitNpcJobApplication(input: {
         character, opening,
         professionJobProfileLibrary: world.professionJobProfileLibrary,
         professionDefinitionLibrary: world.professionDefinitionLibrary,
+        nowWorldHours: now,
       });
       if (eligibility.status === 'BLOCKED') throw new Error('NPC_JOB_APPLICATION_JOB_PROFILE_BLOCKED:' + eligibility.reasons.join('|'));
       if (eligibility.status === 'UNKNOWN') throw new Error('NPC_JOB_APPLICATION_JOB_PROFILE_UNKNOWN:' + eligibility.reasons.join('|'));

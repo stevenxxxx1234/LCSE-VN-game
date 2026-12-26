@@ -1,4 +1,7 @@
 import type { Character } from '../types';
+import '../domain/v493ModelExtensions';
+import { resolveProfessionQualificationCredentialStatusV1 } from './professionQualificationRules';
+import { validateCharacterProfessionCredentialLedgerV1 } from './professionQualificationCharacterLedger';
 import type { FactionJobOpening } from './v215ModelExtensions';
 import type { ProfessionDefinitionLibraryStateV1 } from './professionDefinitionLibrary';
 import type { ProfessionJobProfileLibraryStateV1 } from './professionJobProfileLibrary';
@@ -27,6 +30,7 @@ export function inspectProfessionJobProfileCandidateEligibilityV1(input: {
   opening: FactionJobOpening | undefined;
   professionJobProfileLibrary?: ProfessionJobProfileLibraryStateV1;
   professionDefinitionLibrary?: ProfessionDefinitionLibraryStateV1;
+  nowWorldHours?: number;
 }): ProfessionJobProfileCandidateEligibilityV1 {
   const opening = input?.opening;
   const openingId = typeof opening?.id === 'string' && opening.id.trim() ? opening.id : '*';
@@ -70,9 +74,38 @@ export function inspectProfessionJobProfileCandidateEligibilityV1(input: {
   if (owner.entryRequirements?.minimumAptitudeTier !== undefined) unknown.push('PROFESSION_APTITUDE_EVIDENCE_NOT_MATERIALIZED');
   // Profession career grade is independent of Ability skill tier and existing employment contract tier.
   if (profile.minimumCareerGrade > 1) unknown.push('CAREER_GRADE_EVIDENCE_NOT_MATERIALIZED');
-  if ((owner.entryRequirements?.requiredQualificationIds || []).length
-    || (owner.entryRequirements?.prerequisiteProfessionDefinitionIds || []).length
-    || profile.requiredQualificationIds.length) unknown.push('QUALIFICATION_OR_CAREER_HISTORY_EVIDENCE_NOT_MATERIALIZED');
+  const requiredQualificationIds = unique([
+    ...(owner.entryRequirements?.requiredQualificationIds || []),
+    ...profile.requiredQualificationIds,
+  ]);
+  if (requiredQualificationIds.length) {
+    if (!Array.isArray(character.professionQualificationCredentials)) {
+      unknown.push('CHARACTER_CREDENTIAL_LEDGER_NOT_MATERIALIZED');
+    } else if (typeof input.nowWorldHours !== 'number' || !Number.isFinite(input.nowWorldHours) || input.nowWorldHours < 0) {
+      unknown.push('CREDENTIAL_VALIDITY_WORLD_HOUR_NOT_MATERIALIZED');
+    } else {
+      const ledger = validateCharacterProfessionCredentialLedgerV1({
+        characterId: character.characterId,
+        credentials: character.professionQualificationCredentials,
+        nowWorldHours: input.nowWorldHours,
+      });
+      if (!ledger.ok) {
+        unknown.push('CHARACTER_CREDENTIAL_LEDGER_INVALID:' + ledger.errors.join('|'));
+      } else {
+        for (const qualificationId of requiredQualificationIds) {
+          const matches = ledger.credentials.filter(row => row.qualificationId === qualificationId
+            && row.professionDefinitionId === profile.professionDefinitionId);
+          const active = matches.filter(row =>
+            resolveProfessionQualificationCredentialStatusV1(row, input.nowWorldHours as number) === 'active');
+          if (active.length === 0) blocked.push('REQUIRED_PROFESSION_QUALIFICATION_NOT_HELD:' + qualificationId);
+          else if (active.length > 1) blocked.push('REQUIRED_PROFESSION_QUALIFICATION_NOT_UNIQUE:' + qualificationId);
+        }
+      }
+    }
+  }
+  if ((owner.entryRequirements?.prerequisiteProfessionDefinitionIds || []).length) {
+    unknown.push('PREREQUISITE_PROFESSION_CAREER_HISTORY_NOT_MATERIALIZED');
+  }
   if (profile.requiredCourseIds.length) unknown.push('COURSE_COMPLETION_EVIDENCE_NOT_MATERIALIZED');
   if (profile.requiredBookIds.length) unknown.push('BOOK_STUDY_OR_POSSESSION_EVIDENCE_NOT_MATERIALIZED');
   if (profile.requiredToolIds.length) unknown.push('TOOL_POSSESSION_EVIDENCE_NOT_MATERIALIZED');
