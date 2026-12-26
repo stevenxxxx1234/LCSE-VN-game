@@ -1,5 +1,6 @@
 import { Character, AIConfig, Goal, WorldEvent, Country, StorySegment } from '../types';
 import type { TechniqueDefinitionSuggestionSeed } from '../domain/techniqueLibraryImportRules';
+import type { TechniqueDefinitionRecord } from '../domain/techniqueLibraryRules';
 import type { ProfessionDefinitionSuggestionSeedV1 } from '../domain/professionDefinitionAiProposalRules';
 import type { PlayerJobInterviewGenerationContextV1 } from '../domain/playerJobInterviewRules';
 import { CharacterSpark, WorldContext } from './blueprints';
@@ -66,7 +67,7 @@ export interface IAIProvider {
         prompt: string,
         daysToAdvance: number,
         protagonist: Character,
-        worldState: { countries: Country[] }
+        worldState: { countries: Country[]; techniqueLibrary: TechniqueDefinitionRecord[] }
     ): Promise<{ protagonistUpdate: Partial<Character>, worldUpdate: any, newNpcs: Character[], message: string }>;
 
     /**
