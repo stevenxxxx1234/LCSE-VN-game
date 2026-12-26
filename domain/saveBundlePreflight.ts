@@ -26,6 +26,7 @@ interface OwnershipPreflightResult {
   inventories: Record<string, Item[]>;
   systemInventory: Item[];
   migratedOwnerKeys: number;
+  characters: Array<{ characterId: string; name: string }>;
 }
 
 /**
@@ -122,6 +123,7 @@ function preflightOwnershipGraph(input: {
     inventories: migrated.inventories,
     systemInventory: systemInventory as Item[],
     migratedOwnerKeys: migrated.migratedKeys,
+    characters: characters.map(character => ({ characterId: character.characterId, name: character.name })),
   };
 }
 
@@ -148,14 +150,6 @@ function preflightMainSave(data: Record<string, string | null>): void {
   const journalEnvelope = readPersistedEnvelope(data.visualNovelJournalState_v1, 'visualNovelJournalState_v1');
   const eroticEnvelope = readPersistedEnvelope(data.visualNovelEroticStatus_v9, 'visualNovelEroticStatus_v9');
 
-  if (worldEnvelope?.state.countries !== undefined) {
-    if (!Array.isArray(worldEnvelope.state.countries)) throw new Error('完整存档辖区/势力数据不是有效数组');
-    const organizationReferences = validateFactionOrganizationReferenceClosure(worldEnvelope.state.countries as Country[]);
-    if (!organizationReferences.ok) {
-      throw new Error(`完整存档势力组织引用预检失败：${organizationReferences.errors.join('；')}`);
-    }
-  }
-
   const result = preflightOwnershipGraph({
     ecsState: characterEnvelope?.state.ecsState ?? {},
     protagonistId: characterEnvelope?.state.protagonistId ?? null,
@@ -164,6 +158,17 @@ function preflightMainSave(data: Record<string, string | null>): void {
     systemInventory: systemInventoryEnvelope?.state.inventory ?? [],
     label: '完整存档',
   });
+
+  if (worldEnvelope?.state.countries !== undefined) {
+    if (!Array.isArray(worldEnvelope.state.countries)) throw new Error('完整存档辖区/势力数据不是有效数组');
+    const organizationReferences = validateFactionOrganizationReferenceClosure(
+      worldEnvelope.state.countries as Country[],
+      result.characters,
+    );
+    if (!organizationReferences.ok) {
+      throw new Error(`完整存档势力组织引用预检失败：${organizationReferences.errors.join('；')}`);
+    }
+  }
 
   if (characterEnvelope) {
     data.visualNovelCharacterState_v10 = serializePersistedEnvelope(characterEnvelope, {
@@ -226,10 +231,6 @@ function preflightTurnHistory(data: Record<string, string | null>): void {
       throw new Error(`回合历史第 ${index + 1} 个快照结构无效，拒绝导入不可恢复的回退记录`);
     }
     const snapshot = rawSnapshot as GameTurnSnapshot;
-    const organizationReferences = validateFactionOrganizationReferenceClosure(snapshot.world.countries);
-    if (!organizationReferences.ok) {
-      throw new Error(`回合快照“${snapshot.id}”势力组织引用预检失败：${organizationReferences.errors.join('；')}`);
-    }
     if (seenSnapshotIds.has(snapshot.id)) throw new Error(`回合历史存在重复快照 ID“${snapshot.id}”，拒绝导入歧义回退记录`);
     seenSnapshotIds.add(snapshot.id);
 
@@ -241,6 +242,13 @@ function preflightTurnHistory(data: Record<string, string | null>): void {
       systemInventory: snapshot.systemInventory?.inventory ?? [],
       label: `回合快照“${snapshot.id}”`,
     });
+    const organizationReferences = validateFactionOrganizationReferenceClosure(
+      snapshot.world.countries,
+      ownership.characters,
+    );
+    if (!organizationReferences.ok) {
+      throw new Error(`回合快照“${snapshot.id}”势力组织引用预检失败：${organizationReferences.errors.join('；')}`);
+    }
     const persistentGraph = normalizeSnapshotPersistentGraph(snapshot, `回合快照“${snapshot.id}”`);
 
     return {
