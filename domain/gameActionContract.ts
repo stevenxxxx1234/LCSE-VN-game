@@ -177,7 +177,8 @@ export function validateGameActionRequest(value: unknown): GameActionRequestVali
         errors.push('推进时间必须是大于或等于零的有限数值');
     }
     if (request.actionKind === 'story-cruise'
-        && (!Number.isSafeInteger(request.hoursToAdvance)
+        && (typeof request.hoursToAdvance !== 'number'
+            || !Number.isSafeInteger(request.hoursToAdvance)
             || request.hoursToAdvance <= 0
             || request.hoursToAdvance > STORY_CRUISE_RULESET_V1.maxDurationHours)) {
         errors.push(`巡航跨度必须为正整数小时且不超过 ${STORY_CRUISE_RULESET_V1.maxDurationYears} 个游戏年（每年 ${STORY_CRUISE_RULESET_V1.daysPerYear} 天）`);
