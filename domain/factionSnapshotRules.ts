@@ -140,7 +140,7 @@ export function createInitialFactionSnapshot(input: {
     const errors = validateTechniqueDefinitionRecord(definition);
     if (errors.length) throw new Error(`初始势力功法定义无效：${errors.join('；')}`);
   }
-  const factionData = clone(faction) as Faction & { initialSnapshot?: unknown };
+  const factionData = clone(faction) as Faction & { roleAssignments?: SnapshotFactionRoleAssignment[]; initialSnapshot?: unknown };
   delete factionData.initialSnapshot;
   factionData.memberCharacterIds = [...new Set([...(factionData.memberCharacterIds || []), ...nameToId.values()])].sort();
   factionData.leaderCharacterId = resolvedLeaderId;
