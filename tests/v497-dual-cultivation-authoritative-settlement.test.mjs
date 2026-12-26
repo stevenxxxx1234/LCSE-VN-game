@@ -27,7 +27,9 @@ assert.match(settlement, /DUAL_CULTIVATION_SETTLEMENT_EP_READBACK_MISMATCH/u,
   'EP settlement requires authoritative readback');
 assert.match(writer, /commandId,/u,
   'authoritative Character write forwards the optional stable command ID');
-assert.match(action, /settleCommittedDualCultivationScene\([\s\S]*?options\.dualCultivationScene\.segmentId/u,\n  'world Tick invokes the extracted PRE-04 settlement service');\nassert.match(action, /runPostCommitInternalProjection\(mode, '本轮世界时间推进'/u,
+assert.match(action, /settleCommittedDualCultivationScene\([\s\S]*?options\.dualCultivationScene\.segmentId/u,
+  'world Tick invokes the extracted PRE-04 settlement service');
+assert.match(action, /runPostCommitInternalProjection\(mode, '本轮世界时间推进'/u,
   'all scene additions remain within the existing hidden rollback checkpoint');
 assert.match(settlement, /resolveAuthoritativeEP\([\s\S]*?cultivationEP/u,
   'EP is derived from the existing numeric authority');

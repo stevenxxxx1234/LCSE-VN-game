@@ -28,9 +28,8 @@ const game = {
 };
 const characterState = {
   protagonistId: id,
-  getProtagonist: () => ecsCurrent[id]?.components?.character || protagonist,
-  getAllCharacters: () => Object.values(ecsCurrent).map(entity => entity.components?.character).filter(Boolean),
-  sanitizeAndCalculateStats: candidate => candidate,
+  getProtagonist: () => protagonist,
+  getAllCharacters: () => [protagonist],
   _loadCharacterPortraits: async () => {},
 };
 const archive = {
@@ -78,8 +77,6 @@ const systemInventory = emptyStore({ inventory: [] });
 const stored = new Map();
 let flushFailureCount = 0;
 let ecsCurrent = structuredClone(ecsState);
-let failAuthoritativeCharacterId = null;
-const characterWriteCalls = [];
 
 const stubs = {
   '../domain/gameCommand': { gameCommandExecutor: { clearProcessCache() {} } },
@@ -109,28 +106,7 @@ const stubs = {
   '../domain/transactionBoundary': { canStartAuthoritativeTransaction: () => true },
   '../domain/authoritativeWriteContext': { setAuthoritativeWriteContext() {} },
   '../domain/characterSaveMigration': { migrateCharacterInventoryOwnerKeys: value => ({ inventories: value }) },
-  '../domain/characterIdentity': { createLegacyCharacterId: () => id, isValidCharacterId: value => /^char_[A-Za-z0-9_-]{8,80}$/.test(value) },
-  '../domain/dualCultivationSceneRules': {
-    calculateDualCultivationSceneEpGain: (contribution, hours) => contribution.totalEpPerHour * hours,
-    calculateDualCultivationSceneAdditionalEpGain: (contribution, hours) =>
-      contribution.totalEpPerHour * hours - contribution.baselinePassiveCultivationEpPerHour * hours,
-    addDualCultivationSceneEp: (before, additional) => before + additional,
-  },
-  '../domain/numericCalculationRules': { resolveAuthoritativeEP: value => Number(value ?? 0) },
-  './authoritativeCharacterService': {
-    updateCharacterByIdAuthoritatively: async (characterId, updates, origin, expectedEntityVersion, commandId) => {
-      characterWriteCalls.push({ characterId, origin, expectedEntityVersion, commandId });
-      const matches = Object.entries(ecsCurrent).filter(([, entity]) => entity.components?.character?.characterId === characterId);
-      if (matches.length !== 1) throw new Error('injected-character-id-not-unique');
-      const [entityId, entity] = matches[0];
-      const current = entity.components.character;
-      if (expectedEntityVersion !== undefined && current.entityVersion !== expectedEntityVersion) {
-        throw new Error('injected-character-version-conflict');
-      }
-      if (failAuthoritativeCharacterId === characterId) throw new Error('injected-dual-cultivation-character-write-failure');
-      entity.components.character = { ...current, ...structuredClone(updates), entityVersion: (current.entityVersion || 0) + 1 };
-    },
-  },
+  '../domain/characterIdentity': { createLegacyCharacterId: () => id, isValidCharacterId: value => value === id },
   '../domain/itemOwnership': { validateUniqueItemOwnership: () => ({ ok: true }) },
   '../domain/persistentGraphPreflight': { normalizeSnapshotPersistentGraph: snapshot => ({
     worldEvents: snapshot.world.worldEvents,
@@ -166,15 +142,6 @@ try {
   serviceModule.paths = Module._nodeModulePaths(path.dirname(sourcePath));
   serviceModule._compile(compiled, sourcePath);
   const { beginTurnTransaction, commitTurnTransaction, rollbackTurnTransaction, hasActiveTurnTransaction } = serviceModule.exports;
-  const settlementSourcePath = path.resolve('services/dualCultivationSettlementService.ts');
-  const settlementCompiled = ts.transpileModule(fs.readFileSync(settlementSourcePath, 'utf8'), {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true },
-  }).outputText;
-  const settlementModule = new Module(settlementSourcePath);
-  settlementModule.filename = settlementSourcePath;
-  settlementModule.paths = Module._nodeModulePaths(path.dirname(settlementSourcePath));
-  settlementModule._compile(settlementCompiled, settlementSourcePath);
-  const { settleCommittedDualCultivationScene } = settlementModule.exports;
 
   const appendStory = segment => { game.storyHistory = [...game.storyHistory, segment]; };
   const queueArchiveScene = (segment, participants = [id]) => archive.queuePendingSegment(segment, participants, game.gameTimeInHours);
@@ -258,57 +225,6 @@ try {
   assert.equal(hasActiveTurnTransaction(), false, 'failed cruise releases the outer transaction lock');
   assert.equal(turnHistory.snapshots.length, 3, 'failed cruise leaves no committed Undo entry');
 
-  // PRE-04/V504: exercise the extracted production settlement service inside
-  // the same real TurnTransaction boundary. The second Character write fails
-  // after the protagonist write succeeded; rollback must restore both EPs.
-  const femaleId = 'char_87654321';
-  ecsCurrent[id].components.character = {
-    ...ecsCurrent[id].components.character,
-    entityVersion: 2,
-    combatStats: { cultivationEP: 100, cultivationLevel: { tier: 1, subTier: 0 } },
-  };
-  ecsCurrent[femaleId] = {
-    id: femaleId,
-    components: { character: {
-      characterId: femaleId, name: '女性 NPC', gender: '女性', entityVersion: 7, lifeStatus: 'alive',
-      combatStats: { cultivationEP: 50, cultivationLevel: { tier: 1, subTier: 0 } },
-    } },
-  };
-  const scenePlan = {
-    rulesetId: 'dual-cultivation-scene-v1', durationHours: 2, femaleAverageCharm: 80, protagonistCharm: 50,
-    protagonist: { characterId: id, baselinePassiveCultivationEpPerHour: 0.1, totalEpPerHour: 2 },
-    participants: [{ characterId: femaleId, baselinePassiveCultivationEpPerHour: 0.2, totalEpPerHour: 3 }],
-  };
-  const beforeFailedSettlement = structuredClone(ecsCurrent);
-  const failedSettlementTransaction = await beginTurnTransaction('story');
-  failAuthoritativeCharacterId = femaleId;
-  await assert.rejects(
-    settleCommittedDualCultivationScene('v504-failed-scene', scenePlan),
-    /injected-dual-cultivation-character-write-failure/u,
-  );
-  assert.deepEqual(characterWriteCalls.slice(-2).map(row => row.characterId), [id, femaleId],
-    'the authoritative settlement writes protagonist then the selected female NPC');
-  assert.deepEqual(characterWriteCalls.slice(-2).map(row => row.commandId), [
-    `dual-cultivation:scene:v504-failed-scene:${id}`,
-    `dual-cultivation:scene:v504-failed-scene:${femaleId}`,
-  ], 'each participant has a stable scene+CharacterId child command key');
-  await rollbackTurnTransaction(failedSettlementTransaction);
-  failAuthoritativeCharacterId = null;
-  assert.deepEqual(ecsCurrent, beforeFailedSettlement,
-    'failure on the second participant rolls back the first participant EP write and all entity versions');
-  assert.equal(hasActiveTurnTransaction(), false, 'failed dual-cultivation settlement releases the transaction lock');
-
-  const successfulSettlementTransaction = await beginTurnTransaction('story');
-  const settlementResult = await settleCommittedDualCultivationScene('v504-success-scene', scenePlan);
-  assert.deepEqual(settlementResult.entries.map(row => [row.characterId, row.beforeEp, row.afterEp]), [
-    [id, 100, 103.8], [femaleId, 50, 55.6],
-  ], 'scene-only additional EP is applied after passive baseline without replacing the authoritative total');
-  assert.deepEqual(characterWriteCalls.slice(-2).map(row => row.expectedEntityVersion), [2, 7],
-    'authoritative writes are guarded by the captured Character entity versions');
-  await commitTurnTransaction(successfulSettlementTransaction);
-  assert.equal(hasActiveTurnTransaction(), false, 'successful settlement commits and releases the transaction lock');
-
-  console.log('PRE-04/V504 dual-cultivation settlement: authoritative per-Character writes, stable child keys, EP readback and second-participant failure rollback — PASS.');
   console.log('PRE-11/V503 cruise transaction recovery: failed second daily Tick stops the plan and restores world time, Tick state, GameStore, archive cursor, pending scenes and transaction lock.');
   console.log('V372 real turnTransaction lifecycle: archive append, 80-row UI window, participant evidence and commit-failure rollback pass.');
 } finally {

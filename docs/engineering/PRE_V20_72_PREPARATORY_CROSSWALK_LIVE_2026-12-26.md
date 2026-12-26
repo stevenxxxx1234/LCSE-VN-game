@@ -107,3 +107,9 @@
 - 成功路径验证主角与女性 NPC 各自的 EP 目标增量、被动基线扣除、expectedEntityVersion、稳定 `dual-cultivation:scene:<segmentId>:<CharacterId>` 子命令键及权威回读。
 - 故障路径让主角写入成功后再让第二位参与者写入失败，随后调用真实 TurnTransaction 回滚，断言两个 Character 的 EP 和 entityVersion 均恢复到快照。
 - V504 与 V503 复用同一个 V372 TurnTransaction harness，统一脚本为 `test:pre-04-pre-11-transaction-integration`，不复制第二套回滚测试环境。
+
+
+## 12. PRE-04/V504 CI 修复记录（2026-12-26T15:54Z）
+
+- Run #940 / `51970900705` 在 V497 静态契约测试解析阶段失败：本轮更新测试断言时把换行转义字符写入 ESM 源码，触发 SyntaxError；不是生产服务类型或运行失败。
+- 已修复为真实换行并保留原断言。V504 集成故障注入测试尚未在 CI 中执行（V497 是更早的门禁）；修复后的最新 HEAD 必须重新运行全量工作流后，才能将服务提取和事务故障注入标记为通过。

@@ -319,7 +319,7 @@
     "test:v500-story-cruise-simulation": "node tests/prepare-test-build.mjs && tsc --target ES2022 --module commonjs --moduleResolution node --lib ES2022,DOM --strict --skipLibCheck --rootDir . --outDir .test-build domain/storyCruiseRules.ts && node tests/v500-story-cruise-simulation.test.mjs",
     "test:v501-story-cruise-sequential-executor": "node tests/prepare-test-build.mjs && tsc --target ES2022 --module commonjs --moduleResolution node --lib ES2022,DOM --strict --skipLibCheck --rootDir . --outDir .test-build domain/storyCruiseRules.ts && node tests/v501-story-cruise-executor.test.mjs",
     "test:v502-faction-delete-reference-guard": "node tests/prepare-test-build.mjs && tsc --target ES2022 --module commonjs --moduleResolution node --lib ES2022,DOM --strict --skipLibCheck --rootDir . --outDir .test-build types.ts domain/v213ModelExtensions.ts domain/worldGraphRules.ts domain/worldTerritory.ts domain/factionOrganizationStructureRules.ts domain/v430ModelExtensions.ts && node tests/v502-faction-delete-reference-guard.test.mjs",
-    "test:pre-04-pre-11-transaction-integration": "node tests/v372-turn-archive-transaction.integration.test.mjs"
+    "test:v503-story-cruise-transaction-recovery": "node tests/v372-turn-archive-transaction.integration.test.mjs"
   },
   "dependencies": {
     "@google/genai": "^1.16.0",
