@@ -123,8 +123,14 @@ assert.throws(
 );
 assert.throws(
   () => snapshots.createInitialFactionSnapshot({
-    faction: { ...faction, id: 'faction:v510:partial-ref' },
-    characters: [{ ...member, characterId: 'char_v510_partial', skills: [{ ...ability, definitionVersion: undefined }] }],
+    faction: {
+      ...faction,
+      id: 'faction:v510:partial-ref',
+      leader: '部分引用成员',
+      members: ['部分引用成员'],
+      memberCharacterIds: ['char_v510_partial'],
+    },
+    characters: [{ ...member, characterId: 'char_v510_partial', name: '部分引用成员', skills: [{ ...ability, definitionVersion: undefined }] }],
     techniqueLibrary: [definition],
     capturedAtHours: 120,
     capturedWorldVersion: 11,
