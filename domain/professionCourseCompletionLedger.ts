@@ -89,6 +89,18 @@ function fingerprint(value: unknown): string {
   return hash.toString(16).padStart(8, '0');
 }
 
+/** Shared deterministic fingerprint for the exact immutable Course/Profession snapshots pinned by receipts. */
+export function fingerprintProfessionCourseReferenceSnapshotV1(value: unknown): string {
+  return fingerprint(value);
+}
+
+/** Recompute a receipt payload fingerprint without trusting its stored fingerprint field. */
+export function fingerprintProfessionCourseCompletionReceiptPayloadV1(
+  receipt: ProfessionCourseCompletionReceiptV1,
+): string {
+  return fingerprint(receiptPayload(receipt));
+}
+
 function uniqueIdList(value: unknown): value is string[] {
   return Array.isArray(value)
     && value.every(id => typeof id === 'string' && ID_PATTERN.test(id))
@@ -158,7 +170,7 @@ export function validateProfessionCourseCompletionReceiptV1(
   if (!uniqueIdList(row.facilityIds)) errors.push('COURSE_RECEIPT:FACILITIES_INVALID');
   errors.push(...validateAssessment(row.assessment, nowWorldHours));
   if (FINGERPRINT_PATTERN.test(row.evidenceFingerprint || '')
-    && fingerprint(receiptPayload(row)) !== row.evidenceFingerprint) {
+    && fingerprintProfessionCourseCompletionReceiptPayloadV1(row) !== row.evidenceFingerprint) {
     errors.push('COURSE_RECEIPT:EVIDENCE_FINGERPRINT_MISMATCH');
   }
   return [...new Set(errors)];
@@ -356,10 +368,10 @@ export function createProfessionCourseCompletionReceiptV1(
     schemaVersion: 1, receiptId: input.receiptId, requestId: input.requestId,
     characterId: input.character.characterId, courseId: input.course.id,
     courseDefinitionVersion: input.course.definitionVersion,
-    courseDefinitionFingerprint: fingerprint(input.course),
+    courseDefinitionFingerprint: fingerprintProfessionCourseReferenceSnapshotV1(input.course),
     professionDefinitionId: input.course.professionDefinitionId,
     professionDefinitionVersion: input.course.professionDefinitionVersion,
-    professionDefinitionFingerprint: fingerprint(input.profession),
+    professionDefinitionFingerprint: fingerprintProfessionCourseReferenceSnapshotV1(input.profession),
     offeringId: input.offeringId, deliveryMode: input.deliveryMode,
     startedAtWorldHours: input.startedAtWorldHours, completedAtWorldHours: input.completedAtWorldHours,
     issuedAtWorldHours: input.nowWorldHours, attendedHours: input.attendedHours,

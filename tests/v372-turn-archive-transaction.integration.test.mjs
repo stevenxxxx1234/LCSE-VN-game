@@ -90,6 +90,7 @@ const stubs = {
     validateProfessionCourseOfferingStateV1: () => [],
   },
   '../domain/professionJobProfileRules': { resolveProfessionDefinitionSnapshotForJobProfileV1: () => null },
+  '../domain/professionCareerCourseReferenceClosure': { validateProfessionCareerCourseReferenceClosureV1: () => ({ ok: true, errors: [] }) },
   '../domain/gameCommand': { gameCommandExecutor: { clearProcessCache() {} } },
   './ecsManager': {
     ecsManager: {

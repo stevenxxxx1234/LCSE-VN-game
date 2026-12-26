@@ -14,8 +14,8 @@ import type { Character, StorySegment } from '../types';
 import { postcheckWorld } from '../execution/postcheck';
 import { assertValidTurnSnapshot, selectLatestCommittedSnapshot } from './turnSnapshotContract';
 import { validateFactionOrganizationReferenceClosure } from '../domain/factionOrganizationStructureRules';
-import { createEmptyProfessionCourseOfferingStateV1, validateProfessionCourseOfferingStateV1 } from '../domain/professionCourseOfferingRuntime';
-import { resolveProfessionDefinitionSnapshotForJobProfileV1 } from '../domain/professionJobProfileRules';
+import { createEmptyProfessionCourseOfferingStateV1 } from '../domain/professionCourseOfferingRuntime';
+import { validateProfessionCareerCourseReferenceClosureV1 } from '../domain/professionCareerCourseReferenceClosure';
 import { setDomainEventTransactionId, setDomainEventTransactionStatus, reconcileDomainEventTransactions, flushDomainEventJournal, getDomainEventJournalSnapshot } from './domainEventJournal';
 import { useCharacterInventoryStore } from '../stores/useCharacterInventoryStore';
 import { useSystemInventoryStore } from '../stores/useSystemInventoryStore';
@@ -157,18 +157,6 @@ async function applySnapshot(snapshot: GameTurnSnapshot, reloadPortraits = true)
     const restoredCourseOfferingState = snapshot.world.professionCourseOfferingState
         ? cloneSerializable(snapshot.world.professionCourseOfferingState, 'profession-course-offerings')
         : createEmptyProfessionCourseOfferingStateV1();
-    const courseOfferingErrors = validateProfessionCourseOfferingStateV1({
-        state: restoredCourseOfferingState,
-        resolveCourse: (courseId, version) => liveWorldForCourseRestore.professionCourseLibrary.records
-            .find(row => row.definition.id === courseId && row.definition.definitionVersion === version)?.definition || null,
-        resolveProfession: (professionId, version) => resolveProfessionDefinitionSnapshotForJobProfileV1(
-            liveWorldForCourseRestore.professionDefinitionLibrary, professionId, version,
-        ),
-        nowWorldHours: snapshot.game.gameTimeInHours,
-    });
-    if (courseOfferingErrors.length) {
-        throw new Error('回合快照职业课程 Offering 引用无效：' + courseOfferingErrors.join('；'));
-    }
     const persistentGraph = normalizeSnapshotPersistentGraph(snapshot, `回退快照“${snapshot.id}”`);
     if (snapshot.storyArchiveGenerationId !== undefined && snapshot.storyArchiveCursor !== undefined) {
         const archiveRepository = await import('./storyArchiveRepository');
@@ -194,6 +182,16 @@ async function applySnapshot(snapshot: GameTurnSnapshot, reloadPortraits = true)
         seenSnapshotIds.add(characterId);
         return { ...sourceCharacter, characterId } as Character;
     });
+    const careerCourseClosure = validateProfessionCareerCourseReferenceClosureV1({
+        characters: normalizedSnapshotCharacters,
+        professionDefinitionLibrary: liveWorldForCourseRestore.professionDefinitionLibrary,
+        professionCourseLibrary: liveWorldForCourseRestore.professionCourseLibrary,
+        offeringState: restoredCourseOfferingState,
+        nowWorldHours: snapshot.game.gameTimeInHours,
+    });
+    if (!careerCourseClosure.ok) {
+        throw new Error('回合快照职业生涯/课程证据引用无效：' + careerCourseClosure.errors.join('；'));
+    }
     const organizationReferences = validateFactionOrganizationReferenceClosure(
         snapshot.world.countries,
         normalizedSnapshotCharacters,

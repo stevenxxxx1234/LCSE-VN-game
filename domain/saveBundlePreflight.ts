@@ -8,8 +8,8 @@ import { validateTurnSnapshotShape, type GameTurnSnapshot } from '../services/tu
 import { normalizeEroticStatusCards, normalizeJournalState, normalizeRelationEdges, normalizeSnapshotPersistentGraph, normalizeWorldEvents } from './persistentGraphPreflight';
 import { validateFactionOrganizationReferenceClosure } from './factionOrganizationStructureRules';
 import { validateWorldTickRuntimeState } from './worldTickRuntime';
-import { validateProfessionCourseOfferingStateV1 } from './professionCourseOfferingRuntime';
-import { resolveProfessionDefinitionSnapshotForJobProfileV1 } from './professionJobProfileRules';
+import { createEmptyProfessionCourseOfferingStateV1 } from './professionCourseOfferingRuntime';
+import { validateProfessionCareerCourseReferenceClosureV1 } from './professionCareerCourseReferenceClosure';
 
 function isRecord(value: unknown): value is Record<string, any> {
   return !!value && typeof value === 'object' && !Array.isArray(value);
@@ -28,7 +28,7 @@ interface OwnershipPreflightResult {
   inventories: Record<string, Item[]>;
   systemInventory: Item[];
   migratedOwnerKeys: number;
-  characters: Array<{ characterId: string; name: string }>;
+  characters: Array<{ characterId: string; name: string; professionCareerProgressions?: unknown; professionCourseCompletionReceipts?: unknown }>
 }
 
 /**
@@ -94,6 +94,8 @@ function preflightOwnershipGraph(input: {
       characterId,
       name: sourceCharacter.name,
       equipment: (sourceCharacter.equipment || {}) as ItemOwnerCharacter['equipment'],
+      professionCareerProgressions: sourceCharacter.professionCareerProgressions,
+      professionCourseCompletionReceipts: sourceCharacter.professionCourseCompletionReceipts,
     });
   }
 
@@ -125,7 +127,11 @@ function preflightOwnershipGraph(input: {
     inventories: migrated.inventories,
     systemInventory: systemInventory as Item[],
     migratedOwnerKeys: migrated.migratedKeys,
-    characters: characters.map(character => ({ characterId: character.characterId, name: character.name })),
+    characters: characters.map(character => ({
+      characterId: character.characterId, name: character.name,
+      professionCareerProgressions: character.professionCareerProgressions,
+      professionCourseCompletionReceipts: character.professionCourseCompletionReceipts,
+    })),
   };
 }
 
@@ -148,6 +154,7 @@ function preflightMainSave(data: Record<string, string | null>): void {
   const personalInventoryEnvelope = readPersistedEnvelope(data.visualNovelCharacterInventories_v1, 'visualNovelCharacterInventories_v1');
   const systemInventoryEnvelope = readPersistedEnvelope(data.visualNovelSystemInventory_v1, 'visualNovelSystemInventory_v1');
   const worldEnvelope = readPersistedEnvelope(data.visualNovelWorldState_v2, 'visualNovelWorldState_v2');
+  const gameEnvelope = readPersistedEnvelope(data.visualNovelGameState_v9, 'visualNovelGameState_v9');
   const relationEnvelope = readPersistedEnvelope(data.visualNovelRelationEdges_v18, 'visualNovelRelationEdges_v18');
   const journalEnvelope = readPersistedEnvelope(data.visualNovelJournalState_v1, 'visualNovelJournalState_v1');
   const eroticEnvelope = readPersistedEnvelope(data.visualNovelEroticStatus_v9, 'visualNovelEroticStatus_v9');
@@ -160,6 +167,17 @@ function preflightMainSave(data: Record<string, string | null>): void {
     systemInventory: systemInventoryEnvelope?.state.inventory ?? [],
     label: '完整存档',
   });
+
+  const careerCourseClosure = validateProfessionCareerCourseReferenceClosureV1({
+    characters: result.characters,
+    professionDefinitionLibrary: worldEnvelope?.state.professionDefinitionLibrary,
+    professionCourseLibrary: worldEnvelope?.state.professionCourseLibrary,
+    offeringState: worldEnvelope?.state.professionCourseOfferingState || createEmptyProfessionCourseOfferingStateV1(),
+    nowWorldHours: Number.isFinite(gameEnvelope?.state.gameTimeInHours) ? gameEnvelope!.state.gameTimeInHours : 0,
+  });
+  if (!careerCourseClosure.ok) {
+    throw new Error('完整存档职业生涯/课程证据引用预检失败：' + careerCourseClosure.errors.join('；'));
+  }
 
   if (worldEnvelope?.state.countries !== undefined) {
     if (!Array.isArray(worldEnvelope.state.countries)) throw new Error('完整存档辖区/势力数据不是有效数组');
@@ -224,8 +242,6 @@ function preflightMainSave(data: Record<string, string | null>): void {
 
 function preflightTurnHistory(data: Record<string, string | null>): void {
   const worldEnvelope = readPersistedEnvelope(data.visualNovelWorldState_v2, 'visualNovelWorldState_v2');
-  const courseLibrary = worldEnvelope?.state.professionCourseLibrary;
-  const professionLibrary = worldEnvelope?.state.professionDefinitionLibrary;
   const envelope = readPersistedEnvelope(data.visualNovelTurnHistory_v1, 'visualNovelTurnHistory_v1');
   if (!envelope || envelope.state.snapshots === undefined) return;
   if (!Array.isArray(envelope.state.snapshots)) throw new Error('回合历史 snapshots 必须是数组');
@@ -236,20 +252,6 @@ function preflightTurnHistory(data: Record<string, string | null>): void {
       throw new Error(`回合历史第 ${index + 1} 个快照结构无效，拒绝导入不可恢复的回退记录`);
     }
     const snapshot = rawSnapshot as GameTurnSnapshot;
-    if (snapshot.world.professionCourseOfferingState !== undefined) {
-      const offeringErrors = validateProfessionCourseOfferingStateV1({
-        state: snapshot.world.professionCourseOfferingState,
-        resolveCourse: (courseId, version) => Array.isArray(courseLibrary?.records)
-          ? courseLibrary.records.find((row: any) => row?.definition?.id === courseId
-            && row.definition.definitionVersion === version)?.definition || null : null,
-        resolveProfession: (professionId, version) => professionLibrary
-          ? resolveProfessionDefinitionSnapshotForJobProfileV1(professionLibrary, professionId, version) : null,
-        nowWorldHours: snapshot.game.gameTimeInHours,
-      });
-      if (offeringErrors.length) {
-        throw new Error(`回合快照“${snapshot.id}”职业课程 Offering 引用预检失败：${offeringErrors.join('；')}`);
-      }
-    }
     if (seenSnapshotIds.has(snapshot.id)) throw new Error(`回合历史存在重复快照 ID“${snapshot.id}”，拒绝导入歧义回退记录`);
     seenSnapshotIds.add(snapshot.id);
 
@@ -261,6 +263,16 @@ function preflightTurnHistory(data: Record<string, string | null>): void {
       systemInventory: snapshot.systemInventory?.inventory ?? [],
       label: `回合快照“${snapshot.id}”`,
     });
+    const careerCourseClosure = validateProfessionCareerCourseReferenceClosureV1({
+      characters: ownership.characters,
+      professionDefinitionLibrary: worldEnvelope?.state.professionDefinitionLibrary,
+      professionCourseLibrary: worldEnvelope?.state.professionCourseLibrary,
+      offeringState: snapshot.world.professionCourseOfferingState || createEmptyProfessionCourseOfferingStateV1(),
+      nowWorldHours: snapshot.game.gameTimeInHours,
+    });
+    if (!careerCourseClosure.ok) {
+      throw new Error(`回合快照“${snapshot.id}”职业生涯/课程证据引用预检失败：${careerCourseClosure.errors.join('；')}`);
+    }
     const organizationReferences = validateFactionOrganizationReferenceClosure(
       snapshot.world.countries,
       ownership.characters,
