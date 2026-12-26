@@ -111,6 +111,10 @@ function validatePromotionReceiptShape(
       && (row.abilityDefinitionId === undefined || validId(row.abilityDefinitionId)))) {
     errors.push('PROFESSION_CAREER_RECEIPT_SKILL_EVIDENCE_INVALID');
   }
+  if (Array.isArray(receipt.skillEvidence)
+    && new Set(receipt.skillEvidence.filter(isRecord).map(row => row.nodeId)).size !== receipt.skillEvidence.length) {
+    errors.push('PROFESSION_CAREER_RECEIPT_SKILL_NODE_DUPLICATE');
+  }
   if (!Array.isArray(receipt.qualificationCredentialIds)
     || receipt.qualificationCredentialIds.length > PROFESSION_CAREER_PROGRESSION_RULESET_V1.maximumQualificationEvidencePerPromotion
     || !receipt.qualificationCredentialIds.every(validId)
@@ -199,19 +203,37 @@ export function validateProfessionCareerProgressionForDefinitionV1(input: {
   const shape = validateCharacterProfessionCareerProgressionLedgerV1({
     characterId: progression.characterId, progressions: [progression], nowWorldHours,
   });
-  if (!shape.ok) errors.push(...shape.errors);
+  if (!shape.ok) return [...new Set([...errors, ...shape.errors])];
   for (const receipt of progression.promotionReceipts || []) {
     const rule = profession.promotionRules.find(row => row.fromTier === receipt.fromGrade && row.toTier === receipt.toGrade);
     if (!rule) {
       errors.push('PROFESSION_CAREER_PROMOTION_RULE_NOT_FOUND');
       continue;
     }
-    const skillNodeIds = new Set(receipt.skillEvidence.map(row => row.nodeId));
-    if (rule.requiredSkillNodeIds.some(id => !skillNodeIds.has(id))) errors.push('PROFESSION_CAREER_PROMOTION_SKILL_EVIDENCE_MISSING');
-    if (rule.requiredQualificationIds.some(id => !receipt.qualificationCredentialIds.includes(id))) errors.push('PROFESSION_CAREER_PROMOTION_QUALIFICATION_EVIDENCE_MISSING');
+    const requiredNodes = requiredSkillNodeClosure(profession, rule.requiredSkillNodeIds);
+    const requiredSkillIds = new Set((requiredNodes || []).map(row => row.nodeId));
+    const recordedSkillIds = new Set(receipt.skillEvidence.map(row => row.nodeId));
+    if (!requiredNodes || requiredSkillIds.size !== recordedSkillIds.size
+      || [...requiredSkillIds].some(id => !recordedSkillIds.has(id))) {
+      errors.push('PROFESSION_CAREER_PROMOTION_SKILL_EVIDENCE_MISMATCH');
+    }
+    const requiredQualifications = new Set(rule.requiredQualificationIds);
+    const recordedQualifications = new Set(receipt.qualificationCredentialIds);
+    if (requiredQualifications.size !== recordedQualifications.size
+      || [...requiredQualifications].some(id => !recordedQualifications.has(id))) {
+      errors.push('PROFESSION_CAREER_PROMOTION_QUALIFICATION_EVIDENCE_MISMATCH');
+    }
     if (rule.minimumServiceHours !== undefined && rule.minimumServiceHours > 0
       && (!validHour(receipt.verifiedServiceHours) || receipt.verifiedServiceHours < rule.minimumServiceHours)) {
       errors.push('PROFESSION_CAREER_PROMOTION_SERVICE_EVIDENCE_MISSING');
+    }
+    const evidence = {
+      skillEvidence: receipt.skillEvidence,
+      qualificationCredentialIds: receipt.qualificationCredentialIds,
+      ...(receipt.verifiedServiceHours !== undefined ? { verifiedServiceHours: receipt.verifiedServiceHours } : {}),
+    };
+    if (fingerprintProfessionCareerEvidenceV1(evidence) !== receipt.evidenceFingerprint) {
+      errors.push('PROFESSION_CAREER_PROMOTION_EVIDENCE_FINGERPRINT_MISMATCH');
     }
   }
   return [...new Set(errors)];
@@ -274,13 +296,15 @@ function resolveSkillEvidence(
     if (exact.length === 1 && validId(exact[0].id)) return { status: 'ok', evidence: {
       nodeId: node.nodeId, skillId: String(exact[0].id), skillTier: Number(exact[0].tier), abilityDefinitionId: node.abilityDefinitionId,
     } };
-    if (exact.length > 1 || categoryMatches.some(skill => skill.definitionId === undefined)) return { status: 'unknown' };
+    if (exact.length > 1 || (exact.length === 1 && !validId(exact[0].id))
+      || categoryMatches.some(skill => skill.definitionId === undefined)) return { status: 'unknown' };
     return { status: 'blocked' };
   }
   if (rankMatches.length === 1 && validId(rankMatches[0].id)) return { status: 'ok', evidence: {
     nodeId: node.nodeId, skillId: String(rankMatches[0].id), skillTier: Number(rankMatches[0].tier),
   } };
-  return rankMatches.length > 1 ? { status: 'unknown' } : { status: 'blocked' };
+  return rankMatches.length > 1 || (rankMatches.length === 1 && !validId(rankMatches[0].id))
+    ? { status: 'unknown' } : { status: 'blocked' };
 }
 
 export function evaluateProfessionCareerPromotionEligibilityV1(input: {
