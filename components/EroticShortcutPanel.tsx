@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useInteractionStore } from '../stores/useInteractionStore';
 import { useEroticVideoPlaybackStore } from '../stores/useEroticVideoPlaybackStore';
 import InteractionInstructionDialog from './InteractionInstructionDialog';
+import DualCultivationSceneDialog from './DualCultivationSceneDialog';
 
 interface EroticShortcutPanelProps {
     isVisible: boolean;
@@ -24,6 +25,7 @@ const EroticShortcutPanel: React.FC<EroticShortcutPanelProps> = ({ isVisible }) 
         uploadedVideos, playbackContext, toggleContinuousPlay, playNextVideo,
     } = useEroticVideoPlaybackStore();
     const [selectedAction, setSelectedAction] = useState<typeof eroticActions[number] | null>(null);
+    const [dualCultivationDialogOpen, setDualCultivationDialogOpen] = useState(false);
 
     if (!isVisible) return null;
 
@@ -56,7 +58,7 @@ const EroticShortcutPanel: React.FC<EroticShortcutPanelProps> = ({ isVisible }) 
                         <button
                             key={action.label}
                             type="button"
-                            onClick={() => setSelectedAction(action)}
+                            onClick={() => { if (action.label === '双修') { setSelectedAction(null); setDualCultivationDialogOpen(true); } else { setSelectedAction(action); } }}
                             className="py-2 px-3 bg-pink-800/80 text-white rounded-md hover:bg-pink-700/80 text-sm transition-colors whitespace-nowrap"
                         >
                             {action.label}
@@ -83,6 +85,7 @@ const EroticShortcutPanel: React.FC<EroticShortcutPanelProps> = ({ isVisible }) 
                     </button>
                 </div>
             </div>
+            <DualCultivationSceneDialog isOpen={dualCultivationDialogOpen} onCancel={() => setDualCultivationDialogOpen(false)} />
             <InteractionInstructionDialog
                 isOpen={!!selectedAction}
                 modeLabel="情爱交互模式"

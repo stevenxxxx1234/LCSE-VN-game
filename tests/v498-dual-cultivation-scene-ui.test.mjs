@@ -1,0 +1,30 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+const dialog = fs.readFileSync('components/DualCultivationSceneDialog.tsx', 'utf8');
+const panel = fs.readFileSync('components/EroticShortcutPanel.tsx', 'utf8');
+const contract = fs.readFileSync('domain/gameActionContract.ts', 'utf8');
+const packageJson = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+const workflow = fs.readFileSync('.github/workflows/verify-pre-01-02-technique.yml', 'utf8');
+
+assert.match(panel, /action\.label === '双修'[\s\S]*?setDualCultivationDialogOpen\(true\)/u);
+assert.match(panel, /<InteractionInstructionDialog[\s\S]*?onConfirm=\{confirmAction\}/u);
+assert.match(dialog, /isFemaleGenderLabel\(character\.gender\)/u);
+assert.match(dialog, /femaleOnly !== true \|\| ability\.femaleNpcOnly !== true/u);
+assert.match(dialog, /category === 'secret_art' && ability\.subCategory === '双修'/u);
+assert.match(dialog, /targetNames,/u);
+assert.match(dialog, /dualCultivationScene: \{ durationHours, participants \}/u);
+assert.match(dialog, /mode: 'erotic',[\s\S]*?source: 'erotic-panel-action'/u);
+assert.match(dialog, /value="months"/u);
+assert.match(dialog, /value="years"/u);
+assert.match(dialog, /24 \* 30/);
+assert.match(dialog, /24 \* 365/);
+assert.match(dialog, /24 \* 365 \* 10/);
+assert.match(dialog, /activeDualMainHeartId \? \[row\.activeDualMainHeartId\]/u);
+assert.match(dialog, /composeShortcutInstruction\(basePrompt, supplementalInstruction\)/u);
+assert.ok(dialog.indexOf('triggerEroticVideoFromUi(prompt, targetNames, eroticVideos)')
+    < dialog.indexOf('await dispatchGameAction('));
+assert.doesNotMatch(dialog, /setInteractionTargets\(|_internal_updateCharacter|updateCharacterByIdAuthoritatively|setAffinity/u);
+assert.match(contract, /targetNames\?: string\[\]/u);
+assert.ok(packageJson.scripts['test:v498-dual-cultivation-scene-ui']);
+assert.match(workflow, /Run V498 PRE-04 dual-cultivation scene selection UI/u);
+console.log('V498 PRE-04 dual-cultivation scene selection UI invariants — PASS');

@@ -15,6 +15,9 @@ on:
       - services/authoritativeCharacterService.ts
       - types.ts
       - tests/v497-dual-cultivation-authoritative-settlement.test.mjs
+      - components/DualCultivationSceneDialog.tsx
+      - components/EroticShortcutPanel.tsx
+      - tests/v498-dual-cultivation-scene-ui.test.mjs
       - docs/engineering/PRE_V20_72_PRE04_DUAL_CULTIVATION_AUTHORITATIVE_SETTLEMENT_V497.md
       - domain/professionPrivateServiceRules.ts
       - domain/v495ModelExtensions.ts
@@ -824,6 +827,9 @@ jobs:
 
       - name: Run V497 PRE-04 committed scene authoritative EP settlement
         run: npm run test:v497-dual-cultivation-authoritative-settlement
+
+      - name: Run V498 PRE-04 dual-cultivation scene selection UI
+        run: npm run test:v498-dual-cultivation-scene-ui
 
       - name: Run V442 TerritoryPopulation demographics and profile validation
         run: npm run test:v442-territory-population-model
