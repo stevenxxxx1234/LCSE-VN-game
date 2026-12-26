@@ -1,5 +1,7 @@
 import type { Character, Faction } from '../types';
 import type { InitialFactionSnapshotV1 } from './v217ModelExtensions';
+import type { FactionRoleAssignment } from './factionIdentityRules';
+type SnapshotFactionRoleAssignment = FactionRoleAssignment;
 import { normalizeAbilityList } from './abilityCatalog';
 import { isTechniqueProgressionCategory } from './techniqueProgressionRules';
 import { resolveAndValidateTechniqueAbilityReference, validateTechniqueDefinitionRecord, type TechniqueDefinitionRecord } from './techniqueLibraryRules';
