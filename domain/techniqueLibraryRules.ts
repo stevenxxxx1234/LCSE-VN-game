@@ -735,8 +735,10 @@ export function mergeTechniqueDefinitionSnapshotBundle(
     for (const snapshotRow of group) {
       const existing = currentByKey.get(keyOf(snapshotRow));
       if (!existing) throw new Error(`TECHNIQUE_SNAPSHOT_VERSION_SET_CONFLICT:${definitionId}`);
-      const { status: _existingStatus, ...existingContent } = existing;
-      const { status: _snapshotStatus, ...snapshotContent } = snapshotRow;
+      const existingContent = { ...existing };
+      const snapshotContent = { ...snapshotRow };
+      delete existingContent.status;
+      delete snapshotContent.status;
       if (stableReferenceValue(existingContent) !== stableReferenceValue(snapshotContent)) {
         throw new Error(`TECHNIQUE_SNAPSHOT_DEFINITION_CONTENT_CONFLICT:${keyOf(snapshotRow)}`);
       }
