@@ -61,6 +61,10 @@ on:
       - services/professionalService.ts
       - stores/useCharacterStore.ts
       - tests/v513-profession-career-store-integration.test.mjs
+      - services/turnSnapshotContract.ts
+      - services/turnTransaction.ts
+      - domain/saveBundleContract.ts
+      - tests/v514-profession-course-world-persistence.test.mjs
       - tests/v512-profession-course-offering-runtime.test.mjs
       - docs/engineering/PRE_V20_72_PRE09_PROFESSION_COURSE_COMPLETION_LEDGER_V511.md
       - docs/engineering/PRE_V20_72_PRE09_RUNTIME_UNIT_INDEX.md
@@ -907,6 +911,9 @@ jobs:
 
       - name: Run V509 PRE-08 initial faction snapshot equity identity remap
         run: npm run test:v509-initial-faction-snapshot-character-equity
+
+      - name: Run V514 PRE-09 authoritative course Offering world persistence
+        run: npm run test:v514-profession-course-world-persistence
 
       - name: Run V510 PRE-03 faction snapshot technique definition bundle
         run: npm run test:v510-faction-snapshot-technique-definition-bundle

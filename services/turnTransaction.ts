@@ -14,6 +14,8 @@ import type { Character, StorySegment } from '../types';
 import { postcheckWorld } from '../execution/postcheck';
 import { assertValidTurnSnapshot, selectLatestCommittedSnapshot } from './turnSnapshotContract';
 import { validateFactionOrganizationReferenceClosure } from '../domain/factionOrganizationStructureRules';
+import { createEmptyProfessionCourseOfferingStateV1, validateProfessionCourseOfferingStateV1 } from '../domain/professionCourseOfferingRuntime';
+import { resolveProfessionDefinitionSnapshotForJobProfileV1 } from '../domain/professionJobProfileRules';
 import { setDomainEventTransactionId, setDomainEventTransactionStatus, reconcileDomainEventTransactions, flushDomainEventJournal, getDomainEventJournalSnapshot } from './domainEventJournal';
 import { useCharacterInventoryStore } from '../stores/useCharacterInventoryStore';
 import { useSystemInventoryStore } from '../stores/useSystemInventoryStore';
@@ -114,6 +116,7 @@ async function captureSnapshot(mode: GameTurnMode): Promise<GameTurnSnapshot> {
             worldTickRuntime: world.worldTickRuntime,
             techniqueLibrary: cloneSerializable(world.techniqueLibrary || [], 'technique-library'),
             techniqueTemplateExamples: cloneSerializable(world.techniqueTemplateExamples || [], 'technique-template-examples'),
+            professionCourseOfferingState: cloneSerializable(world.professionCourseOfferingState || createEmptyProfessionCourseOfferingStateV1(), 'profession-course-offerings'),
         },
         relations: { edges: relations.edges },
         journal: {
@@ -150,6 +153,22 @@ async function captureSnapshot(mode: GameTurnMode): Promise<GameTurnSnapshot> {
 async function applySnapshot(snapshot: GameTurnSnapshot, reloadPortraits = true): Promise<void> {
     // Validate the entire cross-store snapshot before touching any live store.
     assertValidTurnSnapshot(snapshot);
+    const liveWorldForCourseRestore = useWorldStore.getState();
+    const restoredCourseOfferingState = snapshot.world.professionCourseOfferingState
+        ? cloneSerializable(snapshot.world.professionCourseOfferingState, 'profession-course-offerings')
+        : createEmptyProfessionCourseOfferingStateV1();
+    const courseOfferingErrors = validateProfessionCourseOfferingStateV1({
+        state: restoredCourseOfferingState,
+        resolveCourse: (courseId, version) => liveWorldForCourseRestore.professionCourseLibrary.records
+            .find(row => row.definition.id === courseId && row.definition.definitionVersion === version)?.definition || null,
+        resolveProfession: (professionId, version) => resolveProfessionDefinitionSnapshotForJobProfileV1(
+            liveWorldForCourseRestore.professionDefinitionLibrary, professionId, version,
+        ),
+        nowWorldHours: snapshot.game.gameTimeInHours,
+    });
+    if (courseOfferingErrors.length) {
+        throw new Error('回合快照职业课程 Offering 引用无效：' + courseOfferingErrors.join('；'));
+    }
     const persistentGraph = normalizeSnapshotPersistentGraph(snapshot, `回退快照“${snapshot.id}”`);
     if (snapshot.storyArchiveGenerationId !== undefined && snapshot.storyArchiveCursor !== undefined) {
         const archiveRepository = await import('./storyArchiveRepository');
@@ -226,6 +245,7 @@ async function applySnapshot(snapshot: GameTurnSnapshot, reloadPortraits = true)
         worldTickRuntime: cloneSerializable(snapshot.world.worldTickRuntime || (await import('../domain/worldTickRuntime')).createEmptyWorldTickRuntimeState(), 'world-tick-runtime'),
         techniqueLibrary: cloneSerializable(snapshot.world.techniqueLibrary || [], 'technique-library'),
         techniqueTemplateExamples: cloneSerializable(snapshot.world.techniqueTemplateExamples || [], 'technique-template-examples'),
+        professionCourseOfferingState: restoredCourseOfferingState,
     });
     useRelationStore.setState({ edges: cloneSerializable(persistentGraph.relationEdges, 'relations') });
     useJournalStore.setState({

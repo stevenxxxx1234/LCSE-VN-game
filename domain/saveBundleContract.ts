@@ -12,6 +12,8 @@ import {
 } from './professionDefinitionLibrary';
 import { validateProfessionQualificationLibraryStateV1 } from './professionQualificationLibrary';
 import { validateProfessionCourseLibraryStateV1 } from './professionCourseCatalog';
+import { validateProfessionCourseOfferingStateV1 } from './professionCourseOfferingRuntime';
+import { PROFESSION_DEFINITION_CATALOG_V1 } from './professionDefinitionCatalog';
 import { validateProfessionBookLibraryStateV1 } from './professionBookCatalog';
 import { validateProfessionToolLibraryStateV1 } from './professionToolCatalog';
 import { validateProfessionFacilityLibraryStateV1 } from './professionFacilityCatalog';
@@ -278,6 +280,34 @@ function normalizePersistedStore(key: string, raw: string, allowLegacyState = fa
       if (courseErrors.length) {
         throw new Error(`职业课程定义库存档无效：${courseErrors.join('；')}`);
       }
+    }
+    const resolveSavedCourseDefinition = (courseId: string, version: number) =>
+      (state.professionCourseLibrary as import('./professionCourseCatalog').ProfessionCourseLibraryStateV1 | undefined)
+        ?.records?.find((row: any) => row?.definition?.id === courseId
+          && row.definition.definitionVersion === version)?.definition || null;
+    const resolveSavedProfessionDefinition = (professionId: string, version: number) => {
+      const saved = (state.professionDefinitionLibrary as import('./professionDefinitionLibrary').ProfessionDefinitionLibraryStateV1 | undefined)
+        ?.records?.find((row: any) => row?.definition?.id === professionId
+          && row.definition.definitionVersion === version)?.definition;
+      if (saved) return saved;
+      return version === 1
+        ? PROFESSION_DEFINITION_CATALOG_V1.find(row => row.id === professionId) || null
+        : null;
+    };
+    optionalShape('professionCourseOfferingState', value => validateProfessionCourseOfferingStateV1({
+      state: value as import('./professionCourseOfferingRuntime').ProfessionCourseOfferingStateV1,
+      resolveCourse: resolveSavedCourseDefinition,
+      resolveProfession: resolveSavedProfessionDefinition,
+      nowWorldHours: Number.MAX_SAFE_INTEGER,
+    }).length === 0);
+    if (state.professionCourseOfferingState !== undefined) {
+      const offeringErrors = validateProfessionCourseOfferingStateV1({
+        state: state.professionCourseOfferingState as import('./professionCourseOfferingRuntime').ProfessionCourseOfferingStateV1,
+        resolveCourse: resolveSavedCourseDefinition,
+        resolveProfession: resolveSavedProfessionDefinition,
+        nowWorldHours: Number.MAX_SAFE_INTEGER,
+      });
+      if (offeringErrors.length) throw new Error('职业课程 Offering/Session 存档无效：' + offeringErrors.join('；'));
     }
     optionalShape('professionBookLibrary', value => validateProfessionBookLibraryStateV1(
       value as import('./professionBookCatalog').ProfessionBookLibraryStateV1,

@@ -92,6 +92,10 @@ import {
     type ProfessionCourseDefinitionV1,
 } from '../domain/professionCourseCatalog';
 import {
+    createEmptyProfessionCourseOfferingStateV1,
+    type ProfessionCourseOfferingStateV1,
+} from '../domain/professionCourseOfferingRuntime';
+import {
     createEmptyProfessionJobProfileLibraryStateV1,
     createProfessionJobProfileDefinitionV1 as applyProfessionJobProfileCreateV1,
     createProfessionJobProfileDefinitionsBulkV1 as applyProfessionJobProfileBulkCreateV1,
@@ -166,6 +170,8 @@ interface WorldState {
         qualificationId: string; expectedVersion: number; retiredAtWorldHours: number;
     }) => Promise<ProfessionQualificationLibraryStateV1>;
     professionCourseLibrary: ProfessionCourseLibraryStateV1;
+    /** PRE-09/V514 authoritative course Offering/Session world state; absent legacy data hydrates empty. */
+    professionCourseOfferingState: ProfessionCourseOfferingStateV1;
     createProfessionCourseDefinition: (input: ProfessionCourseCreateInputV1) => Promise<ProfessionCourseLibraryStateV1>;
     createProfessionCourseDefinitionsBulk: (input: ProfessionCourseBulkCreateInputV1) => Promise<ProfessionCourseLibraryStateV1>;
     updateProfessionCourseDefinition: (input: {
@@ -261,6 +267,7 @@ const initialState = {
     professionDefinitionLibrary: createEmptyProfessionDefinitionLibraryStateV1(),
     professionQualificationLibrary: createEmptyProfessionQualificationLibraryStateV1(),
     professionCourseLibrary: createEmptyProfessionCourseLibraryStateV1(),
+    professionCourseOfferingState: createEmptyProfessionCourseOfferingStateV1(),
     professionBookLibrary: createEmptyProfessionBookLibraryStateV1(),
     professionToolLibrary: createEmptyProfessionToolLibraryStateV1(),
     professionFacilityLibrary: createEmptyProfessionFacilityLibraryStateV1(),

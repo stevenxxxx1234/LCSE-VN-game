@@ -4,6 +4,7 @@ import { validateLcseRuntimeSnapshot } from '../domain/lcse/persistence';
 import { validateWorldTickRuntimeState, type WorldTickRuntimeState } from '../domain/worldTickRuntime';
 import { validateTechniqueDefinitionRecord, type TechniqueDefinitionRecord } from '../domain/techniqueLibraryRules';
 import { validateTechniqueTemplateExampleRecord, type TechniqueTemplateExampleRecord } from '../domain/techniqueTemplateExamples';
+import type { ProfessionCourseOfferingStateV1 } from '../domain/professionCourseOfferingRuntime';
 
 export type GameTurnMode = 'story' | 'interaction' | 'cruise';
 export type GameTurnSnapshotStatus = 'pending' | 'committed' | 'restoring';
@@ -32,7 +33,7 @@ export interface GameTurnSnapshot {
     characterInventories?: { inventories: Record<string, Item[]> };
     /** Added with the system-owned item pool; absent in older snapshots. */
     systemInventory?: { inventory: Item[] };
-    world: { worldEvents: WorldEvent[]; countries: Country[]; cultivationSystemMap: Record<string, number>; worldTickRuntime?: WorldTickRuntimeState; techniqueLibrary?: TechniqueDefinitionRecord[]; techniqueTemplateExamples?: TechniqueTemplateExampleRecord[] };
+    world: { worldEvents: WorldEvent[]; countries: Country[]; cultivationSystemMap: Record<string, number>; worldTickRuntime?: WorldTickRuntimeState; techniqueLibrary?: TechniqueDefinitionRecord[]; techniqueTemplateExamples?: TechniqueTemplateExampleRecord[]; professionCourseOfferingState?: ProfessionCourseOfferingStateV1 };
     relations: { edges: Record<string, unknown> };
     journal: { goals: Goal[]; rumors: Rumor[]; trackedGoalId: string | null };
     eroticStatus: { cards: Record<string, EroticStatusCard> };
@@ -119,6 +120,12 @@ export function validateTurnSnapshotShape(value: unknown): value is GameTurnSnap
         || !isRecord(world.cultivationSystemMap)
         || !Object.values(world.cultivationSystemMap).every(isFiniteNumber)
         || (world.worldTickRuntime !== undefined && !validateWorldTickRuntimeState(world.worldTickRuntime).valid)) return false;
+    if (world.professionCourseOfferingState !== undefined) {
+        const courseState = world.professionCourseOfferingState;
+        if (!isRecord(courseState) || courseState.schemaVersion !== 1
+            || !Number.isSafeInteger(courseState.revision) || courseState.revision < 0
+            || !Array.isArray(courseState.offerings) || courseState.offerings.length > 2_000) return false;
+    }
 
     // Optional for snapshots created before PRE-03 introduced the canonical
     // technique library. When present, every immutable definition/version must
