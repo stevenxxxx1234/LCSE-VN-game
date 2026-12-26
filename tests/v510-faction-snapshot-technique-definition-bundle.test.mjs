@@ -76,6 +76,16 @@ assert.equal(
   'superseded',
   'duplicate snapshots captured at different world times retain the most advanced lifecycle status without treating it as content conflict',
 );
+assert.equal(
+  library.mergeTechniqueDefinitionSnapshotBundle([definition], [definitionV1])[0].status,
+  'superseded',
+  'a newer snapshot advances an existing active definition to superseded',
+);
+assert.equal(
+  library.mergeTechniqueDefinitionSnapshotBundle([definitionV1], [definition])[0].status,
+  'superseded',
+  'an older snapshot cannot reactivate a superseded definition',
+);
 assert.throws(
   () => library.mergeTechniqueDefinitionSnapshotBundle(merged, [
     { ...definitionV1, description: '冲突定义内容' },
