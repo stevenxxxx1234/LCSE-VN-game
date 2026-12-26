@@ -223,11 +223,11 @@ assert.throws(()=>offeringRules.createProfessionCourseOfferingV1({
   sessions:[{sessionId:'session.wrong-mode.v512',scheduledStartWorldHours:210,scheduledEndWorldHours:220}],
 }),/DELIVERY_MODE_NOT_ALLOWED/);
 assert.throws(()=>offeringRules.createProfessionCourseOfferingV1({
-  offeringId:'offering.version.v512',createdByCharacterId:instructor,course:{...course,definitionVersion:2},profession,
+  offeringId:'offering.version.v512',createdByCharacterId:instructor,course:{...course,professionDefinitionVersion:2},profession,
   deliveryMode:'classroom',createdAtWorldHours:190,enrollmentOpenAtWorldHours:195,
   enrollmentCloseAtWorldHours:200,instructorCharacterIds:[instructor],facilityIds:[],
   sessions:[{sessionId:'session.version.v512',scheduledStartWorldHours:210,scheduledEndWorldHours:220}],
-}),/DEFINITION_INVALID/);
+}),/PROFESSION_VERSION_BINDING/);
 assert.throws(()=>offeringRules.appendProfessionCourseOfferingV1({
   state,offering,course,profession,nowWorldHours:222,
 }),/ID_ALREADY_EXISTS/);
