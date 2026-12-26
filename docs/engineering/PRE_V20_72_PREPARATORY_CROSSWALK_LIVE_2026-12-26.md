@@ -8,7 +8,7 @@
 - 开发分支：`feature/pre-01-02-technique-progression`
 - 本文档同步前的源码 HEAD：`bd6146f33ee1acba587ad3cc72c047839edd8da161751bd2bc6ee66e57ee88fa`（PRE-04/V504 服务提取与事务故障注入验收）
 - 本文档同步前仓库 API 最后推送时间：`2026-12-26T16:02:10Z`
-- 最近已完成全量验证：Run #945 / `51972203960`，HEAD `bd6146f33ee1acba587ad3cc72c047839edd8da161751bd2bc6ee66e57ee88fa`，`success`；134/134 steps 完成，覆盖 V496—V504、PRE-09/RES-01—05、全仓 TypeScript、生产构建与既有保护回归。
+- 最近已完成全量验证：Run #950 / `51975539484`，HEAD `dbdb5ad51432b248fbe4dd733a1e2356eb754a5010bbd2e490116ef5d1b8d75e`，`success`；135/135 steps 完成，覆盖 V496—V506、PRE-09/RES-01—05、全仓 TypeScript、生产构建与既有保护回归。
 - Run #938 / `51969284293`，HEAD `e7cb5ec...`，`success`（133/133 steps）；V499、V500、V501、V502、TypeScript、生产构建和既有回归全部通过。
 - Run #939 / `51969638617`，HEAD `77ed74b...`，`success`（134/134 steps）；额外包含 PRE-11/V503 TurnTransaction 中途失败恢复测试，V503 与全部既有回归通过。
 - Run #934 / `51965517578` 在 V499 定向测试因静态测试缺少一个右括号而失败（Node SyntaxError，非生产代码失败）；V496/V497/V498 均已在该次运行通过。该断言已在 `beb79b2e...` 修复。
@@ -39,7 +39,7 @@
 | PRE-05 女性专属物品/能力限制 | 现有可执行的装备使用和能力学习/使用限制已有权威校验与 V411/V335 回归；消耗品通用使用动作当前未实现且 UI 按钮禁用，因此不能把不存在的消费入口声称为已验收 | `domain/femaleOnlyRules.ts`、`domain/equipmentRules.ts`、`domain/itemTransaction.ts`、`domain/abilityRules.ts`、`services/itemTransactionService.ts`、`services/abilityService.ts`；V411/V335 | 女性专属标识仅在使用/装备资格校验，不限制转交、赠送、交易或所有权；V411 覆盖男性装备拒绝、女性允许、旧档缺失标识兼容、非法标识 fail-closed 及转移后标识保留。背包消费品“使用”按钮目前 disabled，仓库无通用 consume/use service，因此当前没有可绕过性别校验的消费执行入口；未来新增该入口必须复用 `validateFemaleOnlyItemUse`。不得为 PRE-05 擅自发明消费品效果或限制所有权流转。PRE-05 对当前已实现功能可确认，完整消耗使用机制仍不是本阶段已实现功能。 |
 | PRE-06 势力准入与职业准入分离 | 实现并有针对性测试 | `tests/v412-faction-profession-admission.test.mjs`、现有 Faction Admission / Profession 校验 | 维持“技能/修为门槛”与“职业身份/职业门槛”独立；仍需纳入跨系统入职和旧存档验收，不建立第三套准入权威。 |
 | PRE-07 领地身份、组织成员、雇佣、贡献与人口/队伍 Cohort | 大部分实现，跨系统验收未闭合 | `domain/factionMembershipRules.ts`、`factionMembershipApplicationRules.ts`、`factionMembershipContributionRules.ts`、`territoryPopulationRules.ts`、`factionCohortRules.ts`、`services/factionCohortMaterializationService.ts`；V413—V445 | A 领地身份、B 组织成员、C 雇佣必须继续独立；V421 读模型测试已合并进 V414，不是缺失单元，禁止重复建 V421 测试/服务。仍需核实 Cohort 转个体后的数量扣减、人物创建和回读跨域闭环，以及军队 Cohort 后续真实执行边界。 |
-| PRE-08 多层组织、总部/分支/子公司、控制权和股权 | 层级、控制权、股权规则及编辑持久化已实现；V502 增加删除前反向引用阻断；合并/导入/恢复级联仍未闭合 | `domain/factionOrganizationStructureRules.ts`、`services/factionIdentityService.ts`、`components/FactionOrganizationEditor.tsx`；V430/V431/V502 | 已有多层 parent 图、显式控制图、独立股权台账和环检测；V502 的 `findFactionOrganizationReferenceBlockers` 在删除前检查 parent/controller/equity-holder/headquarters/diplomacy 五类入边并 fail closed，避免悬空 FactionId；Run #945 全量通过。搬迁保持稳定 FactionId，因此不重写组织图；禁止根据股权自动推导控制权。组织合并尚无独立服务，导入、旧档恢复与存档回读中的引用闭合仍未验证。 |
+| PRE-08 多层组织、总部/分支/子公司、控制权和股权 | 组织身份/成员/职位、parent/control/equity 规则与编辑持久化已实现；V502/V506 完成删除、写入、SaveBundle、Undo 导入和运行时恢复的 FactionId 引用闭合 | `domain/factionOrganizationStructureRules.ts`、`domain/factionMembershipRules.ts`、`domain/factionPositionRules.ts`、`domain/factionAdmissionRules.ts`、`services/factionIdentityService.ts`、`components/FactionOrganizationEditor.tsx`；V430/V431/V433/V436/V438/V440/V442/V443/V451/V502/V506 | V20.72 的组织身份、成员、职位/位阶分离、组织加入与运营职责由现有 Faction/Membership/Position/Admission 域共同承载；V502 删除前检查 parent/controller/equity-holder/headquarters/diplomacy 五类入边；V506 统一验证这些 FactionId 引用并覆盖组织写入、主存档导入、Undo 历史导入和 applySnapshot 恢复，Run #950 全量通过。稳定 FactionId 搬迁不重写组织图，股权不推导控制权。组织财务/产业/招聘/薪酬/长期目标的跨系统验收分别归 PRE-09/PRE-10/PRE-11，不在 PRE-08 重复建模；V20.72 未要求独立“组织合并服务”，不把后续 V20.77 势力兼并提前混入本单元。 |
 | PRE-09 职业定义、Job Profile、资格、课程/书籍/工具/设施资源 | 部分实现，最近闭合点 V495 + RES-05 | `professionDefinitionLibrary`、`professionJobProfileLibrary`、`professionQualificationLibrary`、Course/Book/Tool/Facility Catalog、`professionJobProfileReferenceBindings.ts`、`professionQualificationCharacterLedger.ts`、`professionJobProfileCandidateEligibility.ts`；V467—V495、RES-01—05 | V492—V495 已有候选资格共用门禁、角色持有的资格凭证账本、职业/岗位版本固定和私人服务单一目标。课程/书籍/工具/设施目前以资源元数据和引用核对为主；缺少的实际学习/课程完成/资格签发/工具持有/设施访问证据必须保持 UNKNOWN，不能伪造为合格。需要在后续教育运行时接入前闭合实际资格来源。 |
 | PRE-10 多面试官、1—7 轮、策略评估、薪酬接受与雇佣 | 核心流程已实现并有多项集成测试；阶段未验收 | `services/factionAdmissionInterviewService.ts`、Player Job Interview Rules/Panel、V446—V466；V463 验证仍使用当前 mode-aware GameAction/TurnTransaction | 已实现 1—3 位面试官、最多 7 轮、分支策略与独立锁定、最终薪酬报价接受回执及 C 层正式雇佣绑定。仍需端到端核实人物/关系回读、资金/岗位配额/合同和中断恢复；不得由叙事文本直接转账、转物品、入职或改关系。破格应聘仅主角可用。 |
 | PRE-11 多年巡航与 NPC/世界同步 | V500 时间跨度和 24 小时标准 Tick 切片、V501 顺序执行器/重放键/失败停止、V503 外层 TurnTransaction 中途失败恢复均已提交并通过 CI；V500 旧内联命令键测试断言已按 V501 执行器边界修正；真实长跨度世界结果与 NPC 业务状态守恒仍未闭合 | `domain/storyCruiseRules.ts`、`components/GameScreen.tsx`、`domain/gameActionContract.ts`、`services/actionHandler.ts`、`domain/worldScheduler.ts`、`domain/worldTickRuntime.ts`；V207/V372/V378/V500/V501 | 巡航读取现有时间控件（360 天/游戏年），最长 20 游戏年；每个不超过 24h 的切片复用原有权威 Tick，普通 Tick 十年上限、LOD 1/6/24/168 小时、每 Tick 32 项预算不变；末尾仅触发一次世界叙事事件。V501 抽出严格顺序执行器，按 requestId+sliceIndex 生成稳定子命令 ID，重放时键一致，单片失败立即停止并向原外层 TurnTransaction 抛错。V503 使用真实 `turnTransaction.ts` 与 V501 executor harness 注入第二切片失败，验证外层事务回滚世界时间、worldTickRuntime、worldEvents、GameStore、Archive Cursor、pending scenes、巡航标志和事务锁；这证明执行器/事务恢复路径，不等于浏览器端到端或真实多年模拟验收。AI 巡航正文仍先生成整批再运行每日切片，未证明逐年叙事幕与世界状态交错同步；仍需真实 1 年/10 年运行、薪资/工作/社交/关系/年度汇总/世界事件和归档时间线守恒、事务回滚/恢复/重放及浏览器存档读回。V500/V501/V502/V503/V504 已由 Run #945（134/134）全量验证通过。 |
@@ -136,7 +136,7 @@
 - Run #944 的 V499 测试曾因服务提取后仍从 actionHandler 查找结算表达式而失败；V499-R2 已改为检查 `dualCultivationSettlementService.ts`，未改变生产数值规则。Run #945 验证该修复。
 
 
-## 16. PRE-08/V506 Faction 引用闭合（已提交，待 CI）
+## 16. PRE-08/V506 Faction 引用闭合（已提交并通过 CI）
 
 - 将原有 parent/controller/equity 图校验扩展为统一 `validateFactionOrganizationReferenceClosure`，额外验证 `headquartersFactionId` 与 diplomacy `targetFactionId` 指向的 FactionId 仍存在；不把股权推导为控制权，不修改 A/B/C 成员或职业雇佣语义。
 - `saveFactionOrganization` 的组织变更、完整 SaveBundle 主世界导入、Undo 历史导入和实际 `applySnapshot` 恢复均调用同一引用闭合规则；验证在恢复任何 live store 之前执行。
@@ -165,10 +165,17 @@
 ## 20. PRE-08/V506-R2 全量门禁触发
 
 - V506 功能断言已在 Run #947 中通过；同一运行的 V228 历史源码守卫因旧原子写入函数名而失败，已更新为当前 StoryArchive 激活事务边界。
-- 为确保修订后的 V228/V506 功能测试与源码守卫进入受保护工作流，CI step 已明确标记为 V506-R2，下一次 workflow 将重新执行该完整 preflight 脚本。
+- 为确保修订后的 V228/V506 功能测试与源码守卫进入受保护工作流，CI step 已明确标记为 V506-R2；Run #950 已执行该完整 preflight 脚本并通过。
 
 
 ## 21. PRE-08/V506 组织编辑器契约同步
 
 - Run #948 在 V431 组织编辑器测试处失败，原因是该源码守卫仍查找旧的 `validateFactionOrganizationStructure(nextCountries)`，而组织保存现在有意统一使用更强的 `validateFactionOrganizationReferenceClosure(nextCountries)`。
 - 已将 V431 的领域断言与保存前验证顺序守卫更新为完整引用闭合函数，并明确标注 CI step；组织保存行为不回退到较弱校验。
+
+
+## 22. PRE-08/V506 阶段验收回执
+
+- 最新仓库 API 审计 HEAD：`dbdb5ad51432b248fbe4dd733a1e2356eb754a5010bbd2e490116ef5d1b8d75e`；最后推送时间：`2026-12-26T16:29:40Z`。
+- Run #950 / `51975539484`：`success`，135/135 steps。V431 组织编辑器契约、V502 删除引用阻断、V506 主存档/Undo 导入/恢复引用闭合均通过；既有 V430/V433/V436/V438/V440/V442/V443/V451 组织、成员、职位与运营相关回归通过。
+- PRE-08 的 FactionId 结构引用闭合可以标记为已验证。仍需在阶段总验收中检查 Character 类型股权持有人与人物权威记录的跨域引用是否应进一步校验；不得在未明确历史角色/已故角色语义前擅自拒绝旧数据。
