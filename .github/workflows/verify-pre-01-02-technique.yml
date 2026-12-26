@@ -8,6 +8,12 @@ on:
       - .github/workflows/verify-pre-01-02-technique.yml
       - types.ts
       - domain/techniqueProgressionRules.ts
+      - domain/professionJobProfileCandidateEligibility.ts
+      - domain/npcJobSearchRules.ts
+      - services/npcJobSearchService.ts
+      - services/npcJobApplicationService.ts
+      - services/professionalService.ts
+      - tests/v492-profession-job-profile-candidate-eligibility.test.mjs
       - domain/techniqueTemplateRules.ts
       - domain/techniqueLibraryRules.ts
       - domain/gameCommand.ts
@@ -766,6 +772,9 @@ jobs:
 
       - name: Run V491b PRE-09 exact vacancy activation runtime integration
         run: npm run test:v491b-profession-job-profile-vacancy-activation-integration
+
+      - name: Run V492 PRE-09 bound Job Profile candidate eligibility runtime
+        run: npm run test:v492-profession-job-profile-candidate-eligibility
 
       - name: Run PRE-09 RES-01 separate Profession Book and Tool metadata catalogs
         run: npm run test:pre09-resource-book-tool-catalogs

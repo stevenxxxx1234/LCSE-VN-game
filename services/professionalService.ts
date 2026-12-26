@@ -17,6 +17,8 @@ import { validateFactionPositionPolicy } from '../domain/factionPositionRules';
 import { applyFactionMembershipServiceDelivery } from '../domain/factionMembershipContributionRules';
 import { applyFactionPositionServiceDelivery } from '../domain/factionPositionRules';
 import { quotePlayerInterviewSalaryV1, type InterviewSalaryQuoteBoundV1 } from '../domain/playerJobInterviewSalaryPolicy';
+import type { FactionJobOpening } from '../domain/v215ModelExtensions';
+import { inspectProfessionJobProfileCandidateEligibilityV1 } from '../domain/professionJobProfileCandidateEligibility';
 import '../domain/v427ModelExtensions';
 
 function findCharacter(id: string): Character {
@@ -29,6 +31,17 @@ function locateFaction(countries: readonly Country[], factionId: string) {
   const matches = allWorldFactions(countries).filter(row => row.id === factionId).map(faction => ({ countryId: '', cityId: '', faction }));
   if (matches.length > 1) throw new Error(`招聘单位 ID ${factionId} 不唯一，已拒绝雇佣操作`);
   return matches[0] || null;
+}
+
+function assertProfessionJobProfileCandidateEligible(character: Character, opening: FactionJobOpening): void {
+  const world = useWorldStore.getState();
+  const result = inspectProfessionJobProfileCandidateEligibilityV1({
+    character, opening,
+    professionJobProfileLibrary: world.professionJobProfileLibrary,
+    professionDefinitionLibrary: world.professionDefinitionLibrary,
+  });
+  if (result.status === 'BLOCKED') throw new Error('PROFESSION_JOB_PROFILE_CANDIDATE_BLOCKED:' + result.reasons.join('|'));
+  if (result.status === 'UNKNOWN') throw new Error('PROFESSION_JOB_PROFILE_CANDIDATE_UNKNOWN:' + result.reasons.join('|'));
 }
 
 function createServiceDeliveryAttemptEventId(): string {
@@ -136,6 +149,7 @@ export async function hireCharacterToFaction(input: {
     if (jobOpening.title !== name || jobOpening.description !== description || !salaryBindingValid
       || jobOpening.positionTier !== input.tier || jobOpening.requiredSkillCategory !== requiredSkillCategory
       || jobOpening.requiredSkillSubCategory !== requiredSkillSubCategory) throw new Error('岗位合同参数与公开招聘条件或已接受薪酬报价不一致。');
+    assertProfessionJobProfileCandidateEligible(employee, jobOpening);
   } else if (input.interviewSalaryQuote) {
     throw new Error('正式雇佣的面试薪酬报价必须绑定公开招聘岗位。');
   }
@@ -202,6 +216,7 @@ export async function hireCharacterToFaction(input: {
       const latestEmployerBalance = latestFaction?.faction.assets?.currency ?? 0;
       const latestPayrollCommitment = latestFaction ? calculateOneMonthPayrollCommitment(useCharacterStore.getState().getAllCharacters(), input.factionId, input.annualSalary) : Number.MAX_SAFE_INTEGER;
       const latestOpening = input.jobOpeningId ? latestFaction?.faction.jobOpenings?.find(row => row.id === input.jobOpeningId) : undefined;
+      if (latestOpening) assertProfessionJobProfileCandidateEligible(latestEmployee, latestOpening);
       const latestSalaryBindingValid = !input.jobOpeningId ? !input.interviewSalaryQuote
         : !!latestOpening && (input.interviewSalaryQuote
           ? isValidInterviewSalaryQuoteForHire(input.interviewSalaryQuote, latestOpening, input.annualSalary, input.jobOpeningId)

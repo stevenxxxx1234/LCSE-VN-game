@@ -1,0 +1,88 @@
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
+const require=createRequire(import.meta.url);
+const evaluator=require('../.test-build/domain/professionJobProfileCandidateEligibility.js');
+const catalog=require('../.test-build/domain/professionDefinitionCatalog.js');
+const dl=require('../.test-build/domain/professionDefinitionLibrary.js');
+const pl=require('../.test-build/domain/professionJobProfileLibrary.js');
+const {SkillType}=require('../.test-build/types.js');
+const seed=catalog.PROFESSION_DEFINITION_CATALOG_V1.find(x=>x.id==='profession.life.legal-services');
+assert.ok(seed);
+const pid='profession.custom.v492', jid='job-profile.custom.v492';
+const node=seed.skillTree.nodes.find(x=>x.skillCategory==='life_profession'&&x.minimumSkillTier<=8);
+assert.ok(node);
+function owner(options={}) {
+ const definition={...structuredClone(seed),id:pid,definitionVersion:1,lifecycle:'template',jobProfileIds:[jid],
+  qualificationIds:options.qualificationIds||[],courseIds:options.courseIds||[],bookIds:[],toolIds:[],facilityIds:[],
+  femaleOnly:options.femaleOnly??false,templateClass:options.femaleOnly?'female-exclusive':'standard',
+  entryRequirements:{...structuredClone(seed.entryRequirements),genderEligibility:options.femaleOnly?'female-only':'any',
+   requiredSkillNodeIds:[],requiredQualificationIds:options.entryQualifications||[],prerequisiteProfessionDefinitionIds:[],
+   minimumAptitudeTier:options.minimumAptitudeTier,minimumCultivationTier:options.minimumCultivationTier},
+  provenance:{sourceKind:'player-authored',sourceId:pid,createdUnderCatalogVersion:1}};
+ return dl.createProfessionDefinitionV1(dl.createEmptyProfessionDefinitionLibraryStateV1(),
+  {definition,source:'manual',createdAtWorldHours:1});
+}
+function draft(professions,options={}) {
+ const definition={schemaVersion:1,definitionVersion:1,id:jid,displayName:'法律服务岗位标准',
+  description:'要求具备指定专业能力。',lifecycle:'draft',professionDefinitionId:pid,professionDefinitionVersion:1,
+  careerTrack:'life',minimumCareerGrade:options.minimumCareerGrade||1,
+  skillRequirements:options.skillRequirements===undefined?[{skillNodeId:node.nodeId,
+   minimumSkillTier:Math.max(2,node.minimumSkillTier),required:true}]:options.skillRequirements,
+  requiredQualificationIds:options.requiredQualificationIds||[],requiredCourseIds:options.requiredCourseIds||[],
+  requiredBookIds:[],requiredToolIds:[],requiredFacilityIds:[],responsibilities:['执行专业岗位职责'],tags:['法律服务'],
+  lockedFields:['professionDefinitionId','professionDefinitionVersion','careerTrack','minimumCareerGrade','skillRequirements',
+   'requiredQualificationIds','requiredCourseIds','requiredBookIds','requiredToolIds','requiredFacilityIds'],
+  provenance:{sourceKind:'player-authored',sourceId:jid,catalogVersion:1}};
+ return pl.createProfessionJobProfileDefinitionV1(pl.createEmptyProfessionJobProfileLibraryStateV1(),professions,
+  {definition,source:'manual',createdAtWorldHours:2});
+}
+const opening0={id:'opening.v492',title:'法律顾问',description:'提供专业法律服务。',
+ requiredSkillCategory:node.skillCategory,requiredSkillSubCategory:node.skillSubCategory,
+ minimumSkillTier:1,positionTier:1,annualSalary:10000,openingsRemaining:1,active:true,
+ professionJobProfileId:jid,professionJobProfileVersion:1};
+function activate(professions,profiles){return pl.activateProfessionJobProfileForVacancyV1(profiles,professions,{
+ profileId:jid,expectedVersion:1,factionId:'faction.v492',openingId:opening0.id,opening:opening0,
+ openingSnapshotFingerprint:pl.fingerprintProfessionJobOpeningSnapshotV1(opening0),
+ activatedByCharacterId:'character.v492-admin',activatedAtWorldHours:3});}
+const defs=owner(), profiles=activate(defs,draft(defs)), opening={...opening0,professionJobProfileVersion:2};
+const skill={id:'skill.v492.legal',name:'法律服务',description:'专业技能。',type:SkillType.LIFE,
+ tier:Math.max(3,node.minimumSkillTier+1),subTier:1,currentEP:0,category:node.skillCategory,subCategory:node.skillSubCategory};
+const actor={characterId:'character.v492-applicant',name:'申请人',gender:'女性',lifeStatus:'alive',skills:[skill],
+ professions:[],combatStats:{cultivationLevel:{tier:1}}};
+const run=(character=actor,vacancy=opening,jobProfiles=profiles,professionDefs=defs)=>evaluator.inspectProfessionJobProfileCandidateEligibilityV1({
+ character,opening:vacancy,professionJobProfileLibrary:jobProfiles,professionDefinitionLibrary:professionDefs});
+assert.equal(run().status,'ELIGIBLE');
+assert.equal(run(undefined).status,'UNKNOWN');
+assert.equal(run(actor,{...opening0,professionJobProfileVersion:undefined}).status,'BLOCKED');
+assert.equal(evaluator.inspectProfessionJobProfileCandidateEligibilityV1({character:actor,opening,professionDefinitionLibrary:defs}).status,'UNKNOWN');
+assert.equal(run(actor,{...opening,professionJobProfileVersion:1}).status,'BLOCKED');
+assert.equal(run(actor,{...opening0,professionJobProfileId:undefined,professionJobProfileVersion:undefined}).status,'NOT_REQUIRED');
+assert.equal(run({...actor,skills:[{...skill,tier:1}]}).status,'BLOCKED');
+assert.ok(run({...actor,skills:[{...skill,tier:1}]}).reasons.some(x=>x.startsWith('REQUIRED_SKILL_NODE_NOT_SATISFIED:')));
+const femaleDefs=owner({femaleOnly:true}),femaleProfiles=activate(femaleDefs,draft(femaleDefs,{skillRequirements:[]}));
+const femaleResult=evaluator.inspectProfessionJobProfileCandidateEligibilityV1({character:{...actor,gender:'男性'},opening,
+ professionJobProfileLibrary:femaleProfiles,professionDefinitionLibrary:femaleDefs});
+assert.equal(femaleResult.status,'BLOCKED');assert.ok(femaleResult.reasons.includes('CANDIDATE_GENDER_NOT_ELIGIBLE'));
+const careerDefs=owner(),careerProfiles=activate(careerDefs,draft(careerDefs,{minimumCareerGrade:2,skillRequirements:[]}));
+assert.equal(evaluator.inspectProfessionJobProfileCandidateEligibilityV1({character:actor,opening,
+ professionJobProfileLibrary:careerProfiles,professionDefinitionLibrary:careerDefs}).status,'UNKNOWN');
+const qualDefs=owner({qualificationIds:['qualification.v492']}),qualProfiles=activate(qualDefs,draft(qualDefs,{
+ requiredQualificationIds:['qualification.v492'],skillRequirements:[]}));
+const qualGate=evaluator.inspectProfessionJobProfileCandidateEligibilityV1({character:actor,opening,
+ professionJobProfileLibrary:qualProfiles,professionDefinitionLibrary:qualDefs});
+assert.equal(qualGate.status,'UNKNOWN');assert.ok(qualGate.reasons.includes('QUALIFICATION_OR_CAREER_HISTORY_EVIDENCE_NOT_MATERIALIZED'));
+const courseDefs=owner({courseIds:['course.v492']}),courseProfiles=activate(courseDefs,draft(courseDefs,{
+ requiredCourseIds:['course.v492'],skillRequirements:[]}));
+assert.equal(evaluator.inspectProfessionJobProfileCandidateEligibilityV1({character:actor,opening,
+ professionJobProfileLibrary:courseProfiles,professionDefinitionLibrary:courseDefs}).status,'UNKNOWN');
+const search=readFileSync('domain/npcJobSearchRules.ts','utf8');
+const searchSvc=readFileSync('services/npcJobSearchService.ts','utf8');
+const appSvc=readFileSync('services/npcJobApplicationService.ts','utf8');
+const hireSvc=readFileSync('services/professionalService.ts','utf8');
+assert.match(search,/inspectProfessionJobProfileCandidateEligibilityV1/);assert.match(search,/unknownProfileCount/);
+assert.match(searchSvc,/professionJobProfileLibrary: world\.professionJobProfileLibrary/);
+assert.match(appSvc,/NPC_JOB_APPLICATION_JOB_PROFILE_UNKNOWN/);
+assert.match(hireSvc,/PROFESSION_JOB_PROFILE_CANDIDATE_BLOCKED/);
+assert.match(hireSvc,/if \(latestOpening\) assertProfessionJobProfileCandidateEligible/);
+console.log('PRE-09/V492 bound Job Profile candidate gate and C-layer hire boundary — PASS');

@@ -13,6 +13,11 @@ export function discoverNpcJobOpenings(characterId: string): NpcJobSearchResult 
     return { verdict: 'UNKNOWN', candidates: [], rejectedCount: 0,
       reason: matches.length ? 'NPC_JOB_SEARCH_CHARACTER_ID_AMBIGUOUS' : 'NPC_JOB_SEARCH_CHARACTER_NOT_FOUND' };
   }
-  return discoverNpcJobOpeningCandidates({ character: matches[0], countries: useWorldStore.getState().countries,
-    characters: useCharacterStore.getState().getAllCharacters() });
+  const world = useWorldStore.getState();
+  return discoverNpcJobOpeningCandidates({
+    character: matches[0], countries: world.countries,
+    characters: useCharacterStore.getState().getAllCharacters(),
+    professionJobProfileLibrary: world.professionJobProfileLibrary,
+    professionDefinitionLibrary: world.professionDefinitionLibrary,
+  });
 }

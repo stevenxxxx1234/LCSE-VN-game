@@ -2,6 +2,9 @@ import type { Character, Country, Faction, Skill } from '../types';
 import '../domain/v215ModelExtensions';
 import type { FactionJobOpening } from './v215ModelExtensions';
 import { calculateOneMonthPayrollCommitment, validateFactionJobOpening, validateProfessionRoleSkill } from './professionRules';
+import type { ProfessionDefinitionLibraryStateV1 } from './professionDefinitionLibrary';
+import type { ProfessionJobProfileLibraryStateV1 } from './professionJobProfileLibrary';
+import { inspectProfessionJobProfileCandidateEligibilityV1 } from './professionJobProfileCandidateEligibility';
 
 export interface NpcJobOpeningCandidate {
   factionId: string;
@@ -40,6 +43,8 @@ export function discoverNpcJobOpeningCandidates(input: {
   character: Character | undefined;
   countries: readonly Country[] | undefined;
   characters: readonly Character[] | undefined;
+  professionJobProfileLibrary?: ProfessionJobProfileLibraryStateV1;
+  professionDefinitionLibrary?: ProfessionDefinitionLibraryStateV1;
 }): NpcJobSearchResult {
   const character = input.character;
   if (!character || !character.characterId || !Array.isArray(character.skills)
@@ -60,6 +65,7 @@ export function discoverNpcJobOpeningCandidates(input: {
   for (const row of factionRows) factionIdCounts.set(row.faction.id, (factionIdCounts.get(row.faction.id) || 0) + 1);
   const candidates: NpcJobOpeningCandidate[] = [];
   let rejectedCount = 0;
+  let unknownProfileCount = 0;
 
   for (const row of factionRows) {
     const faction = row.faction as Faction;
@@ -76,6 +82,16 @@ export function discoverNpcJobOpeningCandidates(input: {
         || !opening.active || opening.openingsRemaining <= 0
         || !Number.isSafeInteger(faction.tier) || faction.tier < opening.positionTier) {
         rejectedCount += 1;
+        continue;
+      }
+      const eligibility = inspectProfessionJobProfileCandidateEligibilityV1({
+        character, opening,
+        professionJobProfileLibrary: input.professionJobProfileLibrary,
+        professionDefinitionLibrary: input.professionDefinitionLibrary,
+      });
+      if (eligibility.status === 'BLOCKED' || eligibility.status === 'UNKNOWN') {
+        rejectedCount += 1;
+        if (eligibility.status === 'UNKNOWN') unknownProfileCount += 1;
         continue;
       }
       let payrollCommitment: number;
@@ -105,6 +121,11 @@ export function discoverNpcJobOpeningCandidates(input: {
 
   candidates.sort((a, b) => b.annualSalary - a.annualSalary || b.positionTier - a.positionTier
     || compareText(a.factionId, b.factionId) || compareText(a.openingId, b.openingId));
-  return { verdict: candidates.length ? 'ELIGIBLE' : 'NO_MATCH', candidates, rejectedCount,
-    ...(candidates.length ? {} : { reason: 'NO_ELIGIBLE_OPENING_FOUND' }) };
+  return {
+    verdict: candidates.length ? 'ELIGIBLE' : unknownProfileCount > 0 ? 'UNKNOWN' : 'NO_MATCH',
+    candidates, rejectedCount,
+    ...(candidates.length ? {} : {
+      reason: unknownProfileCount > 0 ? 'NPC_JOB_SEARCH_PROFILE_EVIDENCE_UNKNOWN' : 'NO_ELIGIBLE_OPENING_FOUND',
+    }),
+  };
 }

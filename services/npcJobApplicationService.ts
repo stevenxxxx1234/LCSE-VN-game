@@ -3,6 +3,7 @@ import type { Character, Country, Faction } from '../types';
 import '../domain/v213ModelExtensions';
 import type { FactionJobApplication } from '../domain/v213ModelExtensions';
 import { validateFactionJobOpening, calculateOneMonthPayrollCommitment, validateProfessionRoleSkill } from '../domain/professionRules';
+import { inspectProfessionJobProfileCandidateEligibilityV1 } from '../domain/professionJobProfileCandidateEligibility';
 import { buildNpcJobApplication, createNpcJobApplicationId, findExistingNpcJobApplication } from '../domain/npcJobApplicationRules';
 import { discoverNpcJobOpenings } from './npcJobSearchService';
 import { executeAuthoritativeMutation } from './authoritativeMutation';
@@ -60,7 +61,8 @@ export async function submitNpcJobApplication(input: {
     parameters: { applicationId, factionId: input.factionId, jobOpeningId: input.jobOpeningId, skillId: input.skillId, submittedAtHours: now },
     beforeExecute: async () => {
       const character = findCharacter(input.characterId);
-      const countries = useWorldStore.getState().countries;
+      const world = useWorldStore.getState();
+      const countries = world.countries;
       const faction = locateFaction(countries, input.factionId);
       if (useGameStore.getState().gameTimeInHours !== now) throw new Error('提交期间世界时间变化，求职申请需要重新评估。');
       if (character.lifeStatus !== 'alive' || hasActiveEmployment(character)) throw new Error('NPC 已死亡或已入职，不能提交求职申请。');
@@ -71,6 +73,13 @@ export async function submitNpcJobApplication(input: {
       const opening = openings[0];
       if (validateFactionJobOpening(opening).length || !opening.active || opening.openingsRemaining <= 0
         || faction.tier < opening.positionTier) throw new Error('招聘岗位已关闭、名额已满或组织等阶不足。');
+      const eligibility = inspectProfessionJobProfileCandidateEligibilityV1({
+        character, opening,
+        professionJobProfileLibrary: world.professionJobProfileLibrary,
+        professionDefinitionLibrary: world.professionDefinitionLibrary,
+      });
+      if (eligibility.status === 'BLOCKED') throw new Error('NPC_JOB_APPLICATION_JOB_PROFILE_BLOCKED:' + eligibility.reasons.join('|'));
+      if (eligibility.status === 'UNKNOWN') throw new Error('NPC_JOB_APPLICATION_JOB_PROFILE_UNKNOWN:' + eligibility.reasons.join('|'));
       const skill = character.skills.find(row => row.id === input.skillId) as any;
       const qualification = validateProfessionRoleSkill({ skill, minimumTier: opening.positionTier,
         requiredCategory: opening.requiredSkillCategory, requiredSubCategory: opening.requiredSkillSubCategory,
