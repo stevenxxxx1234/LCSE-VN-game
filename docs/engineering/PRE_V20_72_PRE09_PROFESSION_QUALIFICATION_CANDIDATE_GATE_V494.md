@@ -22,3 +22,7 @@
 
 ## Verification
 Adds `test:v494-profession-qualification-candidate-gate` to the blocking workflow. Coverage includes active matching credential, empty/absent ledger, invalid fingerprint, missing world time, exact expiry boundary, revocation and wrong-profession mismatch.
+
+
+## V494-R1 test-harness correction
+The test now uses `null` (not `undefined`) for the missing world-hour case, because the local helper's default parameter otherwise replaces `undefined` with the normal world-hour. The expiry boundary now evaluates the *same expired credential* immediately before and at its expiry hour. The compilation command also includes the model-extension files used by the established V492 strict test compilation. Runtime policy is unchanged.

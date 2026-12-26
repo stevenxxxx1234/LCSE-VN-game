@@ -87,7 +87,7 @@ assert.equal(inspect({...candidate,professionQualificationCredentials:[]}).statu
 assert.ok(inspect({...candidate,professionQualificationCredentials:[]}).reasons
  .includes('REQUIRED_PROFESSION_QUALIFICATION_NOT_HELD:'+qualificationId));
 assert.equal(inspect({...candidate,professionQualificationCredentials:undefined}).status,'UNKNOWN');
-assert.equal(inspect(candidate,undefined).status,'UNKNOWN');
+assert.equal(inspect(candidate,null).status,'UNKNOWN');
 assert.equal(inspect({...candidate,professionQualificationCredentials:[{...credential,evidenceFingerprint:'00000000'}]}).status,'UNKNOWN');
 
 const otherProfessionCredential=qualificationRules.createProfessionQualificationCredentialV1({
@@ -100,8 +100,9 @@ const otherProfessionCredential=qualificationRules.createProfessionQualification
 });
 assert.equal(inspect({...candidate,professionQualificationCredentials:[otherProfessionCredential]}).status,'BLOCKED');
 const expiredCredential={...credential,expiresAtWorldHours:490};
-assert.equal(inspect({...candidate,professionQualificationCredentials:[expiredCredential]}).status,'BLOCKED');
-assert.equal(inspect(candidate,490).status,'BLOCKED');
+const expiredCandidate={...candidate,professionQualificationCredentials:[expiredCredential]};
+assert.equal(inspect(expiredCandidate,489).status,'ELIGIBLE','credential is active immediately before expiry');
+assert.equal(inspect(expiredCandidate,490).status,'BLOCKED','credential is expired at its exact expiry hour');
 const revoked=qualificationRules.revokeProfessionQualificationCredentialV1({
  credential,revokedAtWorldHours:450,revokedByCharacterId:'character.registry.v494',
  reason:'复核后确认原考核不符合要求，撤销资格证明。',requestId:'request:custom:revoke494'
