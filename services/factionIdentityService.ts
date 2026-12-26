@@ -14,7 +14,7 @@ import { validateFactionMembershipPolicy } from '../domain/factionMembershipRule
 import type { FactionPositionPolicy, FactionPositionRoleKind } from '../domain/factionPositionRules';
 import { validateFactionPositionPolicy } from '../domain/factionPositionRules';
 import type { FactionOrganizationStructureV1 } from '../domain/factionOrganizationStructureRules';
-import { validateFactionOrganizationStructure } from '../domain/factionOrganizationStructureRules';
+import { findFactionOrganizationReferenceBlockers, validateFactionOrganizationStructure } from '../domain/factionOrganizationStructureRules';
 import '../domain/v430ModelExtensions';
 import '../domain/v427ModelExtensions';
 import { prepareFactionMembershipDeparture } from '../domain/factionMembershipLifecycleRules';
@@ -961,10 +961,12 @@ export async function deleteFactionOrganization(factionId: string): Promise<void
     if (ownershipMirrors.length) {
       throw new Error(`该势力仍被 ${ownershipMirrors.length} 个角色资产镜像引用。请先完成组织所有权/资产登记处理，再删除势力。`);
     }
-    const allFactions = allWorldFactions(countries);
-    if (allFactions.some(row => row.id !== factionId && (row.headquartersFactionId === factionId
-      || (row.diplomacy || []).some(edge => edge.targetFactionId === factionId)))) {
-      throw new Error('其他组织仍将该势力作为总部或外交关系对象，暂不能删除。');
+    const referenceBlockers = findFactionOrganizationReferenceBlockers(countries, factionId);
+    if (referenceBlockers.length) {
+      const summary = referenceBlockers.map(row =>
+        `${row.sourceFactionName || row.sourceFactionId}（${row.relationKind}）`,
+      ).join('、');
+      throw new Error(`其他组织仍引用该势力（${summary}），请先解除父级、控制权、股权或关系引用后再删除。`);
     }
     const currency = located.faction.assets?.currency;
     if (currency !== undefined && currency !== null && (!Number.isFinite(Number(currency)) || Number(currency) !== 0)) {

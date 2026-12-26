@@ -81,6 +81,15 @@ const world = [
   },
 ];
 
+const blockers = rules.findFactionOrganizationReferenceBlockers(world, headquartersId);
+assert.ok(blockers.some(row => row.sourceFactionId === regionalBranchId && row.relationKind === 'parent'));
+assert.ok(blockers.some(row => row.sourceFactionId === regionalBranchId && row.relationKind === 'controller'));
+assert.ok(blockers.some(row => row.sourceFactionId === subsidiaryId && row.relationKind === 'equity-holder'));
+assert.ok(blockers.some(row => row.sourceFactionId === subsidiaryId && row.relationKind === 'parent'));
+assert.ok(blockers.some(row => row.sourceFactionId === subsidiaryId && row.relationKind === 'controller'));
+assert.ok(blockers.some(row => row.sourceFactionId === majorityOwnedButUncontrolled.id && row.relationKind === 'equity-holder'));
+assert.equal(rules.findFactionOrganizationReferenceBlockers(world, 'faction:v430:unreferenced').length, 0);
+
 const valid = rules.validateFactionOrganizationStructure(world);
 assert.equal(valid.ok, true, valid.errors.join(';'));
 assert.equal(valid.structureCount, 6);

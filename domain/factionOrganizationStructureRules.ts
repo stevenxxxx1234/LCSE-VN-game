@@ -280,3 +280,59 @@ export function getFactionOrganizationStructure(
     equityHoldings: structure.equityHoldings.map(row => ({ ...row })),
   } : undefined;
 }
+
+export type FactionOrganizationReferenceKind =
+  | 'parent'
+  | 'controller'
+  | 'equity-holder'
+  | 'headquarters'
+  | 'diplomacy-target';
+
+export interface FactionOrganizationReferenceBlocker {
+  sourceFactionId: string;
+  sourceFactionName: string;
+  targetFactionId: string;
+  relationKind: FactionOrganizationReferenceKind;
+}
+
+/**
+ * Find incoming FactionId references that would become dangling if a faction
+ * were removed. Parent hierarchy, control, equity, headquarters and diplomacy
+ * remain separate relationship types.
+ */
+export function findFactionOrganizationReferenceBlockers(
+  worldCountries: readonly Country[],
+  targetFactionId: string,
+): FactionOrganizationReferenceBlocker[] {
+  if (typeof targetFactionId !== 'string' || !targetFactionId.trim()) {
+    throw new Error('FACTION_ORGANIZATION_REFERENCE_TARGET_INVALID');
+  }
+  const blockers: FactionOrganizationReferenceBlocker[] = [];
+  for (const faction of allWorldFactions(worldCountries)) {
+    if (faction.id === targetFactionId) continue;
+    const structure = (faction as Faction & { organizationStructure?: FactionOrganizationStructureV1 }).organizationStructure;
+    const push = (relationKind: FactionOrganizationReferenceKind) => blockers.push({
+      sourceFactionId: faction.id,
+      sourceFactionName: faction.name,
+      targetFactionId,
+      relationKind,
+    });
+    if (structure?.parentFactionId === targetFactionId) push('parent');
+    if (Array.isArray(structure?.controllerFactionIds)
+      && structure.controllerFactionIds.includes(targetFactionId)) push('controller');
+    if (Array.isArray(structure?.equityHoldings)
+      && structure.equityHoldings.some(row => row.holderKind === 'faction' && row.holderId === targetFactionId)) {
+      push('equity-holder');
+    }
+    if ((faction as Faction & { headquartersFactionId?: string }).headquartersFactionId === targetFactionId) {
+      push('headquarters');
+    }
+    if ((faction.diplomacy || []).some(edge => edge.targetFactionId === targetFactionId)) {
+      push('diplomacy-target');
+    }
+  }
+  return blockers.sort((a, b) =>
+    a.sourceFactionId.localeCompare(b.sourceFactionId)
+    || a.relationKind.localeCompare(b.relationKind),
+  );
+}

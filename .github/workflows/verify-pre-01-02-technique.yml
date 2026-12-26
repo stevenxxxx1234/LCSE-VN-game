@@ -22,6 +22,7 @@ on:
       - tests/v499-dual-cultivation-passive-offset.test.mjs
       - tests/v500-story-cruise-simulation.test.mjs
       - tests/v501-story-cruise-executor.test.mjs
+      - tests/v502-faction-delete-reference-guard.test.mjs
       - domain/storyCruiseRules.ts
       - docs/engineering/PRE_V20_72_PRE04_DUAL_CULTIVATION_AUTHORITATIVE_SETTLEMENT_V497.md
       - domain/professionPrivateServiceRules.ts
@@ -844,6 +845,9 @@ jobs:
 
       - name: Run V501 PRE-11 sequential cruise execution and retry keys
         run: npm run test:v501-story-cruise-sequential-executor
+
+      - name: Run V502 PRE-08 faction delete reference guard
+        run: npm run test:v502-faction-delete-reference-guard
 
       - name: Run V442 TerritoryPopulation demographics and profile validation
         run: npm run test:v442-territory-population-model
