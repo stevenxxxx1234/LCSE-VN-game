@@ -64,6 +64,7 @@ on:
       - services/turnSnapshotContract.ts
       - services/turnTransaction.ts
       - domain/saveBundleContract.ts
+      - domain/saveBundlePreflight.ts
       - tests/v514-profession-course-world-persistence.test.mjs
       - tests/v512-profession-course-offering-runtime.test.mjs
       - docs/engineering/PRE_V20_72_PRE09_PROFESSION_COURSE_COMPLETION_LEDGER_V511.md

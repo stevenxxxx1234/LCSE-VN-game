@@ -10,7 +10,7 @@
 ## Changes
 
 1. `WorldStore.professionCourseOfferingState` is a single versioned state initialized by `createEmptyProfessionCourseOfferingStateV1`; Zustand persistence keeps it inside the existing `visualNovelWorldState_v2` envelope.
-2. SaveBundle validates Offering/Session state against exact historical course and profession definition versions. Missing pinned definitions fail closed; old saves without the optional state remain compatible.
+2. SaveBundle validates Offering/Session state against exact historical course and profession definition versions. Turn-history import preflight validates each captured Offering state against the same saved definition histories before IndexedDB writes. Missing pinned definitions fail closed; old saves without the optional state remain compatible.
 3. Turn snapshots capture the Offering/Session state. Restore validates the snapshot against the still-persisted pinned definition histories before any live store is mutated, then restores the state in the same WorldStore rollback operation.
 4. CI adds a blocking V514-01 test for valid state, SaveBundle replacement roundtrip, corrupt-state rejection, legacy compatibility, and snapshot/store wiring.
 

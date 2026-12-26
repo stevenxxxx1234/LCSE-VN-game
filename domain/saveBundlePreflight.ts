@@ -8,6 +8,8 @@ import { validateTurnSnapshotShape, type GameTurnSnapshot } from '../services/tu
 import { normalizeEroticStatusCards, normalizeJournalState, normalizeRelationEdges, normalizeSnapshotPersistentGraph, normalizeWorldEvents } from './persistentGraphPreflight';
 import { validateFactionOrganizationReferenceClosure } from './factionOrganizationStructureRules';
 import { validateWorldTickRuntimeState } from './worldTickRuntime';
+import { validateProfessionCourseOfferingStateV1 } from './professionCourseOfferingRuntime';
+import { resolveProfessionDefinitionSnapshotForJobProfileV1 } from './professionJobProfileRules';
 
 function isRecord(value: unknown): value is Record<string, any> {
   return !!value && typeof value === 'object' && !Array.isArray(value);
@@ -221,6 +223,9 @@ function preflightMainSave(data: Record<string, string | null>): void {
 }
 
 function preflightTurnHistory(data: Record<string, string | null>): void {
+  const worldEnvelope = readPersistedEnvelope(data.visualNovelWorldState_v2, 'visualNovelWorldState_v2');
+  const courseLibrary = worldEnvelope?.state.professionCourseLibrary;
+  const professionLibrary = worldEnvelope?.state.professionDefinitionLibrary;
   const envelope = readPersistedEnvelope(data.visualNovelTurnHistory_v1, 'visualNovelTurnHistory_v1');
   if (!envelope || envelope.state.snapshots === undefined) return;
   if (!Array.isArray(envelope.state.snapshots)) throw new Error('回合历史 snapshots 必须是数组');
@@ -231,6 +236,20 @@ function preflightTurnHistory(data: Record<string, string | null>): void {
       throw new Error(`回合历史第 ${index + 1} 个快照结构无效，拒绝导入不可恢复的回退记录`);
     }
     const snapshot = rawSnapshot as GameTurnSnapshot;
+    if (snapshot.world.professionCourseOfferingState !== undefined) {
+      const offeringErrors = validateProfessionCourseOfferingStateV1({
+        state: snapshot.world.professionCourseOfferingState,
+        resolveCourse: (courseId, version) => Array.isArray(courseLibrary?.records)
+          ? courseLibrary.records.find((row: any) => row?.definition?.id === courseId
+            && row.definition.definitionVersion === version)?.definition || null : null,
+        resolveProfession: (professionId, version) => professionLibrary
+          ? resolveProfessionDefinitionSnapshotForJobProfileV1(professionLibrary, professionId, version) : null,
+        nowWorldHours: snapshot.game.gameTimeInHours,
+      });
+      if (offeringErrors.length) {
+        throw new Error(`回合快照“${snapshot.id}”职业课程 Offering 引用预检失败：${offeringErrors.join('；')}`);
+      }
+    }
     if (seenSnapshotIds.has(snapshot.id)) throw new Error(`回合历史存在重复快照 ID“${snapshot.id}”，拒绝导入歧义回退记录`);
     seenSnapshotIds.add(snapshot.id);
 

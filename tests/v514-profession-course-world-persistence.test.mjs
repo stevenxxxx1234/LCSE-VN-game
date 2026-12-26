@@ -23,10 +23,9 @@ try{
   const courseId='course.custom.v514.persistence';
   const professionDefinition={...structuredClone(seed),id:professionId,lifecycle:'active',courseIds:[courseId],
     provenance:{sourceKind:'player-authored',sourceId:professionId,createdUnderCatalogVersion:1}};
-  const professionState=professionLibrary.createProfessionDefinitionV1(
-    professionLibrary.createEmptyProfessionDefinitionLibraryStateV1(),
-    {definition:professionDefinition,source:'manual',createdAtWorldHours:1});
-  const profession={...professionState.records[0].definition,lifecycle:'active'};
+  const professionState={schemaVersion:1,revision:1,records:[{schemaVersion:1,
+    recordId:professionId+'@1',changeKind:'create',createdAtWorldHours:1,definition:professionDefinition}]};
+  const profession=professionDefinition;
   const courseDefinition={schemaVersion:1,definitionVersion:1,id:courseId,displayName:'职业实践基础',
     description:'课程 Offering 持久化验证。',lifecycle:'active',professionDefinitionId:professionId,
     professionDefinitionVersion:1,careerTrack:profession.careerTrack,courseKind:'foundation',minimumCareerGrade:1,
@@ -36,10 +35,9 @@ try{
       minimumScore:0,minimumReviewerCount:0},learningObjectives:['掌握课程内容'],tags:['基础'],
     lockedFields:['professionDefinitionId','professionDefinitionVersion','careerTrack','skillNodeIds','durationWorldHours'],
     provenance:{sourceKind:'player-authored',sourceId:courseId,catalogVersion:1}};
-  const courseState=courseCatalog.createProfessionCourseDefinitionV1(
-    courseCatalog.createEmptyProfessionCourseLibraryStateV1(),professionState,
-    {definition:courseDefinition,source:'manual',createdAtWorldHours:2});
-  const course=courseState.records[0].definition;
+  const courseState={schemaVersion:1,revision:1,records:[{schemaVersion:1,
+    recordId:courseId+'@1',changeKind:'create',createdAtWorldHours:2,definition:courseDefinition}]};
+  const course=courseDefinition;
   const offering=offeringRules.createProfessionCourseOfferingV1({offeringId:'offering.v514.persistence',
     createdByCharacterId:'character.instructor.v514',course,profession,deliveryMode:'classroom',
     enrollmentOpenAtWorldHours:3,enrollmentCloseAtWorldHours:4,instructorCharacterIds:['character.instructor.v514'],
