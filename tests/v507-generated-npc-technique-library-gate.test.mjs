@@ -1,0 +1,93 @@
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
+
+const require = createRequire(import.meta.url);
+const library = require('../.test-build/domain/techniqueLibraryRules.js');
+const gate = require('../.test-build/domain/generatedNpcTechniqueRules.js');
+const { buildTechniqueDefinition } = library;
+
+const definition = buildTechniqueDefinition({
+  definitionId: 'technique-definition:v507:0001',
+  name: '北境基础心法',
+  description: '用于验证 NPC 初始功法必须引用权威定义。',
+  category: 'technique',
+  subCategory: '主修心法',
+  potentialTier: 1,
+  qualityTier: 1,
+  createdAtWorldHours: 0,
+});
+const canonicalAbility = {
+  ...definition,
+  id: 'ability:v507:0001',
+  tier: definition.potentialTier,
+  proficiency: 0,
+  currentEP: 0,
+  progressionModelVersion: 2,
+  source: '初始世界',
+};
+const npc = (skills) => ({
+  characterId: 'char_v507_generated_0001',
+  name: '北境修行者',
+  lifeStatus: 'alive',
+  skills,
+});
+
+assert.deepEqual(
+  gate.validateGeneratedNpcTechniqueReferences([npc([canonicalAbility])], [definition]),
+  [],
+  'an exact immutable library reference is accepted',
+);
+assert.deepEqual(
+  gate.validateGeneratedNpcTechniqueReferences([npc([{
+    ...canonicalAbility,
+    definitionId: undefined,
+    definitionVersion: undefined,
+  }])], [definition]).map(value => value.split(':').slice(0, 3).join(':')),
+  ['SIMULATION_NPC_TECHNIQUE_DEFINITION_REQUIRED:0:0'],
+  'an AI-authored technique without a canonical reference is rejected',
+);
+assert.ok(
+  gate.validateGeneratedNpcTechniqueReferences([npc([{
+    ...canonicalAbility,
+    name: '模型擅自改写的功法名称',
+  }])], [definition]).some(value => value.includes('TECHNIQUE_REFERENCE_INVALID')),
+  'a referenced technique whose payload differs from its immutable definition is rejected',
+);
+assert.deepEqual(
+  gate.validateGeneratedNpcTechniqueReferences([npc([{
+    id: 'skill:v507:ordinary',
+    name: '基础生活技能',
+    description: '普通生活技能，不属于功法库。',
+    category: 'life_skill',
+    tier: 1,
+  }])], []),
+  [],
+  'non-technique skills retain their existing compatibility behavior',
+);
+assert.ok(
+  gate.validateGeneratedNpcTechniqueReferences([
+    npc([canonicalAbility]),
+    npc([{ ...canonicalAbility, definitionId: 'missing-definition:v507' }]),
+  ], [definition]).length > 0,
+  'one invalid NPC aborts the complete generated batch before partial writes',
+);
+
+const actionSource = readFileSync(new URL('../services/actionHandler.ts', import.meta.url), 'utf8');
+const simulationStart = actionSource.indexOf('async function processSimulationAction(');
+const simulationEnd = actionSource.indexOf('\nasync function processAdjudicationAction(', simulationStart);
+assert.ok(simulationStart >= 0 && simulationEnd > simulationStart,
+  'the existing simulation action entry point must remain identifiable');
+const simulation = actionSource.slice(simulationStart, simulationEnd);
+const gateAt = simulation.indexOf('validateGeneratedNpcTechniqueReferences(');
+const protagonistWriteAt = simulation.indexOf('_internal_updateCharacter(');
+const worldWriteAt = simulation.indexOf('_internal_applyWorldUpdate(');
+const npcWriteAt = simulation.indexOf('_internal_addOrUpdateCharacter(');
+assert.ok(gateAt >= 0, 'the world-simulation NPC entry point must invoke the canonical technique gate');
+for (const writeAt of [protagonistWriteAt, worldWriteAt, npcWriteAt]) {
+  assert.ok(writeAt < 0 || gateAt < writeAt,
+    'the complete NPC technique batch must validate before any simulation state write');
+}
+assert.ok(actionSource.includes("from '../domain/generatedNpcTechniqueRules'"));
+
+console.log('V507 generated simulation NPC technique library closure and pre-write gate — PASS');
