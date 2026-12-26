@@ -826,6 +826,9 @@ jobs:
       - name: Run V493 PRE-09 Character-owned qualification credential ledger
         run: npm run test:v493-character-profession-credential-ledger
 
+      - name: Run V511 PRE-09 Profession Course Completion Evidence Ledger
+        run: npm run test:v511-profession-course-completion-ledger
+
       - name: Run V494 PRE-09 profession qualification candidate gate
         run: npm run test:v494-profession-qualification-candidate-gate
 
