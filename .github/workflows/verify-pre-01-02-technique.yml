@@ -16,6 +16,14 @@ on:
       - domain/factionOrganizationStructureRules.ts
       - domain/factionSnapshotRules.ts
       - tests/v509-initial-faction-snapshot-character-equity.test.mjs
+      - domain/techniqueLibraryRules.ts
+      - domain/v217ModelExtensions.ts
+      - domain/generatedNpcTechniqueRules.ts
+      - services/templateApplier.ts
+      - components/FactionScreen.tsx
+      - stores/useWorldStore.ts
+      - domain/gameCommand.ts
+      - tests/v510-faction-snapshot-technique-definition-bundle.test.mjs
       - domain/saveBundlePreflight.ts
       - services/factionIdentityService.ts
       - stores/useCharacterStore.ts
@@ -839,7 +847,7 @@ jobs:
       - name: Run PRE-09 RES-05 resource consumer bindings
         run: npm run test:pre09-res05-resource-consumer-bindings
 
-      - name: Run V507-R6 generated simulation NPC technique library gate
+      - name: Run V507-R7 generated simulation NPC technique library gate
         run: npm run test:v507-generated-npc-technique-library-gate
 
       - name: Run V496 PRE-04 dual-cultivation scene rules and request contract
@@ -873,6 +881,9 @@ jobs:
 
       - name: Run V509 PRE-08 initial faction snapshot equity identity remap
         run: npm run test:v509-initial-faction-snapshot-character-equity
+
+      - name: Run V510 PRE-03 faction snapshot technique definition bundle
+        run: npm run test:v510-faction-snapshot-technique-definition-bundle
 
       - name: Run V442 TerritoryPopulation demographics and profile validation
         run: npm run test:v442-territory-population-model
