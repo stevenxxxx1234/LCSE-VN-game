@@ -16,6 +16,7 @@
 
 - 快照创建时，将所有角色型 equity holder 的 holderId 纳入引用闭包；缺失或无法唯一解析的角色会使快照创建失败。
 - 快照验证时，将角色股权持有人纳入 referenced CharacterId 集合；没有对应 memberCharacterSnapshot 的快照拒绝通过。
+- 快照创建和验证均拒绝被引用角色出现同名但不同 CharacterId 的歧义，因为新世界模板重绑定沿用既有唯一姓名映射；不猜测股东身份。
 - 模板重绑定时，股权持有人通过与成员/职位相同的唯一姓名映射重新绑定为新世界 CharacterId；缺少映射立即失败，不保留旧 ID。
 - Faction 类型股权持有人不受此改动影响，FactionId 的引用规则仍由 V506 管理。
 - 该改动复用既有快照哈希和身份映射，不新增第二套人物库，也不改变人物/关系权威数据源。
@@ -27,6 +28,7 @@
 - 快照身份闭合校验通过；
 - 新世界重绑定将 equity holder 指向新 CharacterId，并保留 shareBasisPoints；
 - 缺失股东角色时快照创建 fail-closed；
+- 成员与股东姓名重复时快照创建 fail-closed；
 - 删除快照成员后哈希/身份闭合验证失败。
 
 新增 npm script `test:v509-initial-faction-snapshot-character-equity` 并加入受保护 workflow。Run #987（workflow run id `51994099858`）包含 V509 测试及完整 PRE-01/02/NPC/双模式/持久化回归；当前 queued，未完成前不标记 CI 验收通过。
