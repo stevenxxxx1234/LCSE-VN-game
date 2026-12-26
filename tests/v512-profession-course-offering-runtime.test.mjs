@@ -88,7 +88,7 @@ const unknown=offeringRules.enrollProfessionCourseCandidateV1({
 assert.equal(unknown.eligibility.status,'UNKNOWN');
 assert.equal(unknown.state.offerings[0].enrollments.length,0);
 const blocked=offeringRules.enrollProfessionCourseCandidateV1({
-  state:offeringRules.createEmptyProfessionCourseOfferingStateV1(),
+  state:freshState,
   offeringId:offering.offeringId,course,profession,
   character:{characterId:'character.blocked.v512',lifeStatus:'alive',currentCareerGrade:0},
   evidence:{currentCareerGrade:0},nowWorldHours:198,
