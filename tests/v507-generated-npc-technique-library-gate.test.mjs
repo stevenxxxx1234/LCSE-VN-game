@@ -40,6 +40,23 @@ assert.deepEqual(
   [],
   'an exact immutable library reference is accepted',
 );
+const canonicalized = gate.canonicalizeGeneratedNpcTechniqueReferences([npc([{
+  id: 'ability:v507:canonicalized',
+  type: SkillType.CULTIVATION,
+  category: 'technique',
+  subCategory: '主修心法',
+  definitionId: definition.definitionId,
+  definitionVersion: definition.definitionVersion,
+  name: 'AI 不可信的名称',
+  description: 'AI 不可信的效果说明',
+  tier: 1,
+  subTier: 1,
+}])], [definition]);
+assert.deepEqual(canonicalized.errors, []);
+assert.equal(canonicalized.npcs[0].skills[0].name, definition.name,
+  'the deterministic adapter replaces AI-authored technique text with the library definition');
+assert.deepEqual(canonicalized.npcs[0].skills[0].effectProfile, definition.effectProfile,
+  'the deterministic adapter hydrates the immutable effect profile instead of trusting AI numeric payload');
 assert.ok(
   gate.validateGeneratedNpcTechniqueReferences([npc([{
     id: 'ability:v507:legacy-category-omitted',
@@ -101,7 +118,7 @@ const simulationEnd = actionSource.indexOf('\nasync function processAdjudication
 assert.ok(simulationStart >= 0 && simulationEnd > simulationStart,
   'the existing simulation action entry point must remain identifiable');
 const simulation = actionSource.slice(simulationStart, simulationEnd);
-const gateAt = simulation.indexOf('validateGeneratedNpcTechniqueReferences(');
+const gateAt = simulation.indexOf('canonicalizeGeneratedNpcTechniqueReferences(');
 const protagonistWriteAt = simulation.indexOf('_internal_updateCharacter(');
 const worldWriteAt = simulation.indexOf('_internal_applyWorldUpdate(');
 const npcWriteAt = simulation.indexOf('_internal_addOrUpdateCharacter(');
