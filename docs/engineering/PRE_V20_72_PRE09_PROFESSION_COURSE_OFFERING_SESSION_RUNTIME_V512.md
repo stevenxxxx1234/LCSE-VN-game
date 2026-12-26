@@ -67,4 +67,4 @@ Run #1038：`52007017767`，触发提交 `477c2c6a0e847fba0a19116f2e2f014c74fbc9
 6. **UI 与恢复**：尚无浏览器课程开设/报名/签到/考核 UI，也未完成旧档迁移、浏览器 SaveBundle 导入/恢复和 Undo 联合验收。
 7. **资格隔离**：课程完成回执不自动授予 V493 职业资格凭证，也不自动授予技能；资格签发和能力学习仍由各自权威机制负责。
 
-下一单元固定为 **PRE-09/V513：authoritative course offering persistence and transaction integration**。V513 必须复用 V512 的 Offering/Session 规则和 V511 的回执账本，不重建课程目录、准入判断或回执模型。
+V513 已先补齐独立的 Character Profession Career Grade 账本与晋升规则，避免课程等级从 Profession.tier 推断。下一单元固定为 **PRE-09/V514：authoritative course offering persistence and transaction integration**。V514 必须复用 V512 的 Offering/Session 规则、V511 的回执账本和 V513 的 Career Grade 记录，不重建课程目录、准入判断、Offering/Session 规则或 Career Grade 规则。

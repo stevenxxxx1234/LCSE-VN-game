@@ -73,4 +73,4 @@ V511 的证据契约与 Character 账本已由 V512 的纯领域课程运行规�
 5. NPC 自主选课、日程冲突、上课与 World Tick 联动；
 6. 浏览器 UI、旧档/跨 Store 回放与课程完成到 V493 资格签发的端到端闭环。
 
-V512 不替代 Faction Academy 或 NPC Book Study，不自动授予技能或资格凭证。课程证据必须由后续权威服务从真实世界状态物化，不能让 AI 正文或普通调用方自声明为已完成。缺少证据继续保持 UNKNOWN。下一独立单元为 PRE-09/V513 authoritative course offering persistence and transaction integration，复用 V511/V512，不另造课程库、Offering/Session 规则或完成回执账本。
+V512 不替代 Faction Academy 或 NPC Book Study，不自动授予技能或资格凭证。课程证据必须由后续权威服务从真实世界状态物化，不能让 AI 正文或普通调用方自声明为已完成。缺少证据继续保持 UNKNOWN。V513 已补齐独立的 Profession Career Grade Character 账本与精确版本晋升规则；下一独立单元为 PRE-09/V514 authoritative course offering persistence and transaction integration，复用 V511/V512/V513，不另造课程库、Offering/Session 规则、Career Grade 规则或完成回执账本。
