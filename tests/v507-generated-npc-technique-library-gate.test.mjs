@@ -110,6 +110,17 @@ for (const writeAt of [protagonistWriteAt, worldWriteAt, npcWriteAt]) {
   assert.ok(writeAt < 0 || gateAt < writeAt,
     'the complete NPC technique batch must validate before any simulation state write');
 }
-assert.ok(actionSource.includes("from '../domain/generatedNpcTechniqueRules'"));
+assert.ok(actionSource.includes("from '../domain/generatedNpcTechniqueRules''));
+
+const aiServiceSource = readFileSync(new URL('../services/aiService.ts', import.meta.url), 'utf8');
+assert.ok(aiServiceSource.includes("techniqueLibrary: (world.techniqueLibrary || []).filter(row => row.status === 'active')"),
+  'simulation AI receives only active canonical technique definitions');
+const geminiSource = readFileSync(new URL('../services/geminiProvider.ts', import.meta.url), 'utf8');
+assert.ok(geminiSource.includes('worldState.techniqueLibrary'),
+  'the simulation provider prompt exposes the canonical library');
+assert.ok(geminiSource.includes('definitionId') && geminiSource.includes('definitionVersion'),
+  'the structured skill schema can return exact immutable definition references');
+assert.ok(geminiSource.includes('不得编造新功法'),
+  'the simulation prompt forbids inventing definitions outside the library');
 
 console.log('V507 generated simulation NPC technique library closure and pre-write gate — PASS');
