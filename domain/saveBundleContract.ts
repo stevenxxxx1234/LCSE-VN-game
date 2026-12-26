@@ -12,6 +12,8 @@ import {
 } from './professionDefinitionLibrary';
 import { validateProfessionQualificationLibraryStateV1 } from './professionQualificationLibrary';
 import { validateProfessionCourseLibraryStateV1 } from './professionCourseCatalog';
+import { validateProfessionBookLibraryStateV1 } from './professionBookCatalog';
+import { validateProfessionToolLibraryStateV1 } from './professionToolCatalog';
 import { validateProfessionFacilityLibraryStateV1 } from './professionFacilityCatalog';
 import { validateProfessionJobProfileLibraryStateV1 } from './professionJobProfileLibrary';
 import { validateProfessionJobProfileReferencesV1 } from './professionJobProfileReferenceBindings';
@@ -276,6 +278,32 @@ function normalizePersistedStore(key: string, raw: string, allowLegacyState = fa
       if (courseErrors.length) {
         throw new Error(`职业课程定义库存档无效：${courseErrors.join('；')}`);
       }
+    }
+    optionalShape('professionBookLibrary', value => validateProfessionBookLibraryStateV1(
+      value as import('./professionBookCatalog').ProfessionBookLibraryStateV1,
+      state.professionDefinitionLibrary as import('./professionDefinitionLibrary').ProfessionDefinitionLibraryStateV1
+        || createEmptyProfessionDefinitionLibraryStateV1(),
+    ).length === 0);
+    if (state.professionBookLibrary !== undefined) {
+      const errors = validateProfessionBookLibraryStateV1(
+        state.professionBookLibrary as import('./professionBookCatalog').ProfessionBookLibraryStateV1,
+        state.professionDefinitionLibrary as import('./professionDefinitionLibrary').ProfessionDefinitionLibraryStateV1
+          || createEmptyProfessionDefinitionLibraryStateV1(),
+      );
+      if (errors.length) throw new Error('professionBookLibrary invalid: ' + errors.join('；'));
+    }
+    optionalShape('professionToolLibrary', value => validateProfessionToolLibraryStateV1(
+      value as import('./professionToolCatalog').ProfessionToolLibraryStateV1,
+      state.professionDefinitionLibrary as import('./professionDefinitionLibrary').ProfessionDefinitionLibraryStateV1
+        || createEmptyProfessionDefinitionLibraryStateV1(),
+    ).length === 0);
+    if (state.professionToolLibrary !== undefined) {
+      const errors = validateProfessionToolLibraryStateV1(
+        state.professionToolLibrary as import('./professionToolCatalog').ProfessionToolLibraryStateV1,
+        state.professionDefinitionLibrary as import('./professionDefinitionLibrary').ProfessionDefinitionLibraryStateV1
+          || createEmptyProfessionDefinitionLibraryStateV1(),
+      );
+      if (errors.length) throw new Error('professionToolLibrary invalid: ' + errors.join('；'));
     }
     optionalShape('professionFacilityLibrary', value => {
       return validateProfessionFacilityLibraryStateV1(

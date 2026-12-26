@@ -180,6 +180,8 @@ on:
       - domain/professionBookCatalog.ts
       - domain/professionToolCatalog.ts
       - tests/pre09-resource-book-tool-catalogs.test.mjs
+      - tests/pre09-res02-resource-library-store-save.test.mjs
+      - docs/engineering/PRE_V20_72_PRE09_RES02_BOOK_TOOL_STORE_SAVE.md
       - docs/engineering/PRE_V20_72_PRE09_BOOK_TOOL_RESOURCE_CATALOGS_RES01.md
       - tests/v485-profession-job-profile-library.test.mjs
       - docs/engineering/PRE_V20_72_PRE09_PROFESSION_JOB_PROFILE_LIBRARY_V485.md
@@ -758,6 +760,9 @@ jobs:
 
       - name: Run PRE-09 RES-01 separate Profession Book and Tool metadata catalogs
         run: npm run test:pre09-resource-book-tool-catalogs
+
+      - name: Run PRE-09 RES-02 resource catalog store and save
+        run: npm run test:pre09-res02-resource-library-store-save
 
       - name: Run V442 TerritoryPopulation demographics and profile validation
         run: npm run test:v442-territory-population-model
