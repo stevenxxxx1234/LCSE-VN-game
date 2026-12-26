@@ -1,6 +1,7 @@
 /** V20.71 additive technique-runtime and immutable initial-faction snapshot contracts. */
 import type { Character, Faction } from '../types';
 import type { TechniqueLoadoutV1 } from './techniqueRules';
+import type { TechniqueDefinitionRecord } from './techniqueLibraryRules';
 
 export interface InitialFactionSnapshotV1 {
   schemaVersion: 1;
@@ -11,6 +12,8 @@ export interface InitialFactionSnapshotV1 {
   snapshotHash: string;
   faction: Omit<Faction, 'initialSnapshot'>;
   memberCharacterSnapshots: Character[];
+  /** Referenced immutable technique-definition history needed to restore captured member skills in a fresh world. */
+  techniqueDefinitions?: TechniqueDefinitionRecord[];
 }
 
 declare module '../types' {
