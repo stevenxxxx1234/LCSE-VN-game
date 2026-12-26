@@ -193,15 +193,17 @@ interface WorldState {
     }) => Promise<ProfessionJobProfileLibraryStateV1>;
     activateProfessionJobProfileForVacancy: (input: ProfessionJobProfileVacancyActivationInputV1) => Promise<ProfessionJobProfileLibraryStateV1>;
     createProfessionBookDefinitionsBulk: (input: Parameters<typeof createProfessionBookDefinitionsBulkV1>[2]) => Promise<ProfessionBookLibraryStateV1>;
-    updateProfessionBookDefinition: (input: Parameters<typeof updateProfessionBookDefinitionV1>[0]) => Promise<ProfessionBookLibraryStateV1>;
-    duplicateProfessionBookDefinition: (input: Parameters<typeof duplicateProfessionBookDefinitionV1>[0]) => Promise<ProfessionBookLibraryStateV1>;
-    activateProfessionBookDefinition: (input: Parameters<typeof activateProfessionBookDefinitionV1>[0]) => Promise<ProfessionBookLibraryStateV1>;
-    retireProfessionBookDefinition: (input: Parameters<typeof retireProfessionBookDefinitionV1>[0]) => Promise<ProfessionBookLibraryStateV1>;
+    updateProfessionBookDefinition: (input: Omit<Parameters<typeof updateProfessionBookDefinitionV1>[0], 'state' | 'professions'>) => Promise<ProfessionBookLibraryStateV1>;
+    duplicateProfessionBookDefinition: (input: Omit<Parameters<typeof duplicateProfessionBookDefinitionV1>[0], 'state' | 'professions'>) => Promise<ProfessionBookLibraryStateV1>;
+    activateProfessionBookDefinition: (input: Omit<Parameters<typeof activateProfessionBookDefinitionV1>[0], 'state' | 'professions'>) => Promise<ProfessionBookLibraryStateV1>;
+    retireProfessionBookDefinition: (input: Omit<Parameters<typeof retireProfessionBookDefinitionV1>[0], 'state' | 'professions'>) => Promise<ProfessionBookLibraryStateV1>;
     createProfessionToolDefinitionsBulk: (input: Parameters<typeof createProfessionToolDefinitionsBulkV1>[2]) => Promise<ProfessionToolLibraryStateV1>;
-    updateProfessionToolDefinition: (input: Parameters<typeof updateProfessionToolDefinitionV1>[0]) => Promise<ProfessionToolLibraryStateV1>;
-    duplicateProfessionToolDefinition: (input: Parameters<typeof duplicateProfessionToolDefinitionV1>[0]) => Promise<ProfessionToolLibraryStateV1>;
-    activateProfessionToolDefinition: (input: Parameters<typeof activateProfessionToolDefinitionV1>[0]) => Promise<ProfessionToolLibraryStateV1>;
-    retireProfessionToolDefinition: (input: Parameters<typeof retireProfessionToolDefinitionV1>[0]) => Promise<ProfessionToolLibraryStateV1>;
+    updateProfessionToolDefinition: (input: Omit<Parameters<typeof updateProfessionToolDefinitionV1>[0], 'state' | 'professions'>) => Promise<ProfessionToolLibraryStateV1>;
+    duplicateProfessionToolDefinition: (input: Omit<Parameters<typeof duplicateProfessionToolDefinitionV1>[0], 'state' | 'professions'>) => Promise<ProfessionToolLibraryStateV1>;
+    activateProfessionToolDefinition: (input: Omit<Parameters<typeof activateProfessionToolDefinitionV1>[0], 'state' | 'professions'>) => Promise<ProfessionToolLibraryStateV1>;
+    retireProfessionToolDefinition: (input: Omit<Parameters<typeof retireProfessionToolDefinitionV1>[0], 'state' | 'professions'>) => Promise<ProfessionToolLibraryStateV1>;
+    professionBookLibrary: ProfessionBookLibraryStateV1;
+    professionToolLibrary: ProfessionToolLibraryStateV1;
     professionFacilityLibrary: ProfessionFacilityLibraryStateV1;
     createProfessionFacilityDefinition: (input: ProfessionFacilityCreateInputV1) => Promise<ProfessionFacilityLibraryStateV1>;
     createProfessionFacilityDefinitionsBulk: (input: ProfessionFacilityBulkCreateInputV1) => Promise<ProfessionFacilityLibraryStateV1>;
@@ -1445,19 +1447,19 @@ export const useWorldStore = create<WorldState>()(
             ),
             updateProfessionBookDefinition: async input => commitProfessionBookLibraryMutation(
                 get, set, 'world.profession-book-library.update',
-                'world-store:profession-book:update', { id: input.definitionId, expectedVersion: input.expectedVersion, source: input.source }, (state, professions) => updateProfessionBookDefinitionV1({ state, professions, ...input }),
+                'world-store:profession-book:update', { id: input.definitionId, expectedVersion: input.expectedVersion, source: input.source }, (state, professions) => updateProfessionBookDefinitionV1({ ...input, state, professions }),
             ),
             duplicateProfessionBookDefinition: async input => commitProfessionBookLibraryMutation(
                 get, set, 'world.profession-book-library.duplicate',
-                'world-store:profession-book:duplicate', { sourceId: input.sourceDefinitionId, newId: input.candidate.id, source: input.source }, (state, professions) => duplicateProfessionBookDefinitionV1({ state, professions, ...input }),
+                'world-store:profession-book:duplicate', { sourceId: input.sourceDefinitionId, newId: input.candidate.id, source: input.source }, (state, professions) => duplicateProfessionBookDefinitionV1({ ...input, state, professions }),
             ),
             activateProfessionBookDefinition: async input => commitProfessionBookLibraryMutation(
                 get, set, 'world.profession-book-library.activate',
-                'world-store:profession-book:activate', { id: input.definitionId, expectedVersion: input.expectedVersion }, (state, professions) => activateProfessionBookDefinitionV1({ state, professions, ...input }),
+                'world-store:profession-book:activate', { id: input.definitionId, expectedVersion: input.expectedVersion }, (state, professions) => activateProfessionBookDefinitionV1({ ...input, state, professions }),
             ),
             retireProfessionBookDefinition: async input => commitProfessionBookLibraryMutation(
                 get, set, 'world.profession-book-library.retire',
-                'world-store:profession-book:retire', { id: input.definitionId, expectedVersion: input.expectedVersion }, (state, professions) => retireProfessionBookDefinitionV1({ state, professions, ...input }),
+                'world-store:profession-book:retire', { id: input.definitionId, expectedVersion: input.expectedVersion }, (state, professions) => retireProfessionBookDefinitionV1({ ...input, state, professions }),
             ),
             createProfessionToolDefinitionsBulk: async input => commitProfessionToolLibraryMutation(
                 get, set, 'world.profession-tool-library.create',
@@ -1465,19 +1467,19 @@ export const useWorldStore = create<WorldState>()(
             ),
             updateProfessionToolDefinition: async input => commitProfessionToolLibraryMutation(
                 get, set, 'world.profession-tool-library.update',
-                'world-store:profession-tool:update', { id: input.definitionId, expectedVersion: input.expectedVersion, source: input.source }, (state, professions) => updateProfessionToolDefinitionV1({ state, professions, ...input }),
+                'world-store:profession-tool:update', { id: input.definitionId, expectedVersion: input.expectedVersion, source: input.source }, (state, professions) => updateProfessionToolDefinitionV1({ ...input, state, professions }),
             ),
             duplicateProfessionToolDefinition: async input => commitProfessionToolLibraryMutation(
                 get, set, 'world.profession-tool-library.duplicate',
-                'world-store:profession-tool:duplicate', { sourceId: input.sourceDefinitionId, newId: input.candidate.id, source: input.source }, (state, professions) => duplicateProfessionToolDefinitionV1({ state, professions, ...input }),
+                'world-store:profession-tool:duplicate', { sourceId: input.sourceDefinitionId, newId: input.candidate.id, source: input.source }, (state, professions) => duplicateProfessionToolDefinitionV1({ ...input, state, professions }),
             ),
             activateProfessionToolDefinition: async input => commitProfessionToolLibraryMutation(
                 get, set, 'world.profession-tool-library.activate',
-                'world-store:profession-tool:activate', { id: input.definitionId, expectedVersion: input.expectedVersion }, (state, professions) => activateProfessionToolDefinitionV1({ state, professions, ...input }),
+                'world-store:profession-tool:activate', { id: input.definitionId, expectedVersion: input.expectedVersion }, (state, professions) => activateProfessionToolDefinitionV1({ ...input, state, professions }),
             ),
             retireProfessionToolDefinition: async input => commitProfessionToolLibraryMutation(
                 get, set, 'world.profession-tool-library.retire',
-                'world-store:profession-tool:retire', { id: input.definitionId, expectedVersion: input.expectedVersion }, (state, professions) => retireProfessionToolDefinitionV1({ state, professions, ...input }),
+                'world-store:profession-tool:retire', { id: input.definitionId, expectedVersion: input.expectedVersion }, (state, professions) => retireProfessionToolDefinitionV1({ ...input, state, professions }),
             ),
 
             createProfessionFacilityDefinition: async input => commitProfessionFacilityLibraryMutation(
