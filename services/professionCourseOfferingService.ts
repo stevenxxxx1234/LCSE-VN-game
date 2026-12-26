@@ -2,7 +2,7 @@ import type { Character } from '../types';
 import {
   appendProfessionCourseOfferingV1, completeProfessionCourseOfferingV1, completeProfessionCourseSessionV1,
   createEmptyProfessionCourseOfferingStateV1, createProfessionCourseOfferingV1, enrollProfessionCourseCandidateV1,
-  evaluateProfessionCourseEnrollmentEligibilityV1, recordProfessionCourseAttendanceV1,
+  recordProfessionCourseAttendanceV1,
   recordProfessionCourseAssessmentV1, startProfessionCourseSessionV1, withdrawProfessionCourseEnrollmentV1,
   type ProfessionCourseOfferingStateV1,
 } from '../domain/professionCourseOfferingRuntime';
@@ -13,7 +13,7 @@ import {
   validateProfessionCareerProgressionForDefinitionV1,
 } from '../domain/professionCareerProgressionRules';
 import { validateProfessionCareerCourseReferenceClosureV1 } from '../domain/professionCareerCourseReferenceClosure';
-import { fingerprintProfessionCourseReferenceSnapshotV1 } from '../domain/professionCourseCompletionLedger';
+import { evaluateProfessionCourseEnrollmentEligibilityV1, fingerprintProfessionCourseReferenceSnapshotV1 } from '../domain/professionCourseCompletionLedger';
 import { executeAuthoritativeMutation } from './authoritativeMutation';
 import { useCharacterStore } from '../stores/useCharacterStore';
 import { useGameStore } from '../stores/useGameStore';
@@ -223,7 +223,8 @@ export async function enrollCharacterInProfessionCourseOfferingV1(input: {
   const context = resolveOfferingContext(world, input.offeringId);
   const initialEligibility = enrollmentEligibility(character, context.course, context.profession, context.offering, worldTime());
   if (initialEligibility.status !== 'ELIGIBLE' || !initialEligibility.evidence) {
-    return { status: initialEligibility.status, offeringId: input.offeringId, characterId: input.characterId, reasons: initialEligibility.reasons };
+    return { status: initialEligibility.status === 'ELIGIBLE' ? 'UNKNOWN' : initialEligibility.status,
+      offeringId: input.offeringId, characterId: input.characterId, reasons: initialEligibility.reasons };
   }
   return commitOfferingMutation<EnrolledMutationResult>({
     action: 'enroll', requestId: input.requestId, actorCharacterId: input.characterId, targetCharacterId: input.characterId,
@@ -350,7 +351,7 @@ export function recordProfessionCourseAssessmentAuthoritativelyV1(input: {
       for (const reviewerId of input.reviewerCharacterIds) requireAliveCharacter(characters, reviewerId);
       findCharacter(characters, input.characterId);
       const outcome = input.score >= context.course.assessmentPolicy.minimumScore ? 'passed' : 'failed';
-      const nextState = recordProfessionCourseAssessmentV1({ state, offeringId: input.offeringId,
+      const nextState = recordProfessionCourseAssessmentV1({ state, offeringId: input.offeringId, course: context.course,
         assessment: { assessmentId: input.assessmentId, characterId: input.characterId, kind: input.kind,
           score: input.score, outcome, assessedAtWorldHours: now, reviewerCharacterIds: input.reviewerCharacterIds },
         nowWorldHours: now });
