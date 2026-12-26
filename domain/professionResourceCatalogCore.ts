@@ -2,6 +2,7 @@ import {
   PROFESSION_DEFINITION_CATALOG_V1, validateProfessionDefinitionTextV1,
   validateProfessionDefinitionV1, type ProfessionDefinitionV1,
 } from './professionDefinitionCatalog';
+import { resolveCurrentProfessionDefinitionCatalogV1 } from './professionDefinitionLibrary';
 import type { ProfessionDefinitionLibraryStateV1 } from './professionDefinitionLibrary';
 
 export type ProfessionResourceRegistrationFieldV1 = 'bookIds' | 'toolIds';
