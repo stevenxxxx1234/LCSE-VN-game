@@ -294,7 +294,7 @@ export async function saveFactionOrganization(input: { factionId: string; update
       return next;
     });
     if (organizationStructureSpecified) {
-      const structureValidation = validateFactionOrganizationReferenceClosure(nextCountries);
+      const structureValidation = validateFactionOrganizationReferenceClosure(nextCountries, useCharacterStore.getState().getAllCharacters());
       if (!structureValidation.ok) {
         throw new Error(`组织层级、控制权与股权结构无效：${structureValidation.errors.join('；')}`);
       }
