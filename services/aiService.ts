@@ -125,8 +125,13 @@ export async function simulateWorldAction(
     aiConfig: AIConfig
 ): Promise<{ protagonistUpdate: Partial<Character>, worldUpdate: any, newNpcs: Character[], message: string }> {
     const provider = getAiProvider(aiConfig);
+    const world = useWorldStore.getState();
     const worldState = {
-        countries: useWorldStore.getState().countries,
+        countries: world.countries,
+        // Only current active immutable definitions are candidates for newly
+        // generated abilities; historical versions remain resolvable for
+        // existing characters but are not offered as new acquisition choices.
+        techniqueLibrary: (world.techniqueLibrary || []).filter(row => row.status === 'active'),
     };
     return validateAiResponse(await provider.simulateWorldAction(prompt, daysToAdvance, buildCharacterBehaviorProfile(protagonist), worldState), 'AI 世界模拟完整响应');
 }
