@@ -206,7 +206,7 @@
 
 - V508 关闭实时世界/SaveBundle/Undo 中的角色股权引用后，继续审计初始模板快照发现：旧快照只捕获成员/职位/申请/学员/管理身份，没有捕获非成员 character equity holder；重绑定也会保留源世界 holderId。
 - V509 将角色股权持有人加入初始快照引用集合，缺失角色时拒绝创建；验证器检查 holderId 对应的角色快照；模板应用时重绑定为新世界 CharacterId，股权比例不变。
-- 新增 V509 专项测试和 workflow step。Run #985 / `51993824417` 完整 workflow 137/137 success，关闭 V508；Run #992 / `51994433655` 包含 V509 最新代码/测试/workflow，当前 queued，待验收。
+- 新增 V509 专项测试和 workflow step。Run #985 / `51993824417` 完整 workflow 137/137 success，关闭 V508；Run #1010 / `51995378461` 已通过全仓 TypeScript、生产构建及前 132 个回归步骤，但 V509 独立编译入口遗漏 factionIdentityRules 类型增强；已修正。Run #1014 / `51996502589` 包含修订后的 V509/V510，当前 pending，待验收。
 
 ## 27. PRE-01/03 V507 与 PRE-08 V508 完整 CI 交付确认
 
@@ -219,4 +219,4 @@
 - V507 已关闭世界模拟 newNpcs 的 AI 功法定义绕过；V510 针对另一独立入口：InitialFactionSnapshot 保存人物技能实例但未保存其 TechniqueDefinition 版本，导致新世界恢复后技能引用悬空。
 - 快照捕获现在收集被引用 definitionId 的完整版本历史，哈希/验证包含该定义包；模板应用在任何国家/人物写入前预检目标库、导入缺失版本并水合技能快照。旧式无引用技能继续兼容，旧快照的有引用技能只有在目标库仍能精确解析时才允许导入。
 - WorldStore 通过新的 typed command 原子导入定义版本；相同版本内容冲突或版本历史不完整时 fail-closed，不覆盖既有定义。
-- 新增 V510 测试和 workflow step。Run #1008 / `51995240420` 当前 pending，待 V507/V508/V509/V510 及完整 PRE 回归通过后关闭。
+- 新增 V510 测试和 workflow step。Run #1010 / `51995378461` 在 V509 测试编译处失败，V510 step 尚未执行；已修正模型增强导入与测试编译入口。Run #1014 / `51996502589` 当前 pending，包含 V507/V508/V509/V510 及完整 PRE 回归。
