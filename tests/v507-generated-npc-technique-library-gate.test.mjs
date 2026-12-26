@@ -6,6 +6,7 @@ const require = createRequire(import.meta.url);
 const library = require('../.test-build/domain/techniqueLibraryRules.js');
 const gate = require('../.test-build/domain/generatedNpcTechniqueRules.js');
 const { buildTechniqueDefinition } = library;
+const { SkillType } = require('../.test-build/types.js');
 
 const definition = buildTechniqueDefinition({
   definitionId: 'technique-definition:v507:0001',
@@ -20,6 +21,7 @@ const definition = buildTechniqueDefinition({
 const canonicalAbility = {
   ...definition,
   id: 'ability:v507:0001',
+  type: SkillType.CULTIVATION,
   tier: definition.potentialTier,
   proficiency: 0,
   currentEP: 0,
@@ -37,6 +39,17 @@ assert.deepEqual(
   gate.validateGeneratedNpcTechniqueReferences([npc([canonicalAbility])], [definition]),
   [],
   'an exact immutable library reference is accepted',
+);
+assert.ok(
+  gate.validateGeneratedNpcTechniqueReferences([npc([{
+    id: 'ability:v507:legacy-category-omitted',
+    type: SkillType.CULTIVATION,
+    name: '未引用功法',
+    description: '缺少 category 的旧式技能行仍会按 CharacterStore 规则归一为功法。',
+    subCategory: '主修心法',
+    tier: 1,
+  }])], [definition]).some(value => value.includes('SIMULATION_NPC_TECHNIQUE_DEFINITION_REQUIRED')),
+  'a legacy SkillType-only technique cannot evade the gate by omitting category',
 );
 assert.deepEqual(
   gate.validateGeneratedNpcTechniqueReferences([npc([{
@@ -59,7 +72,8 @@ assert.deepEqual(
     id: 'skill:v507:ordinary',
     name: '基础生活技能',
     description: '普通生活技能，不属于功法库。',
-    category: 'life_skill',
+    category: 'life_profession',
+    type: SkillType.LIFE,
     tier: 1,
   }])], []),
   [],
