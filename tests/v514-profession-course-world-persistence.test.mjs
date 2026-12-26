@@ -32,7 +32,7 @@ try{
     skillNodeIds:[profession.skillTree.nodes[0].nodeId],requiredQualificationIds:[],prerequisiteCourseIds:[],
     requiredBookIds:[],requiredToolIds:[],requiredFacilityIds:[],durationWorldHours:10,enrollmentCapacity:10,
     minimumInstructorCount:1,deliveryModes:['classroom'],assessmentPolicy:{required:false,allowedAssessmentKinds:[],
-      minimumScore:0,minimumReviewerCount:0},learningObjectives:['掌握课程内容'],tags:['基础'],
+      minimumScore:0,minimumReviewerCount:1},learningObjectives:['掌握课程内容'],tags:['基础'],
     lockedFields:['professionDefinitionId','professionDefinitionVersion','careerTrack','skillNodeIds','durationWorldHours'],
     provenance:{sourceKind:'player-authored',sourceId:courseId,catalogVersion:1}};
   const courseState={schemaVersion:1,revision:1,records:[{schemaVersion:1,
