@@ -93,7 +93,7 @@ export function createInitialFactionSnapshot(input: {
   for (const character of memberCharacterSnapshots) {
     const rawSkills = Array.isArray(character.skills) ? character.skills as unknown[] : [];
     const abilities = normalizeAbilityList(rawSkills, 0);
-    const normalizedById = new Map(abilities.map(ability => [ability.id, ability]));
+    const normalizedById = new Map(abilities.map(ability => [ability.id, ability] as const));
     for (const rawValue of rawSkills) {
       if (!rawValue || typeof rawValue !== 'object' || Array.isArray(rawValue)) continue;
       const raw = rawValue as Record<string, unknown>;
