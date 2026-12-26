@@ -6,6 +6,11 @@ on:
       - feature/pre-01-02-technique-progression
     paths:
       - tests/v495-profession-private-service-target.test.mjs
+      - domain/dualCultivationSceneRules.ts
+      - domain/gameActionContract.ts
+      - tests/v496-dual-cultivation-scene-rules.test.mjs
+      - package.json
+      - docs/engineering/PRE_V20_72_PRE04_DUAL_CULTIVATION_SCENE_RULESET_V1_V496.md
       - domain/professionPrivateServiceRules.ts
       - domain/v495ModelExtensions.ts
       - tests/v494-profession-qualification-candidate-gate.test.mjs
