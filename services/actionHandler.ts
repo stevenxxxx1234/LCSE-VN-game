@@ -10,6 +10,7 @@ import {
     type DualCultivationScenePlan,
 } from '../domain/dualCultivationSceneRules';
 import { resolveAuthoritativeEP } from '../domain/numericCalculationRules';
+import { planStoryCruiseTickSlices } from '../domain/storyCruiseRules';
 import { createNarrativeActionProposal, validateActionProposal, applyActionProposalProfilePatch } from '../domain/actionProposal';
 import { planNpcScheduleUpdates } from '../domain/worldScheduler';
 import { appendScheduleTimelineEntries, appendIntentTimelineEntry, appendRecordedCharacterEvent, appendCharacterSceneEntryWithResult, isCharacterSceneTimelineReadbackConsistent, advanceCharacterPeriodSummaries, ensureCharacterActivityTimeline } from '../domain/characterTimelineRules';
@@ -403,7 +404,11 @@ function getNpcOwnedBookInstances(character: Character): Item[] {
     return [...inventory, ...equipped];
 }
 
-async function advanceTimeAndWorldCore(hoursToAdvance: number, tickId: string): Promise<WorldTickProcessSummary> {
+async function advanceTimeAndWorldCore(
+    hoursToAdvance: number,
+    tickId: string,
+    options: { emitNarrativeWorldEvents?: boolean } = {},
+): Promise<WorldTickProcessSummary> {
     if (hoursToAdvance <= 0) throw new Error('WORLD_TICK_NON_POSITIVE_INTERVAL');
 
     // 1. Advance the global game clock. All payroll/passive-income cursors use this exact interval.
@@ -1027,7 +1032,8 @@ async function advanceTimeAndWorldCore(hoursToAdvance: number, tickId: string): 
         await synchronizeChangedAffinityEdgesFromCharacters(beforePassiveDrift);
     }
 
-    if (daysToAdvance > 0) {
+    const shouldEmitNarrativeWorldEvents = options.emitNarrativeWorldEvents ?? (daysToAdvance > 0);
+    if (shouldEmitNarrativeWorldEvents) {
         const { storyHistory } = useGameStore.getState();
         const { aiConfig } = useSettingsStore.getState();
         const turn = storyHistory.length;
@@ -1272,7 +1278,7 @@ async function executeReadyNpcPracticeTasks(
  * Global time is one canonical command. Aging, salary, passive income, schedules,
  * affinity drift and world-event updates all join this single rollback snapshot.
  */
-export async function advanceTimeAndWorld(hoursToAdvance: number, options: { commandId?: string; dualCultivationScene?: { segmentId: string; plan: DualCultivationScenePlan } } = {}): Promise<void> {
+export async function advanceTimeAndWorld(hoursToAdvance: number, options: { commandId?: string; emitNarrativeWorldEvents?: boolean; dualCultivationScene?: { segmentId: string; plan: DualCultivationScenePlan } } = {}): Promise<void> {
     if (!Number.isFinite(hoursToAdvance) || hoursToAdvance < 0 || hoursToAdvance > 24 * 365 * 10) {
         throw new Error('游戏时间推进必须是有限的非负数值，且单次不能超过十年');
     }
@@ -1299,6 +1305,7 @@ export async function advanceTimeAndWorld(hoursToAdvance: number, options: { com
         origin: 'world-clock:advance-and-simulate',
         parameters: {
             fromHours, elapsedHours: hoursToAdvance, worldVersion, tickId, tickStartedAtReal,
+            ...(options.emitNarrativeWorldEvents !== undefined ? { emitNarrativeWorldEvents: options.emitNarrativeWorldEvents } : {}),
             ...(options.dualCultivationScene ? {
                 dualCultivationSceneSegmentId: options.dualCultivationScene.segmentId,
                 dualCultivationRulesetId: options.dualCultivationScene.plan.rulesetId,
@@ -1307,7 +1314,9 @@ export async function advanceTimeAndWorld(hoursToAdvance: number, options: { com
             } : {}),
         },
         beforeExecute: async () => {
-            tickRuntimeSummary = await advanceTimeAndWorldCore(hoursToAdvance, tickId);
+            tickRuntimeSummary = await advanceTimeAndWorldCore(hoursToAdvance, tickId, {
+                emitNarrativeWorldEvents: options.emitNarrativeWorldEvents,
+            });
             if (options.dualCultivationScene) {
                 dualCultivationSettlement = await settleCommittedDualCultivationScene(
                     options.dualCultivationScene.segmentId, options.dualCultivationScene.plan,
@@ -3233,6 +3242,8 @@ export async function handleStoryCruiseAction(
         const storyInteractionTargetChars = getAllCharacters().filter(c => selectedStoryTargetIds.includes(c.characterId || ''));
         const trackedGoal = options.request ? options.request.trackedGoal : getTrackedGoal();
         const hoursToAdvance = options.request ? options.request.hoursToAdvance : 4; // Preserve the existing default cruise duration
+        const cruiseTickSlices = planStoryCruiseTickSlices(hoursToAdvance);
+        const cruiseRequestId = options.request?.requestId || transactionId || `story-cruise:${Date.now()}`;
         const cruiseProtocol = buildRuleProtocol({
             mode: 'cruise',
             intent: prompt,
@@ -3399,7 +3410,15 @@ export async function handleStoryCruiseAction(
         }
         await synchronizeChangedAffinityEdgesFromCharacters(beforeCruiseAffinityProjection);
         
-        await advanceTimeAndWorld(hoursToAdvance);
+        // Cruise is a long span, but each 24-hour slice reuses the normal
+        // authoritative Tick so daily NPC schedules, work, social and task budgets
+        // are revisited. Every slice remains inside this one outer cruise transaction.
+        for (const slice of cruiseTickSlices) {
+            await advanceTimeAndWorld(slice.hours, {
+                commandId: `world.advance:cruise:${cruiseRequestId}:${slice.index}`,
+                emitNarrativeWorldEvents: slice.emitNarrativeWorldEvents,
+            });
+        }
         if (transactionId) await commitTurnTransaction(transactionId);
         return true;
 

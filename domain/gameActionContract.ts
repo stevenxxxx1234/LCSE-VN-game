@@ -1,5 +1,6 @@
 import type { Goal } from '../types';
 import type { DualCultivationSceneRequest } from './dualCultivationSceneRules';
+import { STORY_CRUISE_RULESET_V1 } from './storyCruiseRules';
 
 /**
  * Versioned application contract for player-facing game actions.
@@ -174,6 +175,12 @@ export function validateGameActionRequest(value: unknown): GameActionRequestVali
     if (request.actionKind === 'story-cruise' && request.generateText !== true) errors.push('天道巡航必须使用故事生成通道');
     if (typeof request.hoursToAdvance !== 'number' || !Number.isFinite(request.hoursToAdvance) || request.hoursToAdvance < 0) {
         errors.push('推进时间必须是大于或等于零的有限数值');
+    }
+    if (request.actionKind === 'story-cruise'
+        && (!Number.isSafeInteger(request.hoursToAdvance)
+            || request.hoursToAdvance <= 0
+            || request.hoursToAdvance > STORY_CRUISE_RULESET_V1.maxDurationHours)) {
+        errors.push(`巡航跨度必须为正整数小时且不超过 ${STORY_CRUISE_RULESET_V1.maxDurationYears} 个游戏年（每年 ${STORY_CRUISE_RULESET_V1.daysPerYear} 天）`);
     }
     if (!Array.isArray(request.targetNames) || !request.targetNames.every(name => typeof name === 'string' && !!name.trim())) {
         errors.push('行动目标必须是有效的人物名称数组');

@@ -33,6 +33,7 @@ import { useSettingsStore } from '../stores/useSettingsStore';
 import { useJournalStore } from '../stores/useJournalStore';
 import { useInventoryStore } from '../stores/useInventoryStore';
 import { useWorldStore } from '../stores/useWorldStore';
+import { STORY_CRUISE_RULESET_V1 } from '../domain/storyCruiseRules';
 
 type SortKey = 'affinity' | 'charm' | 'cultivation' | 'age';
 type SortOrder = 'asc' | 'desc';
@@ -401,19 +402,28 @@ const GameScreen: React.FC = () => {
 
     const handleCruiseClick = () => {
         if (isStoryCruising) {
-            _setStoryCruising(false); // Interrupt the cruise
-        } else if (storyPrompt.trim()) {
-            actionHandler.dispatchGameAction({
-                mode: 'story',
-                actionKind: 'story-cruise',
-                source: 'story-cruise',
-                prompt: storyPrompt.trim(),
-                generateText: true,
-                hoursToAdvance: 4,
-                trackedGoal: getTrackedGoal(),
-            });
-            setStoryPrompt('');
+            _setStoryCruising(false); // Preserve the existing cruise interrupt control.
+            return;
         }
+        if (!storyPrompt.trim()) return;
+        const cruiseHours = getHoursFromInput();
+        if (!Number.isSafeInteger(cruiseHours) || cruiseHours <= 0
+            || cruiseHours > STORY_CRUISE_RULESET_V1.maxDurationHours) {
+            useGameStore.getState()._setError(
+                `巡航需要正整数时间，范围为 1 小时至 ${STORY_CRUISE_RULESET_V1.maxDurationYears} 个游戏年；“驻足”时请先恢复时间流动。`,
+            );
+            return;
+        }
+        actionHandler.dispatchGameAction({
+            mode: 'story',
+            actionKind: 'story-cruise',
+            source: 'story-cruise',
+            prompt: storyPrompt.trim(),
+            generateText: true,
+            hoursToAdvance: cruiseHours,
+            trackedGoal: getTrackedGoal(),
+        });
+        setStoryPrompt('');
     };
 
     const playAudio = (audioUrl: string) => {
@@ -575,7 +585,7 @@ const GameScreen: React.FC = () => {
                                         <select value={timeUnit} onChange={(e) => setTimeUnit(e.target.value as TimeUnit)} disabled={isHalted || isStoryCruising || isInteracting} className="bg-gray-700 border border-gray-600 rounded-md py-1 px-2 text-sm text-white focus:ring-1 focus:ring-indigo-500 disabled:opacity-50"> <option value="hour">小时</option> <option value="day">日</option> <option value="month">月</option> <option value="year">年</option> </select>
                                     </div>
                                     <button type="submit" disabled={!storyPrompt.trim() || isStoryCruising || isInteracting} className="flex-grow text-center py-2 px-4 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 disabled:opacity-50 transition-colors text-sm"> 执行 </button>
-                                    <button type="button" onClick={handleCruiseClick} disabled={isInteracting || (!isStoryCruising && !storyPrompt.trim())} className={`py-2 px-4 text-white rounded-md transition-colors text-sm ${isStoryCruising ? 'bg-red-600 hover:bg-red-700' : 'bg-teal-600 hover:bg-teal-700 disabled:opacity-50'}`}>
+                                    <button type="button" onClick={handleCruiseClick} disabled={isInteracting || isHalted || (!isStoryCruising && !storyPrompt.trim())} className={`py-2 px-4 text-white rounded-md transition-colors text-sm ${isStoryCruising ? 'bg-red-600 hover:bg-red-700' : 'bg-teal-600 hover:bg-teal-700 disabled:opacity-50'}`}>
                                         {isStoryCruising ? '❚❚ 暂停' : '▶ 巡航'}
                                     </button>
                                 </div>
