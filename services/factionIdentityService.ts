@@ -345,6 +345,41 @@ export async function saveFactionOrganization(input: { factionId: string; update
 }
 
 export async function assignExistingCharacterRole
+(input: {
+  factionId: string; characterId: string; roleKind: Exclude<FactionRoleKind, 'employee'>; title?: string;
+}): Promise<FactionRoleAssignment> {
+  const factionId = input.factionId?.trim();
+  if (!factionId) throw new Error('FactionId 不能为空。');
+  const roleKind = input.roleKind === 'leader' ? 'controller' : input.roleKind;
+  const title = assertWorldTextAllowed((input.title || '').trim() || (roleKind === 'controller' ? '掌控人' : roleKind), '组织身份名称');
+  return withOrganizationTransaction('组织身份分配', `faction-role:${factionId}:${input.characterId}:${roleKind}:${stableCommandHash(title)}:${useGameStore.getState().worldVersion || 0}`, { factionId, characterId: input.characterId, roleKind, title }, async () => {
+    const character = findCharacter(input.characterId);
+    if (character.lifeStatus === 'deceased') throw new Error('已故角色不能加入势力或担任组织职务。');
+    const currentCountries = [...useWorldStore.getState().countries];
+    const beforeFaction = locateFaction(currentCountries, factionId).faction;
+    const wasMember = (beforeFaction.memberCharacterIds || []).includes(character.characterId!);
+    const wasLegacyMemberName = (beforeFaction.members || []).includes(character.name);
+    if (roleKind === 'member' && beforeFaction.membershipPolicy !== undefined) {
+      throw new Error('该组织启用了独立五级成员计划，请通过正式成员申请建立 B 层会员记录；职位分配不能绕过会员资格审核。');
+    }
+    const nextCountries = updateFactionInCountries(currentCountries, factionId, faction =>
+      assignFactionRole(faction, character, roleKind, title, useGameStore.getState().gameTimeInHours, 'manual', {
+        membershipEffect: roleKind === 'member' ? 'add' : 'preserve',
+      }));
+    await useWorldStore.getState()._internal_setCountries(nextCountries);
+    const committed = locateFaction(useWorldStore.getState().countries, factionId).faction;
+    const assignment = (committed.roleAssignments || []).find(row => row.characterId === character.characterId && row.roleKind === roleKind);
+    const isMemberAfter = (committed.memberCharacterIds || []).includes(character.characterId!);
+    const hasLegacyMemberNameAfter = (committed.members || []).includes(character.name);
+    if (!assignment || (roleKind === 'member' && !isMemberAfter)
+      || (roleKind !== 'member' && (isMemberAfter !== wasMember || hasLegacyMemberNameAfter !== wasLegacyMemberName))) {
+      throw new Error('组织职位写入改变了独立成员 ID/姓名状态或成员身份未能提交，已回滚。');
+    }
+    return assignment;
+  });
+}
+
+/** Remove one explicit organization role without silently terminating a job contract. */
 /**
  * Activate a Job Profile for one exact live faction vacancy.
  * The append-only profile history and the vacancy's version pin share the existing
@@ -466,41 +501,6 @@ export async function activateFactionJobProfileForVacancy(input: {
   });
 }
 
-(input: {
-  factionId: string; characterId: string; roleKind: Exclude<FactionRoleKind, 'employee'>; title?: string;
-}): Promise<FactionRoleAssignment> {
-  const factionId = input.factionId?.trim();
-  if (!factionId) throw new Error('FactionId 不能为空。');
-  const roleKind = input.roleKind === 'leader' ? 'controller' : input.roleKind;
-  const title = assertWorldTextAllowed((input.title || '').trim() || (roleKind === 'controller' ? '掌控人' : roleKind), '组织身份名称');
-  return withOrganizationTransaction('组织身份分配', `faction-role:${factionId}:${input.characterId}:${roleKind}:${stableCommandHash(title)}:${useGameStore.getState().worldVersion || 0}`, { factionId, characterId: input.characterId, roleKind, title }, async () => {
-    const character = findCharacter(input.characterId);
-    if (character.lifeStatus === 'deceased') throw new Error('已故角色不能加入势力或担任组织职务。');
-    const currentCountries = [...useWorldStore.getState().countries];
-    const beforeFaction = locateFaction(currentCountries, factionId).faction;
-    const wasMember = (beforeFaction.memberCharacterIds || []).includes(character.characterId!);
-    const wasLegacyMemberName = (beforeFaction.members || []).includes(character.name);
-    if (roleKind === 'member' && beforeFaction.membershipPolicy !== undefined) {
-      throw new Error('该组织启用了独立五级成员计划，请通过正式成员申请建立 B 层会员记录；职位分配不能绕过会员资格审核。');
-    }
-    const nextCountries = updateFactionInCountries(currentCountries, factionId, faction =>
-      assignFactionRole(faction, character, roleKind, title, useGameStore.getState().gameTimeInHours, 'manual', {
-        membershipEffect: roleKind === 'member' ? 'add' : 'preserve',
-      }));
-    await useWorldStore.getState()._internal_setCountries(nextCountries);
-    const committed = locateFaction(useWorldStore.getState().countries, factionId).faction;
-    const assignment = (committed.roleAssignments || []).find(row => row.characterId === character.characterId && row.roleKind === roleKind);
-    const isMemberAfter = (committed.memberCharacterIds || []).includes(character.characterId!);
-    const hasLegacyMemberNameAfter = (committed.members || []).includes(character.name);
-    if (!assignment || (roleKind === 'member' && !isMemberAfter)
-      || (roleKind !== 'member' && (isMemberAfter !== wasMember || hasLegacyMemberNameAfter !== wasLegacyMemberName))) {
-      throw new Error('组织职位写入改变了独立成员 ID/姓名状态或成员身份未能提交，已回滚。');
-    }
-    return assignment;
-  });
-}
-
-/** Remove one explicit organization role without silently terminating a job contract. */
 export async function removeFactionRoleAssignment(input: {
   factionId: string; characterId: string; roleKind: Exclude<FactionRoleKind, 'employee'>;
 }): Promise<void> {
