@@ -341,6 +341,8 @@ function normalizePersistedStore(key: string, raw: string, allowLegacyState = fa
       professionDefinitionLibrary:state.professionDefinitionLibrary as import('./professionDefinitionLibrary').ProfessionDefinitionLibraryStateV1|undefined,
       professionQualificationLibrary:state.professionQualificationLibrary as import('./professionQualificationLibrary').ProfessionQualificationLibraryStateV1|undefined,
       professionCourseLibrary:state.professionCourseLibrary as import('./professionCourseCatalog').ProfessionCourseLibraryStateV1|undefined,
+      professionBookLibrary:state.professionBookLibrary as import('./professionBookCatalog').ProfessionBookLibraryStateV1|undefined,
+      professionToolLibrary:state.professionToolLibrary as import('./professionToolCatalog').ProfessionToolLibraryStateV1|undefined,
       professionFacilityLibrary:state.professionFacilityLibrary as import('./professionFacilityCatalog').ProfessionFacilityLibraryStateV1|undefined,
       professionJobProfileLibrary:state.professionJobProfileLibrary as import('./professionJobProfileLibrary').ProfessionJobProfileLibraryStateV1|undefined,
     });

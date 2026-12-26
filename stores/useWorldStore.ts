@@ -292,6 +292,8 @@ function assertProfessionJobProfileReferences(
         | 'professionQualificationLibrary'
         | 'professionCourseLibrary'
         | 'professionFacilityLibrary'
+        | 'professionBookLibrary'
+        | 'professionToolLibrary'
         | 'professionJobProfileLibrary'
     >> = {},
     phase: 'PREVIEW' | 'COMMIT' | 'READBACK' = 'COMMIT',
@@ -302,6 +304,8 @@ function assertProfessionJobProfileReferences(
         professionQualificationLibrary: override.professionQualificationLibrary ?? state.professionQualificationLibrary,
         professionCourseLibrary: override.professionCourseLibrary ?? state.professionCourseLibrary,
         professionFacilityLibrary: override.professionFacilityLibrary ?? state.professionFacilityLibrary,
+        professionBookLibrary: override.professionBookLibrary ?? state.professionBookLibrary,
+        professionToolLibrary: override.professionToolLibrary ?? state.professionToolLibrary,
         professionJobProfileLibrary: override.professionJobProfileLibrary ?? state.professionJobProfileLibrary,
     });
     if (errors.length) {
@@ -405,6 +409,7 @@ function commitProfessionBookLibraryMutation(
     const current = get().professionBookLibrary || createEmptyProfessionBookLibraryStateV1();
     const professions = get().professionDefinitionLibrary || createEmptyProfessionDefinitionLibraryStateV1();
     const preview = apply(current, professions);
+    assertProfessionJobProfileReferences(get, { professionBookLibrary: preview }, 'PREVIEW');
     return commitWorldCommand(commandType, origin, {
         ...parameters, expectedRevision: current.revision, expectedProfessionRevision: professions.revision,
     }, () => {
@@ -414,6 +419,7 @@ function commitProfessionBookLibraryMutation(
             throw new Error('PROFESSION_BOOK_LIBRARY_REVISION_CONFLICT');
         }
         const next = apply(latest, latestProfessions);
+        assertProfessionJobProfileReferences(get, { professionBookLibrary: next }, 'COMMIT');
         set({ professionBookLibrary: next });
         return next;
     }).then(result => {
@@ -423,6 +429,7 @@ function commitProfessionBookLibraryMutation(
         if (errors.length || saved.revision !== preview.revision || JSON.stringify(saved) !== JSON.stringify(result)) {
             throw new Error('PROFESSION_BOOK_LIBRARY_READBACK_MISMATCH:' + errors.join('|'));
         }
+        assertProfessionJobProfileReferences(get, {}, 'READBACK');
         return structuredClone(saved);
     });
 }
@@ -435,6 +442,7 @@ function commitProfessionToolLibraryMutation(
     const current = get().professionToolLibrary || createEmptyProfessionToolLibraryStateV1();
     const professions = get().professionDefinitionLibrary || createEmptyProfessionDefinitionLibraryStateV1();
     const preview = apply(current, professions);
+    assertProfessionJobProfileReferences(get, { professionToolLibrary: preview }, 'PREVIEW');
     return commitWorldCommand(commandType, origin, {
         ...parameters, expectedRevision: current.revision, expectedProfessionRevision: professions.revision,
     }, () => {
@@ -444,6 +452,7 @@ function commitProfessionToolLibraryMutation(
             throw new Error('PROFESSION_TOOL_LIBRARY_REVISION_CONFLICT');
         }
         const next = apply(latest, latestProfessions);
+        assertProfessionJobProfileReferences(get, { professionToolLibrary: next }, 'COMMIT');
         set({ professionToolLibrary: next });
         return next;
     }).then(result => {
@@ -453,6 +462,7 @@ function commitProfessionToolLibraryMutation(
         if (errors.length || saved.revision !== preview.revision || JSON.stringify(saved) !== JSON.stringify(result)) {
             throw new Error('PROFESSION_TOOL_LIBRARY_READBACK_MISMATCH:' + errors.join('|'));
         }
+        assertProfessionJobProfileReferences(get, {}, 'READBACK');
         return structuredClone(saved);
     });
 }

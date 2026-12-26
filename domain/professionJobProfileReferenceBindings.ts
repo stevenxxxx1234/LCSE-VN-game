@@ -6,6 +6,8 @@ import type { ProfessionCourseLibraryStateV1 } from './professionCourseCatalog';
 import { createEmptyProfessionCourseLibraryStateV1, resolveCurrentProfessionCourseCatalogV1 } from './professionCourseCatalog';
 import type { ProfessionFacilityLibraryStateV1 } from './professionFacilityCatalog';
 import { createEmptyProfessionFacilityLibraryStateV1, resolveCurrentProfessionFacilityCatalogV1 } from './professionFacilityCatalog';
+import { createEmptyProfessionBookLibraryStateV1, resolveCurrentProfessionBookCatalogV1, type ProfessionBookLibraryStateV1 } from './professionBookCatalog';
+import { createEmptyProfessionToolLibraryStateV1, resolveCurrentProfessionToolCatalogV1, type ProfessionToolLibraryStateV1 } from './professionToolCatalog';
 import type { ProfessionJobProfileLibraryStateV1 } from './professionJobProfileLibrary';
 import type { ProfessionJobProfileDefinitionV1 } from './professionJobProfileRules';
 import { createEmptyProfessionJobProfileLibraryStateV1, resolveCurrentProfessionJobProfileCatalogV1 } from './professionJobProfileLibrary';
@@ -21,6 +23,8 @@ export interface ProfessionJobProfileReferenceInputV1 {
  professionQualificationLibrary?:ProfessionQualificationLibraryStateV1;
  professionCourseLibrary?:ProfessionCourseLibraryStateV1;
  professionFacilityLibrary?:ProfessionFacilityLibraryStateV1;
+ professionBookLibrary?:ProfessionBookLibraryStateV1;
+ professionToolLibrary?:ProfessionToolLibraryStateV1;
  professionJobProfileLibrary?:ProfessionJobProfileLibraryStateV1;
 }
 type ResourceRow={id:string;lifecycle:string;professionDefinitionId?:string;professionDefinitionVersion?:number;};
@@ -47,6 +51,8 @@ export function inspectProfessionJobProfileReferencesV1(input:ProfessionJobProfi
  let qualifications:ReturnType<typeof resolveCurrentProfessionQualificationCatalogV1>;
  let courses:ReturnType<typeof resolveCurrentProfessionCourseCatalogV1>;
  let facilities:ReturnType<typeof resolveCurrentProfessionFacilityCatalogV1>;
+ let books:ReturnType<typeof resolveCurrentProfessionBookCatalogV1>;
+ let tools:ReturnType<typeof resolveCurrentProfessionToolCatalogV1>;
  let profiles:ProfessionJobProfileDefinitionV1[];
  try{professions=resolveCurrentProfessionDefinitionCatalogV1(professionState,{includeRetired:true});}
  catch{return[{sourceKind:'profession',sourceId:'*',targetKind:'job-profile',targetId:'*',resolution:'CONFLICT',reason:'PROFESSION_LIBRARY_INVALID'}];}
@@ -56,9 +62,14 @@ export function inspectProfessionJobProfileReferencesV1(input:ProfessionJobProfi
  catch{return[{sourceKind:'job-profile',sourceId:'*',targetKind:'course',targetId:'*',resolution:'CONFLICT',reason:'COURSE_LIBRARY_INVALID'}];}
  try{facilities=resolveCurrentProfessionFacilityCatalogV1(facilityState,professionState,{includeRetired:true});}
  catch{return[{sourceKind:'job-profile',sourceId:'*',targetKind:'facility',targetId:'*',resolution:'CONFLICT',reason:'FACILITY_LIBRARY_INVALID'}];}
+ try{books=resolveCurrentProfessionBookCatalogV1(input.professionBookLibrary||createEmptyProfessionBookLibraryStateV1(),professionState,{includeRetired:true});}
+ catch{return[{sourceKind:'job-profile',sourceId:'*',targetKind:'book',targetId:'*',resolution:'CONFLICT',reason:'BOOK_LIBRARY_INVALID'}];}
+ try{tools=resolveCurrentProfessionToolCatalogV1(input.professionToolLibrary||createEmptyProfessionToolLibraryStateV1(),professionState,{includeRetired:true});}
+ catch{return[{sourceKind:'job-profile',sourceId:'*',targetKind:'tool',targetId:'*',resolution:'CONFLICT',reason:'TOOL_LIBRARY_INVALID'}];}
  try{profiles=resolveCurrentProfessionJobProfileCatalogV1(profileState,professionState,{includeRetired:true});}
  catch{return[{sourceKind:'profession',sourceId:'*',targetKind:'job-profile',targetId:'*',resolution:'CONFLICT',reason:'JOB_PROFILE_LIBRARY_INVALID'}];}
  const profileById=mapRows(profiles),qualificationById=mapRows(qualifications),courseById=mapRows(courses),facilityById=mapRows(facilities);
+ const bookById=mapRows(books),toolById=mapRows(tools);
  const links:ProfessionJobProfileReferenceV1[]=[];
  for(const profession of professions){if(profession.lifecycle==='retired')continue;
   for(const id of profession.jobProfileIds)add(links,'profession',profession.id,'job-profile',id,profileById.get(id),profession.id,profession.definitionVersion);
@@ -67,8 +78,8 @@ export function inspectProfessionJobProfileReferencesV1(input:ProfessionJobProfi
   for(const id of profile.requiredQualificationIds)add(links,'job-profile',profile.id,'qualification',id,qualificationById.get(id),profile.professionDefinitionId,profile.professionDefinitionVersion);
   for(const id of profile.requiredCourseIds)add(links,'job-profile',profile.id,'course',id,courseById.get(id),profile.professionDefinitionId,profile.professionDefinitionVersion);
   for(const id of profile.requiredFacilityIds)add(links,'job-profile',profile.id,'facility',id,facilityById.get(id),profile.professionDefinitionId,profile.professionDefinitionVersion);
-  for(const id of profile.requiredBookIds)links.push({sourceKind:'job-profile',sourceId:profile.id,targetKind:'book',targetId:id,resolution:'UNKNOWN',reason:'BOOK_CATALOG_NOT_YET_MATERIALIZED'});
-  for(const id of profile.requiredToolIds)links.push({sourceKind:'job-profile',sourceId:profile.id,targetKind:'tool',targetId:id,resolution:'UNKNOWN',reason:'TOOL_CATALOG_NOT_YET_MATERIALIZED'});
+  for(const id of profile.requiredBookIds)add(links,'job-profile',profile.id,'book',id,bookById.get(id),profile.professionDefinitionId,profile.professionDefinitionVersion);
+  for(const id of profile.requiredToolIds)add(links,'job-profile',profile.id,'tool',id,toolById.get(id),profile.professionDefinitionId,profile.professionDefinitionVersion);
  }
  return links;
 }
