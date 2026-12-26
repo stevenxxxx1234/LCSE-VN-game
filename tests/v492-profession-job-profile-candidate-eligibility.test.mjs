@@ -92,5 +92,7 @@ assert.match(search,/inspectProfessionJobProfileCandidateEligibilityV1/);assert.
 assert.match(searchSvc,/professionJobProfileLibrary: world\.professionJobProfileLibrary/);
 assert.match(appSvc,/NPC_JOB_APPLICATION_JOB_PROFILE_UNKNOWN/);
 assert.match(hireSvc,/PROFESSION_JOB_PROFILE_CANDIDATE_BLOCKED/);
-assert.match(hireSvc,/if \(latestOpening\) assertProfessionJobProfileCandidateEligible/);
+assert.match(hireSvc,/const latestProfileEligibility\s*=\s*latestOpening\s*\?\s*assertProfessionJobProfileCandidateEligible\(latestEmployee,\s*latestOpening\)\s*:\s*undefined/);
+assert.match(hireSvc,/professionJobProfileId:\s*latestProfileEligibility\.profileId/);
+assert.match(hireSvc,/professionDefinitionVersion:\s*latestProfileEligibility\.professionDefinitionVersion/);
 console.log('PRE-09/V492 bound Job Profile candidate gate and C-layer hire boundary — PASS');
