@@ -599,6 +599,7 @@ export function completeProfessionCourseOfferingV1(input: {
 export function createProfessionCourseOfferingCompletionReceiptV1(input: {
   state: ProfessionCourseOfferingStateV1;
   offeringId: string;
+  characterId: string;
   course: ProfessionCourseDefinitionV1;
   profession: ProfessionDefinitionV1;
   issuedByCharacterId: string;
@@ -625,7 +626,7 @@ export function createProfessionCourseOfferingCompletionReceiptV1(input: {
     return total + (attendance ? attendance.attendedEndWorldHours - attendance.attendedStartWorldHours : 0);
   }, 0);
   if (attendedHours < input.course.durationWorldHours) throw new Error('COURSE_COMPLETION_ATTENDANCE_INSUFFICIENT');
-  const assessmentRecord = offering.assessments.find(row => row.characterId === input.character.characterId);
+  const assessmentRecord = offering.assessments.find(row => row.characterId === input.characterId);
   if (input.course.assessmentPolicy.required && (!assessmentRecord || assessmentRecord.outcome !== 'passed')) {
     throw new Error('COURSE_COMPLETION_ASSESSMENT_NOT_PASSED');
   }
@@ -639,7 +640,11 @@ export function createProfessionCourseOfferingCompletionReceiptV1(input: {
   return createProfessionCourseCompletionReceiptV1({
     receiptId: input.receiptId, requestId: input.requestId,
     issuedByCharacterId: input.issuedByCharacterId,
-    character: input.character,
+    character: {
+      characterId: enrollment.characterId,
+      lifeStatus: enrollment.lifeStatusAtEnrollment,
+      currentCareerGrade: enrollment.eligibilityEvidence.currentCareerGrade,
+    },
     course: input.course, profession: input.profession, evidence: enrollment.eligibilityEvidence,
     nowWorldHours: input.nowWorldHours, offeringId: offering.offeringId,
     deliveryMode: offering.deliveryMode, startedAtWorldHours: offering.startsAtWorldHours,
