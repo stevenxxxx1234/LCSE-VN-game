@@ -29,7 +29,7 @@ const world = [{
   id: 'country:v431:root', name: '测试辖区', description: '',
   factions: [headquarters, branch, subsidiary], cities: [],
 }];
-assert.equal(organization.validateFactionOrganizationStructure(world).ok, true);
+assert.equal(organization.validateFactionOrganizationReferenceClosure(world).ok, true);
 const defaultHq = organization.createDefaultFactionOrganizationStructure('headquarters');
 assert.equal(defaultHq.nodeKind, 'headquarters');
 assert.equal(defaultHq.controlMode, 'none');
@@ -46,14 +46,14 @@ const service = read('services/factionIdentityService.ts');
 const editor = read('components/FactionOrganizationEditor.tsx');
 const saveStart = service.indexOf('export async function saveFactionOrganization');
 const saveSource = service.slice(saveStart);
-const structureValidation = saveSource.indexOf('validateFactionOrganizationStructure(nextCountries)');
+const referenceValidation = saveSource.indexOf('validateFactionOrganizationReferenceClosure(nextCountries)');
 const worldCommit = saveSource.indexOf('await useWorldStore.getState()._internal_setCountries(nextCountries)');
 const structureReadback = saveSource.indexOf('organizationStructure ?? null');
 assert.ok(service.includes('organizationStructure?: FactionOrganizationStructureV1 | null'),
   'FactionOrganization editor command accepts an explicit optional structure update');
 assert.ok(service.includes("const organizationStructureSpecified = Object.prototype.hasOwnProperty.call(input.update, 'organizationStructure')"),
   'omitted legacy structure is distinguished from explicit removal');
-assert.ok(structureValidation >= 0 && worldCommit > structureValidation,
+assert.ok(referenceValidation >= 0 && worldCommit > referenceValidation,
   'the complete resulting world organization graph is validated before authoritative save');
 assert.ok(structureReadback > worldCommit,
   'saved organizational structure is checked by post-commit readback');
@@ -71,4 +71,4 @@ assert.ok(editor.includes('addOrganizationEquityHolder'));
 assert.ok(editor.includes('多数持股不会自动变成运营/治理控制'));
 assert.ok(editor.includes('若仍有子级引用将被拒绝'));
 
-console.log('V431 organization editor, explicit parent/control/equity state, graph validation-before-save and readback — PASS');
+console.log('V431 organization editor, explicit parent/control/equity state, full FactionId reference closure validation-before-save and readback — PASS');

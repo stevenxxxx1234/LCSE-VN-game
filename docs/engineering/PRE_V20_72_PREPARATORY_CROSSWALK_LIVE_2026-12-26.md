@@ -166,3 +166,9 @@
 
 - V506 功能断言已在 Run #947 中通过；同一运行的 V228 历史源码守卫因旧原子写入函数名而失败，已更新为当前 StoryArchive 激活事务边界。
 - 为确保修订后的 V228/V506 功能测试与源码守卫进入受保护工作流，CI step 已明确标记为 V506-R2，下一次 workflow 将重新执行该完整 preflight 脚本。
+
+
+## 21. PRE-08/V506 组织编辑器契约同步
+
+- Run #948 在 V431 组织编辑器测试处失败，原因是该源码守卫仍查找旧的 `validateFactionOrganizationStructure(nextCountries)`，而组织保存现在有意统一使用更强的 `validateFactionOrganizationReferenceClosure(nextCountries)`。
+- 已将 V431 的领域断言与保存前验证顺序守卫更新为完整引用闭合函数，并明确标注 CI step；组织保存行为不回退到较弱校验。

@@ -619,7 +619,7 @@ jobs:
       - name: Run V430 organization hierarchy, control and equity separation
         run: npm run test:v430-faction-organization-structure
 
-      - name: Run V431 organization structure editor persistence
+      - name: Run V431 organization structure editor persistence with full FactionId closure
         run: npm run test:v431-faction-organization-editor-persistence
 
       - name: Run V432 unified A/B/C admission application submission
