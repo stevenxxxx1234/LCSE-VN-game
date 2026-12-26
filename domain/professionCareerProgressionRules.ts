@@ -190,6 +190,7 @@ export function validateProfessionCareerProgressionForDefinitionV1(input: {
 }): string[] {
   const { progression, profession, nowWorldHours } = input;
   const errors = validateProfessionDefinitionV1(profession);
+  if (errors.length) return [...new Set(errors)];
   if (progression.professionDefinitionId !== profession.id
     || progression.professionDefinitionVersion !== profession.definitionVersion
     || progression.careerTrack !== profession.careerTrack) errors.push('PROFESSION_CAREER_DEFINITION_BINDING_MISMATCH');
@@ -225,6 +226,7 @@ export function createProfessionCareerProgressionV1(input: {
   const errors = validateProfessionDefinitionV1(input.profession);
   if (!validId(input.characterId) || !validHour(input.startedAtWorldHours)
     || !FINGERPRINT_PATTERN.test(input.entryEvidenceFingerprint)
+    || errors.length > 0
     || input.profession.lifecycle !== 'active'
     || !input.profession.careerGrades.some(row => row.tier === 1)) {
     throw new Error('PROFESSION_CAREER_START_INVALID:' + errors.join('|'));
@@ -260,7 +262,6 @@ function requiredSkillNodeClosure(profession: ProfessionDefinitionV1, requiredId
 
 function resolveSkillEvidence(
   character: Character,
-  profession: ProfessionDefinitionV1,
   node: ProfessionSkillNodeV1,
 ): { status: 'ok'; evidence: ProfessionCareerPromotionSkillEvidenceV1 } | { status: 'blocked' } | { status: 'unknown' } {
   if (!Array.isArray(character.skills)) return { status: 'unknown' };
@@ -270,13 +271,13 @@ function resolveSkillEvidence(
   const rankMatches = categoryMatches.filter(skill => Number.isInteger(skill.tier) && Number(skill.tier) >= node.minimumSkillTier);
   if (node.abilityDefinitionId) {
     const exact = rankMatches.filter(skill => skill.definitionId === node.abilityDefinitionId);
-    if (exact.length === 1) return { status: 'ok', evidence: {
+    if (exact.length === 1 && validId(exact[0].id)) return { status: 'ok', evidence: {
       nodeId: node.nodeId, skillId: String(exact[0].id), skillTier: Number(exact[0].tier), abilityDefinitionId: node.abilityDefinitionId,
     } };
     if (exact.length > 1 || categoryMatches.some(skill => skill.definitionId === undefined)) return { status: 'unknown' };
     return { status: 'blocked' };
   }
-  if (rankMatches.length === 1) return { status: 'ok', evidence: {
+  if (rankMatches.length === 1 && validId(rankMatches[0].id)) return { status: 'ok', evidence: {
     nodeId: node.nodeId, skillId: String(rankMatches[0].id), skillTier: Number(rankMatches[0].tier),
   } };
   return rankMatches.length > 1 ? { status: 'unknown' } : { status: 'blocked' };
@@ -294,7 +295,10 @@ export function evaluateProfessionCareerPromotionEligibilityV1(input: {
   if (character.characterId !== progression.characterId || character.lifeStatus !== 'alive') blocked.push('PROFESSION_CAREER_CHARACTER_INVALID_OR_NOT_ALIVE');
   if (!validHour(nowWorldHours)) unknown.push('PROFESSION_CAREER_WORLD_HOUR_UNKNOWN');
   const errors = validateProfessionCareerProgressionForDefinitionV1({ progression, profession, nowWorldHours: validHour(nowWorldHours) ? nowWorldHours : 0 });
-  if (errors.length || profession.lifecycle !== 'active') unknown.push('PROFESSION_CAREER_SNAPSHOT_INVALID:' + errors.join('|'));
+  if (errors.length || profession.lifecycle !== 'active') {
+    unknown.push('PROFESSION_CAREER_SNAPSHOT_INVALID:' + errors.join('|'));
+    return { status: 'UNKNOWN', reasons: [...new Set(unknown)] };
+  }
   if (progression.currentCareerGrade >= profession.careerTierCap) blocked.push('PROFESSION_CAREER_AT_MAX_GRADE');
   const rules = profession.promotionRules.filter(row => row.fromTier === progression.currentCareerGrade);
   if (rules.length === 0) blocked.push('PROFESSION_CAREER_PROMOTION_RULE_NOT_DEFINED');
@@ -306,7 +310,7 @@ export function evaluateProfessionCareerPromotionEligibilityV1(input: {
     const nodes = requiredSkillNodeClosure(profession, rule.requiredSkillNodeIds);
     if (!nodes) unknown.push('PROFESSION_CAREER_SKILL_NODE_UNKNOWN');
     else for (const node of nodes) {
-      const resolved = resolveSkillEvidence(character, profession, node);
+      const resolved = resolveSkillEvidence(character, node);
       if (resolved.status === 'blocked') blocked.push('PROFESSION_CAREER_SKILL_REQUIREMENT_NOT_MET:' + node.nodeId);
       else if (resolved.status === 'unknown') unknown.push('PROFESSION_CAREER_SKILL_EVIDENCE_AMBIGUOUS:' + node.nodeId);
       else skillEvidence.push(resolved.evidence);
