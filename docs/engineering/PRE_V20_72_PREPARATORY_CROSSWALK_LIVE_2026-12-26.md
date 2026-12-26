@@ -35,7 +35,7 @@
 | PRE-01 功法模板、分类、数值与效果类型 | 部分实现 | `domain/techniqueTemplateRules.ts`、`domain/techniqueRules.ts`、`domain/abilityCatalog.ts`；V387、V400、V401、V410 测试 | 模板覆盖与编辑/批量生成/全部世界入口的一致性仍需逐项核实；不得把旧目录标签或历史存档迁移误当作允许新增内容。 |
 | PRE-02 潜力等阶、运行等阶、熟练度与掌握境界 | 已实现核心 V2 规则，阶段未验收 | `domain/techniqueProgressionRules.ts`、`domain/abilityRules.ts`；V387、V335—V337、NPC 修炼与学习回归 | V2 规则已有版本化基数、悟性加成、修为/精神上限、等级差加成和主动成功使用计入机制；系数的长期数值平衡、旧档迁移、所有获取/训练/战斗使用写回路径仍需作为整体验收，不应再重复造第二套进度计算器。 |
 | PRE-03 统一功法库、书籍/模板/编辑和世界内容生成 | 部分实现 | 现有能力目录、模板注册、书籍学习、NPC 悟道/研修、势力课程学习路径 | 尚无证据证明玩家编辑、AI 批量提案、初始世界生成、商店/势力/遗迹/NPC 自主获取等所有入口共用完整的一套目录校验与发布管线；需要按入口核对，禁止另建平行技能库。 |
-| PRE-04 双修场景专用效果 | R1/V496 计算契约、R2/V497 权威后提交结算、R3/V498 专用选择 UI、V499 普通被动修为差额修正确已实现；真实浏览器/事务故障恢复仍未闭合 | `domain/dualCultivationSceneRules.ts`、`StorySegment.dualCultivationScene`、`settleCommittedDualCultivationScene`、`DualCultivationSceneDialog.tsx`；V496/V497/V498/V499 | CI #929（130/130）已在 V499 HEAD 全量通过，覆盖 V496—V499、全仓 TypeScript、生产构建及既有回归。V499 结算为“场景目标总增量 − 同 Tick 已入账普通被动增量”，标准 world Tick 不变，V1 十二阶速率固定。仍需对真实内部检查点中途失败、回滚、重试幂等、浏览器场景执行和旧存档读取做运行时集成验证，暂不标记 PRE-04 closed。主角唯一男性 CharacterId，参与者为女性 NPC，功法必须女性专属并带双修标识；女方双修功法的场景效果只针对主角；非双修情爱快捷项和故事模式保持原行为。 |
+| PRE-04 双修场景专用效果 | R1/V496 计算契约、R2/V497 权威后提交结算、R3/V498 专用选择 UI、V499 普通被动修为差额修正确已实现；真实浏览器/事务故障恢复仍未闭合 | `domain/dualCultivationSceneRules.ts`、`services/dualCultivationSettlementService.ts`、`StorySegment.dualCultivationScene`、`DualCultivationSceneDialog.tsx`；V496/V497/V498/V499 | CI #929（130/130）已在 V499 HEAD 全量通过，覆盖 V496—V499、全仓 TypeScript、生产构建及既有回归。V499 结算为“场景目标总增量 − 同 Tick 已入账普通被动增量”，标准 world Tick 不变，V1 十二阶速率固定。仍需对真实内部检查点中途失败、回滚、重试幂等、浏览器场景执行和旧存档读取做运行时集成验证，暂不标记 PRE-04 closed。主角唯一男性 CharacterId，参与者为女性 NPC，功法必须女性专属并带双修标识；女方双修功法的场景效果只针对主角；非双修情爱快捷项和故事模式保持原行为。 |
 | PRE-05 女性专属物品/能力限制 | 现有可执行的装备使用和能力学习/使用限制已有权威校验与 V411/V335 回归；消耗品通用使用动作当前未实现且 UI 按钮禁用，因此不能把不存在的消费入口声称为已验收 | `domain/femaleOnlyRules.ts`、`domain/equipmentRules.ts`、`domain/itemTransaction.ts`、`domain/abilityRules.ts`、`services/itemTransactionService.ts`、`services/abilityService.ts`；V411/V335 | 女性专属标识仅在使用/装备资格校验，不限制转交、赠送、交易或所有权；V411 覆盖男性装备拒绝、女性允许、旧档缺失标识兼容、非法标识 fail-closed 及转移后标识保留。背包消费品“使用”按钮目前 disabled，仓库无通用 consume/use service，因此当前没有可绕过性别校验的消费执行入口；未来新增该入口必须复用 `validateFemaleOnlyItemUse`。不得为 PRE-05 擅自发明消费品效果或限制所有权流转。PRE-05 对当前已实现功能可确认，完整消耗使用机制仍不是本阶段已实现功能。 |
 | PRE-06 势力准入与职业准入分离 | 实现并有针对性测试 | `tests/v412-faction-profession-admission.test.mjs`、现有 Faction Admission / Profession 校验 | 维持“技能/修为门槛”与“职业身份/职业门槛”独立；仍需纳入跨系统入职和旧存档验收，不建立第三套准入权威。 |
 | PRE-07 领地身份、组织成员、雇佣、贡献与人口/队伍 Cohort | 大部分实现，跨系统验收未闭合 | `domain/factionMembershipRules.ts`、`factionMembershipApplicationRules.ts`、`factionMembershipContributionRules.ts`、`territoryPopulationRules.ts`、`factionCohortRules.ts`、`services/factionCohortMaterializationService.ts`；V413—V445 | A 领地身份、B 组织成员、C 雇佣必须继续独立；V421 读模型测试已合并进 V414，不是缺失单元，禁止重复建 V421 测试/服务。仍需核实 Cohort 转个体后的数量扣减、人物创建和回读跨域闭环，以及军队 Cohort 后续真实执行边界。 |
@@ -92,3 +92,10 @@
 - 测试复用既有 V372 事务集成 harness；PRE-11/V503 以独立 package script 和 CI step 标记，避免再复制一套 TurnTransaction mock/测试基础设施。
 - Run #939 / `51969638617`：`success`，134/134 steps；V503 专项步骤成功，后续 V502、V442、V371、V305、既有技术/NPC/双模式/存档回归及验证记录上传全部成功。
 - V503 不等于真实 1 年/10 年完整模拟验收；工资、雇主扣款、被动收入、班次、社交、修炼/悟道/书籍学习、年度/十年总结、浏览器保存恢复仍需进一步集成验收。
+
+
+## 10. PRE-04/V504 服务边界收敛（已提交，待 CI）
+
+- 将原本内嵌于 `services/actionHandler.ts` 的 `settleCommittedDualCultivationScene` 原样提取到 `services/dualCultivationSettlementService.ts`；不改变公式、参与者校验、CharacterId 子命令键、权威写入、EP 回读或错误语义。
+- `actionHandler` 仍在原有 `world.advance` 的 `beforeExecute` 中调用该服务；事务所有权仍属于现有 `executeAuthoritativeMutation` / `TurnTransaction`，未新建第二套事务或人物写入服务。
+- V497 源码契约测试同步改为分别检查应用编排边界与结算服务边界；下一步 V504 集成测试将对真实服务注入第二位参与者写入失败，验证首位参与者已写入时由外层 TurnTransaction 整体回滚。
