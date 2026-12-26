@@ -185,6 +185,8 @@ on:
       - components/ProfessionResourceLibraryPanel.tsx
       - components/ProfessionDefinitionLibraryPanel.tsx
       - tests/pre09-res04-resource-library-ui.test.mjs
+      - tests/pre09-res05-resource-consumer-bindings.test.mjs
+      - docs/engineering/PRE_V20_72_PRE09_RES05_RESOURCE_CONSUMER_BINDINGS.md
       - docs/engineering/PRE_V20_72_PRE09_RES04_BOOK_TOOL_UI.md
       - docs/engineering/PRE_V20_72_PRE09_RES03_JOB_PROFILE_BOOK_TOOL_BINDINGS.md
       - domain/professionJobProfileReferenceBindings.ts
@@ -776,6 +778,9 @@ jobs:
 
       - name: Run PRE-09 RES-04 resource library UI wiring
         run: npm run test:pre09-res04-resource-library-ui
+
+      - name: Run PRE-09 RES-05 resource consumer bindings
+        run: npm run test:pre09-res05-resource-consumer-bindings
 
       - name: Run V442 TerritoryPopulation demographics and profile validation
         run: npm run test:v442-territory-population-model

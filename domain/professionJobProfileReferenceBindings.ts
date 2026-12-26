@@ -14,7 +14,7 @@ import { createEmptyProfessionJobProfileLibraryStateV1, resolveCurrentProfession
 
 export type ProfessionJobProfileReferenceResolutionV1='RESOLVED'|'UNKNOWN'|'CONFLICT';
 export interface ProfessionJobProfileReferenceV1 {
- sourceKind:'profession'|'job-profile';sourceId:string;
+ sourceKind:'profession'|'job-profile'|'course'|'facility'|'qualification';sourceId:string;
  targetKind:'job-profile'|'qualification'|'course'|'book'|'tool'|'facility';targetId:string;
  resolution:ProfessionJobProfileReferenceResolutionV1;reason?:string;
 }
@@ -80,6 +80,21 @@ export function inspectProfessionJobProfileReferencesV1(input:ProfessionJobProfi
   for(const id of profile.requiredFacilityIds)add(links,'job-profile',profile.id,'facility',id,facilityById.get(id),profile.professionDefinitionId,profile.professionDefinitionVersion);
   for(const id of profile.requiredBookIds)add(links,'job-profile',profile.id,'book',id,bookById.get(id),profile.professionDefinitionId,profile.professionDefinitionVersion);
   for(const id of profile.requiredToolIds)add(links,'job-profile',profile.id,'tool',id,toolById.get(id),profile.professionDefinitionId,profile.professionDefinitionVersion);
+ }
+ // Courses, facility blueprints and qualifications use the same resource authority.
+ // Qualification definitions do not pin a profession version; resolve their
+ // book references against the current profession snapshot, not a guessed version.
+ for(const course of courses){if(course.lifecycle==='retired')continue;
+  for(const id of course.requiredBookIds)add(links,'course',course.id,'book',id,bookById.get(id),course.professionDefinitionId,course.professionDefinitionVersion);
+  for(const id of course.requiredToolIds)add(links,'course',course.id,'tool',id,toolById.get(id),course.professionDefinitionId,course.professionDefinitionVersion);
+ }
+ for(const facility of facilities){if(facility.lifecycle==='retired')continue;
+  for(const id of facility.requiredBookIds)add(links,'facility',facility.id,'book',id,bookById.get(id),facility.professionDefinitionId,facility.professionDefinitionVersion);
+  for(const id of facility.requiredToolIds)add(links,'facility',facility.id,'tool',id,toolById.get(id),facility.professionDefinitionId,facility.professionDefinitionVersion);
+ }
+ for(const qualification of qualifications){if(qualification.lifecycle==='retired')continue;
+  const owner=professions.find(p=>p.id===qualification.professionDefinitionId);
+  for(const id of qualification.requiredBookIds)add(links,'qualification',qualification.id,'book',id,bookById.get(id),qualification.professionDefinitionId,owner?.definitionVersion ?? -1);
  }
  return links;
 }
