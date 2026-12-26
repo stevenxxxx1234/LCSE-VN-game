@@ -43,7 +43,7 @@
 新增 npm script：`test:v507-generated-npc-technique-library-gate`。
 新增受保护 workflow step，并加入 push paths。
 
-当前代码/测试/CI 文件已分别提交到指定 feature 分支。最终修订触发 Run #973（workflow run id `51992924897`），当前状态为 pending；早期 Run #954 已被后续修订替代，不作为验收证据。只有最终代码对应的 Run #973 中定向 V507、全仓 TypeScript、生产构建和现有 PRE-01/02/NPC/双模式/持久化回归通过，才能将 V507 标记为 CI 验收完成。
+当前代码/测试/CI 文件已分别提交到指定 feature 分支。CI 历史：Run #980 首次执行因 Gemini 提示词模板中的未转义反引号导致 TypeScript 解析失败；已修复。Run #981/#983 的全仓 TypeScript 和生产构建通过，但被既有 V431 测试中的旧单参数调用断言拦截；该断言已按新增 CharacterId 参数同步。Run #985 当前 in progress，Run #990 为包含最新 V507/V508/V509 代码和 V507-R5 workflow 的最终排队验证。只有最终对应的完整 workflow 通过定向 V507、全仓 TypeScript、生产构建和现有 PRE-01/02/NPC/双模式/持久化回归，才能将 V507 标记为 CI 验收完成。
 
 ## 不变量
 
