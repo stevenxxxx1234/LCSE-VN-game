@@ -51,7 +51,7 @@ assert.throws(()=>profile.updateProfessionJobProfileDefinitionV1({state:active,p
  expectedVersion:2,candidate:{...record.definition,definitionVersion:3,displayName:'绕过激活路径'},
  source:'manual',updatedAtWorldHours:5}),/ACTIVE_PROFILE_IMMUTABLE/);
 assert.throws(()=>profile.activateProfessionJobProfileForVacancyV1(draft,professionState,{...input,expectedVersion:2}),/VERSION_CONFLICT/);
-assert.throws(()=>profile.activateProfessionJobProfileForVacancyV1(draft,professionState,{...input,openingSnapshotFingerprint:'bad'}),
+assert.throws(()=>profile.activateProfessionJobProfileForVacancyV1(draft,professionState,{...input,openingSnapshotFingerprint:'deadbeef'}),
  /VACANCY_SNAPSHOT_FINGERPRINT_MISMATCH/);
 assert.throws(()=>profile.activateProfessionJobProfileForVacancyV1(draft,professionState,{...input,opening:{...opening,professionJobProfileId:'job-profile.other'}}),
  /VACANCY_EXACT_PROFILE_BINDING_REQUIRED/);
