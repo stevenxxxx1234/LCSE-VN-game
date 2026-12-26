@@ -85,6 +85,11 @@ const stubs = {
   '../domain/factionOrganizationStructureRules': {
     validateFactionOrganizationReferenceClosure: () => ({ ok: true, errors: [], factionCount: 0, structureCount: 0 }),
   },
+  '../domain/professionCourseOfferingRuntime': {
+    createEmptyProfessionCourseOfferingStateV1: () => ({ schemaVersion: 1, revision: 0, offerings: [] }),
+    validateProfessionCourseOfferingStateV1: () => [],
+  },
+  '../domain/professionJobProfileRules': { resolveProfessionDefinitionSnapshotForJobProfileV1: () => null },
   '../domain/gameCommand': { gameCommandExecutor: { clearProcessCache() {} } },
   './ecsManager': {
     ecsManager: {

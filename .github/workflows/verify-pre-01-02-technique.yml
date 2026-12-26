@@ -28,6 +28,7 @@ on:
       - services/factionIdentityService.ts
       - stores/useCharacterStore.ts
       - services/turnTransaction.ts
+      - tests/v372-turn-archive-transaction.integration.test.mjs
       - tests/v508-character-equity-reference-closure.test.mjs
       - tests/v228-save-preflight.test.mjs
       - tests/v507-generated-npc-technique-library-gate.test.mjs
