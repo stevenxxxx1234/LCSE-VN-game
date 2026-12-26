@@ -25,7 +25,9 @@ import '../domain/v214ModelExtensions';
 import '../domain/v444ModelExtensions';
 import '../domain/v493ModelExtensions';
 import '../domain/v511ModelExtensions';
+import '../domain/v513ModelExtensions';
 import { validateCharacterProfessionCourseCompletionLedgerV1 } from '../domain/professionCourseCompletionLedger';
+import { validateCharacterProfessionCareerProgressionLedgerV1 } from '../domain/professionCareerProgressionRules';
 import '../domain/v495ModelExtensions';
 import { validateCharacterProfessionCredentialLedgerV1 } from '../domain/professionQualificationCharacterLedger';
 import '../domain/v216ModelExtensions';
@@ -493,6 +495,17 @@ export const useCharacterStore = create<CharacterState>()(
                     if (courseReceiptValidation.ok) safeProfessionCourseCompletionReceipts = courseReceiptValidation.receipts;
                     else console.warn('[profession-course] rejected Character course-completion ledger:', courseReceiptValidation.errors);
                 }
+                const rawCareerProgressions = (merged as any).professionCareerProgressions;
+                let safeProfessionCareerProgressions: Character['professionCareerProgressions'];
+                if (rawCareerProgressions !== undefined) {
+                    const careerProgressionValidation = validateCharacterProfessionCareerProgressionLedgerV1({
+                        characterId: ensureCharacterId(merged.characterId, merged.name || 'legacy', merged.name || '未知'),
+                        progressions: rawCareerProgressions,
+                        nowWorldHours: useGameStore.getState().gameTimeInHours,
+                    });
+                    if (careerProgressionValidation.ok) safeProfessionCareerProgressions = careerProgressionValidation.progressions;
+                    else console.warn('[profession-career] rejected Character career progression ledger:', careerProgressionValidation.errors);
+                }
                 const rawServiceHistory = Array.isArray((merged as any).serviceHistory) ? (merged as any).serviceHistory.slice(-500) : [];
                 const seenReceiptIds = new Set<string>();
                 const safeServiceHistory = rawServiceHistory.flatMap((receipt: any) => {
@@ -575,6 +588,8 @@ export const useCharacterStore = create<CharacterState>()(
                         ? { professionQualificationCredentials: safeProfessionQualificationCredentials } : {}),
                     ...(rawCourseCompletionLedger !== undefined && safeProfessionCourseCompletionReceipts
                         ? { professionCourseCompletionReceipts: safeProfessionCourseCompletionReceipts } : {}),
+                    ...(rawCareerProgressions !== undefined && safeProfessionCareerProgressions
+                        ? { professionCareerProgressions: safeProfessionCareerProgressions } : {}),
                     affinities: merged.affinities || [],
                     preferences: { ...(merged.preferences || { text: '', isLocked: false }), text: assertWorldTextAllowed(String(merged.preferences?.text || ''), '人物喜好') },
                     relationships: merged.relationships || [],
@@ -648,6 +663,9 @@ export const useCharacterStore = create<CharacterState>()(
                 if ((char as any).professionCourseCompletionReceipts !== undefined) {
                     throw new Error('职业课程完成收据不能通过主角初始化注入。');
                 }
+                if ((char as any).professionCareerProgressions !== undefined) {
+                    throw new Error('职业生涯等级记录不能通过主角初始化注入。');
+                }
                 const finalChar = get().sanitizeAndCalculateStats({ ...char, name: uniqueName, characterId: createCharacterId(), isFollowed: true, preventDeath: false, protagonistExclusive: false }, {});
                 const command = createGameCommand({
                     commandType: 'character.create', targetId: finalChar.characterId || null,
@@ -712,6 +730,12 @@ export const useCharacterStore = create<CharacterState>()(
                 if (incomingCourseCompletionLedger !== undefined
                     && JSON.stringify(incomingCourseCompletionLedger) !== JSON.stringify(existingCourseCompletionLedger || [])) {
                     throw new Error('职业课程完成收据不能通过通用 upsert 导入或覆盖。');
+                }
+                const incomingCareerProgressions = (char as any).professionCareerProgressions;
+                const existingCareerProgressions = (existingCharacter as any)?.professionCareerProgressions;
+                if (incomingCareerProgressions !== undefined
+                    && JSON.stringify(incomingCareerProgressions) !== JSON.stringify(existingCareerProgressions || [])) {
+                    throw new Error('职业生涯等级记录不能通过通用 upsert 导入或覆盖。');
                 }
                 if (existingCharacter && char.name !== existingCharacter.name) {
                     throw new Error('角色显示姓名不能通过 upsert 修改；请使用按 CharacterId 的正式重命名命令');
@@ -863,6 +887,60 @@ export const useCharacterStore = create<CharacterState>()(
                     && !(commandMeta?.origin === 'profession-course:completion-ledger:store'
                         && commandMeta.commandType === 'character.profession-course.completion.record')) {
                     throw new Error('职业课程完成收据只能通过已验证的课程完成事务写入。');
+                }
+                if (Object.prototype.hasOwnProperty.call(updates, 'professionCareerProgressions')) {
+                    const currentCareerProgressions = char.professionCareerProgressions || [];
+                    const nextCareerProgressions = updates.professionCareerProgressions || [];
+                    const isHireInitialization = commandMeta?.origin === 'profession:hire'
+                        && commandMeta.commandType === 'profession.hire';
+                    const isPromotion = commandMeta?.origin === 'profession-career:progression-ledger:store'
+                        && commandMeta.commandType === 'character.profession-career.progress';
+                    if (!isHireInitialization && !isPromotion) {
+                        throw new Error('职业生涯等级记录只能由正式入职初始化或职业晋升事务写入。');
+                    }
+                    const validation = validateCharacterProfessionCareerProgressionLedgerV1({
+                        characterId: char.characterId || '',
+                        progressions: nextCareerProgressions,
+                        nowWorldHours: useGameStore.getState().gameTimeInHours,
+                    });
+                    if (!validation.ok) throw new Error('职业生涯等级记录校验失败：' + validation.errors.join('|'));
+                    if (isHireInitialization) {
+                        const unchanged = currentCareerProgressions.every((row, index) =>
+                            JSON.stringify(row) === JSON.stringify(nextCareerProgressions[index]));
+                        const additions = nextCareerProgressions.slice(currentCareerProgressions.length);
+                        const professionRows = updates.professions || char.professions || [];
+                        if (!unchanged || nextCareerProgressions.length !== currentCareerProgressions.length + additions.length
+                            || additions.length !== 1 || additions.some(row => row.initialCareerGrade !== 1
+                                || row.currentCareerGrade !== 1 || row.promotionReceipts.length !== 0
+                                || row.startedAtWorldHours !== useGameStore.getState().gameTimeInHours)
+                            || additions.some(row => !professionRows.some(profession => profession.contractStatus === 'active'
+                                && profession.professionDefinitionId === row.professionDefinitionId
+                                && profession.professionDefinitionVersion === row.professionDefinitionVersion))) {
+                            throw new Error('入职只能为已固定职业定义的新活动合同初始化一次 1 阶职业生涯记录。');
+                        }
+                    } else {
+                        if (nextCareerProgressions.length !== currentCareerProgressions.length) {
+                            throw new Error('职业晋升不能创建、删除或迁移职业定义记录。');
+                        }
+                        const changed = nextCareerProgressions.filter((row, index) =>
+                            JSON.stringify(row) !== JSON.stringify(currentCareerProgressions[index]));
+                        if (changed.length !== 1) throw new Error('单次职业晋升必须只追加一条生涯等级凭证。');
+                        const before = currentCareerProgressions.find(row => row.progressionId === changed[0].progressionId);
+                        const after = changed[0];
+                        if (!before || after.characterId !== before.characterId
+                            || after.professionDefinitionId !== before.professionDefinitionId
+                            || after.professionDefinitionVersion !== before.professionDefinitionVersion
+                            || after.careerTrack !== before.careerTrack
+                            || after.initialCareerGrade !== before.initialCareerGrade
+                            || after.startedAtWorldHours !== before.startedAtWorldHours
+                            || after.entryEvidenceFingerprint !== before.entryEvidenceFingerprint
+                            || after.promotionReceipts.length !== before.promotionReceipts.length + 1
+                            || before.promotionReceipts.some((row, index) => JSON.stringify(row) !== JSON.stringify(after.promotionReceipts[index]))
+                            || after.currentCareerGrade !== before.currentCareerGrade + 1
+                            || after.updatedAtWorldHours !== useGameStore.getState().gameTimeInHours) {
+                            throw new Error('职业晋升必须保持定义固定并仅追加一条连续等级凭证。');
+                        }
+                    }
                 }
                 if (updates.relationships !== undefined || updates.affinities !== undefined) {
                     const candidate = { ...char, ...updates } as Character;
