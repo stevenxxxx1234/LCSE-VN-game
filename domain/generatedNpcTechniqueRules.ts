@@ -1,5 +1,5 @@
 import type { Character } from '../types';
-import { normalizeAbilityList } from './abilityCatalog';
+import { normalizeAbilityList, type AbilityRecord } from './abilityCatalog';
 import { isTechniqueProgressionCategory } from './techniqueProgressionRules';
 import {
   resolveAndValidateTechniqueAbilityReference,
@@ -14,34 +14,117 @@ import {
  * Non-technique skills retain their existing compatibility behavior. This
  * guard deliberately does not create definitions or infer numeric effects.
  */
+export interface GeneratedNpcTechniqueCanonicalizationResult {
+  npcs: Character[];
+  errors: string[];
+}
+
+function canonicalizeTechniqueAbility(
+  ability: AbilityRecord,
+  definitions: readonly TechniqueDefinitionRecord[],
+): AbilityRecord {
+  const matches = definitions.filter(row =>
+    row.definitionId === (ability as AbilityRecord & { definitionId?: string }).definitionId
+    && row.definitionVersion === (ability as AbilityRecord & { definitionVersion?: number }).definitionVersion);
+  if (matches.length !== 1) throw new Error('TECHNIQUE_ABILITY_REFERENCE_NOT_FOUND_OR_AMBIGUOUS');
+  const definition = matches[0];
+  const canonical: AbilityRecord = {
+    ...ability,
+    name: definition.name,
+    description: definition.description,
+    category: definition.category as AbilityRecord['category'],
+    subCategory: definition.subCategory,
+    potentialTier: definition.potentialTier,
+    qualityTier: definition.qualityTier,
+    templateId: definition.templateId,
+    templateVersion: definition.templateVersion,
+    effectMode: definition.effectMode,
+    effectScope: definition.effectScope,
+    femaleOnly: definition.femaleOnly,
+    dualCultivation: definition.dualCultivation,
+    femaleNpcOnly: definition.femaleNpcOnly,
+    minimumCultivationTier: definition.minimumCultivationTier,
+    minimumEnlightenmentTier: definition.minimumEnlightenmentTier,
+    minimumAptitudeTier: definition.minimumAptitudeTier ?? 1,
+    requiredProfessionCategory: definition.requiredProfessionCategory as AbilityRecord['requiredProfessionCategory'],
+    minimumProfessionTier: definition.minimumProfessionTier,
+    elementalAffinity: definition.elementalAffinity || [],
+    damageMode: definition.damageMode,
+    combatChannel: definition.combatChannel,
+    physicalRatio: definition.physicalRatio,
+    energyRatio: definition.energyRatio,
+    techniqueEffectKind: definition.techniqueEffectKind,
+    effectProfile: definition.effectProfile,
+    definitionId: definition.definitionId,
+    definitionVersion: definition.definitionVersion,
+    progressionModelVersion: 2,
+    techniqueModeOrigin: 'explicit-template',
+  };
+  if (!resolveAndValidateTechniqueAbilityReference(definitions, canonical)) {
+    throw new Error('TECHNIQUE_ABILITY_DEFINITION_REFERENCE_REQUIRED');
+  }
+  return canonical;
+}
+
+/**
+ * Normalize AI skill rows exactly as CharacterStore does, then bind every
+ * technique instance to its immutable library definition. AI may choose an
+ * existing definition, but it never authors the definition's numeric payload.
+ */
+export function canonicalizeGeneratedNpcTechniqueReferences(
+  npcs: readonly Character[],
+  definitions: readonly TechniqueDefinitionRecord[],
+): GeneratedNpcTechniqueCanonicalizationResult {
+  if (!Array.isArray(npcs) || !Array.isArray(definitions)) {
+    return { npcs: [...(Array.isArray(npcs) ? npcs : [])], errors: ['SIMULATION_NPC_TECHNIQUE_INPUT_INVALID'] };
+  }
+  const errors: string[] = [];
+  const canonicalNpcs = npcs.map((npc, npcIndex) => {
+    if (!npc || typeof npc !== 'object') {
+      errors.push(`SIMULATION_NPC_INVALID:${npcIndex}`);
+      return npc;
+    }
+    // Match CharacterStore's existing normalization contract: absent or
+    // malformed legacy skill containers normalize to an empty list.
+    const rawSkills = Array.isArray(npc.skills) ? npc.skills : [];
+    const skills = normalizeAbilityList(rawSkills, 0);
+    const rawById = new Map(rawSkills.filter((row): row is Record<string, unknown> =>
+      !!row && typeof row === 'object' && typeof (row as Record<string, unknown>).id === 'string')
+      .map(row => [String(row.id), row]));
+    const canonicalSkills = skills.flatMap((ability, skillIndex) => {
+      const raw = rawById.get(ability.id) || {};
+      const hasReference = raw.definitionId !== undefined || raw.definitionVersion !== undefined;
+      if (!isTechniqueProgressionCategory(ability.category)) {
+        if (hasReference) {
+          errors.push(`SIMULATION_NPC_NON_TECHNIQUE_HAS_DEFINITION_REFERENCE:${npcIndex}:${skillIndex}`);
+        }
+        return [ability];
+      }
+      if (!hasReference || typeof raw.definitionId !== 'string' || !raw.definitionId.trim()
+        || !Number.isSafeInteger(raw.definitionVersion) || Number(raw.definitionVersion) < 1) {
+        errors.push(`SIMULATION_NPC_TECHNIQUE_DEFINITION_REQUIRED:${npcIndex}:${skillIndex}`);
+        return [ability];
+      }
+      try {
+        return [canonicalizeTechniqueAbility({
+          ...ability,
+          definitionId: raw.definitionId,
+          definitionVersion: Number(raw.definitionVersion),
+        } as AbilityRecord, definitions)];
+      } catch (error) {
+        errors.push(`SIMULATION_NPC_TECHNIQUE_REFERENCE_INVALID:${npcIndex}:${skillIndex}:${error instanceof Error ? error.message : String(error)}`);
+        return [ability];
+      }
+    });
+    return { ...npc, skills: canonicalSkills };
+  });
+  return { npcs: canonicalNpcs, errors };
+}
+
+/** Error-only adapter retained for concise domain tests and callers. */
 export function validateGeneratedNpcTechniqueReferences(
   npcs: readonly Character[],
   definitions: readonly TechniqueDefinitionRecord[],
 ): string[] {
-  if (!Array.isArray(npcs) || !Array.isArray(definitions)) {
-    return ['SIMULATION_NPC_TECHNIQUE_INPUT_INVALID'];
-  }
-  const errors: string[] = [];
-  npcs.forEach((npc, npcIndex) => {
-    if (!npc || typeof npc !== 'object') {
-      errors.push(`SIMULATION_NPC_INVALID:${npcIndex}`);
-      return;
-    }
-    // Use the exact CharacterStore normalizer so legacy SkillType-only rows
-    // cannot evade this gate by omitting their canonical category field.
-    const rawSkills = Array.isArray(npc.skills) ? npc.skills : [];
-    const skills = normalizeAbilityList(rawSkills, 0);
-    skills.forEach((candidate, skillIndex) => {
-      if (!isTechniqueProgressionCategory(candidate.category)) return;
-      try {
-        const definition = resolveAndValidateTechniqueAbilityReference(definitions, candidate);
-        if (!definition) {
-          errors.push(`SIMULATION_NPC_TECHNIQUE_DEFINITION_REQUIRED:${npcIndex}:${skillIndex}`);
-        }
-      } catch (error) {
-        errors.push(`SIMULATION_NPC_TECHNIQUE_REFERENCE_INVALID:${npcIndex}:${skillIndex}:${error instanceof Error ? error.message : String(error)}`);
-      }
-    });
-  });
-  return errors;
+  return canonicalizeGeneratedNpcTechniqueReferences(npcs, definitions).errors;
 }
