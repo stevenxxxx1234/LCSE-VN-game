@@ -31,7 +31,7 @@
 - 成员与股东姓名重复时快照创建 fail-closed；
 - 删除快照成员后哈希/身份闭合验证失败。
 
-新增 npm script `test:v509-initial-faction-snapshot-character-equity` 并加入受保护 workflow。Run #987（workflow run id `51994099858`）包含 V509 测试及完整 PRE-01/02/NPC/双模式/持久化回归；当前 queued，未完成前不标记 CI 验收通过。
+新增 npm script `test:v509-initial-faction-snapshot-character-equity` 并加入受保护 workflow。Run #987/#988 因后续推送被取消；Run #990（workflow run id `51994255679`）包含最新 V509 测试、姓名歧义 fail-closed 修订和完整 PRE-01/02/NPC/双模式/持久化回归，当前 pending。未完成前不标记 CI 验收通过。
 
 ## 不变量
 
