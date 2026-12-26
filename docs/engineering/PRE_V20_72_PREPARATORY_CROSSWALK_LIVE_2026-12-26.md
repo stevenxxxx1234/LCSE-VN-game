@@ -154,3 +154,9 @@
 
 - `services/factionIdentityService.ts::saveFactionOrganization` 从较窄的 parent/controller/equity validator 切换到完整 `validateFactionOrganizationReferenceClosure`；同一图验证覆盖 parent/controller/equity/headquarters/diplomacy target，避免组织结构修改在已有悬空 diplomacy/headquarters 引用的世界中继续提交。
 - V506 对该写入边界增加源码契约断言，确认不存在并行的较弱组织校验路径。删除仍由 V502 incoming-reference blocker 负责，不与更新校验混淆。
+
+
+## 19. PRE-08/V506 既有 SaveBundle 源码守卫同步
+
+- V506 功能断言已通过：主存档、Undo 历史和实际恢复的引用闭合拒绝有效。随后 V228 的旧源码守卫暴露一条历史断言仍寻找已被现行 StoryArchive 激活事务取代的 `idbWriteManyAtomic(writes)` 调用。
+- 已将守卫改为验证 `validateSaveBundle(parsed)` 必须先于现行 `commitStoryArchiveActivation(activation, archiveExpectedManifestRaw, writes)` 原子激活边界；生产导入路径未修改，语义校验仍先于原子替换。

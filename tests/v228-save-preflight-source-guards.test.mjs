@@ -15,5 +15,5 @@ const importBody = persistence.slice(
   persistence.indexOf('export async function importFullSave'),
   persistence.indexOf('/** Restore the last pre-import backup'),
 );
-assert.ok(importBody.indexOf('validateSaveBundle(parsed)') < importBody.indexOf('idbWriteManyAtomic(writes)'), 'full semantic validation must finish before atomic IndexedDB replacement');
+assert.ok(importBody.indexOf('validateSaveBundle(parsed)') < importBody.indexOf('commitStoryArchiveActivation(activation, archiveExpectedManifestRaw, writes)'), 'full semantic validation must finish before atomic StoryArchive/SaveBundle activation');
 console.log('V20.28 P1-A save import preflight source guards passed');
