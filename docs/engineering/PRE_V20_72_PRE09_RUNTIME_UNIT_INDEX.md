@@ -9,3 +9,5 @@ This index tracks candidate-side runtime enforcement separately from PRE-09 defi
 | PRE-09/V492-R1 | Correct missing-candidate test setup and add direct no-profile-library UNKNOWN contract assertion | `tests/v492-profession-job-profile-candidate-eligibility.test.mjs`; V492 report | Test-only repair; runtime gate unchanged |
 
 | PRE-09/V493 | Character-owned versioned qualification credential ledger, append/revoke, validation, and protected CharacterStore persistence | `domain/professionQualificationCharacterLedger.ts`; `domain/v493ModelExtensions.ts`; `tests/v493-character-profession-credential-ledger.test.mjs` | Implemented; blocking CI pending; issuer/assessment transaction intentionally not included |
+
+| PRE-09/V493-R1 | Reject malformed non-array persisted credential-ledger payload instead of normalizing it to an empty ledger | `stores/useCharacterStore.ts`; V493 report | Boundary correction; CI pending |

@@ -24,3 +24,7 @@ V475 defines a complete evidence-bound credential and revocation contract, but V
 
 ## Verification
 Adds `test:v493-character-profession-credential-ledger` to the blocking workflow. Tests cover successful append, owner mismatch, duplicate ID/active qualification, evidence tamper rejection, idempotent revocation and mutation guards.
+
+
+## V493-R1 boundary correction
+Non-array serialized ledger values are now passed to the validator as-is, so `null`/scalar payloads take the rejection path rather than being normalized to an empty ledger. No valid historical credential is dropped or fabricated by this correction.

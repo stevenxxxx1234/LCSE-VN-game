@@ -472,7 +472,7 @@ export const useCharacterStore = create<CharacterState>()(
                 if (rawCredentialLedger !== undefined) {
                     const credentialValidation = validateCharacterProfessionCredentialLedgerV1({
                         characterId: ensureCharacterId(merged.characterId, merged.name || 'legacy', merged.name || '未知'),
-                        credentials: Array.isArray(rawCredentialLedger) ? rawCredentialLedger : [],
+                        credentials: rawCredentialLedger,
                         nowWorldHours: useGameStore.getState().gameTimeInHours,
                     });
                     if (credentialValidation.ok) safeProfessionQualificationCredentials = credentialValidation.credentials;
