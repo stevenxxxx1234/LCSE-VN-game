@@ -18,7 +18,7 @@ import { cloneFactionPositionPolicy, createDefaultFactionPositionPolicy, type Fa
 import { cloneFactionOrganizationStructure, createDefaultFactionOrganizationStructure, type FactionOrganizationControlMode, type FactionOrganizationNodeKind } from '../domain/factionOrganizationStructureRules';
 import '../domain/v430ModelExtensions';
 import '../domain/v427ModelExtensions';
-import { saveFactionOrganization, assignExistingCharacterRole, removeFactionRoleAssignment, generateFactionMember, expelFactionMember } from '../services/factionIdentityService';
+import { saveFactionOrganization, activateFactionJobProfileForVacancy, assignExistingCharacterRole, removeFactionRoleAssignment, generateFactionMember, expelFactionMember } from '../services/factionIdentityService';
 import { useCharacterStore } from '../stores/useCharacterStore';
 import { useGameStore } from '../stores/useGameStore';
 import { useWorldStore } from '../stores/useWorldStore';
@@ -790,6 +790,32 @@ const FactionOrganizationEditor: React.FC<{
             已绑定 {opening.professionJobProfileId} · v{opening.professionJobProfileVersion ?? '版本缺失'}。
             当前仅完成精确引用；draft/proposed 尚未激活，不能作为正式岗位准入依据。绑定不会改变工资、名额、C 层职位或成员/学员身份。
           </p>}
+          {(() => {
+            const liveOpening = (liveFaction.jobOpenings || []).find(row => row.id === opening.id);
+            const selectedProfile = jobProfileOptions.find(row =>
+              row.id === opening.professionJobProfileId
+              && row.definitionVersion === opening.professionJobProfileVersion);
+            const isPersistedExactVacancy = !!liveOpening
+              && liveOpening.professionJobProfileId === opening.professionJobProfileId
+              && liveOpening.professionJobProfileVersion === opening.professionJobProfileVersion;
+            const canActivate = isPersistedExactVacancy && liveOpening?.active === true
+              && Number.isSafeInteger(liveOpening.openingsRemaining) && liveOpening.openingsRemaining > 0
+              && !!selectedProfile && ['draft', 'proposed'].includes(selectedProfile.lifecycle)
+              && ['life_profession', 'cultivation_profession'].includes(opening.requiredSkillCategory);
+            return canActivate ? (
+              <div className="md:col-span-4 flex flex-wrap items-center gap-2">
+                <button type="button" disabled={busy}
+                  className="rounded border border-amber-500/60 px-3 py-1.5 text-xs text-amber-200 disabled:opacity-50"
+                  onClick={() => void run('岗位标准激活', () => activateFactionJobProfileForVacancy({
+                    factionId: faction.id, openingId: opening.id,
+                    profileId: selectedProfile!.id, expectedProfileVersion: selectedProfile!.definitionVersion,
+                  }))}>
+                  对此招聘岗位显式激活 v{selectedProfile!.definitionVersion} 岗位标准
+                </button>
+                <span className="text-[10px] text-amber-300">只会将此招聘岗位引用推进到新激活版本；不改变薪资、名额、职位等级或人物身份。</span>
+              </div>
+            ) : null;
+          })()}
           {!['life_profession', 'cultivation_profession'].includes(opening.requiredSkillCategory)
             && <p className="md:col-span-4 text-[10px] text-gray-500">岗位标准仅适用于生活职业与修行职业招聘；战斗/功法类岗位继续使用现有技能规则。</p>}
           {positionPolicy?.enabled && <>

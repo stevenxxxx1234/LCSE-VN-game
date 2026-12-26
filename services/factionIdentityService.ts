@@ -5,7 +5,8 @@ import type { FactionRoleKind, FactionRoleAssignment } from '../domain/factionId
 import { normalizeLegacyFactionLeadership, assignFactionRole, clearFactionRole, deriveFactionRoster } from '../domain/factionIdentityRules';
 import { validateFactionAdmissionPolicy, validateFactionLearningOffer, validateFactionProgramCatalogs } from '../domain/factionAcademyRules';
 import { validateFactionJobOpening } from '../domain/professionRules';
-import { validateProfessionJobProfileVacancyBindingV1 } from '../domain/professionJobProfileVacancyBinding';
+import { inspectProfessionJobProfileVacancyBindingV1, validateProfessionJobProfileVacancyBindingV1 } from '../domain/professionJobProfileVacancyBinding';
+import { fingerprintProfessionJobOpeningSnapshotV1 } from '../domain/professionJobProfileLibrary';
 import { resolveFactionLibrarySourceOffer } from '../domain/factionLibraryRules';
 import type { FactionJobOpening } from '../domain/v215ModelExtensions';
 import type { FactionMembershipPolicy } from '../domain/factionMembershipRules';
@@ -343,7 +344,129 @@ export async function saveFactionOrganization(input: { factionId: string; update
   });
 }
 
-export async function assignExistingCharacterRole(input: {
+export async function assignExistingCharacterRole
+/**
+ * Activate a Job Profile for one exact live faction vacancy.
+ * The append-only profile history and the vacancy's version pin share the existing
+ * organization transaction and are verified together by authoritative readback.
+ */
+export async function activateFactionJobProfileForVacancy(input: {
+  factionId: string; openingId: string; profileId: string; expectedProfileVersion: number;
+}): Promise<Faction> {
+  const factionId = String(input.factionId || '').trim();
+  const openingId = String(input.openingId || '').trim();
+  const profileId = String(input.profileId || '').trim();
+  const expectedVersion = input.expectedProfileVersion;
+  if (!factionId || !openingId || !profileId || !Number.isSafeInteger(expectedVersion) || expectedVersion < 1) {
+    throw new Error('岗位标准激活请求缺少有效的组织、招聘岗位或版本身份。');
+  }
+
+  const initialFaction = locateFaction(useWorldStore.getState().countries, factionId).faction;
+  const initialMatches = (initialFaction.jobOpenings || []).filter(row => row.id === openingId);
+  if (initialMatches.length !== 1) throw new Error('招聘岗位不存在或岗位 ID 不唯一。');
+  const initialOpening = initialMatches[0];
+  if (initialOpening.professionJobProfileId !== profileId
+    || initialOpening.professionJobProfileVersion !== expectedVersion) {
+    throw new Error('招聘岗位当前未绑定所请求的精确岗位标准版本。');
+  }
+  if (initialOpening.active !== true || !Number.isSafeInteger(initialOpening.openingsRemaining)
+    || initialOpening.openingsRemaining <= 0) {
+    throw new Error('只有仍在招聘且有剩余名额的岗位才能激活岗位标准。');
+  }
+  const initialWorld = useWorldStore.getState();
+  const initialInspection = inspectProfessionJobProfileVacancyBindingV1({
+    opening: initialOpening,
+    professionJobProfileLibrary: initialWorld.professionJobProfileLibrary,
+    professionDefinitionLibrary: initialWorld.professionDefinitionLibrary,
+  });
+  if (initialInspection.status !== 'RESOLVED' || initialInspection.gate !== 'BLOCKED'
+    || initialInspection.reason !== 'JOB_PROFILE_NOT_ACTIVE'
+    || !['draft', 'proposed'].includes(initialInspection.profileLifecycle || '')) {
+    throw new Error('岗位标准当前不是可激活的 draft/proposed 精确版本；拒绝重复激活或覆盖未知/冲突状态。');
+  }
+  const fingerprint = fingerprintProfessionJobOpeningSnapshotV1(initialOpening);
+  const initialWorldVersion = useGameStore.getState().worldVersion || 0;
+  const commandId = `faction-job-profile-activate:${factionId}:${openingId}:${profileId}:${expectedVersion}:${fingerprint}:${initialWorldVersion}`;
+
+  return withOrganizationTransaction('招聘岗位标准显式激活', commandId, {
+    factionId, openingId, profileId, expectedProfileVersion: expectedVersion,
+    openingSnapshotFingerprint: fingerprint,
+  }, async () => {
+    const liveCountries = [...useWorldStore.getState().countries];
+    const liveFaction = locateFaction(liveCountries, factionId).faction;
+    const liveMatches = (liveFaction.jobOpenings || []).filter(row => row.id === openingId);
+    if (liveMatches.length !== 1) throw new Error('激活期间招聘岗位已消失或 ID 不唯一。');
+    const liveOpening = liveMatches[0];
+    if (fingerprintProfessionJobOpeningSnapshotV1(liveOpening) !== fingerprint
+      || liveOpening.professionJobProfileId !== profileId
+      || liveOpening.professionJobProfileVersion !== expectedVersion
+      || liveOpening.active !== true || !Number.isSafeInteger(liveOpening.openingsRemaining)
+      || liveOpening.openingsRemaining <= 0) {
+      throw new Error('招聘岗位在激活前发生变化或已无剩余名额；请重新读取岗位后再操作。');
+    }
+
+    const liveWorld = useWorldStore.getState();
+    const liveInspection = inspectProfessionJobProfileVacancyBindingV1({
+      opening: liveOpening,
+      professionJobProfileLibrary: liveWorld.professionJobProfileLibrary,
+      professionDefinitionLibrary: liveWorld.professionDefinitionLibrary,
+    });
+    if (liveInspection.status !== 'RESOLVED' || liveInspection.gate !== 'BLOCKED'
+      || liveInspection.reason !== 'JOB_PROFILE_NOT_ACTIVE'
+      || !['draft', 'proposed'].includes(liveInspection.profileLifecycle || '')) {
+      throw new Error('岗位标准的最新状态不再满足激活条件。');
+    }
+
+    const activatedLibrary = await useWorldStore.getState().activateProfessionJobProfileForVacancy({
+      profileId, expectedVersion, factionId, openingId, opening: liveOpening,
+      openingSnapshotFingerprint: fingerprint,
+      activatedByCharacterId: useCharacterStore.getState().getProtagonist()?.characterId || 'system',
+      activatedAtWorldHours: useGameStore.getState().gameTimeInHours || 0,
+    });
+    const activatedRows = activatedLibrary.records
+      .filter(row => row.definition.id === profileId && row.changeKind === 'activate')
+      .map(row => row.definition)
+      .filter(row => row.lifecycle === 'active' && row.definitionVersion === expectedVersion + 1);
+    if (activatedRows.length !== 1) throw new Error('岗位标准激活记录未产生唯一的下一版本，拒绝更新招聘岗位。');
+
+    const nextCountries = updateFactionInCountries(liveCountries, factionId, current => ({
+      ...current,
+      jobOpenings: (current.jobOpenings || []).map(row => row.id === openingId
+        ? { ...row, professionJobProfileVersion: expectedVersion + 1 }
+        : row),
+    }));
+    await useWorldStore.getState()._internal_setCountries(nextCountries);
+
+    const committedCountries = useWorldStore.getState().countries;
+    const committedFaction = locateFaction(committedCountries, factionId).faction;
+    const committedMatches = (committedFaction.jobOpenings || []).filter(row => row.id === openingId);
+    if (committedMatches.length !== 1) throw new Error('岗位标准激活后招聘岗位回读缺失或不唯一。');
+    const committedOpening = committedMatches[0];
+    const { professionJobProfileVersion: ignoredBefore, ...beforeRest } = liveOpening;
+    const { professionJobProfileVersion: ignoredAfter, ...afterRest } = committedOpening;
+    void ignoredBefore; void ignoredAfter;
+    if (committedOpening.professionJobProfileId !== profileId
+      || committedOpening.professionJobProfileVersion !== expectedVersion + 1
+      || JSON.stringify(beforeRest) !== JSON.stringify(afterRest)) {
+      throw new Error('岗位标准激活回读不一致，或非版本字段发生意外改变。');
+    }
+    const committedWorld = useWorldStore.getState();
+    const finalInspection = inspectProfessionJobProfileVacancyBindingV1({
+      opening: committedOpening,
+      professionJobProfileLibrary: committedWorld.professionJobProfileLibrary,
+      professionDefinitionLibrary: committedWorld.professionDefinitionLibrary,
+    });
+    if (finalInspection.status !== 'RESOLVED' || finalInspection.gate !== 'SATISFIED'
+      || finalInspection.profileLifecycle !== 'active'
+      || finalInspection.profileId !== profileId
+      || finalInspection.profileVersion !== expectedVersion + 1) {
+      throw new Error('岗位标准激活后未通过精确招聘岗位版本回读验证。');
+    }
+    return committedFaction;
+  });
+}
+
+(input: {
   factionId: string; characterId: string; roleKind: Exclude<FactionRoleKind, 'employee'>; title?: string;
 }): Promise<FactionRoleAssignment> {
   const factionId = input.factionId?.trim();
