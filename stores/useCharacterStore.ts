@@ -35,6 +35,7 @@ import { normalizeAbilityList } from '../domain/abilityCatalog';
 import { createGameCommand, gameCommandExecutor, type GameCommandType } from '../domain/gameCommand';
 import { useGameStore } from './useGameStore';
 import { assertAuthoritativeWriteContext } from '../domain/authoritativeWriteContext';
+import { findCharacterOrganizationReferenceBlockers } from '../domain/factionOrganizationStructureRules';
 
 const SAVE_GAME_KEY = 'visualNovelCharacterState_v10'; // Version bump for new data structures
 
@@ -735,6 +736,15 @@ export const useCharacterStore = create<CharacterState>()(
                 const { useInteractionStore } = (window as any).stores;
                 const char = ecsManager.getComponent<Character>(name, 'character');
                 if (!char) return;
+                if (!forcePurge && char.characterId) {
+                    const equityBlockers = findCharacterOrganizationReferenceBlockers(
+                        useWorldStore.getState().countries || [],
+                        char.characterId,
+                    );
+                    if (equityBlockers.length > 0) {
+                        throw new Error(`角色“${char.name}”仍被 ${equityBlockers.map(row => row.sourceFactionName).join('、')} 持有股权引用，请先转让或清除股权后再删除角色。`);
+                    }
+                }
                 const personalInventoryStore = (window as any).stores?.useCharacterInventoryStore;
                 const personalInventories = personalInventoryStore?.getState?.()?.inventories as Record<string, Item[]> | undefined;
                 const personalBag = personalInventories?.[char.characterId || ''] || [];
