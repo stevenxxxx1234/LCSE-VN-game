@@ -14,7 +14,7 @@ const professionId='profession.custom.course-ledger.v511';
 const courseAId='course.custom.course-ledger.v511.a';
 const courseBId='course.custom.course-ledger.v511.b';
 const professionDefinition={
-  ...structuredClone(seed),id:professionId,definitionVersion:1,lifecycle:'active',
+  ...structuredClone(seed),id:professionId,definitionVersion:1,
   courseIds:[courseAId,courseBId],qualificationIds:['qualification.custom.v511'],
   bookIds:['book.custom.v511'],toolIds:['tool.custom.v511'],facilityIds:['facility.custom.v511'],
   provenance:{sourceKind:'player-authored',sourceId:professionId,createdUnderCatalogVersion:1},
