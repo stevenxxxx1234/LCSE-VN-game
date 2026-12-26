@@ -17,6 +17,8 @@ import '../domain/v213ModelExtensions';
 import '../domain/v215ModelExtensions';
 import '../domain/v217ModelExtensions';
 import { remapInitialFactionSnapshotReferences, templateCharacterFromSnapshot, validateInitialFactionSnapshot } from '../domain/factionSnapshotRules';
+import { canonicalizeGeneratedNpcTechniqueReferences } from '../domain/generatedNpcTechniqueRules';
+import { mergeTechniqueDefinitionSnapshotBundle } from '../domain/techniqueLibraryRules';
 import { mapWorldFactions } from '../domain/worldTerritory';
 import { placeTemplateFactionsOnce } from '../domain/factionOrganizationRules';
 
@@ -427,6 +429,47 @@ function buildTemplateRelationshipPairPlans(
 async function applyConfirmedTemplateInternal(template: InitialWorldTemplate, aiProtagonist?: Partial<Character>): Promise<Character> {
     const { sanitizeAndCalculateStats, _internal_setProtagonist, _internal_addOrUpdateCharacter } = useCharacterStore.getState();
 
+    // Preflight all locked faction snapshots and their technique references before
+    // any world/character write. Old snapshots without a definition bundle remain
+    // readable only when their referenced versions are already in this world.
+    const validatedFactionSnapshots = (template.factions || []).map(row => {
+        const validated = row.initialSnapshot ? validateInitialFactionSnapshot(row.initialSnapshot) : null;
+        if (validated && !validated.ok) throw new Error(validated.error || `势力「${row.name}」初始快照无效。`);
+        return validated?.snapshot || null;
+    });
+    const snapshotMembersRaw = validatedFactionSnapshots.flatMap(snapshot => snapshot?.memberCharacterSnapshots || []);
+    const snapshotDefinitionBundle = validatedFactionSnapshots.flatMap(snapshot => snapshot?.techniqueDefinitions || []);
+    const currentTechniqueLibrary = useWorldStore.getState().techniqueLibrary || [];
+    const mergedTechniqueLibrary = mergeTechniqueDefinitionSnapshotBundle(currentTechniqueLibrary, snapshotDefinitionBundle);
+    const canonicalizedSnapshotMembers = canonicalizeGeneratedNpcTechniqueReferences(
+        snapshotMembersRaw,
+        mergedTechniqueLibrary,
+        { requireReferences: false },
+    );
+    if (canonicalizedSnapshotMembers.errors.length) {
+        throw new Error(`初始势力快照角色功法引用无法闭合：${canonicalizedSnapshotMembers.errors.join('；')}`);
+    }
+    const snapshotMembers = canonicalizedSnapshotMembers.npcs;
+    const templateCharactersRaw = [...(template.characters || [])];
+    const templateSnapshotCharacters = templateCharactersRaw.map(row => row.characterSnapshot || null);
+    const templateSnapshotBatch = templateSnapshotCharacters.filter((row): row is Character => !!row);
+    const canonicalizedTemplateSnapshots = canonicalizeGeneratedNpcTechniqueReferences(
+        templateSnapshotBatch,
+        mergedTechniqueLibrary,
+        { requireReferences: false },
+    );
+    if (canonicalizedTemplateSnapshots.errors.length) {
+        throw new Error(`模板人物快照功法引用无法闭合：${canonicalizedTemplateSnapshots.errors.join('；')}`);
+    }
+    let templateSnapshotIndex = 0;
+    const chars = templateCharactersRaw.map(row => ({
+        ...row,
+        characterSnapshot: row.characterSnapshot ? canonicalizedTemplateSnapshots.npcs[templateSnapshotIndex++] : undefined,
+    }));
+    if (snapshotDefinitionBundle.length > 0) {
+        await useWorldStore.getState().importTechniqueDefinitionSnapshots(snapshotDefinitionBundle);
+    }
+
     const mapFromRanks = ranksToCultivationMap(template.cultivationRankNames || []);
     if (Object.keys(mapFromRanks).length > 0) {
         await useWorldStore.getState()._internal_setCultivationSystemMap(mapFromRanks, isCultivationWorldContext({ powerSystemName: template.powerSystemName, worldRules: template.worldRules }));
@@ -444,13 +487,7 @@ async function applyConfirmedTemplateInternal(template: InitialWorldTemplate, ai
     }));
     await useWorldStore.getState()._internal_setCountries(reconciledCountries);
 
-    const chars = [...(template.characters || [])];
     const snapshotMemberMap = new Map<string, Character>();
-    const snapshotMembers = (template.factions || []).flatMap(row => {
-        const validated = row.initialSnapshot ? validateInitialFactionSnapshot(row.initialSnapshot) : null;
-        if (validated && !validated.ok) throw new Error(validated.error || `势力「${row.name}」初始快照无效。`);
-        return validated?.snapshot?.memberCharacterSnapshots || [];
-    });
     for (const member of snapshotMembers) {
         const existing = snapshotMemberMap.get(member.name.trim());
         if (existing && (existing.characterId !== member.characterId || JSON.stringify(existing) !== JSON.stringify(member))) {
