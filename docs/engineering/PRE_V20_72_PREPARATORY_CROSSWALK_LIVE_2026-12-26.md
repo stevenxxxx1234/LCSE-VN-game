@@ -99,3 +99,11 @@
 - 将原本内嵌于 `services/actionHandler.ts` 的 `settleCommittedDualCultivationScene` 原样提取到 `services/dualCultivationSettlementService.ts`；不改变公式、参与者校验、CharacterId 子命令键、权威写入、EP 回读或错误语义。
 - `actionHandler` 仍在原有 `world.advance` 的 `beforeExecute` 中调用该服务；事务所有权仍属于现有 `executeAuthoritativeMutation` / `TurnTransaction`，未新建第二套事务或人物写入服务。
 - V497 源码契约测试同步改为分别检查应用编排边界与结算服务边界；下一步 V504 集成测试将对真实服务注入第二位参与者写入失败，验证首位参与者已写入时由外层 TurnTransaction 整体回滚。
+
+
+## 11. PRE-04/V504 真实结算服务事务故障注入（已提交，待 CI）
+
+- V504 直接加载生产 `services/dualCultivationSettlementService.ts`，并在真实 `turnTransaction.ts` 快照/回滚边界内运行；权威 Character 写入服务用确定性测试替身模拟提交结果与第二位参与者故障，不替代生产代码路径的服务边界断言。
+- 成功路径验证主角与女性 NPC 各自的 EP 目标增量、被动基线扣除、expectedEntityVersion、稳定 `dual-cultivation:scene:<segmentId>:<CharacterId>` 子命令键及权威回读。
+- 故障路径让主角写入成功后再让第二位参与者写入失败，随后调用真实 TurnTransaction 回滚，断言两个 Character 的 EP 和 entityVersion 均恢复到快照。
+- V504 与 V503 复用同一个 V372 TurnTransaction harness，统一脚本为 `test:pre-04-pre-11-transaction-integration`，不复制第二套回滚测试环境。
