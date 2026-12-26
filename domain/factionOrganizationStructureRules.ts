@@ -281,6 +281,64 @@ export function getFactionOrganizationStructure(
   } : undefined;
 }
 
+/**
+ * Validate every persisted FactionId edge before a save/undo graph can be
+ * restored. Organizational parent/control/equity rules remain in their
+ * existing validator; this adds headquarters and diplomacy target closure.
+ */
+export function validateFactionOrganizationReferenceClosure(
+  worldCountries: readonly Country[],
+): FactionOrganizationStructureValidation {
+  const structureValidation = validateFactionOrganizationStructure(worldCountries);
+  if (!structureValidation.ok) return structureValidation;
+
+  let factions: Map<string, Faction>;
+  try {
+    factions = collectFactionMap(normalizeWorldGraphIds([...worldCountries]));
+  } catch {
+    return {
+      ok: false,
+      errors: ['FACTION_ORGANIZATION_WORLD_GRAPH_INVALID'],
+      factionCount: 0,
+      structureCount: structureValidation.structureCount,
+    };
+  }
+
+  const errors: string[] = [];
+  for (const faction of factions.values()) {
+    const headquartersFactionId = (faction as Faction & { headquartersFactionId?: unknown }).headquartersFactionId;
+    if (headquartersFactionId !== undefined && headquartersFactionId !== null && headquartersFactionId !== '') {
+      if (typeof headquartersFactionId !== 'string' || !ID_PATTERN.test(headquartersFactionId)) {
+        errors.push('FACTION_ORGANIZATION_HEADQUARTERS_ID_INVALID');
+      } else if (!factions.has(headquartersFactionId)) {
+        errors.push('FACTION_ORGANIZATION_HEADQUARTERS_NOT_FOUND');
+      }
+    }
+
+    const diplomacy = (faction as Faction & { diplomacy?: unknown }).diplomacy;
+    if (diplomacy !== undefined && diplomacy !== null) {
+      if (!Array.isArray(diplomacy)) {
+        errors.push('FACTION_ORGANIZATION_DIPLOMACY_INVALID');
+        continue;
+      }
+      for (const edge of diplomacy as unknown[]) {
+        if (!isRecord(edge) || typeof edge.targetFactionId !== 'string' || !ID_PATTERN.test(edge.targetFactionId)) {
+          errors.push('FACTION_ORGANIZATION_DIPLOMACY_TARGET_INVALID');
+        } else if (!factions.has(edge.targetFactionId)) {
+          errors.push('FACTION_ORGANIZATION_DIPLOMACY_TARGET_NOT_FOUND');
+        }
+      }
+    }
+  }
+
+  const uniqueErrors = [...new Set(errors)];
+  return {
+    ...structureValidation,
+    ok: uniqueErrors.length === 0,
+    errors: uniqueErrors,
+  };
+}
+
 export type FactionOrganizationReferenceKind =
   | 'parent'
   | 'controller'

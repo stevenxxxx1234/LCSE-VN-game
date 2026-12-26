@@ -1,11 +1,12 @@
 import { normalizeAffinityRecords } from './affinityRules';
-import type { Item } from '../types';
+import type { Country, Item } from '../types';
 import { createLegacyCharacterId, isValidCharacterId } from './characterIdentity';
 import { normalizeCharacterDisplayName } from './characterIdentityRules';
 import { migrateCharacterInventoryOwnerKeys } from './characterSaveMigration';
 import { validateUniqueItemOwnership, type ItemOwnerCharacter } from './itemOwnership';
 import { validateTurnSnapshotShape, type GameTurnSnapshot } from '../services/turnSnapshotContract';
 import { normalizeEroticStatusCards, normalizeJournalState, normalizeRelationEdges, normalizeSnapshotPersistentGraph, normalizeWorldEvents } from './persistentGraphPreflight';
+import { validateFactionOrganizationReferenceClosure } from './factionOrganizationStructureRules';
 import { validateWorldTickRuntimeState } from './worldTickRuntime';
 
 function isRecord(value: unknown): value is Record<string, any> {
@@ -146,6 +147,14 @@ function preflightMainSave(data: Record<string, string | null>): void {
   const relationEnvelope = readPersistedEnvelope(data.visualNovelRelationEdges_v18, 'visualNovelRelationEdges_v18');
   const journalEnvelope = readPersistedEnvelope(data.visualNovelJournalState_v1, 'visualNovelJournalState_v1');
   const eroticEnvelope = readPersistedEnvelope(data.visualNovelEroticStatus_v9, 'visualNovelEroticStatus_v9');
+
+  if (worldEnvelope?.state.countries !== undefined) {
+    if (!Array.isArray(worldEnvelope.state.countries)) throw new Error('完整存档辖区/势力数据不是有效数组');
+    const organizationReferences = validateFactionOrganizationReferenceClosure(worldEnvelope.state.countries as Country[]);
+    if (!organizationReferences.ok) {
+      throw new Error(`完整存档势力组织引用预检失败：${organizationReferences.errors.join('；')}`);
+    }
+  }
 
   const result = preflightOwnershipGraph({
     ecsState: characterEnvelope?.state.ecsState ?? {},

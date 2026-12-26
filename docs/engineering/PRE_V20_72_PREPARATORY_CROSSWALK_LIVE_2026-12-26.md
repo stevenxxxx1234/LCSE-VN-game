@@ -134,3 +134,11 @@
 - 当前审计 HEAD：`bd6146f33ee1acba587ad3cc72c047839edd8da161751bd2bc6ee66e57ee88fa`；仓库 API 最后推送时间：`2026-12-26T16:02:10Z`。
 - Run #945 / `51972203960`：`success`，134/134 steps。V497/V498/V499 源码契约、V500/V501 巡航、V503/V504 事务故障恢复、V502 组织删除引用阻断、PRE-09/RES-01—05、TypeScript、生产构建及既有保护回归均通过。
 - Run #944 的 V499 测试曾因服务提取后仍从 actionHandler 查找结算表达式而失败；V499-R2 已改为检查 `dualCultivationSettlementService.ts`，未改变生产数值规则。Run #945 验证该修复。
+
+
+## 16. PRE-08/V506 Faction 引用闭合（已提交，待 CI）
+
+- 将原有 parent/controller/equity 图校验扩展为统一 `validateFactionOrganizationReferenceClosure`，额外验证 `headquartersFactionId` 与 diplomacy `targetFactionId` 指向的 FactionId 仍存在；不把股权推导为控制权，不修改 A/B/C 成员或职业雇佣语义。
+- 完整 SaveBundle 主世界在导入前调用该验证；`turnSnapshotContract.validateTurnSnapshotShape` 对 Undo 快照使用同一验证，因此主存档导入、回合快照导入和运行时回滚共用唯一引用闭合规则。
+- V506 扩展既有 V228 SaveBundle preflight harness：验证有效图可导入，parent/headquarters/diplomacy 任一悬空引用均在写入前 fail closed，Undo snapshot 也拒绝无效图。
+- V502 仍负责删除前的 incoming-reference blocker；V506 负责持久化/回退边界的 dangling-reference 拒绝，两者互补而不重复。

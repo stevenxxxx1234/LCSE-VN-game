@@ -130,4 +130,62 @@ assert.throws(() => makeBundle(dataWithCharacters({ snapshots: [invalidSnapshot]
 const malformedSnapshot = { ...validSnapshot('bad-shape'), interaction: { interactionTargets: 'not-an-array', storyInteractionTargets: [], lastInteractionPrompt: '' } };
 assert.throws(() => makeBundle(dataWithCharacters({ snapshots: [malformedSnapshot] })), /快照结构无效/);
 
+// PRE-08/V506: FactionId references must remain closed across main-save import and Undo snapshots.
+const organizationHeadquartersId = 'faction:v506:headquarters';
+const organizationBranchId = 'faction:v506:branch';
+const organizationFaction = (id, organizationStructure, extra = {}) => ({
+  id, name: id, tier: 2, description: '', leader: '', members: [], assets: { currency: 0 }, diplomacy: [],
+  ...(organizationStructure ? { organizationStructure } : {}),
+  ...extra,
+});
+const validOrganizationCountries = [{
+  id: 'country:v506:root', name: 'V506 country', description: '', cities: [],
+  factions: [
+    organizationFaction(organizationHeadquartersId, {
+      schemaVersion: 1, nodeKind: 'headquarters', controlMode: 'none', controllerFactionIds: [], equityHoldings: [],
+    }),
+    organizationFaction(organizationBranchId, {
+      schemaVersion: 1, nodeKind: 'branch', parentFactionId: organizationHeadquartersId,
+      controlMode: 'operational', controllerFactionIds: [organizationHeadquartersId], equityHoldings: [],
+    }, {
+      headquartersFactionId: organizationHeadquartersId,
+      diplomacy: [{ targetFactionId: organizationHeadquartersId, friendliness: 10, status: '合作' }],
+    }),
+  ],
+}];
+const organizationSaveData = dataWithCharacters();
+organizationSaveData.visualNovelWorldState_v2 = wrap({ countries: validOrganizationCountries, worldEvents: [] });
+assert.doesNotThrow(() => makeBundle(organizationSaveData), 'valid parent/control/headquarters/diplomacy references remain importable');
+
+const missingParentCountries = structuredClone(validOrganizationCountries);
+missingParentCountries[0].factions[1].organizationStructure.parentFactionId = 'faction:v506:missing-parent';
+const missingParentData = dataWithCharacters();
+missingParentData.visualNovelWorldState_v2 = wrap({ countries: missingParentCountries, worldEvents: [] });
+assert.throws(() => makeBundle(missingParentData), /完整存档势力组织引用预检失败.*PARENT_NOT_FOUND/u);
+
+const missingHeadquartersCountries = structuredClone(validOrganizationCountries);
+missingHeadquartersCountries[0].factions[1].headquartersFactionId = 'faction:v506:missing-headquarters';
+const missingHeadquartersData = dataWithCharacters();
+missingHeadquartersData.visualNovelWorldState_v2 = wrap({ countries: missingHeadquartersCountries, worldEvents: [] });
+assert.throws(() => makeBundle(missingHeadquartersData), /完整存档势力组织引用预检失败.*HEADQUARTERS_NOT_FOUND/u);
+
+const missingDiplomacyCountries = structuredClone(validOrganizationCountries);
+missingDiplomacyCountries[0].factions[1].diplomacy = [
+  { targetFactionId: 'faction:v506:missing-diplomacy', friendliness: 0, status: '无关' },
+];
+const missingDiplomacyData = dataWithCharacters();
+missingDiplomacyData.visualNovelWorldState_v2 = wrap({ countries: missingDiplomacyCountries, worldEvents: [] });
+assert.throws(() => makeBundle(missingDiplomacyData), /完整存档势力组织引用预检失败.*DIPLOMACY_TARGET_NOT_FOUND/u);
+
+const invalidOrganizationSnapshot = validSnapshot('v506-invalid-organization-snapshot');
+invalidOrganizationSnapshot.world.countries = missingParentCountries;
+assert.throws(() => makeBundle(dataWithCharacters({ snapshots: [invalidOrganizationSnapshot] })),
+  /快照结构无效/u, 'Undo snapshots with dangling organization references are rejected before import');
+
+const validOrganizationSnapshot = validSnapshot('v506-valid-organization-snapshot');
+validOrganizationSnapshot.world.countries = validOrganizationCountries;
+assert.doesNotThrow(() => makeBundle(dataWithCharacters({ snapshots: [validOrganizationSnapshot] })),
+  'Undo snapshots preserve valid cross-faction references');
+
+console.log('PRE-08/V506 Faction reference closure: main SaveBundle import and Undo snapshot preflight reject dangling parent, headquarters and diplomacy IDs while preserving valid graphs.');
 console.log('V20.28 P1-A save import preflight: deterministic identity migration, protagonist resolution, NPC ownership migration, cross-container/equipment uniqueness, checksum-independent semantic validation and undo-history preflight passed.');

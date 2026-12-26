@@ -851,6 +851,8 @@ jobs:
 
       - name: Run V502 PRE-08 faction delete reference guard
         run: npm run test:v502-faction-delete-reference-guard
+      - name: Run V506 PRE-08 faction reference SaveBundle and Undo preflight
+        run: npm run test:v228-p1a-save-preflight
 
       - name: Run V442 TerritoryPopulation demographics and profile validation
         run: npm run test:v442-territory-population-model
