@@ -37,7 +37,7 @@ V506 的 `validateFactionOrganizationReferenceClosure` 已覆盖 FactionId 的 p
 - 扩展 `tests/v228-save-preflight.test.mjs`：主存档与 Undo 历史分别覆盖合法角色股权引用、缺失 CharacterId 拒绝；同时更新运行时 Undo 验证顺序断言。
 - 新增 `tests/v508-character-equity-reference-closure.test.mjs`：覆盖权威 CharacterId 集合、缺失引用错误、人物删除阻断器、组织编辑传递权威人物图、SaveBundle/Undo/运行时恢复的验证顺序。
 - 新增 npm script `test:v508-character-equity-reference-closure` 并加入受保护 workflow。
-- CI 历史：Run #980 因 V507 提示词语法失败；Run #981/#983 被旧 V431 断言拦截，已同步。Run #985（commit `1d436f0`）的 V228 SaveBundle/Undo 回归、V506 FactionId 引用闭合、V508 CharacterId 股权引用专项均为 `completed/success`；全仓 TypeScript/生产构建和既有 PRE-08/身份/存档相关步骤也已通过。Run #985 尚在执行最终回归/报告上传，待整个 workflow success 后记录为完整验收通过。
+- CI 验收通过：Run #985（workflow run id `51993824417`，commit `1d436f0a8f5efccf9d48078ddfbc7c862c2ef1b9f41960fe6727ce904ef0707b`）完整 workflow `137/137` success。V228 主存档/Undo、V506 FactionId 引用闭合、V508 CharacterId 股权引用专项、全仓 TypeScript、生产构建、PRE-08/身份/存档及既有回归全部通过。V508 可标记为代码/测试/CI 已验收；V509 初始模板快照身份重绑定仍是独立待验收单元。
 
 ## 保持的不变量
 
