@@ -25,11 +25,11 @@ const bookDef={...base,id:bookId,lockedFields:['professionDefinitionId','profess
  'bookKind','minimumCareerGrade','supportedSkillNodeIds','requiredQualificationIds','requiredCourseIds'],
  bookKind:'reference-work',contentSections:[{sectionId:'section.case.review',title:'案例分析',summary:'分析专业案例。'}],
  learningObjectives:['理解专业原则','完成案例分析'],readingWorldHours:24};
-let bs=book.createProfessionBookLibraryStateV1();
+let bs=book.createEmptyProfessionBookLibraryStateV1();
 bs=book.createProfessionBookDefinitionsBulkV1(bs,ps,{definitions:[bookDef],source:'manual',createdAtWorldHours:2});
 assert.deepEqual(book.validateProfessionBookLibraryStateV1(bs,ps),[]);
 assert.equal(book.resolveCurrentProfessionBookCatalogV1(bs,ps).length,1);
-assert.throws(()=>book.createProfessionBookDefinitionsBulkV1(book.createProfessionBookLibraryStateV1(),ps,{
+assert.throws(()=>book.createProfessionBookDefinitionsBulkV1(book.createEmptyProfessionBookLibraryStateV1(),ps,{
  definitions:[{...bookDef,displayName:'厨师烹饪手册'}],source:'manual',createdAtWorldHours:2,
 }),/PROFESSION_DEFINITION_TEXT|FORBIDDEN|DOMAIN_TERM/i);
 bs=book.updateProfessionBookDefinitionV1({state:bs,professions:ps,definitionId:bookId,expectedVersion:1,
