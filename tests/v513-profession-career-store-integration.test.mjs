@@ -32,7 +32,7 @@ assert.match(candidateEligibility, /Profession\.tier/);
 assert.match(promotionService, /executeAuthoritativeMutation/);
 assert.match(promotionService, /character\.profession-career\.progress/);
 assert.match(promotionService, /profession-career:progression-ledger:store/);
-assert.match(promotionService, /verifiedServiceHours/);
+assert.doesNotMatch(promotionService, /verifiedServiceHours\\s*:/, 'service-hour evidence is not caller-supplied');
 assert.match(promotionService, /PROFESSION_CAREER_PROMOTION_READBACK_FAILED/);
 assert.doesNotMatch(promotionService, /organizationPositionTier\s*=/);
 assert.doesNotMatch(promotionService, /annualSalary\s*=/);
