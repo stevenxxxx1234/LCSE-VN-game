@@ -231,27 +231,29 @@ export function resolveDualCultivationScenePlan(input: {
   const resolved: { character: Character; abilities: AbilityRecord[]; dualBonusBps: number }[] = [];
   let femaleCharmTotal = 0;
   for (const participant of participants) {
-    if (!Array.isArray(participant.abilityIds) || participant.abilityIds.length < 1
-      || participant.abilityIds.length > DUAL_CULTIVATION_SCENE_RULESET_V1.maxSelectedAbilityIdsPerParticipant
-      || participant.abilityIds.some(id => typeof id !== 'string' || !id.trim())
-      || new Set(participant.abilityIds).size !== participant.abilityIds.length) {
+    const selectedAbilityIds: readonly string[] = participant.abilityIds;
+    if (!Array.isArray(selectedAbilityIds) || selectedAbilityIds.length < 1
+      || selectedAbilityIds.length > DUAL_CULTIVATION_SCENE_RULESET_V1.maxSelectedAbilityIdsPerParticipant
+      || selectedAbilityIds.some((id: string) => typeof id !== 'string' || !id.trim())
+      || new Set(selectedAbilityIds).size !== selectedAbilityIds.length) {
       throw new Error('DUAL_CULTIVATION_SELECTED_ABILITIES_INVALID');
     }
     const matches = byId.get(participant.characterId) || [];
     if (matches.length !== 1) throw new Error('DUAL_CULTIVATION_TARGET_ID_NOT_UNIQUE');
     const character = matches[0];
-    if (character.characterId === protagonist.characterId || !isFemaleGenderLabel(character.gender)) {
+    const targetCharacterId = character.characterId;
+    if (!targetCharacterId || targetCharacterId === protagonist.characterId || !isFemaleGenderLabel(character.gender)) {
       throw new Error('DUAL_CULTIVATION_TARGET_MUST_BE_FEMALE_NPC');
     }
     validateLivingDuration(character, durationHours);
-    const charm = charmByCharacterId[character.characterId];
+    const charm = charmByCharacterId[targetCharacterId];
     if (!Number.isFinite(charm) || charm < 0 || charm > 200) {
       throw new Error('DUAL_CULTIVATION_FEMALE_CHARM_INVALID');
     }
     femaleCharmTotal += charm;
 
     const owned = normalizeAbilityList(character.skills || []);
-    const selectedIds = new Set(participant.abilityIds);
+    const selectedIds = new Set(selectedAbilityIds);
     const heart = activeMainHeart(character, owned);
     if (heart && isEligibleFemaleNpcDualAbility(heart)) selectedIds.add(heart.id);
     const selectedAbilities = [...selectedIds].map(id => {
