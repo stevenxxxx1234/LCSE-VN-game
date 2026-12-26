@@ -14,7 +14,7 @@ assert.match(action, /segmentWithId = \{[\s\S]*?dualCultivationScene:[\s\S]*?sch
 assert.match(types, /dualCultivationScene\?: DualCultivationSceneSnapshot/u);
 assert.match(types, /StorySegmentFromAI = Omit<StorySegment,[^;]*'dualCultivationScene'/u,
   'AI cannot author or overwrite the settlement snapshot');
-assert.match(action, /advanceTimeAndWorldCore\(hoursToAdvance, tickId\)[\s\S]*?settleCommittedDualCultivationScene/u,
+assert.match(action, /advanceTimeAndWorldCore\(hoursToAdvance, tickId, \{[\s\S]*?\}\);[\s\S]*?settleCommittedDualCultivationScene/u,
   'ordinary world tick completes before scene-only EP additions');
 assert.match(action, /world\.advance:dual-cultivation:\$\{options\.dualCultivationScene\.segmentId\}/u,
   'one scene uses a stable world-tick idempotency key');

@@ -13,7 +13,7 @@ assert.match(rules, /Math\.max\(0, targetSceneGain - alreadyBookedPassiveGain\)/
 assert.match(rules, /cultivationEpPerHourByTier: Object\.freeze\(/u);
 assert.doesNotMatch(rules, /TIER_ENERGY_VALUES/u);
 assert.match(types, /baselinePassiveCultivationEpPerHour: number/u);
-assert.match(action, /advanceTimeAndWorldCore\(hoursToAdvance, tickId\)[\s\S]*?settleCommittedDualCultivationScene/u);
+assert.match(action, /advanceTimeAndWorldCore\(hoursToAdvance, tickId, \{[\s\S]*?\}\);[\s\S]*?settleCommittedDualCultivationScene/u;
 assert.match(action, /calculateDualCultivationSceneAdditionalEpGain\(contribution, plan\.durationHours\)/u);
 assert.match(action, /targetSceneEpGain,[\s\S]*?passiveBaselineEp:[\s\S]*?additionalSceneEpGain/u);
 assert.doesNotMatch(action, /const gainEp = calculateDualCultivationSceneEpGain\(contribution, plan\.durationHours\)/u);
