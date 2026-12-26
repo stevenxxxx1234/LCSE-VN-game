@@ -17,7 +17,7 @@ The design source specifies the charm thresholds and multiplier bands, but it do
 
 - Female charm: 70/80/90/100/110 thresholds map to +20/+30/+40/+50/+70 percent.
 - Male charm: 70/80/90/100 thresholds map to +20/+30/+40/+50 percent. The existing male charm authority caps male charm at 100; female-only 110+ attire values cannot apply to him.
-- Scene base EP/hour: `existing passive Tier-1 base 0.01 × current cultivation-tier EP interval / Tier-1 EP interval`. Thus Tier 1 anchors at 0.01 and Tier 2 uses 0.04. The starting tier rate is fixed in the scene plan.
+- Scene base EP/hour is a frozen V1 table: Tier 1 = 0.01; Tier 2 = 0.04; Tier 3 = 0.2; Tier 4 = 1; Tier 5 = 5; Tier 6 = 25; Tier 7 = 125; Tier 8 = 625; Tier 9 = 3,125; Tier 10 = 15,625; Tier 11 = 78,125; Tier 12 = 390,625. These values were calibrated from the current EP tier intervals when V1 was defined, then pinned so later numeric-pack edits require a V2 ruleset rather than silently mutating V1.
 - Existing aptitude multipliers are reused. Active main-heart normal cultivation bonus and dual-scene bonus remain separate multiplicative factors.
 - Protagonist receives the average female participant charm band and the sum of the participating women’s dual bonuses (capped at 15000 BPS); each woman receives the protagonist’s charm band and her own dual bonus.
 - Ordinary world-tick passive growth, progression coefficients, relationship data, and mode dispatch are not changed.
@@ -25,6 +25,10 @@ The design source specifies the charm thresholds and multiplier bands, but it do
 ## Coverage
 
 `tests/v496-dual-cultivation-scene-rules.test.mjs` checks charm bands, tier base-rate anchoring, aptitude and main-heart factor isolation, owned female-only dual techniques, automatic inclusion of the active dual main heart, protagonist/target gender boundaries, duration/EP arithmetic, structured-request target/duration matching, mode restriction, shortcut-source restriction, and unchanged ordinary erotic requests.
+
+## V499 calculation correction
+
+The dual-scene formula is a total target cultivation gain for the elapsed scene, not an extra gain stacked on top of ordinary Tick growth. The standard Tick already awards passive EP to the protagonist and selected women. V499 stores the exact one-hour ordinary passive baseline from the existing `calculatePassiveEpGains` calculator in the scene snapshot, then settles only `max(0, sceneTargetGain − ordinaryPassiveGainAlreadyBooked)`. The ordinary Tick itself remains unchanged. The V499 change is committed; fresh CI is pending.
 
 ## Follow-on unit
 
