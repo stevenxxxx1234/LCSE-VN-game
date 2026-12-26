@@ -722,7 +722,7 @@ export function mergeTechniqueDefinitionSnapshotBundle(
         superseded: 1,
         retired: 2,
       };
-      if (lifecycleRank[row.status] > lifecycleRank[previous.status]) incomingByKey.set(key, row);
+      if (lifecycleRank[row.status as TechniqueDefinitionStatus] > lifecycleRank[previous.status as TechniqueDefinitionStatus]) incomingByKey.set(key, row);
     } else {
       incomingByKey.set(key, row);
     }
