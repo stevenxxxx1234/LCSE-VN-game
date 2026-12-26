@@ -23,7 +23,7 @@ import '../domain/v214ModelExtensions';
 import { beginTurnTransaction, commitTurnTransaction, rollbackTurnTransaction, discardCommittedTurnSnapshot, clearTurnHistory, assertActiveTurnTransaction, hasActiveTurnTransaction, isTurnTransactionActive } from './turnTransaction';
 import { executeAuthoritativeMutation } from './authoritativeMutation';
 import { flushPendingStorageWrites } from './persistentStorage';
-import { updateCharacterAuthoritatively, updateCharacterByIdAuthoritatively } from './authoritativeCharacterService';
+import { updateCharacterAuthoritatively } from './authoritativeCharacterService';
 import * as characterLifecycle from './characterLifecycle';
 import { canonicalizeGender, inferGenderFromText, isFemaleSex } from './genderUtils';
 import { validateDualModeText } from './dualModeValidator';
