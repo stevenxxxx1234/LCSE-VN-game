@@ -6,10 +6,11 @@
 
 - 仓库：`stevenxxxx1234/LCSE-VN-game`
 - 开发分支：`feature/pre-01-02-technique-progression`
-- 本文档同步前的源码 HEAD：`5b151b39c0c55a218585c88a15cac49e7ed6eae57136e1528fe5c08eb68872d4`（V502 后的实时源码核对基线）
-- 本文档同步前仓库 API 最后推送时间：`2026-12-26T15:18:11Z`
+- 本文档同步前的源码 HEAD：`77ed74b5498ceb2b0d108fd1391ff2e2cd86ac0ea3bd6129d58c255aeb60974b`（V503 PRE-11 事务恢复验收单元）
+- 本文档同步前仓库 API 最后推送时间：`2026-12-26T15:40:23Z`
 - 最近已完成全量验证：Run #929 / `51963655777`，HEAD `f272af713d1bf1b87df85fe099e880f8a39e858e8cfec60de7b070b5b698e673`，`success`；130/130 steps 完成，覆盖 V499、全仓 TypeScript、生产构建与既有保护回归。
-- 当前 HEAD 后续验证：Run #937 / `51966815140`，HEAD `beb79b2e...`，`failure`；V499/V501/V502 已进入该工作流，最终在 V500 测试因旧的内联命令键断言而失败。该断言与 V501 已抽出的执行器不匹配，已按当前真实委托边界修正。
+- Run #938 / `51969284293`，HEAD `e7cb5ec...`，`success`（133/133 steps）；V499、V500、V501、V502、TypeScript、生产构建和既有回归全部通过。
+- Run #939 / `51969638617`，HEAD `77ed74b...`，`success`（134/134 steps）；额外包含 PRE-11/V503 TurnTransaction 中途失败恢复测试，V503 与全部既有回归通过。
 - Run #934 / `51965517578` 在 V499 定向测试因静态测试缺少一个右括号而失败（Node SyntaxError，非生产代码失败）；V496/V497/V498 均已在该次运行通过。该断言已在 `beb79b2e...` 修复。
 - #929 验证链接：https://github.com/stevenxxxx1234/LCSE-VN-game/actions/runs/51963655777
 - #932 验证链接：https://github.com/stevenxxxx1234/LCSE-VN-game/actions/runs/51964782753
@@ -38,10 +39,10 @@
 | PRE-05 女性专属物品/能力限制 | 现有可执行的装备使用和能力学习/使用限制已有权威校验与 V411/V335 回归；消耗品通用使用动作当前未实现且 UI 按钮禁用，因此不能把不存在的消费入口声称为已验收 | `domain/femaleOnlyRules.ts`、`domain/equipmentRules.ts`、`domain/itemTransaction.ts`、`domain/abilityRules.ts`、`services/itemTransactionService.ts`、`services/abilityService.ts`；V411/V335 | 女性专属标识仅在使用/装备资格校验，不限制转交、赠送、交易或所有权；V411 覆盖男性装备拒绝、女性允许、旧档缺失标识兼容、非法标识 fail-closed 及转移后标识保留。背包消费品“使用”按钮目前 disabled，仓库无通用 consume/use service，因此当前没有可绕过性别校验的消费执行入口；未来新增该入口必须复用 `validateFemaleOnlyItemUse`。不得为 PRE-05 擅自发明消费品效果或限制所有权流转。PRE-05 对当前已实现功能可确认，完整消耗使用机制仍不是本阶段已实现功能。 |
 | PRE-06 势力准入与职业准入分离 | 实现并有针对性测试 | `tests/v412-faction-profession-admission.test.mjs`、现有 Faction Admission / Profession 校验 | 维持“技能/修为门槛”与“职业身份/职业门槛”独立；仍需纳入跨系统入职和旧存档验收，不建立第三套准入权威。 |
 | PRE-07 领地身份、组织成员、雇佣、贡献与人口/队伍 Cohort | 大部分实现，跨系统验收未闭合 | `domain/factionMembershipRules.ts`、`factionMembershipApplicationRules.ts`、`factionMembershipContributionRules.ts`、`territoryPopulationRules.ts`、`factionCohortRules.ts`、`services/factionCohortMaterializationService.ts`；V413—V445 | A 领地身份、B 组织成员、C 雇佣必须继续独立；V421 读模型测试已合并进 V414，不是缺失单元，禁止重复建 V421 测试/服务。仍需核实 Cohort 转个体后的数量扣减、人物创建和回读跨域闭环，以及军队 Cohort 后续真实执行边界。 |
-| PRE-08 多层组织、总部/分支/子公司、控制权和股权 | 层级、控制权、股权规则及编辑持久化已实现；V502 增加删除前反向引用阻断；合并/导入/恢复级联仍未闭合 | `domain/factionOrganizationStructureRules.ts`、`services/factionIdentityService.ts`、`components/FactionOrganizationEditor.tsx`；V430/V431/V502 | 已有多层 parent 图、显式控制图、独立股权台账和环检测；V502 的 `findFactionOrganizationReferenceBlockers` 在删除前检查 parent/controller/equity-holder/headquarters/diplomacy 五类入边并 fail closed，避免悬空 FactionId。搬迁保持稳定 FactionId，因此不重写组织图；禁止根据股权自动推导控制权。仍需核实合并、导入、旧档恢复与存档回读中的引用闭合；V502 全量 CI 待最新 HEAD 结论。 |
+| PRE-08 多层组织、总部/分支/子公司、控制权和股权 | 层级、控制权、股权规则及编辑持久化已实现；V502 增加删除前反向引用阻断；合并/导入/恢复级联仍未闭合 | `domain/factionOrganizationStructureRules.ts`、`services/factionIdentityService.ts`、`components/FactionOrganizationEditor.tsx`；V430/V431/V502 | 已有多层 parent 图、显式控制图、独立股权台账和环检测；V502 的 `findFactionOrganizationReferenceBlockers` 在删除前检查 parent/controller/equity-holder/headquarters/diplomacy 五类入边并 fail closed，避免悬空 FactionId；Run #939 全量通过。搬迁保持稳定 FactionId，因此不重写组织图；禁止根据股权自动推导控制权。组织合并尚无独立服务，导入、旧档恢复与存档回读中的引用闭合仍未验证。 |
 | PRE-09 职业定义、Job Profile、资格、课程/书籍/工具/设施资源 | 部分实现，最近闭合点 V495 + RES-05 | `professionDefinitionLibrary`、`professionJobProfileLibrary`、`professionQualificationLibrary`、Course/Book/Tool/Facility Catalog、`professionJobProfileReferenceBindings.ts`、`professionQualificationCharacterLedger.ts`、`professionJobProfileCandidateEligibility.ts`；V467—V495、RES-01—05 | V492—V495 已有候选资格共用门禁、角色持有的资格凭证账本、职业/岗位版本固定和私人服务单一目标。课程/书籍/工具/设施目前以资源元数据和引用核对为主；缺少的实际学习/课程完成/资格签发/工具持有/设施访问证据必须保持 UNKNOWN，不能伪造为合格。需要在后续教育运行时接入前闭合实际资格来源。 |
 | PRE-10 多面试官、1—7 轮、策略评估、薪酬接受与雇佣 | 核心流程已实现并有多项集成测试；阶段未验收 | `services/factionAdmissionInterviewService.ts`、Player Job Interview Rules/Panel、V446—V466；V463 验证仍使用当前 mode-aware GameAction/TurnTransaction | 已实现 1—3 位面试官、最多 7 轮、分支策略与独立锁定、最终薪酬报价接受回执及 C 层正式雇佣绑定。仍需端到端核实人物/关系回读、资金/岗位配额/合同和中断恢复；不得由叙事文本直接转账、转物品、入职或改关系。破格应聘仅主角可用。 |
-| PRE-11 多年巡航与 NPC/世界同步 | V500 时间跨度和 24 小时标准 Tick 切片、V501 顺序执行器/重放键/失败停止、V502 Faction 删除反向引用阻断均已提交；V500 旧内联命令键测试断言已定位并修复；真实长跨度世界结果与事务恢复仍未闭合 | `domain/storyCruiseRules.ts`、`components/GameScreen.tsx`、`domain/gameActionContract.ts`、`services/actionHandler.ts`、`domain/worldScheduler.ts`、`domain/worldTickRuntime.ts`；V207/V372/V378/V500/V501 | 巡航读取现有时间控件（360 天/游戏年），最长 20 游戏年；每个不超过 24h 的切片复用原有权威 Tick，普通 Tick 十年上限、LOD 1/6/24/168 小时、每 Tick 32 项预算不变；末尾仅触发一次世界叙事事件。V501 抽出严格顺序执行器，按 requestId+sliceIndex 生成稳定子命令 ID，重放时键一致，单片失败立即停止并向原外层 TurnTransaction 抛错。测试覆盖纯计划/顺序/失败停止/键重放，不等于真实 TurnTransaction 中途故障恢复证明。AI 巡航正文仍先生成整批再运行每日切片，未证明逐年叙事幕与世界状态交错同步；仍需真实 1 年/10 年运行、薪资/工作/社交/关系/年度汇总/世界事件和归档时间线守恒、事务回滚/恢复/重放及浏览器存档读回。V501/V502 最新 CI 待结论。 |
+| PRE-11 多年巡航与 NPC/世界同步 | V500 时间跨度和 24 小时标准 Tick 切片、V501 顺序执行器/重放键/失败停止、V503 外层 TurnTransaction 中途失败恢复均已提交并通过 CI；V500 旧内联命令键测试断言已按 V501 执行器边界修正；真实长跨度世界结果与 NPC 业务状态守恒仍未闭合 | `domain/storyCruiseRules.ts`、`components/GameScreen.tsx`、`domain/gameActionContract.ts`、`services/actionHandler.ts`、`domain/worldScheduler.ts`、`domain/worldTickRuntime.ts`；V207/V372/V378/V500/V501 | 巡航读取现有时间控件（360 天/游戏年），最长 20 游戏年；每个不超过 24h 的切片复用原有权威 Tick，普通 Tick 十年上限、LOD 1/6/24/168 小时、每 Tick 32 项预算不变；末尾仅触发一次世界叙事事件。V501 抽出严格顺序执行器，按 requestId+sliceIndex 生成稳定子命令 ID，重放时键一致，单片失败立即停止并向原外层 TurnTransaction 抛错。V503 使用真实 `turnTransaction.ts` 与 V501 executor harness 注入第二切片失败，验证外层事务回滚世界时间、worldTickRuntime、worldEvents、GameStore、Archive Cursor、pending scenes、巡航标志和事务锁；这证明执行器/事务恢复路径，不等于浏览器端到端或真实多年模拟验收。AI 巡航正文仍先生成整批再运行每日切片，未证明逐年叙事幕与世界状态交错同步；仍需真实 1 年/10 年运行、薪资/工作/社交/关系/年度汇总/世界事件和归档时间线守恒、事务回滚/恢复/重放及浏览器存档读回。V500/V501/V502/V503 已由 Run #939（134/134）全量验证通过。 |
 | PRE-12 追加式完整场景历史仓库 | 核心实现和集成测试较完整，发布验收未闭合 | `domain/storyArchiveRules.ts`、`services/storyArchiveRepository.ts`、`stores/useStoryArchiveStore.ts`、SaveBundle；V370、V372、V374、V375、V378—V382 | 已覆盖生成分段追加、generation+cursor 回滚、CAS 原子激活、不可变世界槽位引用、独立嵌入导出/分阶段导入、损坏归档 fail-closed 和旧 IDB 迁移兼容。仍需与多年巡航恢复、NPC 有界记忆/按证据引用读取、整套存档替换及浏览器运行验收联合测试。 |
 
 ## 4. 当前可认定的检查点
@@ -51,15 +52,15 @@
 3. V493 的凭证台账是 Character 所有的附加式授权记录，不等于资格签发/考核服务。
 4. V494 将有效且与职业定义绑定的资格凭证接入岗位候选门禁；V495 将岗位/职业版本固定到雇佣合同并约束私人服务目标。
 5. RES-01—05 是 Book/Tool/Course/Facility/Qualification/Job Profile 元数据与引用的边界，不代表已经实现真实课程授课、书籍物品库存、工具消费或设施建造。
-6. PRE-11 的 story-cruise 不是“完全不存在”；具体缺口是多年度世界模拟目前仍然以单次长 Tick 运行，不能声称已达成持续模拟等价。
+6. PRE-11 的 story-cruise 不是“完全不存在”；已改为 24 小时分段并串行复用权威 Tick；仍不能声称真实 1 年/10 年跨系统模拟与年度/十年世界结果已经通过验收。
 
 ## 5. 阶段收尾的剩余工作队列（不重复已关闭单元）
 
-1. **PRE-04/RUNTIME**：在已有双修场景结算点内找到并复用唯一权威事务路径，将已有场景专用系数接入；补齐女性 NPC/主角身份、场景参与者、重复执行、失败回滚和状态回读测试。
-2. **PRE-11/CRUISE**：基于现有 `story-cruise` 和 `world.advance` 做分段编排；先写清 NPC 日程、工作班次、社交、求职、修炼、工资/收益、关系漂移、世界事件各自的模拟频率与累计不变量，再实现可中断/恢复、幂等执行和分段结果回读；不得改写标准单次 Tick 的现有语义。
+1. **PRE-04/RUNTIME**：权威场景快照、角色 EP 写入、稳定子命令键、回读及隐藏恢复点接线已存在；下一步只补实际故障注入/重放测试，覆盖第二位参与者写入失败时整个 Tick 的跨角色回滚，不重做结算服务。
+2. **PRE-11/CRUISE**：24 小时切片、顺序执行、稳定子命令键、失败停止和外层事务回滚已通过 CI。剩余只做真实 1 年/10 年运行基准与业务守恒验收：NPC 日程、工作班次、求职、修炼/悟道/书籍学习、工资/收益、关系漂移、世界事件、年度/十年总结、归档时间戳及浏览器存档恢复；先固定各子系统频率与累计不变量，不改标准单次 Tick 语义。
 3. **PRE-09/EVIDENCE**：明确教育运行时真正产生哪些课程/考核/资格证据；在其权威服务尚不存在时，候选资格仍应返回 UNKNOWN，禁止给出虚假通过。
 4. **PRE-05/ENTRY-MATRIX**：对女性专属能力与物品的所有权威读写入口逐项审计并补测试；保持历史无标记数据的既有兼容行为。
-5. **PRE-08/REFERENCES**：补 Faction 生命周期/导入恢复对 parent、controller、equity 引用的级联校验或 fail-closed。
+5. **PRE-08/REFERENCES**：V502 已关闭删除时五类入边 fail-closed。剩余核查导入/旧档恢复的引用闭合；当前没有合并服务，不新建虚构的合并工程单元。
 6. **PRE-01/03/02**：逐一核对模板类别×效果模式×效果作用域覆盖、所有学习来源与模板目录一致性、旧档迁移、数值系数平衡；共用现有规则，不复制进度或内容库。
 
 ## 6. 阶段版本交付门槛
@@ -84,9 +85,10 @@
 - PRE-11 仍为部分实现：真实 1 年/10 年世界运行、外层 TurnTransaction 中途失败回滚/重放、NPC/工资/关系/归档时间守恒和浏览器保存恢复尚未通过集成验收。
 
 
-## 9. PRE-11/V503 事务恢复验收单元（已提交，待 CI）
+## 9. PRE-11/V503 事务恢复验收单元（已提交并通过 CI）
 
 - V503 复用既有 `services/turnTransaction.ts` 的真实快照/回滚路径与 V501 `executeStoryCruiseTickPlan`，不另建巡航事务或平行存档机制。
 - 测试注入第二个 24 小时切片失败（第一片及第二片部分写入均已发生），断言顺序执行立即停止，并由外层 `TurnTransaction` 恢复世界时间、worldTickRuntime、worldEvents、GameStore 场景窗口、Append-only Archive Cursor、pending scenes、巡航标志及事务锁。
 - 测试复用既有 V372 事务集成 harness；PRE-11/V503 以独立 package script 和 CI step 标记，避免再复制一套 TurnTransaction mock/测试基础设施。
+- Run #939 / `51969638617`：`success`，134/134 steps；V503 专项步骤成功，后续 V502、V442、V371、V305、既有技术/NPC/双模式/存档回归及验证记录上传全部成功。
 - V503 不等于真实 1 年/10 年完整模拟验收；工资、雇主扣款、被动收入、班次、社交、修炼/悟道/书籍学习、年度/十年总结、浏览器保存恢复仍需进一步集成验收。
