@@ -679,3 +679,69 @@ export function buildTechniqueDefinitionBook(input: {
     },
   };
 }
+
+/**
+ * Merge the immutable definition history carried by an InitialFactionSnapshot.
+ * Existing rows are never overwritten. The same definition ID must have the
+ * same complete version set; overlapping versions must match in every field
+ * except lifecycle status (which remains owned by the destination world).
+ */
+export function mergeTechniqueDefinitionSnapshotBundle(
+  current: readonly TechniqueDefinitionRecord[],
+  incoming: readonly TechniqueDefinitionRecord[],
+): TechniqueDefinitionRecord[] {
+  if (!Array.isArray(current) || !Array.isArray(incoming) || incoming.length > 5_000) {
+    throw new Error('TECHNIQUE_SNAPSHOT_BUNDLE_INVALID');
+  }
+  const keyOf = (row: TechniqueDefinitionRecord) => `${row.definitionId}@${row.definitionVersion}`;
+  const currentByKey = new Map<string, TechniqueDefinitionRecord>();
+  for (const row of current) {
+    const key = keyOf(row);
+    if (currentByKey.has(key)) throw new Error(`TECHNIQUE_LIBRARY_DUPLICATE_VERSION:${key}`);
+    currentByKey.set(key, row);
+  }
+  const incomingByKey = new Map<string, TechniqueDefinitionRecord>();
+  for (const row of incoming) {
+    const errors = validateTechniqueDefinitionRecord(row);
+    if (errors.length) throw new Error(`TECHNIQUE_SNAPSHOT_DEFINITION_INVALID:${errors.join('|')}`);
+    const key = keyOf(row);
+    const previous = incomingByKey.get(key);
+    if (previous && stableReferenceValue(previous) !== stableReferenceValue(row)) {
+      throw new Error(`TECHNIQUE_SNAPSHOT_DUPLICATE_VERSION_CONFLICT:${key}`);
+    }
+    incomingByKey.set(key, row);
+  }
+
+  const incomingGroups = new Map<string, TechniqueDefinitionRecord[]>();
+  for (const row of incomingByKey.values()) {
+    const group = incomingGroups.get(row.definitionId) || [];
+    group.push(row);
+    incomingGroups.set(row.definitionId, group);
+  }
+
+  const additions: TechniqueDefinitionRecord[] = [];
+  for (const [definitionId, group] of incomingGroups) {
+    const currentGroup = current.filter(row => row.definitionId === definitionId);
+    if (currentGroup.length === 0) {
+      additions.push(...group);
+      continue;
+    }
+    const currentVersions = new Set(currentGroup.map(row => row.definitionVersion));
+    const incomingVersions = new Set(group.map(row => row.definitionVersion));
+    if (currentVersions.size !== incomingVersions.size
+      || [...currentVersions].some(version => !incomingVersions.has(version))) {
+      throw new Error(`TECHNIQUE_SNAPSHOT_VERSION_SET_CONFLICT:${definitionId}`);
+    }
+    for (const snapshotRow of group) {
+      const existing = currentByKey.get(keyOf(snapshotRow));
+      if (!existing) throw new Error(`TECHNIQUE_SNAPSHOT_VERSION_SET_CONFLICT:${definitionId}`);
+      const { status: _existingStatus, ...existingContent } = existing;
+      const { status: _snapshotStatus, ...snapshotContent } = snapshotRow;
+      if (stableReferenceValue(existingContent) !== stableReferenceValue(snapshotContent)) {
+        throw new Error(`TECHNIQUE_SNAPSHOT_DEFINITION_CONTENT_CONFLICT:${keyOf(snapshotRow)}`);
+      }
+    }
+  }
+  return additions.length ? [...current, ...additions] : [...current];
+}
+
