@@ -541,7 +541,7 @@ ${JSON.stringify(worldState, null, 2)}
 **模拟时间:** ${daysToAdvance} 天
 
 **功法与技能权威规则（强制）:**
-- `worldState.techniqueLibrary` 是本世界当前可供新角色获得的唯一功法定义目录。
+- worldState.techniqueLibrary 是本世界当前可供新角色获得的唯一功法定义目录。
 - 新 NPC 的功法类技能（technique / spirit_technique / secret_art）只能从该目录中选择；必须原样提供对应定义的 definitionId、definitionVersion、category、subCategory。
 - 系统会按该精确引用从权威目录补全所有不可变数值与效果快照；模型不得输出、改写或猜测这些字段。
 - 只允许新建技能实例 id；不得编造新功法或只凭名称匹配。
