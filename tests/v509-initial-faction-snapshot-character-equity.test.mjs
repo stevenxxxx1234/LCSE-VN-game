@@ -80,7 +80,7 @@ assert.throws(
 );
 assert.throws(
   () => snapshots.createInitialFactionSnapshot({
-    faction,
+    faction: { ...faction, members: [] },
     characters: [member, { ...shareholder, name: member.name }],
     capturedAtHours: 120,
     capturedWorldVersion: 9,
