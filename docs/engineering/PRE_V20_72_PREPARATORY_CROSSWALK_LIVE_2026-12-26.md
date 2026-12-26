@@ -32,9 +32,9 @@
 
 | 单元 | 当前状态 | 已核实的主要源码/测试 | 尚未闭合的规划要求 |
 |---|---|---|---|
-| PRE-01 功法模板、分类、数值与效果类型 | 核心模板矩阵已实现并有针对性测试；阶段未验收 | `domain/techniqueTemplateRules.ts`、`domain/techniqueRules.ts`、`domain/abilityCatalog.ts`、`domain/techniqueTemplateExamples.ts`；V389/V395/V400/V406/V410 | 已验证 20 个模板身份、22 个模板范例、类别×效果模式×作用域数值矩阵、版本化定义与旧档进度迁移。剩余不是重做模板，而是审计初始世界/势力生成与 NPC 自主获取是否全部引用同一目录；探查/屏蔽探查目前因缺少对应运行时消费者而未注册，不得添加无消费者空模板。 |
+| PRE-01 功法模板、分类、数值与效果类型 | 核心模板矩阵与世界模拟新 NPC 功法引用门禁已实现；阶段未验收 | `domain/techniqueTemplateRules.ts`、`domain/techniqueRules.ts`、`domain/abilityCatalog.ts`、`domain/techniqueTemplateExamples.ts`、`domain/generatedNpcTechniqueRules.ts`；V389/V395/V400/V406/V410/V507 | 已验证 20 个模板身份、22 个模板范例、类别×效果模式×作用域数值矩阵、版本化定义与旧档进度迁移。V507 为世界模拟返回的 NPC 批次增加 canonical TechniqueDefinition 引用/版本/快照一致性门禁，并在任何状态写入前整批验证。仍需逐条审计初始世界模板/势力成员快照导入及其他 NPC 生成入口；探查/屏蔽探查因缺少对应运行时消费者仍不注册空模板。V507 当前等待 Run #954 CI。 |
 | PRE-02 潜力等阶、运行等阶、熟练度与掌握境界 | 已实现核心 V2 规则，阶段未验收 | `domain/techniqueProgressionRules.ts`、`domain/abilityRules.ts`；V387、V335—V337、NPC 修炼与学习回归 | V2 规则已有版本化基数、悟性加成、修为/精神上限、等级差加成和主动成功使用计入机制；系数的长期数值平衡、旧档迁移、所有获取/训练/战斗使用写回路径仍需作为整体验收，不应再重复造第二套进度计算器。 |
-| PRE-03 统一功法库、书籍/模板/编辑和世界内容生成 | 核心库、编辑/AI提案/批量/导入/范例/版本/存档已实现并有针对性测试；阶段未验收 | `domain/techniqueLibraryRules.ts`、`domain/techniqueLibraryImportRules.ts`、`domain/techniqueTemplateExamples.ts`、`components/TechniqueLibraryPanel.tsx`、`stores/useWorldStore.ts`；V390—V409 | 已覆盖手动编辑、AI 文本建议（不自动改数值）、原子批量创建、JSON 导入、范例生命周期/多样性/来源/并发、书籍/势力课程/商店/悟道获取路径、引用扫描和 SaveBundle 兼容。剩余仅审计初始世界生成及 NPC 自主获取/生成的全部生产入口是否共用该库，并做浏览器端完整导入/恢复；禁止另建平行功法库或重复实现已完成的编辑器。 |
+| PRE-03 统一功法库、书籍/模板/编辑和世界内容生成 | 核心库、编辑/AI提案/批量/导入/范例/版本/存档已实现；世界模拟新 NPC 入口新增 V507 引用门禁；阶段未验收 | `domain/techniqueLibraryRules.ts`、`domain/techniqueLibraryImportRules.ts`、`domain/techniqueTemplateExamples.ts`、`components/TechniqueLibraryPanel.tsx`、`stores/useWorldStore.ts`、`domain/generatedNpcTechniqueRules.ts`；V390—V410/V507 | 已覆盖手动编辑、AI 文本建议（不自动改数值）、原子批量创建、JSON 导入、范例生命周期/多样性/来源/并发、书籍/势力课程/商店/悟道获取路径、引用扫描和 SaveBundle 兼容。V507 封闭 `processSimulationAction` 的 AI `newNpcs` 技法绕过路径；普通剧情 forge 的 CharacterSpark 不含技能字段，未改动。仍需审计初始世界角色快照/势力 roster 导入和浏览器端完整导入恢复；禁止另建平行功法库或重复实现已完成编辑器。V507 等待 Run #954。 |
 | PRE-04 双修场景专用效果 | V496—V499 计算/契约/UI 已实现；V504 结算服务提取及跨角色失败回滚/读回测试通过；完整世界 Tick/浏览器验收未闭合 | `domain/dualCultivationSceneRules.ts`、`services/dualCultivationSettlementService.ts`、`StorySegment.dualCultivationScene`、`DualCultivationSceneDialog.tsx`；V496—V499/V504 | Run #945 全量通过。V504 在真实 TurnTransaction 快照/回滚边界内运行生产结算服务，验证主角写入成功后第二位参与者失败时两位 Character 的 EP/entityVersion 全部恢复，并验证成功路径 expectedEntityVersion、稳定子命令键与权威读回。权威写入在 V504 故障注入中使用确定性替身；完整 actionHandler world.advance 父命令的浏览器端执行、重放和旧存档场景读取仍需联合验收。主角唯一男性 CharacterId，参与者为女性 NPC，功法必须女性专属并带双修标识；女方双修功法的场景效果只针对主角；非双修情爱快捷项和故事模式保持原行为。 |
 | PRE-05 女性专属物品/能力限制 | 现有可执行的装备使用和能力学习/使用限制已有权威校验与 V411/V335 回归；消耗品通用使用动作当前未实现且 UI 按钮禁用，因此不能把不存在的消费入口声称为已验收 | `domain/femaleOnlyRules.ts`、`domain/equipmentRules.ts`、`domain/itemTransaction.ts`、`domain/abilityRules.ts`、`services/itemTransactionService.ts`、`services/abilityService.ts`；V411/V335 | 女性专属标识仅在使用/装备资格校验，不限制转交、赠送、交易或所有权；V411 覆盖男性装备拒绝、女性允许、旧档缺失标识兼容、非法标识 fail-closed 及转移后标识保留。背包消费品“使用”按钮目前 disabled，仓库无通用 consume/use service，因此当前没有可绕过性别校验的消费执行入口；未来新增该入口必须复用 `validateFemaleOnlyItemUse`。不得为 PRE-05 擅自发明消费品效果或限制所有权流转。PRE-05 对当前已实现功能可确认，完整消耗使用机制仍不是本阶段已实现功能。 |
 | PRE-06 势力准入与职业准入分离 | 实现并有针对性测试 | `tests/v412-faction-profession-admission.test.mjs`、现有 Faction Admission / Profession 校验 | 维持“技能/修为门槛”与“职业身份/职业门槛”独立；仍需纳入跨系统入职和旧存档验收，不建立第三套准入权威。 |
@@ -186,3 +186,11 @@
 - Run #950 / `51975539484` 的 V444 step 63 `Run V444 transactional MemberCohort materialization` 为 `completed/success`。该运行同时通过全仓 TypeScript、生产构建、V441/V442/V443、V371 与既有技术/NPC/双模式/存档保护回归。
 - 当前 feature HEAD `31b84a3e11ef4057420ea4858411a5f47f02ec7075bf83f7d4bd2622f8174310` 相对 Run #950 代码基线 `dbdb5ad51432b248fbe4dd733a1e2356eb754a5010bbd2e490116ef5d1b8d75e` 仅有文档变更；V444 报告本次同步也仅为验收状态记录，不含生产代码变化。
 - V444 只关闭单人 MemberCohort 的 count-one 原子物化，不关闭整个 PRE-07；UnitCohort 军事实际执行、批量个体化策略、完整生产入口/旧档联合验收仍不得标记完成。
+
+## 24. PRE-01/03 V507 世界模拟新 NPC 功法引用门禁（CI 待验收）
+
+- 发现并封闭一个真实生产入口：`processSimulationAction` 接收 `aiService.simulateWorldAction` 的 `newNpcs: Character[]`，旧流程直接经过 CharacterStore 标准化并写入，未检查功法类 AbilityRecord 是否引用 WorldStore 的唯一不可变 TechniqueDefinition。
+- 新增 `generatedNpcTechniqueRules.ts` 复用既有 `resolveAndValidateTechniqueAbilityReference`，不引入第二套定义快照比较；仅要求功法类技能引用唯一且快照一致，普通技能兼容行为不变。
+- 整批检查放在主角更新、WorldStore 更新和 NPC 写入之前，任何一项引用缺失/不匹配都拒绝整个模拟写入，避免部分提交；不自动创建定义、不猜测数值、不删改 AI 能力。
+- V507 专项测试覆盖合法引用、缺失引用、快照篡改、普通技能兼容、整批 fail-closed 和写入顺序；受保护 workflow 已新增 V507 step。
+- 当前验证 run：#954 / `51992201330`，触发于 V507 代码/测试/workflow 提交，等待完成。此项只覆盖 world simulation 的新 NPC 入口，不代表初始世界模板、势力快照导入或所有 NPC 生成路径已完成全量审计。
