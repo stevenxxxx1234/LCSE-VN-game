@@ -56,10 +56,11 @@ const offering=makeOffering();
 assert.equal(offering.status,'open');
 assert.equal(offering.startsAtWorldHours,210);
 assert.equal(offering.endsAtWorldHours,220);
-let state=offeringRules.appendProfessionCourseOfferingV1({
+const freshState=offeringRules.appendProfessionCourseOfferingV1({
   state:offeringRules.createEmptyProfessionCourseOfferingStateV1(),
   offering,course,profession,nowWorldHours:190,
 });
+let state=freshState;
 assert.equal(state.revision,1);
 assert.deepEqual(offeringRules.validateProfessionCourseOfferingStateV1({
   state,resolveCourse:(id,version)=>id===course.id&&version===course.definitionVersion?course:null,
@@ -79,13 +80,13 @@ assert.equal(state.offerings[0].enrollments[0].lifeStatusAtEnrollment,'alive');
 assert.equal(state.offerings[0].enrollments[0].eligibilityEvidence.currentCareerGrade,1);
 
 const unknown=offeringRules.enrollProfessionCourseCandidateV1({
-  state:offeringRules.createEmptyProfessionCourseOfferingStateV1(),
+  state:freshState,
   offeringId:offering.offeringId,course,profession,
   character:{characterId:'character.unknown.v512',lifeStatus:'alive'},
   evidence:{},nowWorldHours:198,
 });
 assert.equal(unknown.eligibility.status,'UNKNOWN');
-assert.equal(unknown.state.offerings.length,0);
+assert.equal(unknown.state.offerings[0].enrollments.length,0);
 const blocked=offeringRules.enrollProfessionCourseCandidateV1({
   state:offeringRules.createEmptyProfessionCourseOfferingStateV1(),
   offeringId:offering.offeringId,course,profession,
@@ -93,7 +94,7 @@ const blocked=offeringRules.enrollProfessionCourseCandidateV1({
   evidence:{currentCareerGrade:0},nowWorldHours:198,
 });
 assert.equal(blocked.eligibility.status,'BLOCKED');
-assert.equal(blocked.state.offerings.length,0);
+assert.equal(blocked.state.offerings[0].enrollments.length,0);
 assert.throws(()=>offeringRules.enrollProfessionCourseCandidateV1({
   state,offeringId:offering.offeringId,course,profession,
   character:{characterId:'character.second.v512',lifeStatus:'alive',currentCareerGrade:1},
