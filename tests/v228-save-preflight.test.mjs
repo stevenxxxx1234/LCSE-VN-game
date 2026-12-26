@@ -181,7 +181,7 @@ assert.throws(() => makeBundle(missingDiplomacyData), /完整存档势力组织�
 const invalidOrganizationSnapshot = validSnapshot('v506-invalid-organization-snapshot');
 invalidOrganizationSnapshot.world.countries = missingParentCountries;
 assert.throws(() => makeBundle(dataWithCharacters({ snapshots: [invalidOrganizationSnapshot] })),
-  /快照结构无效/u, 'Undo snapshots with dangling organization references are rejected before import');
+  /回合快照.*势力组织引用预检失败/u, 'Undo snapshots with dangling organization references are rejected before import');
 
 const validOrganizationSnapshot = validSnapshot('v506-valid-organization-snapshot');
 validOrganizationSnapshot.world.countries = validOrganizationCountries;
