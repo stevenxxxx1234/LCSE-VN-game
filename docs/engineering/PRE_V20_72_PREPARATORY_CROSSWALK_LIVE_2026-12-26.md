@@ -8,7 +8,7 @@
 - 开发分支：`feature/pre-01-02-technique-progression`
 - 本文档同步前的源码 HEAD：`bd6146f33ee1acba587ad3cc72c047839edd8da161751bd2bc6ee66e57ee88fa`（PRE-04/V504 服务提取与事务故障注入验收）
 - 本文档同步前仓库 API 最后推送时间：`2026-12-26T16:02:10Z`
-- 最近已完成全量验证：Run #929 / `51963655777`，HEAD `f272af713d1bf1b87df85fe099e880f8a39e858e8cfec60de7b070b5b698e673`，`success`；130/130 steps 完成，覆盖 V499、全仓 TypeScript、生产构建与既有保护回归。
+- 最近已完成全量验证：Run #945 / `51972203960`，HEAD `bd6146f33ee1acba587ad3cc72c047839edd8da161751bd2bc6ee66e57ee88fa`，`success`；134/134 steps 完成，覆盖 V496—V504、PRE-09/RES-01—05、全仓 TypeScript、生产构建与既有保护回归。
 - Run #938 / `51969284293`，HEAD `e7cb5ec...`，`success`（133/133 steps）；V499、V500、V501、V502、TypeScript、生产构建和既有回归全部通过。
 - Run #939 / `51969638617`，HEAD `77ed74b...`，`success`（134/134 steps）；额外包含 PRE-11/V503 TurnTransaction 中途失败恢复测试，V503 与全部既有回归通过。
 - Run #934 / `51965517578` 在 V499 定向测试因静态测试缺少一个右括号而失败（Node SyntaxError，非生产代码失败）；V496/V497/V498 均已在该次运行通过。该断言已在 `beb79b2e...` 修复。
@@ -89,7 +89,7 @@
 
 - V503 复用既有 `services/turnTransaction.ts` 的真实快照/回滚路径与 V501 `executeStoryCruiseTickPlan`，不另建巡航事务或平行存档机制。
 - 测试注入第二个 24 小时切片失败（第一片及第二片部分写入均已发生），断言顺序执行立即停止，并由外层 `TurnTransaction` 恢复世界时间、worldTickRuntime、worldEvents、GameStore 场景窗口、Append-only Archive Cursor、pending scenes、巡航标志及事务锁。
-- 测试复用既有 V372 事务集成 harness；PRE-11/V503 以独立 package script 和 CI step 标记，避免再复制一套 TurnTransaction mock/测试基础设施。
+- 测试复用既有 V372 事务集成 harness；PRE-11/V503 与 PRE-04/V504 共用 `test:pre-04-pre-11-transaction-integration` 和一个 CI step，避免复制第二套 TurnTransaction mock/测试基础设施。
 - Run #939 / `51969638617`：`success`，134/134 steps；V503 专项步骤成功，后续 V502、V442、V371、V305、既有技术/NPC/双模式/存档回归及验证记录上传全部成功。
 - V503 不等于真实 1 年/10 年完整模拟验收；工资、雇主扣款、被动收入、班次、社交、修炼/悟道/书籍学习、年度/十年总结、浏览器保存恢复仍需进一步集成验收。
 
