@@ -6,8 +6,8 @@
 
 - 仓库：`stevenxxxx1234/LCSE-VN-game`
 - 开发分支：`feature/pre-01-02-technique-progression`
-- 本文档同步前的源码 HEAD：`77ed74b5498ceb2b0d108fd1391ff2e2cd86ac0ea3bd6129d58c255aeb60974b`（V503 PRE-11 事务恢复验收单元）
-- 本文档同步前仓库 API 最后推送时间：`2026-12-26T15:40:23Z`
+- 本文档同步前的源码 HEAD：`bd6146f33ee1acba587ad3cc72c047839edd8da161751bd2bc6ee66e57ee88fa`（PRE-04/V504 服务提取与事务故障注入验收）
+- 本文档同步前仓库 API 最后推送时间：`2026-12-26T16:02:10Z`
 - 最近已完成全量验证：Run #929 / `51963655777`，HEAD `f272af713d1bf1b87df85fe099e880f8a39e858e8cfec60de7b070b5b698e673`，`success`；130/130 steps 完成，覆盖 V499、全仓 TypeScript、生产构建与既有保护回归。
 - Run #938 / `51969284293`，HEAD `e7cb5ec...`，`success`（133/133 steps）；V499、V500、V501、V502、TypeScript、生产构建和既有回归全部通过。
 - Run #939 / `51969638617`，HEAD `77ed74b...`，`success`（134/134 steps）；额外包含 PRE-11/V503 TurnTransaction 中途失败恢复测试，V503 与全部既有回归通过。
@@ -32,17 +32,17 @@
 
 | 单元 | 当前状态 | 已核实的主要源码/测试 | 尚未闭合的规划要求 |
 |---|---|---|---|
-| PRE-01 功法模板、分类、数值与效果类型 | 部分实现 | `domain/techniqueTemplateRules.ts`、`domain/techniqueRules.ts`、`domain/abilityCatalog.ts`；V387、V400、V401、V410 测试 | 模板覆盖与编辑/批量生成/全部世界入口的一致性仍需逐项核实；不得把旧目录标签或历史存档迁移误当作允许新增内容。 |
+| PRE-01 功法模板、分类、数值与效果类型 | 核心模板矩阵已实现并有针对性测试；阶段未验收 | `domain/techniqueTemplateRules.ts`、`domain/techniqueRules.ts`、`domain/abilityCatalog.ts`、`domain/techniqueTemplateExamples.ts`；V389/V395/V400/V406/V410 | 已验证 20 个模板身份、22 个模板范例、类别×效果模式×作用域数值矩阵、版本化定义与旧档进度迁移。剩余不是重做模板，而是审计初始世界/势力生成与 NPC 自主获取是否全部引用同一目录；探查/屏蔽探查目前因缺少对应运行时消费者而未注册，不得添加无消费者空模板。 |
 | PRE-02 潜力等阶、运行等阶、熟练度与掌握境界 | 已实现核心 V2 规则，阶段未验收 | `domain/techniqueProgressionRules.ts`、`domain/abilityRules.ts`；V387、V335—V337、NPC 修炼与学习回归 | V2 规则已有版本化基数、悟性加成、修为/精神上限、等级差加成和主动成功使用计入机制；系数的长期数值平衡、旧档迁移、所有获取/训练/战斗使用写回路径仍需作为整体验收，不应再重复造第二套进度计算器。 |
-| PRE-03 统一功法库、书籍/模板/编辑和世界内容生成 | 部分实现 | 现有能力目录、模板注册、书籍学习、NPC 悟道/研修、势力课程学习路径 | 尚无证据证明玩家编辑、AI 批量提案、初始世界生成、商店/势力/遗迹/NPC 自主获取等所有入口共用完整的一套目录校验与发布管线；需要按入口核对，禁止另建平行技能库。 |
-| PRE-04 双修场景专用效果 | R1/V496 计算契约、R2/V497 权威后提交结算、R3/V498 专用选择 UI、V499 普通被动修为差额修正确已实现；真实浏览器/事务故障恢复仍未闭合 | `domain/dualCultivationSceneRules.ts`、`services/dualCultivationSettlementService.ts`、`StorySegment.dualCultivationScene`、`DualCultivationSceneDialog.tsx`；V496/V497/V498/V499 | CI #929（130/130）已在 V499 HEAD 全量通过，覆盖 V496—V499、全仓 TypeScript、生产构建及既有回归。V499 结算为“场景目标总增量 − 同 Tick 已入账普通被动增量”，标准 world Tick 不变，V1 十二阶速率固定。仍需对真实内部检查点中途失败、回滚、重试幂等、浏览器场景执行和旧存档读取做运行时集成验证，暂不标记 PRE-04 closed。主角唯一男性 CharacterId，参与者为女性 NPC，功法必须女性专属并带双修标识；女方双修功法的场景效果只针对主角；非双修情爱快捷项和故事模式保持原行为。 |
+| PRE-03 统一功法库、书籍/模板/编辑和世界内容生成 | 核心库、编辑/AI提案/批量/导入/范例/版本/存档已实现并有针对性测试；阶段未验收 | `domain/techniqueLibraryRules.ts`、`domain/techniqueLibraryImportRules.ts`、`domain/techniqueTemplateExamples.ts`、`components/TechniqueLibraryPanel.tsx`、`stores/useWorldStore.ts`；V390—V409 | 已覆盖手动编辑、AI 文本建议（不自动改数值）、原子批量创建、JSON 导入、范例生命周期/多样性/来源/并发、书籍/势力课程/商店/悟道获取路径、引用扫描和 SaveBundle 兼容。剩余仅审计初始世界生成及 NPC 自主获取/生成的全部生产入口是否共用该库，并做浏览器端完整导入/恢复；禁止另建平行功法库或重复实现已完成的编辑器。 |
+| PRE-04 双修场景专用效果 | V496—V499 计算/契约/UI 已实现；V504 结算服务提取及跨角色失败回滚/读回测试通过；完整世界 Tick/浏览器验收未闭合 | `domain/dualCultivationSceneRules.ts`、`services/dualCultivationSettlementService.ts`、`StorySegment.dualCultivationScene`、`DualCultivationSceneDialog.tsx`；V496—V499/V504 | Run #945 全量通过。V504 在真实 TurnTransaction 快照/回滚边界内运行生产结算服务，验证主角写入成功后第二位参与者失败时两位 Character 的 EP/entityVersion 全部恢复，并验证成功路径 expectedEntityVersion、稳定子命令键与权威读回。权威写入在 V504 故障注入中使用确定性替身；完整 actionHandler world.advance 父命令的浏览器端执行、重放和旧存档场景读取仍需联合验收。主角唯一男性 CharacterId，参与者为女性 NPC，功法必须女性专属并带双修标识；女方双修功法的场景效果只针对主角；非双修情爱快捷项和故事模式保持原行为。 |
 | PRE-05 女性专属物品/能力限制 | 现有可执行的装备使用和能力学习/使用限制已有权威校验与 V411/V335 回归；消耗品通用使用动作当前未实现且 UI 按钮禁用，因此不能把不存在的消费入口声称为已验收 | `domain/femaleOnlyRules.ts`、`domain/equipmentRules.ts`、`domain/itemTransaction.ts`、`domain/abilityRules.ts`、`services/itemTransactionService.ts`、`services/abilityService.ts`；V411/V335 | 女性专属标识仅在使用/装备资格校验，不限制转交、赠送、交易或所有权；V411 覆盖男性装备拒绝、女性允许、旧档缺失标识兼容、非法标识 fail-closed 及转移后标识保留。背包消费品“使用”按钮目前 disabled，仓库无通用 consume/use service，因此当前没有可绕过性别校验的消费执行入口；未来新增该入口必须复用 `validateFemaleOnlyItemUse`。不得为 PRE-05 擅自发明消费品效果或限制所有权流转。PRE-05 对当前已实现功能可确认，完整消耗使用机制仍不是本阶段已实现功能。 |
 | PRE-06 势力准入与职业准入分离 | 实现并有针对性测试 | `tests/v412-faction-profession-admission.test.mjs`、现有 Faction Admission / Profession 校验 | 维持“技能/修为门槛”与“职业身份/职业门槛”独立；仍需纳入跨系统入职和旧存档验收，不建立第三套准入权威。 |
 | PRE-07 领地身份、组织成员、雇佣、贡献与人口/队伍 Cohort | 大部分实现，跨系统验收未闭合 | `domain/factionMembershipRules.ts`、`factionMembershipApplicationRules.ts`、`factionMembershipContributionRules.ts`、`territoryPopulationRules.ts`、`factionCohortRules.ts`、`services/factionCohortMaterializationService.ts`；V413—V445 | A 领地身份、B 组织成员、C 雇佣必须继续独立；V421 读模型测试已合并进 V414，不是缺失单元，禁止重复建 V421 测试/服务。仍需核实 Cohort 转个体后的数量扣减、人物创建和回读跨域闭环，以及军队 Cohort 后续真实执行边界。 |
-| PRE-08 多层组织、总部/分支/子公司、控制权和股权 | 层级、控制权、股权规则及编辑持久化已实现；V502 增加删除前反向引用阻断；合并/导入/恢复级联仍未闭合 | `domain/factionOrganizationStructureRules.ts`、`services/factionIdentityService.ts`、`components/FactionOrganizationEditor.tsx`；V430/V431/V502 | 已有多层 parent 图、显式控制图、独立股权台账和环检测；V502 的 `findFactionOrganizationReferenceBlockers` 在删除前检查 parent/controller/equity-holder/headquarters/diplomacy 五类入边并 fail closed，避免悬空 FactionId；Run #939 全量通过。搬迁保持稳定 FactionId，因此不重写组织图；禁止根据股权自动推导控制权。组织合并尚无独立服务，导入、旧档恢复与存档回读中的引用闭合仍未验证。 |
+| PRE-08 多层组织、总部/分支/子公司、控制权和股权 | 层级、控制权、股权规则及编辑持久化已实现；V502 增加删除前反向引用阻断；合并/导入/恢复级联仍未闭合 | `domain/factionOrganizationStructureRules.ts`、`services/factionIdentityService.ts`、`components/FactionOrganizationEditor.tsx`；V430/V431/V502 | 已有多层 parent 图、显式控制图、独立股权台账和环检测；V502 的 `findFactionOrganizationReferenceBlockers` 在删除前检查 parent/controller/equity-holder/headquarters/diplomacy 五类入边并 fail closed，避免悬空 FactionId；Run #945 全量通过。搬迁保持稳定 FactionId，因此不重写组织图；禁止根据股权自动推导控制权。组织合并尚无独立服务，导入、旧档恢复与存档回读中的引用闭合仍未验证。 |
 | PRE-09 职业定义、Job Profile、资格、课程/书籍/工具/设施资源 | 部分实现，最近闭合点 V495 + RES-05 | `professionDefinitionLibrary`、`professionJobProfileLibrary`、`professionQualificationLibrary`、Course/Book/Tool/Facility Catalog、`professionJobProfileReferenceBindings.ts`、`professionQualificationCharacterLedger.ts`、`professionJobProfileCandidateEligibility.ts`；V467—V495、RES-01—05 | V492—V495 已有候选资格共用门禁、角色持有的资格凭证账本、职业/岗位版本固定和私人服务单一目标。课程/书籍/工具/设施目前以资源元数据和引用核对为主；缺少的实际学习/课程完成/资格签发/工具持有/设施访问证据必须保持 UNKNOWN，不能伪造为合格。需要在后续教育运行时接入前闭合实际资格来源。 |
 | PRE-10 多面试官、1—7 轮、策略评估、薪酬接受与雇佣 | 核心流程已实现并有多项集成测试；阶段未验收 | `services/factionAdmissionInterviewService.ts`、Player Job Interview Rules/Panel、V446—V466；V463 验证仍使用当前 mode-aware GameAction/TurnTransaction | 已实现 1—3 位面试官、最多 7 轮、分支策略与独立锁定、最终薪酬报价接受回执及 C 层正式雇佣绑定。仍需端到端核实人物/关系回读、资金/岗位配额/合同和中断恢复；不得由叙事文本直接转账、转物品、入职或改关系。破格应聘仅主角可用。 |
-| PRE-11 多年巡航与 NPC/世界同步 | V500 时间跨度和 24 小时标准 Tick 切片、V501 顺序执行器/重放键/失败停止、V503 外层 TurnTransaction 中途失败恢复均已提交并通过 CI；V500 旧内联命令键测试断言已按 V501 执行器边界修正；真实长跨度世界结果与 NPC 业务状态守恒仍未闭合 | `domain/storyCruiseRules.ts`、`components/GameScreen.tsx`、`domain/gameActionContract.ts`、`services/actionHandler.ts`、`domain/worldScheduler.ts`、`domain/worldTickRuntime.ts`；V207/V372/V378/V500/V501 | 巡航读取现有时间控件（360 天/游戏年），最长 20 游戏年；每个不超过 24h 的切片复用原有权威 Tick，普通 Tick 十年上限、LOD 1/6/24/168 小时、每 Tick 32 项预算不变；末尾仅触发一次世界叙事事件。V501 抽出严格顺序执行器，按 requestId+sliceIndex 生成稳定子命令 ID，重放时键一致，单片失败立即停止并向原外层 TurnTransaction 抛错。V503 使用真实 `turnTransaction.ts` 与 V501 executor harness 注入第二切片失败，验证外层事务回滚世界时间、worldTickRuntime、worldEvents、GameStore、Archive Cursor、pending scenes、巡航标志和事务锁；这证明执行器/事务恢复路径，不等于浏览器端到端或真实多年模拟验收。AI 巡航正文仍先生成整批再运行每日切片，未证明逐年叙事幕与世界状态交错同步；仍需真实 1 年/10 年运行、薪资/工作/社交/关系/年度汇总/世界事件和归档时间线守恒、事务回滚/恢复/重放及浏览器存档读回。V500/V501/V502/V503 已由 Run #939（134/134）全量验证通过。 |
+| PRE-11 多年巡航与 NPC/世界同步 | V500 时间跨度和 24 小时标准 Tick 切片、V501 顺序执行器/重放键/失败停止、V503 外层 TurnTransaction 中途失败恢复均已提交并通过 CI；V500 旧内联命令键测试断言已按 V501 执行器边界修正；真实长跨度世界结果与 NPC 业务状态守恒仍未闭合 | `domain/storyCruiseRules.ts`、`components/GameScreen.tsx`、`domain/gameActionContract.ts`、`services/actionHandler.ts`、`domain/worldScheduler.ts`、`domain/worldTickRuntime.ts`；V207/V372/V378/V500/V501 | 巡航读取现有时间控件（360 天/游戏年），最长 20 游戏年；每个不超过 24h 的切片复用原有权威 Tick，普通 Tick 十年上限、LOD 1/6/24/168 小时、每 Tick 32 项预算不变；末尾仅触发一次世界叙事事件。V501 抽出严格顺序执行器，按 requestId+sliceIndex 生成稳定子命令 ID，重放时键一致，单片失败立即停止并向原外层 TurnTransaction 抛错。V503 使用真实 `turnTransaction.ts` 与 V501 executor harness 注入第二切片失败，验证外层事务回滚世界时间、worldTickRuntime、worldEvents、GameStore、Archive Cursor、pending scenes、巡航标志和事务锁；这证明执行器/事务恢复路径，不等于浏览器端到端或真实多年模拟验收。AI 巡航正文仍先生成整批再运行每日切片，未证明逐年叙事幕与世界状态交错同步；仍需真实 1 年/10 年运行、薪资/工作/社交/关系/年度汇总/世界事件和归档时间线守恒、事务回滚/恢复/重放及浏览器存档读回。V500/V501/V502/V503/V504 已由 Run #945（134/134）全量验证通过。 |
 | PRE-12 追加式完整场景历史仓库 | 核心实现和集成测试较完整，发布验收未闭合 | `domain/storyArchiveRules.ts`、`services/storyArchiveRepository.ts`、`stores/useStoryArchiveStore.ts`、SaveBundle；V370、V372、V374、V375、V378—V382 | 已覆盖生成分段追加、generation+cursor 回滚、CAS 原子激活、不可变世界槽位引用、独立嵌入导出/分阶段导入、损坏归档 fail-closed 和旧 IDB 迁移兼容。仍需与多年巡航恢复、NPC 有界记忆/按证据引用读取、整套存档替换及浏览器运行验收联合测试。 |
 
 ## 4. 当前可认定的检查点
@@ -56,12 +56,12 @@
 
 ## 5. 阶段收尾的剩余工作队列（不重复已关闭单元）
 
-1. **PRE-04/RUNTIME**：权威场景快照、角色 EP 写入、稳定子命令键、回读及隐藏恢复点接线已存在；下一步只补实际故障注入/重放测试，覆盖第二位参与者写入失败时整个 Tick 的跨角色回滚，不重做结算服务。
+1. **PRE-04/RUNTIME**：V504 已覆盖真实结算服务、第二位参与者写入失败后的跨角色 TurnTransaction 回滚及成功读回；下一步只补 actionHandler world.advance 父命令的真实运行时重放/浏览器场景和旧存档读回，不重做结算服务或泛化事务测试。
 2. **PRE-11/CRUISE**：24 小时切片、顺序执行、稳定子命令键、失败停止和外层事务回滚已通过 CI。剩余只做真实 1 年/10 年运行基准与业务守恒验收：NPC 日程、工作班次、求职、修炼/悟道/书籍学习、工资/收益、关系漂移、世界事件、年度/十年总结、归档时间戳及浏览器存档恢复；先固定各子系统频率与累计不变量，不改标准单次 Tick 语义。
 3. **PRE-09/EVIDENCE**：明确教育运行时真正产生哪些课程/考核/资格证据；在其权威服务尚不存在时，候选资格仍应返回 UNKNOWN，禁止给出虚假通过。
 4. **PRE-05/ENTRY-MATRIX**：对女性专属能力与物品的所有权威读写入口逐项审计并补测试；保持历史无标记数据的既有兼容行为。
 5. **PRE-08/REFERENCES**：V502 已关闭删除时五类入边 fail-closed。剩余核查导入/旧档恢复的引用闭合；当前没有合并服务，不新建虚构的合并工程单元。
-6. **PRE-01/03/02**：逐一核对模板类别×效果模式×效果作用域覆盖、所有学习来源与模板目录一致性、旧档迁移、数值系数平衡；共用现有规则，不复制进度或内容库。
+6. **PRE-01/03/02**：模板矩阵、20 个模板身份/22 个范例、编辑/AI 文本提案/批量/导入/引用扫描/SaveBundle、书籍/势力课程/商店/悟道路径已有对应源码和测试；剩余只核对初始世界生成及 NPC 自主获取/生成的所有生产入口是否统一引用该库，并评估长期数值平衡。禁止重复实现模板、编辑器、AI 提案、批量导入或进度计算器。
 
 ## 6. 阶段版本交付门槛
 
@@ -94,28 +94,43 @@
 - V503 不等于真实 1 年/10 年完整模拟验收；工资、雇主扣款、被动收入、班次、社交、修炼/悟道/书籍学习、年度/十年总结、浏览器保存恢复仍需进一步集成验收。
 
 
-## 10. PRE-04/V504 服务边界收敛（已提交，待 CI）
+## 10. PRE-04/V504 服务边界收敛（已提交并通过 CI）
 
 - 将原本内嵌于 `services/actionHandler.ts` 的 `settleCommittedDualCultivationScene` 原样提取到 `services/dualCultivationSettlementService.ts`；不改变公式、参与者校验、CharacterId 子命令键、权威写入、EP 回读或错误语义。
 - `actionHandler` 仍在原有 `world.advance` 的 `beforeExecute` 中调用该服务；事务所有权仍属于现有 `executeAuthoritativeMutation` / `TurnTransaction`，未新建第二套事务或人物写入服务。
-- V497 源码契约测试同步改为分别检查应用编排边界与结算服务边界；下一步 V504 集成测试将对真实服务注入第二位参与者写入失败，验证首位参与者已写入时由外层 TurnTransaction 整体回滚。
+- V497/V499 源码契约测试同步检查应用编排边界与结算服务边界；V504 已对生产结算服务注入第二位参与者写入失败，验证首位参与者写入由外层 TurnTransaction 整体回滚。
 
 
-## 11. PRE-04/V504 真实结算服务事务故障注入（已提交，待 CI）
+## 11. PRE-04/V504 真实结算服务事务故障注入（已提交并通过 CI）
 
 - V504 直接加载生产 `services/dualCultivationSettlementService.ts`，并在真实 `turnTransaction.ts` 快照/回滚边界内运行；权威 Character 写入服务用确定性测试替身模拟提交结果与第二位参与者故障，不替代生产代码路径的服务边界断言。
 - 成功路径验证主角与女性 NPC 各自的 EP 目标增量、被动基线扣除、expectedEntityVersion、稳定 `dual-cultivation:scene:<segmentId>:<CharacterId>` 子命令键及权威回读。
 - 故障路径让主角写入成功后再让第二位参与者写入失败，随后调用真实 TurnTransaction 回滚，断言两个 Character 的 EP 和 entityVersion 均恢复到快照。
 - V504 与 V503 复用同一个 V372 TurnTransaction harness，统一脚本为 `test:pre-04-pre-11-transaction-integration`，不复制第二套回滚测试环境。
+- Run #945 / `51972203960`：`success`，134/134 steps；V496—V504、PRE-09/RES-01—05、V502、既有技术/NPC/双模式/存档回归及验证记录上传全部成功。
 
 
 ## 12. PRE-04/V504 CI 修复记录（2026-12-26T15:54Z）
 
 - Run #940 / `51970900705` 在 V497 静态契约测试解析阶段失败：本轮更新测试断言时把换行转义字符写入 ESM 源码，触发 SyntaxError；不是生产服务类型或运行失败。
-- 已修复为真实换行并保留原断言。V504 集成故障注入测试尚未在 CI 中执行（V497 是更早的门禁）；修复后的最新 HEAD 必须重新运行全量工作流后，才能将服务提取和事务故障注入标记为通过。
+- 已修复为真实换行并保留原断言；随后 Run #945 在 V497/V498/V499 和 V504 全部通过。
 
 
 ## 13. PRE-04/V499 测试契约同步（2026-12-26T16:01Z）
 
 - Run #944 / `51971617276` 的 V499 测试失败原因是服务提取后，测试仍在 `actionHandler.ts` 查找被移入 `dualCultivationSettlementService.ts` 的差额结算表达式；生产代码与 V504 服务测试没有运行失败。
 - 已将 V499 对“目标场景增量、被动基线扣除、最终增量回读字段”的源码断言改为检查新结算服务；保留 actionHandler 只负责原世界 Tick 顺序与服务调用的边界断言。V499 数值规则本身未改变。
+
+
+## 14. PRE-01/PRE-03 既有实现复核（Run #945）
+
+- PRE-01 不再列为“模板覆盖/数值矩阵待实现”：V389 验证模板契约，V395 验证 20 个模板身份/22 个范例，V406 验证数值与效果矩阵，V410 验证旧档进度迁移。当前只剩真实生成/获取生产入口的全覆盖审计和长期数值平衡。
+- PRE-03 不再列为“玩家编辑、AI 批量提案、模板范例尚无证据”：V390—V409 已覆盖统一库、编辑、文本建议、批量创建、导入、范例生命周期/多样性/来源/并发、书籍/势力课程/商店/悟道引用和 SaveBundle。AI 只产生建议，不自动覆盖数值定义；导入/发布仍经过目录校验。
+- 该复核来自当前源码与测试文件：`domain/techniqueLibraryRules.ts`、`domain/techniqueLibraryImportRules.ts`、`domain/techniqueTemplateExamples.ts`、`components/TechniqueLibraryPanel.tsx`、`stores/useWorldStore.ts`，以及 V390—V409 对应测试。后续不得重复建立同目标编辑器、AI 提案、批量导入、模板例库或进度服务。
+- 仍未闭合的只有初始世界生成及 NPC 自主获取/生成等生产入口的完整统一目录核对；不确定的入口必须先查真实调用，不以测试覆盖清单推断所有生产路径都已连接。
+
+## 15. PRE-04/PRE-11 最新全量 CI 结果
+
+- 当前审计 HEAD：`bd6146f33ee1acba587ad3cc72c047839edd8da161751bd2bc6ee66e57ee88fa`；仓库 API 最后推送时间：`2026-12-26T16:02:10Z`。
+- Run #945 / `51972203960`：`success`，134/134 steps。V497/V498/V499 源码契约、V500/V501 巡航、V503/V504 事务故障恢复、V502 组织删除引用阻断、PRE-09/RES-01—05、TypeScript、生产构建及既有保护回归均通过。
+- Run #944 的 V499 测试曾因服务提取后仍从 actionHandler 查找结算表达式而失败；V499-R2 已改为检查 `dualCultivationSettlementService.ts`，未改变生产数值规则。Run #945 验证该修复。
