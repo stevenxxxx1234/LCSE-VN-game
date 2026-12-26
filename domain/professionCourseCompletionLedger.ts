@@ -6,10 +6,10 @@ import {
 } from './professionCourseCatalog';
 import {
   resolveProfessionQualificationCredentialStatusV1,
-  validateCharacterProfessionCredentialLedgerV1,
   type ProfessionQualificationCredentialV1,
   type ProfessionQualificationAssessmentKindV1,
 } from './professionQualificationRules';
+import { validateCharacterProfessionCredentialLedgerV1 } from './professionQualificationCharacterLedger';
 
 export const MAX_CHARACTER_PROFESSION_COURSE_COMPLETION_RECEIPTS_V1 = 512 as const;
 
