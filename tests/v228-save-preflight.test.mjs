@@ -181,6 +181,23 @@ const missingDiplomacyData = dataWithCharacters();
 missingDiplomacyData.visualNovelWorldState_v2 = wrap({ countries: missingDiplomacyCountries, worldEvents: [] });
 assert.throws(() => makeBundle(missingDiplomacyData), /完整存档势力组织引用预检失败.*DIPLOMACY_TARGET_NOT_FOUND/u);
 
+const characterEquityCountries = structuredClone(validOrganizationCountries);
+characterEquityCountries[0].cities[0].factions[0].organizationStructure.equityHoldings = [
+  { holderKind: 'character', holderId: migratedNpcId, shareBasisPoints: 1_500 },
+];
+const validCharacterEquityData = dataWithCharacters();
+validCharacterEquityData.visualNovelWorldState_v2 = wrap({ countries: characterEquityCountries, worldEvents: [] });
+assert.doesNotThrow(() => makeBundle(validCharacterEquityData),
+  'main-save character equity references resolve against the normalized CharacterId graph');
+const missingCharacterEquityCountries = structuredClone(validOrganizationCountries);
+missingCharacterEquityCountries[0].cities[0].factions[0].organizationStructure.equityHoldings = [
+  { holderKind: 'character', holderId: 'char_v508_missing_holder', shareBasisPoints: 1_500 },
+];
+const missingCharacterEquityData = dataWithCharacters();
+missingCharacterEquityData.visualNovelWorldState_v2 = wrap({ countries: missingCharacterEquityCountries, worldEvents: [] });
+assert.throws(() => makeBundle(missingCharacterEquityData),
+  /完整存档势力组织引用预检失败.*EQUITY_CHARACTER_HOLDER_NOT_FOUND/u);
+
 const invalidOrganizationSnapshot = validSnapshot('v506-invalid-organization-snapshot');
 invalidOrganizationSnapshot.world.countries = missingParentCountries;
 assert.throws(() => makeBundle(dataWithCharacters({ snapshots: [invalidOrganizationSnapshot] })),
@@ -191,17 +208,35 @@ validOrganizationSnapshot.world.countries = validOrganizationCountries;
 assert.doesNotThrow(() => makeBundle(dataWithCharacters({ snapshots: [validOrganizationSnapshot] })),
   'Undo snapshots preserve valid cross-faction references');
 
+const validCharacterEquitySnapshot = validSnapshot('v508-valid-character-equity-snapshot');
+const validCharacterEquitySnapshotCountries = structuredClone(validOrganizationCountries);
+validCharacterEquitySnapshotCountries[0].cities[0].factions[0].organizationStructure.equityHoldings = [
+  { holderKind: 'character', holderId: identity.createLegacyCharacterId('Hero', 'Hero'), shareBasisPoints: 500 },
+];
+validCharacterEquitySnapshot.world.countries = validCharacterEquitySnapshotCountries;
+assert.doesNotThrow(() => makeBundle(dataWithCharacters({ snapshots: [validCharacterEquitySnapshot] })),
+  'Undo snapshot character equity resolves against the migrated snapshot CharacterId graph');
+const missingCharacterEquitySnapshot = validSnapshot('v508-missing-character-equity-snapshot');
+const missingCharacterEquitySnapshotCountries = structuredClone(validOrganizationCountries);
+missingCharacterEquitySnapshotCountries[0].cities[0].factions[0].organizationStructure.equityHoldings = [
+  { holderKind: 'character', holderId: 'char_v508_missing_holder', shareBasisPoints: 500 },
+];
+missingCharacterEquitySnapshot.world.countries = missingCharacterEquitySnapshotCountries;
+assert.throws(() => makeBundle(dataWithCharacters({ snapshots: [missingCharacterEquitySnapshot] })),
+  /回合快照.*EQUITY_CHARACTER_HOLDER_NOT_FOUND/u);
+
 const factionIdentitySource = fs.readFileSync('services/factionIdentityService.ts', 'utf8');
-assert.match(factionIdentitySource, /validateFactionOrganizationReferenceClosure\(nextCountries\)/u,
+assert.match(factionIdentitySource, /validateFactionOrganizationReferenceClosure\(nextCountries, useCharacterStore\.getState\(\)\.getAllCharacters\(\)\)/u,
   'organization mutations use the same complete FactionId reference closure validator');
 assert.doesNotMatch(factionIdentitySource, /validateFactionOrganizationStructure\(nextCountries\)/u,
   'no parallel weaker organization-only mutation validator remains');
 
 const turnTransactionSource = fs.readFileSync('services/turnTransaction.ts', 'utf8');
 const applySnapshotStart = turnTransactionSource.indexOf('async function applySnapshot(');
-const referenceGuardAt = turnTransactionSource.indexOf('validateFactionOrganizationReferenceClosure(snapshot.world.countries)', applySnapshotStart);
+const normalizedSnapshotCharactersAt = turnTransactionSource.indexOf('const normalizedSnapshotCharacters =', applySnapshotStart);
+const referenceGuardAt = turnTransactionSource.indexOf('validateFactionOrganizationReferenceClosure(', normalizedSnapshotCharactersAt);
 const firstLiveMutationAt = turnTransactionSource.indexOf('ecsManager.fromJSON', applySnapshotStart);
-assert.ok(applySnapshotStart >= 0 && referenceGuardAt > applySnapshotStart && firstLiveMutationAt > referenceGuardAt,
+assert.ok(applySnapshotStart >= 0 && normalizedSnapshotCharactersAt > applySnapshotStart && referenceGuardAt > normalizedSnapshotCharactersAt && firstLiveMutationAt > referenceGuardAt,
   'Undo restore validates organization references before mutating any live store');
 
 console.log('PRE-08/V506 Faction reference closure: main SaveBundle import, Undo snapshot import and runtime restore reject dangling parent, headquarters and diplomacy IDs while preserving valid graphs.');
