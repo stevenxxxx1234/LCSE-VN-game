@@ -204,6 +204,8 @@ on:
       - docs/engineering/PRE_V20_72_PRE09_PROFESSION_JOB_PROFILE_VACANCY_EDITOR_V490.md
       - domain/professionJobProfileLibrary.ts
       - tests/v491-profession-job-profile-vacancy-activation.test.mjs
+      - tests/v491b-profession-job-profile-vacancy-activation-integration.test.mjs
+      - docs/engineering/PRE_V20_72_PRE09_JOB_PROFILE_VACANCY_ACTIVATION_RUNTIME_V491B.md
       - docs/engineering/PRE_V20_72_PRE09_JOB_PROFILE_VACANCY_ACTIVATION_V491.md
       - tests/v447-player-job-interviewer-ai-provider.test.mjs
       - tests/v448-player-job-interviewer-character-drafts.test.mjs
@@ -745,6 +747,9 @@ jobs:
 
       - name: Run V491 PRE-09 Job Profile activation domain contract
         run: npm run test:v491-profession-job-profile-vacancy-activation
+
+      - name: Run V491b PRE-09 exact vacancy activation runtime integration
+        run: npm run test:v491b-profession-job-profile-vacancy-activation-integration
 
       - name: Run V442 TerritoryPopulation demographics and profile validation
         run: npm run test:v442-territory-population-model
