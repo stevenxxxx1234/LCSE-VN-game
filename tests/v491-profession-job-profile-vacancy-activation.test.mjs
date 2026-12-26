@@ -57,6 +57,8 @@ assert.throws(()=>profile.activateProfessionJobProfileForVacancyV1(draft,profess
  /VACANCY_EXACT_PROFILE_BINDING_REQUIRED/);
 assert.throws(()=>profile.activateProfessionJobProfileForVacancyV1(draft,professionState,{...input,opening:{...opening,active:false}}),
  /VACANCY_NOT_ACTIVE/);
+assert.throws(()=>profile.activateProfessionJobProfileForVacancyV1(draft,professionState,{...input,opening:{...opening,openingsRemaining:0}}),
+ /VACANCY_NO_REMAINING_CAPACITY/);
 assert.throws(()=>profile.activateProfessionJobProfileForVacancyV1(draft,professionState,{...input,opening:{...opening,requiredSkillCategory:'cultivation_profession'}}),
  /VACANCY_CAREER_TRACK_MISMATCH/);
 const forged={...active,records:active.records.map(row=>row.changeKind==='activate'

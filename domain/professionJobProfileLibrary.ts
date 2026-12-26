@@ -232,6 +232,8 @@ export function activateProfessionJobProfileForVacancyV1(
   ||opening.professionJobProfileVersion!==current.definitionVersion)
   throw new Error('PROFESSION_JOB_PROFILE_LIBRARY:VACANCY_EXACT_PROFILE_BINDING_REQUIRED');
  if(opening.active!==true)throw new Error('PROFESSION_JOB_PROFILE_LIBRARY:VACANCY_NOT_ACTIVE');
+ if(!Number.isSafeInteger(opening.openingsRemaining)||opening.openingsRemaining<=0)
+  throw new Error('PROFESSION_JOB_PROFILE_LIBRARY:VACANCY_NO_REMAINING_CAPACITY');
  const requiredCategory=current.careerTrack==='life'?'life_profession':'cultivation_profession';
  if(opening.requiredSkillCategory!==requiredCategory)
   throw new Error('PROFESSION_JOB_PROFILE_LIBRARY:VACANCY_CAREER_TRACK_MISMATCH');

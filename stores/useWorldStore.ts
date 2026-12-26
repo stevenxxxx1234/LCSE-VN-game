@@ -86,10 +86,12 @@ import {
     updateProfessionJobProfileDefinitionV1 as applyProfessionJobProfileUpdateV1,
     duplicateProfessionJobProfileDefinitionV1 as applyProfessionJobProfileDuplicateV1,
     retireProfessionJobProfileDefinitionV1 as applyProfessionJobProfileRetireV1,
+    activateProfessionJobProfileForVacancyV1 as applyProfessionJobProfileActivationV1,
     validateProfessionJobProfileLibraryStateV1,
     type ProfessionJobProfileCreateInputV1,
     type ProfessionJobProfileBulkCreateInputV1,
     type ProfessionJobProfileLibraryStateV1,
+    type ProfessionJobProfileVacancyActivationInputV1,
 } from '../domain/professionJobProfileLibrary';
 import type { ProfessionJobProfileDefinitionV1 } from '../domain/professionJobProfileRules';
 import { validateProfessionJobProfileReferencesV1 } from '../domain/professionJobProfileReferenceBindings';
@@ -177,6 +179,7 @@ interface WorldState {
     retireProfessionJobProfileDefinition: (input: {
         profileId: string; expectedVersion: number; retiredAtWorldHours: number;
     }) => Promise<ProfessionJobProfileLibraryStateV1>;
+    activateProfessionJobProfileForVacancy: (input: ProfessionJobProfileVacancyActivationInputV1) => Promise<ProfessionJobProfileLibraryStateV1>;
     professionFacilityLibrary: ProfessionFacilityLibraryStateV1;
     createProfessionFacilityDefinition: (input: ProfessionFacilityCreateInputV1) => Promise<ProfessionFacilityLibraryStateV1>;
     createProfessionFacilityDefinitionsBulk: (input: ProfessionFacilityBulkCreateInputV1) => Promise<ProfessionFacilityLibraryStateV1>;
@@ -1411,6 +1414,14 @@ export const useWorldStore = create<WorldState>()(
                 'world-store:profession-job-profile:retire',
                 { profileId: input.profileId, expectedVersion: input.expectedVersion, retiredVersion: input.expectedVersion + 1 },
                 (state, professions) => applyProfessionJobProfileRetireV1({ state, professions, ...input }),
+            ),
+
+            activateProfessionJobProfileForVacancy: async input => commitProfessionJobProfileLibraryMutation(
+                get, set, 'world.profession-job-profile-library.activate',
+                'world-store:profession-job-profile:activate-vacancy',
+                { profileId: input.profileId, expectedVersion: input.expectedVersion, factionId: input.factionId,
+                    openingId: input.openingId, openingSnapshotFingerprint: input.openingSnapshotFingerprint },
+                (state, professions) => applyProfessionJobProfileActivationV1(state, professions, input),
             ),
 
             reset: async () => {
