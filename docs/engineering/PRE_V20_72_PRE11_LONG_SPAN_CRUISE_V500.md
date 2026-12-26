@@ -29,6 +29,10 @@ The original V20.72—V20.80 design requires cruise to let the player select yea
 `tests/v500-story-cruise-simulation.test.mjs` checks 1/23/24/25/48/49-hour boundaries, 15-year and 20-year conservation, slice maximums, a single final narrative-event emission, invalid durations, use of selected UI time, stable per-slice IDs, cruise contract bounds, and unchanged ordinary world-event default behavior.
 The full CI run #932 for the V500 code HEAD was still pending when this report was prepared. A successful latest-HEAD CI is required before this unit is marked verified.
 
+## V501-R1 sequential execution hardening
+
+V501 adds `executeStoryCruiseTickPlan`, which executes the planned daily slices strictly in order, generates the same stable requestId+sliceIndex command IDs on replay, and stops immediately if any authoritative Tick rejects. The executor is invoked inside the existing outer cruise TurnTransaction. Unit tests cover ordering, key stability, malformed plans, and failure stop; they do not replace the required end-to-end transaction rollback/recovery fixture.
+
 ## Remaining V500-R2 / PRE-11 integration evidence
 1. Run a realistic 1-year and 10-year world fixture through the actual WorldTick coordinator, not only the slice planner.
 2. Verify wages, employer debits, passive income, work shifts, NPC social, practice/insight/book-study task budgets, lifecycle, affinities, annual/decade profile summaries, and world events against the exact simulated time interval.
