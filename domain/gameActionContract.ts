@@ -1,4 +1,5 @@
 import type { Goal } from '../types';
+import type { DualCultivationSceneRequest } from './dualCultivationSceneRules';
 
 /**
  * Versioned application contract for player-facing game actions.
@@ -39,6 +40,8 @@ export interface GameActionRequest {
     /** Stable IDs resolved at submission time; names remain a legacy/display projection. */
     targetCharacterIds: string[];
     createdAt: number;
+    /** Typed scene-only payload; omitted on every ordinary interaction. */
+    dualCultivationScene?: DualCultivationSceneRequest;
 }
 
 export interface GameActionRequestInput {
@@ -55,6 +58,8 @@ export interface GameActionRequestInput {
     turnTransactionId?: string;
     /** Runs after the narrative segment is prepared but before its enclosing TurnTransaction commits. */
     onNarrativePrepared?: (receipt: { segmentId: string; storyText: string }) => void | Promise<void>;
+    /** Selected female-NPC dual techniques and requested scene duration. */
+    dualCultivationScene?: DualCultivationSceneRequest;
 }
 
 export interface ModeTargetSelection {
@@ -124,6 +129,12 @@ export function createGameActionRequest(
         targetNames: selectTargetsForGameAction(input, selection),
         targetCharacterIds: [...targetCharacterIds],
         createdAt: now,
+        ...(input.dualCultivationScene ? { dualCultivationScene: {
+            durationHours: input.dualCultivationScene.durationHours,
+            participants: input.dualCultivationScene.participants.map(row => ({
+                characterId: row.characterId, abilityIds: [...row.abilityIds],
+            })),
+        } } : {}),
     };
 }
 
@@ -177,6 +188,53 @@ export function validateGameActionRequest(value: unknown): GameActionRequestVali
         errors.push('行动稳定目标 ID 不能重复');
     } else if (Array.isArray(request.targetNames) && request.targetCharacterIds.length !== request.targetNames.length) {
         errors.push('行动目标姓名和稳定 ID 数量不一致');
+    }
+    if (request.dualCultivationScene !== undefined) {
+        const scene = request.dualCultivationScene as Record<string, unknown>;
+        if (!scene || typeof scene !== 'object' || Array.isArray(scene)) {
+            errors.push('双修场景结构无效');
+        } else {
+            if (request.mode !== 'erotic' || request.actionKind !== 'standard'
+                || request.source !== 'erotic-panel-action' || request.generateText !== true) {
+                errors.push('双修场景只能通过既有情爱快捷互动文本入口提交');
+            }
+            if (typeof scene.durationHours !== 'number' || !Number.isInteger(scene.durationHours)
+                || scene.durationHours <= 0 || scene.durationHours > 24 * 365 * 10
+                || scene.durationHours !== request.hoursToAdvance) {
+                errors.push('双修场景时长必须为正整数小时，并与本轮时间推进量一致');
+            }
+            if (!Array.isArray(scene.participants) || scene.participants.length < 1 || scene.participants.length > 32) {
+                errors.push('双修场景参与者数量无效');
+            } else {
+                const ids: string[] = [];
+                for (const value of scene.participants) {
+                    if (!value || typeof value !== 'object' || Array.isArray(value)) {
+                        errors.push('双修参与者结构无效');
+                        continue;
+                    }
+                    const participant = value as Record<string, unknown>;
+                    if (typeof participant.characterId !== 'string'
+                        || !/^char_[A-Za-z0-9_-]{8,80}$/.test(participant.characterId)) {
+                        errors.push('双修参与者必须具有稳定 CharacterId');
+                    } else ids.push(participant.characterId);
+                    if (!Array.isArray(participant.abilityIds) || participant.abilityIds.length < 1
+                        || participant.abilityIds.length > 32
+                        || !participant.abilityIds.every(id => typeof id === 'string' && !!id.trim())
+                        || new Set(participant.abilityIds as string[]).size !== participant.abilityIds.length) {
+                        errors.push('每位双修参与者必须选择至少一项不重复的双修功法');
+                    }
+                }
+                if (new Set(ids).size !== ids.length) errors.push('双修参与者不能重复');
+                if (Array.isArray(request.targetCharacterIds) && ids.length === scene.participants.length) {
+                    const targetIds = [...request.targetCharacterIds as string[]].sort();
+                    const selectedIds = [...ids].sort();
+                    if (targetIds.length !== selectedIds.length
+                        || selectedIds.some((id, index) => id !== targetIds[index])) {
+                        errors.push('双修参与者必须与本轮情爱互动目标完全一致');
+                    }
+                }
+            }
+        }
     }
     if (typeof request.createdAt !== 'number' || !Number.isFinite(request.createdAt) || request.createdAt < 0) {
         errors.push('创建时间无效');

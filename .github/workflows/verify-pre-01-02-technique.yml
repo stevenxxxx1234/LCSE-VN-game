@@ -809,6 +809,9 @@ jobs:
       - name: Run PRE-09 RES-05 resource consumer bindings
         run: npm run test:pre09-res05-resource-consumer-bindings
 
+      - name: Run V496 PRE-04 dual-cultivation scene rules and request contract
+        run: npm run test:v496-dual-cultivation-scene-rules
+
       - name: Run V442 TerritoryPopulation demographics and profile validation
         run: npm run test:v442-territory-population-model
 
