@@ -214,7 +214,8 @@ const FactionScreen: React.FC<FactionScreenProps> = ({ onClose }) => {
                 target.jobOpenings = Array.isArray(target.jobOpenings) && target.jobOpenings.length ? target.jobOpenings
                     : createDefaultFactionJobOpenings({ idPrefix, organizationType, factionName: target.name || '组织', factionDescription: target.description || '', factionTier: target.tier || 1 });
                 const snapshot = createInitialFactionSnapshot({ faction: target as Faction, characters: getAllCharacters(),
-                    capturedAtHours: useGameStore.getState().gameTimeInHours, capturedWorldVersion: useGameStore.getState().worldVersion || 0 });
+                    capturedAtHours: useGameStore.getState().gameTimeInHours, capturedWorldVersion: useGameStore.getState().worldVersion || 0,
+                    techniqueLibrary: useWorldStore.getState().techniqueLibrary || [] });
                 target.initialSnapshot = snapshot;
                 await commitMapEdit('锁定初始势力快照', next);
                 await idbStorage.setItem(INITIAL_FACTION_SNAPSHOT_LIBRARY_KEY, JSON.stringify([...library.filter(row => row?.snapshotId !== snapshot.snapshotId), snapshot].slice(-200)));
