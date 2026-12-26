@@ -8,8 +8,9 @@ const tool=require('../.test-build/domain/professionToolCatalog.js');
 const seed=defs.PROFESSION_DEFINITION_CATALOG_V1.find(x=>x.id==='profession.life.legal-services');
 assert.ok(seed,'canonical profession seed');
 const pid='profession.custom.resource-catalog',bookId='profession-book.legal-reference';
-const toolId='profession-tool.legal-instrument',qualificationId='qualification.resource-catalog';
-const pdef={...seed,id:pid,definitionVersion:1,qualificationIds:[qualificationId],bookIds:[bookId],toolIds:[toolId],
+const aiBookId='profession-book.ai-reference',toolId='profession-tool.legal-instrument';
+const toolCopyId='profession-tool.legal-instrument-copy',qualificationId='qualification.resource-catalog';
+const pdef={...seed,id:pid,definitionVersion:1,qualificationIds:[qualificationId],bookIds:[bookId,aiBookId],toolIds:[toolId,toolCopyId],
  provenance:{sourceKind:'player-authored',sourceId:pid,createdUnderCatalogVersion:1}};
 const ps=profession.createProfessionDefinitionV1(profession.createEmptyProfessionDefinitionLibraryStateV1(),
  {definition:pdef,source:'manual',createdAtWorldHours:1});
@@ -33,8 +34,8 @@ assert.throws(()=>book.createProfessionBookDefinitionsBulkV1(book.createProfessi
 }),/PROFESSION_DEFINITION_TEXT|FORBIDDEN|DOMAIN_TERM/i);
 bs=book.updateProfessionBookDefinitionV1({state:bs,professions:ps,definitionId:bookId,expectedVersion:1,
  candidate:{...bookDef,definitionVersion:2,description:'补充专业案例与规范索引。'},source:'manual',updatedAtWorldHours:3});
-const aiBook={...bookDef,id:'profession-book.ai-reference',lifecycle:'proposed',
- provenance:{sourceKind:'ai-proposal',sourceId:'profession-book.ai-reference',catalogVersion:1}};
+const aiBook={...bookDef,id:aiBookId,lifecycle:'proposed',
+ provenance:{sourceKind:'ai-proposal',sourceId:aiBookId,catalogVersion:1}};
 bs=book.createProfessionBookDefinitionsBulkV1(bs,ps,{definitions:[aiBook],source:'ai',createdAtWorldHours:4});
 assert.throws(()=>book.updateProfessionBookDefinitionV1({state:bs,professions:ps,definitionId:aiBook.id,expectedVersion:1,
  candidate:{...aiBook,definitionVersion:2,requiredQualificationIds:[]},source:'ai',updatedAtWorldHours:5}),/AI_LOCKED_FIELD_CHANGED/);
@@ -54,8 +55,8 @@ const toolDef={...base,id:toolId,displayName:'专业资料检索仪',
 let ts=tool.createEmptyProfessionToolLibraryStateV1();
 ts=tool.createProfessionToolDefinitionsBulkV1(ts,ps,{definitions:[toolDef],source:'manual',createdAtWorldHours:8});
 assert.deepEqual(tool.validateProfessionToolLibraryStateV1(ts,ps),[]);
-const copy={...toolDef,id:'profession-tool.legal-instrument-copy',
- provenance:{sourceKind:'player-authored',sourceId:'profession-tool.legal-instrument-copy',catalogVersion:1}};
+const copy={...toolDef,id:toolCopyId,
+ provenance:{sourceKind:'player-authored',sourceId:toolCopyId,catalogVersion:1}};
 ts=tool.duplicateProfessionToolDefinitionV1({state:ts,professions:ps,sourceDefinitionId:toolId,
  candidate:copy,source:'manual',createdAtWorldHours:9});
 assert.equal(tool.resolveCurrentProfessionToolCatalogV1(ts,ps).length,2);
