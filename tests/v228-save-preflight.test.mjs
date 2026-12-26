@@ -140,38 +140,41 @@ const organizationFaction = (id, organizationStructure, extra = {}) => ({
   ...extra,
 });
 const validOrganizationCountries = [{
-  id: 'country:v506:root', name: 'V506 country', description: '', cities: [],
-  factions: [
-    organizationFaction(organizationHeadquartersId, {
-      schemaVersion: 1, nodeKind: 'headquarters', controlMode: 'none', controllerFactionIds: [], equityHoldings: [],
-    }),
-    organizationFaction(organizationBranchId, {
-      schemaVersion: 1, nodeKind: 'branch', parentFactionId: organizationHeadquartersId,
-      controlMode: 'operational', controllerFactionIds: [organizationHeadquartersId], equityHoldings: [],
-    }, {
-      headquartersFactionId: organizationHeadquartersId,
-      diplomacy: [{ targetFactionId: organizationHeadquartersId, friendliness: 10, status: '合作' }],
-    }),
-  ],
+  id: 'country:v506:root', name: 'V506 country', description: '',
+  cities: [{
+    id: 'city:v506:root', name: 'V506 city', population: 0,
+    factions: [
+      organizationFaction(organizationHeadquartersId, {
+        schemaVersion: 1, nodeKind: 'headquarters', controlMode: 'none', controllerFactionIds: [], equityHoldings: [],
+      }),
+      organizationFaction(organizationBranchId, {
+        schemaVersion: 1, nodeKind: 'branch', parentFactionId: organizationHeadquartersId,
+        controlMode: 'operational', controllerFactionIds: [organizationHeadquartersId], equityHoldings: [],
+      }, {
+        headquartersFactionId: organizationHeadquartersId,
+        diplomacy: [{ targetFactionId: organizationHeadquartersId, friendliness: 10, status: '合作' }],
+      }),
+    ],
+  }],
 }];
 const organizationSaveData = dataWithCharacters();
 organizationSaveData.visualNovelWorldState_v2 = wrap({ countries: validOrganizationCountries, worldEvents: [] });
 assert.doesNotThrow(() => makeBundle(organizationSaveData), 'valid parent/control/headquarters/diplomacy references remain importable');
 
 const missingParentCountries = structuredClone(validOrganizationCountries);
-missingParentCountries[0].factions[1].organizationStructure.parentFactionId = 'faction:v506:missing-parent';
+missingParentCountries[0].cities[0].factions[1].organizationStructure.parentFactionId = 'faction:v506:missing-parent';
 const missingParentData = dataWithCharacters();
 missingParentData.visualNovelWorldState_v2 = wrap({ countries: missingParentCountries, worldEvents: [] });
 assert.throws(() => makeBundle(missingParentData), /完整存档势力组织引用预检失败.*PARENT_NOT_FOUND/u);
 
 const missingHeadquartersCountries = structuredClone(validOrganizationCountries);
-missingHeadquartersCountries[0].factions[1].headquartersFactionId = 'faction:v506:missing-headquarters';
+missingHeadquartersCountries[0].cities[0].factions[1].headquartersFactionId = 'faction:v506:missing-headquarters';
 const missingHeadquartersData = dataWithCharacters();
 missingHeadquartersData.visualNovelWorldState_v2 = wrap({ countries: missingHeadquartersCountries, worldEvents: [] });
 assert.throws(() => makeBundle(missingHeadquartersData), /完整存档势力组织引用预检失败.*HEADQUARTERS_NOT_FOUND/u);
 
 const missingDiplomacyCountries = structuredClone(validOrganizationCountries);
-missingDiplomacyCountries[0].factions[1].diplomacy = [
+missingDiplomacyCountries[0].cities[0].factions[1].diplomacy = [
   { targetFactionId: 'faction:v506:missing-diplomacy', friendliness: 0, status: '无关' },
 ];
 const missingDiplomacyData = dataWithCharacters();
