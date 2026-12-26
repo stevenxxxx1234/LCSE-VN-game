@@ -75,6 +75,15 @@ export function createInitialFactionSnapshot(input: {
     if (!character) throw new Error(`势力成员或管理身份引用 ${ref} 无法解析，快照未创建。`);
     memberCharacterSnapshots.push(clone(character));
   }
+  const snapshotNameOwners = new Map<string, string>();
+  for (const character of memberCharacterSnapshots) {
+    const normalizedName = character.name.trim();
+    const existingId = snapshotNameOwners.get(normalizedName);
+    if (existingId && existingId !== character.characterId) {
+      throw new Error(`初始势力快照引用角色姓名「${normalizedName}」不唯一，无法安全重绑定到新世界。`);
+    }
+    snapshotNameOwners.set(normalizedName, character.characterId!);
+  }
   const factionData = clone(faction) as Faction & { initialSnapshot?: unknown };
   delete factionData.initialSnapshot;
   factionData.memberCharacterIds = [...new Set([...(factionData.memberCharacterIds || []), ...nameToId.values()])].sort();
@@ -113,12 +122,19 @@ export function validateInitialFactionSnapshot(value: unknown): { ok: boolean; s
     return { ok: false, error: '初始势力快照哈希不匹配，拒绝使用已变化的数据。' };
   }
   const ids = new Set<string>();
+  const names = new Map<string, string>();
   for (const character of row.memberCharacterSnapshots) {
     if (!character || typeof character.characterId !== 'string' || !character.characterId.trim()
       || typeof character.name !== 'string' || !character.name.trim() || ids.has(character.characterId)) {
       return { ok: false, error: '初始势力成员快照存在缺失或重复身份。' };
     }
+    const normalizedName = character.name.trim();
+    const existingId = names.get(normalizedName);
+    if (existingId && existingId !== character.characterId) {
+      return { ok: false, error: '初始势力快照引用角色姓名不唯一，无法安全重绑定。' };
+    }
     ids.add(character.characterId);
+    names.set(normalizedName, character.characterId);
   }
   const snapshotOrganizationStructure = (row.faction as Faction & { organizationStructure?: { equityHoldings?: unknown } }).organizationStructure;
   if (snapshotOrganizationStructure?.equityHoldings !== undefined && !Array.isArray(snapshotOrganizationStructure.equityHoldings)) {
