@@ -6,7 +6,7 @@ import { validateCharacterProfessionCareerProgressionLedgerV1, validateProfessio
 import { resolveProfessionDefinitionSnapshotForJobProfileV1 } from './professionJobProfileRules';
 
 export interface ProfessionCareerCourseReferenceCharacterV1 {
-  characterId: string;
+  characterId?: string;
   professionCareerProgressions?: unknown;
   professionCourseCompletionReceipts?: unknown;
 }
@@ -38,14 +38,17 @@ export function validateProfessionCareerCourseReferenceClosureV1(
   const professions = input.professionDefinitionLibrary || createEmptyProfessionDefinitionLibraryStateV1();
   const courses = input.professionCourseLibrary || createEmptyProfessionCourseLibraryStateV1();
   const offerings = input.offeringState || createEmptyProfessionCourseOfferingStateV1();
-  const characterById = new Map<string, ProfessionCareerCourseReferenceCharacterV1>();
+  const characterById = new Map<string, ProfessionCareerCourseReferenceCharacterV1 & { characterId: string }>();
+  const validCharacters: Array<ProfessionCareerCourseReferenceCharacterV1 & { characterId: string }> = [];
   for (const character of input.characters) {
     if (!character || typeof character.characterId !== 'string' || !character.characterId.trim()) {
       errors.push('PROFESSION_CAREER_COURSE_REFERENCE:CHARACTER_ID_INVALID');
       continue;
     }
     if (characterById.has(character.characterId)) errors.push('PROFESSION_CAREER_COURSE_REFERENCE:CHARACTER_ID_DUPLICATE:' + character.characterId);
-    characterById.set(character.characterId, character);
+    const validCharacter = character as ProfessionCareerCourseReferenceCharacterV1 & { characterId: string };
+    validCharacters.push(validCharacter);
+    characterById.set(character.characterId, validCharacter);
   }
   const resolveProfession = (id: string, version: number) =>
     resolveProfessionDefinitionSnapshotForJobProfileV1(professions, id, version);
@@ -58,7 +61,7 @@ export function validateProfessionCareerCourseReferenceClosureV1(
   const offeringById = new Map(offerings.offerings.map(row => [row.offeringId, row]));
   const receiptByCharacterAndId = new Map<string, ProfessionCourseCompletionReceiptV1>();
 
-  for (const character of input.characters) {
+  for (const character of validCharacters) {
     if (character.professionCareerProgressions !== undefined) {
       const careerLedger = validateCharacterProfessionCareerProgressionLedgerV1({
         characterId: character.characterId, progressions: character.professionCareerProgressions,
