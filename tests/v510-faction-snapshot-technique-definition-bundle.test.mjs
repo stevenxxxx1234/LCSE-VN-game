@@ -19,6 +19,8 @@ const definition = library.buildTechniqueDefinition({
   qualityTier: 1,
   createdAtWorldHours: 0,
 });
+const definitionV1 = { ...definition, status: 'superseded' };
+const definitionV2 = { ...definition, definitionVersion: 2, status: 'active' };
 const ability = abilities.normalizeAbilityList([{
   ...definition,
   id: 'ability:v510:0001',
@@ -56,29 +58,34 @@ const faction = {
 const snapshot = snapshots.createInitialFactionSnapshot({
   faction,
   characters: [member],
-  techniqueLibrary: [definition],
+  techniqueLibrary: [definitionV1, definitionV2],
   capturedAtHours: 120,
   capturedWorldVersion: 11,
 });
-assert.equal(snapshot.techniqueDefinitions.length, 1,
+assert.equal(snapshot.techniqueDefinitions.length, 2,
   'the snapshot includes the exact immutable definition referenced by a captured member skill');
 assert.equal(snapshots.validateInitialFactionSnapshot(snapshot).ok, true,
   'the definition bundle is included in the snapshot hash and validates with the skill reference');
 
 const merged = library.mergeTechniqueDefinitionSnapshotBundle([], snapshot.techniqueDefinitions);
-assert.equal(merged.length, 1);
-assert.equal(library.mergeTechniqueDefinitionSnapshotBundle(merged, snapshot.techniqueDefinitions).length, 1,
+assert.equal(merged.length, 2);
+assert.equal(library.mergeTechniqueDefinitionSnapshotBundle(merged, snapshot.techniqueDefinitions).length, 2,
   'importing the same immutable bundle is idempotent');
+assert.equal(
+  library.mergeTechniqueDefinitionSnapshotBundle([], [definitionV1, definition])[0].status,
+  'superseded',
+  'duplicate snapshots captured at different world times retain the most advanced lifecycle status without treating it as content conflict',
+);
 assert.throws(
-  () => library.mergeTechniqueDefinitionSnapshotBundle(merged, [{ ...definition, description: '冲突定义内容' }]),
+  () => library.mergeTechniqueDefinitionSnapshotBundle(merged, [
+    { ...definitionV1, description: '冲突定义内容' },
+    definitionV2,
+  ]),
   /TECHNIQUE_SNAPSHOT_DEFINITION_CONTENT_CONFLICT/u,
   'an existing immutable version is never overwritten by a conflicting snapshot',
 );
 assert.throws(
-  () => library.mergeTechniqueDefinitionSnapshotBundle(merged, [
-    definition,
-    { ...definition, definitionVersion: 2 },
-  ]),
+  () => library.mergeTechniqueDefinitionSnapshotBundle(merged, [definitionV1]),
   /TECHNIQUE_SNAPSHOT_VERSION_SET_CONFLICT/u,
   'partial version histories for the same definition ID fail closed',
 );
@@ -131,7 +138,7 @@ assert.throws(
       memberCharacterIds: ['char_v510_partial'],
     },
     characters: [{ ...member, characterId: 'char_v510_partial', name: '部分引用成员', skills: [{ ...ability, definitionVersion: undefined }] }],
-    techniqueLibrary: [definition],
+    techniqueLibrary: [definitionV1, definitionV2],
     capturedAtHours: 120,
     capturedWorldVersion: 11,
   }),
