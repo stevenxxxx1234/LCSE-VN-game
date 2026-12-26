@@ -6,7 +6,7 @@ import {
   resolveCharacterProfessionCareerProgressionV1,
   type ProfessionCareerProgressionV1,
 } from '../domain/professionCareerProgressionRules';
-import { resolveProfessionDefinitionSnapshotForJobProfileV1 } from '../domain/professionDefinitionLibrary';
+import { resolveProfessionDefinitionSnapshotForJobProfileV1 } from '../domain/professionJobProfileRules';
 import { executeAuthoritativeMutation } from './authoritativeMutation';
 import { useCharacterStore } from '../stores/useCharacterStore';
 import { useGameStore } from '../stores/useGameStore';
