@@ -78,6 +78,16 @@ assert.throws(
   /势力成员或管理身份引用.*无法解析/u,
   'snapshot creation fails closed if an equity holder character is absent',
 );
+assert.throws(
+  () => snapshots.createInitialFactionSnapshot({
+    faction,
+    characters: [member, { ...shareholder, name: member.name }],
+    capturedAtHours: 120,
+    capturedWorldVersion: 9,
+  }),
+  /角色姓名.*不唯一/u,
+  'snapshot creation fails closed when a shareholder name cannot be uniquely rebound',
+);
 
 const tampered = structuredClone(snapshot);
 tampered.memberCharacterSnapshots = tampered.memberCharacterSnapshots.filter(row => row.characterId !== shareholder.characterId);
