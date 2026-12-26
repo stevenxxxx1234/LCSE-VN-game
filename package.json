@@ -302,7 +302,8 @@
     "test:v489-profession-job-profile-vacancy-binding": "node tests/prepare-test-build.mjs && tsc --target ES2022 --module commonjs --moduleResolution node --lib ES2022,DOM --strict --skipLibCheck --rootDir . --outDir .test-build domain/abilityCatalog.ts domain/worldContentPolicy.ts domain/professionDefinitionCatalog.ts domain/professionDefinitionLibrary.ts domain/professionJobProfileRules.ts domain/professionJobProfileLibrary.ts domain/v213ModelExtensions.ts domain/v215ModelExtensions.ts domain/v214ModelExtensions.ts domain/v427ModelExtensions.ts domain/professionRules.ts domain/professionJobProfileVacancyBinding.ts && node tests/v489-profession-job-profile-vacancy-binding.test.mjs",
     "test:v490-job-profile-vacancy-editor": "node tests/prepare-test-build.mjs && node tests/v490-job-profile-vacancy-editor.test.mjs",
     "test:v491-profession-job-profile-vacancy-activation": "node tests/prepare-test-build.mjs && node tests/v491-profession-job-profile-vacancy-activation.test.mjs",
-    "test:v491b-profession-job-profile-vacancy-activation-integration": "node tests/prepare-test-build.mjs && node tests/v491b-profession-job-profile-vacancy-activation-integration.test.mjs"
+    "test:v491b-profession-job-profile-vacancy-activation-integration": "node tests/prepare-test-build.mjs && node tests/v491b-profession-job-profile-vacancy-activation-integration.test.mjs",
+    "test:pre09-resource-book-tool-catalogs": "node tests/prepare-test-build.mjs && tsc --target ES2022 --module commonjs --moduleResolution node --lib ES2022,DOM --strict --skipLibCheck --rootDir . --outDir .test-build domain/professionDefinitionCatalog.ts domain/professionDefinitionLibrary.ts domain/professionResourceCatalogCore.ts domain/professionBookCatalog.ts domain/professionToolCatalog.ts && node tests/pre09-resource-book-tool-catalogs.test.mjs"
   },
   "dependencies": {
     "@google/genai": "^1.16.0",

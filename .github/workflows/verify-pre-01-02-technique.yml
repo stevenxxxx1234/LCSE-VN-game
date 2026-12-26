@@ -176,6 +176,11 @@ on:
       - tests/v484-profession-job-profile-rules.test.mjs
       - docs/engineering/PRE_V20_72_PRE09_PROFESSION_JOB_PROFILE_RULES_V484.md
       - domain/professionJobProfileLibrary.ts
+      - domain/professionResourceCatalogCore.ts
+      - domain/professionBookCatalog.ts
+      - domain/professionToolCatalog.ts
+      - tests/pre09-resource-book-tool-catalogs.test.mjs
+      - docs/engineering/PRE_V20_72_PRE09_BOOK_TOOL_RESOURCE_CATALOGS_RES01.md
       - tests/v485-profession-job-profile-library.test.mjs
       - docs/engineering/PRE_V20_72_PRE09_PROFESSION_JOB_PROFILE_LIBRARY_V485.md
       - stores/useWorldStore.ts
@@ -750,6 +755,9 @@ jobs:
 
       - name: Run V491b PRE-09 exact vacancy activation runtime integration
         run: npm run test:v491b-profession-job-profile-vacancy-activation-integration
+
+      - name: Run PRE-09 RES-01 separate Profession Book and Tool metadata catalogs
+        run: npm run test:pre09-resource-book-tool-catalogs
 
       - name: Run V442 TerritoryPopulation demographics and profile validation
         run: npm run test:v442-territory-population-model
