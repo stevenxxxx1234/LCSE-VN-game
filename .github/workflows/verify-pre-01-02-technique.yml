@@ -49,6 +49,12 @@ on:
       - tests/v494-profession-qualification-candidate-gate.test.mjs
       - domain/professionQualificationCharacterLedger.ts
       - domain/v493ModelExtensions.ts
+      - domain/professionCourseCompletionLedger.ts
+      - domain/v511ModelExtensions.ts
+      - tests/v511-profession-course-completion-ledger.test.mjs
+      - docs/engineering/PRE_V20_72_PRE09_PROFESSION_COURSE_COMPLETION_LEDGER_V511.md
+      - docs/engineering/PRE_V20_72_PRE09_RUNTIME_UNIT_INDEX.md
+      - docs/engineering/PRE_V20_72_PREPARATORY_CROSSWALK_LIVE_2026-12-26.md
       - stores/useCharacterStore.ts
       - domain/gameCommand.ts
       - tests/v493-character-profession-credential-ledger.test.mjs
@@ -465,7 +471,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
-      - name: Checkout feature branch and immutable R1 parent
+      - name: Checkout triggering commit and immutable R1 parent
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -476,10 +482,11 @@ jobs:
           git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
           auth_header="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
           git -c http.extraheader="$auth_header" fetch --no-tags origin \
-            refs/heads/feature/pre-01-02-technique-progression:refs/remotes/origin/feature/pre-01-02-technique-progression
+            "$GITHUB_SHA:refs/remotes/origin/triggering-commit"
           git -c http.extraheader="$auth_header" fetch --no-tags origin \
             refs/heads/source/r1-v20.73.72.4:refs/remotes/origin/source/r1-v20.73.72.4
-          git checkout -B feature/pre-01-02-technique-progression refs/remotes/origin/feature/pre-01-02-technique-progression
+          git checkout --detach "$GITHUB_SHA"
+          git rev-parse HEAD
           python - <<'PY'
           import hashlib, json, subprocess
           manifest = json.loads(subprocess.check_output([
