@@ -65,13 +65,12 @@ export function validateProfessionCareerCourseReferenceClosureV1(
       state: offerings, resolveCourse, resolveProfession, nowWorldHours: input.nowWorldHours,
     });
   } catch (error) {
-    return { ok: false, errors: ['PROFESSION_CAREER_COURSE_REFERENCE:OFFERING_VALIDATOR_FAILED:' + String(error)] };
+    offeringErrors = ['OFFERING_VALIDATOR_FAILED:' + String(error)];
   }
-  if (offeringErrors.length) {
-    return { ok: false, errors: [...new Set(offeringErrors.map(error =>
-      'PROFESSION_CAREER_COURSE_REFERENCE:OFFERING:' + error))] };
-  }
-  const offeringById = new Map(offerings.offerings.map(row => [row.offeringId, row]));
+  errors.push(...offeringErrors.map(error => 'PROFESSION_CAREER_COURSE_REFERENCE:OFFERING:' + error));
+  const offeringRows = Array.isArray(offerings.offerings)
+    ? offerings.offerings.filter(row => row && typeof row.offeringId === 'string') : [];
+  const offeringById = new Map(offeringRows.map(row => [row.offeringId, row]));
   const receiptByCharacterAndId = new Map<string, ProfessionCourseCompletionReceiptV1>();
 
   for (const character of validCharacters) {
