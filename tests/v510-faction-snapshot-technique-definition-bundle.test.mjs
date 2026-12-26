@@ -121,6 +121,17 @@ assert.throws(
   /权威定义引用/u,
   'a snapshot with a referenced technique cannot be captured without its authoritative library',
 );
+assert.throws(
+  () => snapshots.createInitialFactionSnapshot({
+    faction: { ...faction, id: 'faction:v510:partial-ref' },
+    characters: [{ ...member, characterId: 'char_v510_partial', skills: [{ ...ability, definitionVersion: undefined }] }],
+    techniqueLibrary: [definition],
+    capturedAtHours: 120,
+    capturedWorldVersion: 11,
+  }),
+  /定义引用格式无效/u,
+  'a partial immutable definition reference cannot be downgraded into a legacy skill row',
+);
 
 const factionScreen = readFileSync('components/FactionScreen.tsx', 'utf8');
 assert.ok(factionScreen.includes('techniqueLibrary: useWorldStore.getState().techniqueLibrary || []'),
