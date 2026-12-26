@@ -23,9 +23,11 @@
   - 非 technique / spirit_technique / secret_art 技能保留现有兼容行为；
   - 每个功法类 AbilityRecord 必须有完整 definitionId + definitionVersion；
   - 必须在当前 WorldStore 技法库中解析到唯一版本；
-  - 必须与不可变定义的完整快照一致；
-  - 缺少引用、引用不存在/歧义、快照篡改均产生错误。
-- `processSimulationAction` 在主角更新、WorldStore 更新及任何新 NPC 写入之前校验整个批次；任一错误即拒绝该次模拟写入，交由既有父事务处理失败。不会出现先写主角/世界再发现 NPC 功法非法的部分提交。
+  - 只接受唯一且存在的 definitionId + definitionVersion；
+  - AI 返回的名称、说明、数值、效果参数不作为权威值；系统从不可变定义中水合完整快照，再用既有 resolver 复核；
+  - 缺少引用、引用不存在/歧义、功法类别却挂非功法定义等情况均产生错误。
+- `aiService.simulateWorldAction` 向 Gemini 提供当前 active 技法目录；提示词与结构化 schema 只允许模型选择已有定义引用，不允许创作新定义。
+- `processSimulationAction` 在主角更新、WorldStore 更新及任何新 NPC 写入之前对整个批次进行规范化、引用解析和权威定义水合；任一错误即拒绝该次模拟写入，交由既有父事务处理失败。不会出现先写主角/世界再发现 NPC 功法非法的部分提交。
 - 规则只验证，不生成定义、不补造数值、不自动删除或替换 AI 技能，也不将 UNKNOWN 当作有效值。
 
 ## 测试与 CI
@@ -41,7 +43,7 @@
 新增 npm script：`test:v507-generated-npc-technique-library-gate`。
 新增受保护 workflow step，并加入 push paths。
 
-当前代码/测试/CI 文件已分别提交到指定 feature 分支。Run #954（workflow run id `51992201330`）已由该变更触发；本报告初次写入时等待其完整结果。只有定向 V507、全仓 TypeScript、生产构建和现有 PRE-01/02/NPC/双模式/持久化回归通过，才能将 V507 标记为 CI 验收完成。
+当前代码/测试/CI 文件已分别提交到指定 feature 分支。最终修订触发 Run #973（workflow run id `51992924897`），当前状态为 pending；早期 Run #954 已被后续修订替代，不作为验收证据。只有最终代码对应的 Run #973 中定向 V507、全仓 TypeScript、生产构建和现有 PRE-01/02/NPC/双模式/持久化回归通过，才能将 V507 标记为 CI 验收完成。
 
 ## 不变量
 
