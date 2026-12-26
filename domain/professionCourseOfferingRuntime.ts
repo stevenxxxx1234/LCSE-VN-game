@@ -562,6 +562,9 @@ export function recordProfessionCourseAssessmentV1(input: {
   nowWorldHours: number;
 }): ProfessionCourseOfferingStateV1 {
   const offering = findOffering(input.state, input.offeringId);
+  if (offering.courseDefinitionId !== input.course.id || offering.courseDefinitionVersion !== input.course.definitionVersion) {
+    throw new Error('COURSE_OFFERING_EXACT_DEFINITION_MISMATCH');
+  }
   if (!validWorldHour(input.nowWorldHours) || !allSessionsCompleted(offering) || input.nowWorldHours < offering.endsAtWorldHours) {
     throw new Error('COURSE_ASSESSMENT_BEFORE_OFFERING_END');
   }
@@ -571,6 +574,7 @@ export function recordProfessionCourseAssessmentV1(input: {
     || !['passed', 'failed'].includes(input.assessment.outcome)
     || !Number.isFinite(input.assessment.score) || input.assessment.score < 0 || input.assessment.score > 100
     || !validWorldHour(input.assessment.assessedAtWorldHours)
+    || input.assessment.assessedAtWorldHours < offering.endsAtWorldHours
     || input.assessment.assessedAtWorldHours > input.nowWorldHours
     || !uniqueIds(input.assessment.reviewerCharacterIds)) throw new Error('COURSE_ASSESSMENT_RECORD_INVALID');
   if (input.course.assessmentPolicy.required) {
