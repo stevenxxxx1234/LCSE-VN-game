@@ -7,6 +7,7 @@ const vacancyBinding=require('../.test-build/domain/professionJobProfileVacancyB
 const catalog=require('../.test-build/domain/professionDefinitionCatalog.js');
 const dl=require('../.test-build/domain/professionDefinitionLibrary.js');
 const pl=require('../.test-build/domain/professionJobProfileLibrary.js');
+const careerRules=require('../.test-build/domain/professionCareerProgressionRules.js');
 const {SkillType}=require('../.test-build/types.js');
 const seed=catalog.PROFESSION_DEFINITION_CATALOG_V1.find(x=>x.id==='profession.life.legal-services');
 assert.ok(seed);
@@ -20,6 +21,7 @@ function owner(options={}) {
   entryRequirements:{...structuredClone(seed.entryRequirements),genderEligibility:options.femaleOnly?'female-only':'any',
    requiredSkillNodeIds:[],requiredQualificationIds:options.entryQualifications||[],prerequisiteProfessionDefinitionIds:[],
    minimumAptitudeTier:options.minimumAptitudeTier,minimumCultivationTier:options.minimumCultivationTier},
+  promotionRules:options.promotionRules||[],
   provenance:{sourceKind:'player-authored',sourceId:pid,createdUnderCatalogVersion:1}};
  return dl.createProfessionDefinitionV1(dl.createEmptyProfessionDefinitionLibraryStateV1(),
   {definition,source:'manual',createdAtWorldHours:1});
@@ -52,7 +54,7 @@ const skill={id:'skill.v492.legal',name:'法律服务',description:'专业技能
 const actor={characterId:'character.v492-applicant',name:'申请人',gender:'女性',lifeStatus:'alive',skills:[skill],
  professions:[],combatStats:{cultivationLevel:{tier:1}}};
 const run=(character=actor,vacancy=opening,jobProfiles=profiles,professionDefs=defs)=>evaluator.inspectProfessionJobProfileCandidateEligibilityV1({
- character,opening:vacancy,professionJobProfileLibrary:jobProfiles,professionDefinitionLibrary:professionDefs});
+ character,opening:vacancy,professionJobProfileLibrary:jobProfiles,professionDefinitionLibrary:professionDefs,nowWorldHours:3});
 assert.equal(run().status,'ELIGIBLE');
 assert.equal(run(null).status,'UNKNOWN');
 assert.equal(run(actor,{...opening0,professionJobProfileVersion:undefined}).status,'BLOCKED');
@@ -72,9 +74,26 @@ const femaleDefs=owner({femaleOnly:true}),femaleProfiles=activate(femaleDefs,dra
 const femaleResult=evaluator.inspectProfessionJobProfileCandidateEligibilityV1({character:{...actor,gender:'男性'},opening,
  professionJobProfileLibrary:femaleProfiles,professionDefinitionLibrary:femaleDefs});
 assert.equal(femaleResult.status,'BLOCKED');assert.ok(femaleResult.reasons.includes('CANDIDATE_GENDER_NOT_ELIGIBLE'));
-const careerDefs=owner(),careerProfiles=activate(careerDefs,draft(careerDefs,{minimumCareerGrade:2,skillRequirements:[]}));
-assert.equal(evaluator.inspectProfessionJobProfileCandidateEligibilityV1({character:actor,opening,
- professionJobProfileLibrary:careerProfiles,professionDefinitionLibrary:careerDefs}).status,'UNKNOWN');
+const careerDefs=owner({promotionRules:[{fromTier:1,toTier:2,requiredSkillNodeIds:[],requiredQualificationIds:[]}]}),
+ careerProfiles=activate(careerDefs,draft(careerDefs,{minimumCareerGrade:2,skillRequirements:[]}));
+const careerRun=(character)=>evaluator.inspectProfessionJobProfileCandidateEligibilityV1({character,opening,
+ professionJobProfileLibrary:careerProfiles,professionDefinitionLibrary:careerDefs,nowWorldHours:3});
+assert.equal(careerRun(actor).status,'UNKNOWN','a higher career grade is not inferred from skill or contract tier');
+const careerRecord={
+ schemaVersion:1,progressionId:'career.v492',characterId:actor.characterId,professionDefinitionId:pid,
+ professionDefinitionVersion:1,careerTrack:'life',initialCareerGrade:1,currentCareerGrade:1,
+ startedAtWorldHours:1,updatedAtWorldHours:1,entryEvidenceFingerprint:'a1b2c3d4',promotionReceipts:[],
+};
+assert.equal(careerRun({...actor,professionCareerProgressions:[careerRecord]}).status,'BLOCKED');
+const promotedCareerRecord={...careerRecord,currentCareerGrade:2,updatedAtWorldHours:2,promotionReceipts:[{
+ schemaVersion:1,receiptId:'receipt.v492',requestId:'request.v492',sourceEventId:'event.v492',
+ characterId:actor.characterId,professionDefinitionId:pid,professionDefinitionVersion:1,
+ fromGrade:1,toGrade:2,promotedAtWorldHours:2,skillEvidence:[],qualificationCredentialIds:[],
+ evidenceFingerprint:'b1c2d3e4',
+}]};
+assert.equal(careerRun({...actor,professionCareerProgressions:[promotedCareerRecord]}).status,'ELIGIBLE');
+assert.equal(careerRun({...actor,professionCareerProgressions:[{...promotedCareerRecord,professionDefinitionVersion:2}]}).status,'UNKNOWN',
+ 'career progression is pinned to the exact Profession Definition version');
 const qualDefs=owner({qualificationIds:['qualification.v492']}),qualProfiles=activate(qualDefs,draft(qualDefs,{
  requiredQualificationIds:['qualification.v492'],skillRequirements:[]}));
 const qualGate=evaluator.inspectProfessionJobProfileCandidateEligibilityV1({character:actor,opening,
