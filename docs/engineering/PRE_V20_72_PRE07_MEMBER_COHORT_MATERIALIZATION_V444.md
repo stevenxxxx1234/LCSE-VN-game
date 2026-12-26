@@ -58,7 +58,7 @@ Faction 的 MemberCohort 面板复用 V443 联合画像筛选器，列出已画�
 - tests/v444-member-cohort-materialization.test.mjs：单人转换、B/C 收据/任命、Character 派生 Charm/寿命、库存/物品、身份/位置/功法快照、幂等、缺失数据拒绝、非规范 AbilityRecord 拒绝及 late WorldStore failure 回滚。
 - test:v444-member-cohort-materialization 和 .github/workflows/verify-pre-01-02-technique.yml：单独构建及 V444 gate。
 
-当前最新 commit 的 CI 尚待最终复核：先前 run 在新增 AbilityRecord 扩展字段后报告严格 TypeScript 类型收窄错误；已针对 source/slotIndex/damageMode/effectMode/effectScope/techniqueModeOrigin 加入类型缩窄修复并触发新 run。只有最新完整 TypeScript 检查、V441/V442/V443 回归及 V444 事务测试均通过，才能将 V444 标记为验证完成。任何新测试错误应先判断真实既有机制/测试夹具边界，不通过放松授权或删除校验来“修绿”。
+验收状态：V444 已在 Run #950（`51975539484`）中通过。该运行基于代码验证基线 `dbdb5ad51432b248fbe4dd733a1e2356eb754a5010bbd2e490116ef5d1b8d75e`，V444 工作流步骤 `Run V444 transactional MemberCohort materialization`（step 63）为 `completed/success`；同一运行的全仓 TypeScript 检查、生产构建，以及 V441、V443、V442、V371 和既有回归均成功。当前 feature HEAD `31b84a3e11ef4057420ea4858411a5f47f02ec7075bf83f7d4bd2622f8174310` 相对该验证基线只有本实时交叉核对文档变更（已通过 commit compare 核实），没有代码差异，因此 V444 的代码与测试可标记为 CI 已验证。该结论只关闭单人 MemberCohort 物化事务，不等于整个 PRE-07 或预备阶段验收完成。任何后续测试错误仍须先判断真实机制/夹具边界，不通过放松授权或删除校验来“修绿”。
 
 ## 仍未完成的 PRE-07 项
 
