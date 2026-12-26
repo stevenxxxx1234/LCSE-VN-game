@@ -96,7 +96,12 @@ export function createInitialFactionSnapshot(input: {
       if (!isTechniqueProgressionCategory(ability.category)) continue;
       const hasReference = ability.definitionId !== undefined || ability.definitionVersion !== undefined;
       if (!hasReference) continue; // legacy technique rows remain on their existing compatibility path.
-      const definition = resolveAndValidateTechniqueAbilityReference(techniqueLibrary, ability);
+      let definition: TechniqueDefinitionRecord | null = null;
+      try {
+        definition = resolveAndValidateTechniqueAbilityReference(techniqueLibrary, ability);
+      } catch {
+        throw new Error('初始势力成员功法缺少可解析的权威定义引用，快照未创建。');
+      }
       if (!definition) throw new Error('初始势力成员功法缺少可解析的权威定义引用，快照未创建。');
       referencedTechniqueDefinitionIds.add(definition.definitionId);
     }
