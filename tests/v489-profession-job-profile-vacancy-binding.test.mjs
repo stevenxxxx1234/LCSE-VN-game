@@ -128,7 +128,7 @@ const retiredState=library.retireProfessionJobProfileDefinitionV1({
 });
 assert.deepEqual(library.validateProfessionJobProfileLibraryStateV1(retiredState,professionState),[]);
 const retired = binding.inspectProfessionJobProfileVacancyBindingV1({
-  opening: { ...opening, professionJobProfileVersion: 2 },
+  opening: { ...opening, professionJobProfileVersion: 3 },
   professionJobProfileLibrary: retiredState,
   professionDefinitionLibrary: professionState,
 });
