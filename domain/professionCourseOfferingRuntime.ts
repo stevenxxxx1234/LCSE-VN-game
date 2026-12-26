@@ -126,7 +126,8 @@ function findEnrollment(offering: ProfessionCourseOfferingV1, characterId: strin
   return enrollment;
 }
 function allSessionsCompleted(offering: ProfessionCourseOfferingV1): boolean {
-  return offering.sessions.length > 0 && offering.sessions.every(row => row.status === 'completed');
+  return Array.isArray(offering.sessions) && offering.sessions.length > 0
+    && offering.sessions.every(row => row.status === 'completed');
 }
 function replaceOffering(
   state: ProfessionCourseOfferingStateV1,
@@ -188,6 +189,7 @@ export function validateProfessionCourseOfferingV1(input: {
     || (course && course.requiredFacilityIds.some(id => !offering.facilityIds.includes(id)))) {
     errors.push('COURSE_OFFERING:FACILITIES_INVALID');
   }
+  const enrollments = Array.isArray(offering.enrollments) ? offering.enrollments : [];
   if (!Array.isArray(offering.sessions) || offering.sessions.length < 1
     || offering.sessions.length > MAX_PROFESSION_COURSE_SESSIONS_V1) {
     errors.push('COURSE_OFFERING:SESSION_COUNT_INVALID');
@@ -248,7 +250,6 @@ export function validateProfessionCourseOfferingV1(input: {
     }
     if (course && totalScheduledHours < course.durationWorldHours) errors.push('COURSE_OFFERING:SCHEDULED_HOURS_BELOW_COURSE_DURATION');
   }
-  const enrollments = Array.isArray(offering.enrollments) ? offering.enrollments : [];
   if (!Array.isArray(offering.enrollments) || offering.enrollments.length > MAX_PROFESSION_COURSE_ENROLLMENTS_V1) {
     errors.push('COURSE_OFFERING:ENROLLMENT_COUNT_INVALID');
   } else {
@@ -287,7 +288,7 @@ export function validateProfessionCourseOfferingV1(input: {
         || !validWorldHour(assessment.assessedAtWorldHours) || assessment.assessedAtWorldHours < offering.endsAtWorldHours
         || assessment.assessedAtWorldHours > nowWorldHours
         || !uniqueIds(assessment.reviewerCharacterIds)
-        || !offering.enrollments.some(row => row.characterId === assessment.characterId && row.status !== 'withdrawn')) {
+        || !enrollments.some(row => row.characterId === assessment.characterId && row.status !== 'withdrawn')) {
         errors.push('COURSE_OFFERING:ASSESSMENT_INVALID:' + assessment.assessmentId);
       }
       if (assessment.outcome === 'passed' && course?.assessmentPolicy.required
@@ -600,7 +601,8 @@ export function createProfessionCourseOfferingCompletionReceiptV1(input: {
   nowWorldHours: number;
 }): ProfessionCourseCompletionReceiptV1 {
   const offering = findOffering(input.state, input.offeringId);
-  if (offering.status !== 'completed') throw new Error('COURSE_OFFERING_NOT_COMPLETED');
+  if (!validWorldHour(input.nowWorldHours) || offering.status !== 'completed' || !allSessionsCompleted(offering)
+    || input.nowWorldHours < offering.endsAtWorldHours) throw new Error('COURSE_OFFERING_NOT_COMPLETED');
   if (offering.courseDefinitionId !== input.course.id || offering.courseDefinitionVersion !== input.course.definitionVersion
     || offering.professionDefinitionId !== input.profession.id
     || offering.professionDefinitionVersion !== input.profession.definitionVersion) {
@@ -615,7 +617,7 @@ export function createProfessionCourseOfferingCompletionReceiptV1(input: {
     throw new Error('COURSE_COMPLETION_ISSUER_NOT_INSTRUCTOR');
   }
   const attendedHours = offering.sessions.reduce((total, session) => {
-    const attendance = session.attendanceRecords.find(row => row.characterId === input.characterId);
+    const attendance = session.attendanceRecords.find(row => row.characterId === input.character.characterId);
     return total + (attendance ? attendance.attendedEndWorldHours - attendance.attendedStartWorldHours : 0);
   }, 0);
   if (attendedHours < input.course.durationWorldHours) throw new Error('COURSE_COMPLETION_ATTENDANCE_INSUFFICIENT');
