@@ -43,7 +43,7 @@
 新增 npm script：`test:v507-generated-npc-technique-library-gate`。
 新增受保护 workflow step，并加入 push paths。
 
-当前代码/测试/CI 文件已分别提交到指定 feature 分支。CI 历史：Run #980 因未转义反引号失败；Run #981/#983 的全仓 TypeScript/生产构建通过，但被旧 V431 测试断言拦截，随后已同步。Run #985（commit `1d436f0`）全仓 TypeScript、生产构建、V507 专项、PRE-01/02、NPC、双模式、存档、PRE-04、PRE-11 相关已执行步骤均成功；V507 step 明确 `completed/success`。Run #985 尚在执行最后的既有回归与报告上传，最终全 workflow 成功后将记录完整通过状态。
+当前代码/测试/CI 文件已分别提交到指定 feature 分支。CI 验收通过：Run #985（workflow run id `51993824417`，commit `1d436f0a8f5efccf9d48078ddfbc7c862c2ef1b9f41960fe6727ce904ef0707b`）完整 workflow `137/137` success。V507 专项 step、全仓 TypeScript、生产构建及既有 PRE-01/02、NPC、双模式、存档、PRE-04、PRE-11、PRE-08 回归全部通过。V507 可标记为代码/测试/CI 已验收；后续若发现其他 NPC 生成入口，另立单元，不回头重做 V507。
 
 ## 不变量
 
