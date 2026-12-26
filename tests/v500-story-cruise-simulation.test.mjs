@@ -38,7 +38,7 @@ const packageJson = JSON.parse(fs.readFileSync('package.json', 'utf8'));
 assert.match(screen, /hoursToAdvance: cruiseHours/u,
   'the cruise request uses the existing user-selected time control, not a hard-coded four hours');
 assert.match(screen, /const cruiseHours = getHoursFromInput\(\)/u);
-assert.match(screen, /isHalted \|\| cruiseHours <= 0/u);
+assert.match(screen, /if \(isHalted\) return 0/u, '驻足模式的时间输入仍然返回零');
 assert.match(screen, /maxDurationHours/u);
 assert.match(screen, /disabled=\{isInteracting \|\| isHalted/u);
 assert.match(actionSource, /planStoryCruiseTickSlices\(hoursToAdvance\)/u);
