@@ -216,10 +216,13 @@ export function evaluateProfessionCourseEnrollmentEligibilityV1(input: {
   profession: ProfessionDefinitionV1;
   evidence: ProfessionCourseEvidenceMaterializationV1;
   nowWorldHours: number;
+  courseStartAtWorldHours?: number;
 }): ProfessionCourseEligibilityV1 {
   const blocked: string[] = [];
   const unknown: string[] = [];
   const { character, course, profession, evidence, nowWorldHours } = input || ({} as typeof input);
+  const evidenceBoundary = validWorldHour(input?.courseStartAtWorldHours)
+    ? input.courseStartAtWorldHours : nowWorldHours;
   if (!character || !ID_PATTERN.test(character.characterId || '') || character.lifeStatus !== 'alive') {
     blocked.push('COURSE_CANDIDATE_CHARACTER_INVALID_OR_NOT_ALIVE');
   }
@@ -250,7 +253,7 @@ export function evaluateProfessionCourseEnrollmentEligibilityV1(input: {
         if (!prior.ok) unknown.push('COURSE_PRIOR_COMPLETION_LEDGER_INVALID:' + prior.errors.join('|'));
         else for (const requiredId of course.prerequisiteCourseIds) {
           if (!prior.receipts.some(row => row.courseId === requiredId
-            && row.completedAtWorldHours <= courseStartBoundary(course, nowWorldHours))) {
+            && row.completedAtWorldHours <= evidenceBoundary)) {
             blocked.push('COURSE_PREREQUISITE_NOT_COMPLETED:' + requiredId);
           }
         }
@@ -267,7 +270,7 @@ export function evaluateProfessionCourseEnrollmentEligibilityV1(input: {
         else for (const requiredId of course.requiredQualificationIds) {
           const active = ledger.credentials.filter(row => row.qualificationId === requiredId
             && row.professionDefinitionId === course.professionDefinitionId
-            && resolveProfessionQualificationCredentialStatusV1(row, nowWorldHours) === 'active');
+            && resolveProfessionQualificationCredentialStatusV1(row, evidenceBoundary) === 'active');
           if (active.length === 0) blocked.push('COURSE_REQUIRED_QUALIFICATION_NOT_HELD:' + requiredId);
           else if (active.length > 1) blocked.push('COURSE_REQUIRED_QUALIFICATION_NOT_UNIQUE:' + requiredId);
         }
@@ -291,10 +294,6 @@ export function evaluateProfessionCourseEnrollmentEligibilityV1(input: {
   if (blocked.length) return { status: 'BLOCKED', reasons: [...new Set(blocked)] };
   if (unknown.length) return { status: 'UNKNOWN', reasons: [...new Set(unknown)] };
   return { status: 'ELIGIBLE', reasons: [] };
-}
-
-function courseStartBoundary(course: ProfessionCourseDefinitionV1, nowWorldHours: number): number {
-  return Math.max(0, nowWorldHours - course.durationWorldHours);
 }
 
 export interface CreateProfessionCourseCompletionReceiptInputV1 {
@@ -322,6 +321,7 @@ export function createProfessionCourseCompletionReceiptV1(
   const eligibility = evaluateProfessionCourseEnrollmentEligibilityV1({
     character: input.character, course: input.course, profession: input.profession,
     evidence: input.evidence, nowWorldHours: input.nowWorldHours,
+    courseStartAtWorldHours: input.startedAtWorldHours,
   });
   if (eligibility.status !== 'ELIGIBLE') {
     throw new Error('COURSE_COMPLETION_CANDIDATE_' + eligibility.status + ':' + eligibility.reasons.join('|'));
