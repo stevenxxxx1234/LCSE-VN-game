@@ -401,7 +401,8 @@ export function resolveCharacterProfessionCareerProgressionV1(
 ): ProfessionCareerProgressionV1 | null {
   if (!character || !Array.isArray((character as Character & { professionCareerProgressions?: unknown }).professionCareerProgressions)) return null;
   const matches = (character as Character & { professionCareerProgressions: ProfessionCareerProgressionV1[] })
-    .professionCareerProgressions.filter(row => row.professionDefinitionId === professionDefinitionId
+    .professionCareerProgressions.filter(row => isRecord(row)
+      && row.professionDefinitionId === professionDefinitionId
       && row.professionDefinitionVersion === professionDefinitionVersion);
   return matches.length === 1 ? structuredClone(matches[0]) : null;
 }
