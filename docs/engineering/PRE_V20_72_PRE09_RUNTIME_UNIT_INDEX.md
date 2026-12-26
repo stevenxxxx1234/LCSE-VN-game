@@ -18,6 +18,8 @@ This index tracks candidate-side runtime enforcement separately from PRE-09 defi
 
 | PRE-09/V494-R1 | Correct default-parameter missing-time fixture and assert exact expiry transition with a single expired credential | `tests/v494-profession-qualification-candidate-gate.test.mjs`; V494 report | Test-only repair; CI pending |
 
+| PRE-09/V494-R3 | Make the custom Profession Definition fixture use canonical player-authored catalog provenance instead of inheriting the system-seed provenance while creating it as a manual entry | `tests/v494-profession-qualification-candidate-gate.test.mjs`; V494 report | Test-fixture only; profession-library provenance validation and credential gate unchanged; CI rerun pending |
+
 | PRE-09/V495 | Pin exact Job Profile/Profession Definition versions on C-layer employment contracts; enforce exactly-one private-service client at first delivery | `domain/v495ModelExtensions.ts`; `domain/professionPrivateServiceRules.ts`; `tests/v495-profession-private-service-target.test.mjs` | Implemented; blocking CI pending |
 
 | PRE-09/V494-R2 | Align shared V492 legacy-candidate reason assertion with the V494 Character credential-ledger UNKNOWN contract | `tests/v492-profession-job-profile-candidate-eligibility.test.mjs`; V494 report | Test-only compatibility repair; CI pending |

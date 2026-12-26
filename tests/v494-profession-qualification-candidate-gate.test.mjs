@@ -15,6 +15,7 @@ const qualificationId='qualification.custom.v494',issuerId='school.custom.v494';
 const node=seed.skillTree.nodes.find(x=>x.skillCategory==='life_profession');
 assert.ok(node);
 const ownerDefinition={...structuredClone(seed),id:professionId,definitionVersion:1,lifecycle:'template',
+ provenance:{sourceKind:'player-authored',sourceId:professionId,createdUnderCatalogVersion:1},
  jobProfileIds:[profileId],qualificationIds:[qualificationId],courseIds:['course.custom.v494'],
  bookIds:['book.custom.v494'],toolIds:[],facilityIds:[],entryRequirements:{
   ...structuredClone(seed.entryRequirements),genderEligibility:'any',requiredSkillNodeIds:[],
