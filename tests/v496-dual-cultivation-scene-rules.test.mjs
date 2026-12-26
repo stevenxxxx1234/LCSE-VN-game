@@ -67,6 +67,7 @@ const plan = rules.resolveDualCultivationScenePlan({
   charmByCharacterId: { [male.characterId]: 85, [female.characterId]: 110 },
 });
 assert.equal(plan.rulesetId, 'dual-cultivation-scene-v1');
+assert.doesNotThrow(() => rules.resolveDualCultivationScenePlan({ protagonist: male, participants: sceneInput.participants, characters: [male, female], durationHours: 24, charmByCharacterId: { [male.characterId]: 85, [female.characterId]: 110 } }));
 assert.equal(plan.femaleAverageCharm, 110);
 assert.equal(plan.protagonist.charmBonusBps, 7_000);
 assert.equal(plan.participants[0].charmBonusBps, 3_000);

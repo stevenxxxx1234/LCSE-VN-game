@@ -198,7 +198,7 @@ export function resolveDualCultivationScenePlan(input: {
   charmByCharacterId: Readonly<Record<string, number>>;
 }): DualCultivationScenePlan {
   const { protagonist, participants, characters, durationHours, charmByCharacterId } = input;
-  if (!protagonist?.characterId || !isMaleGender(protagonist.gender) || protagonist.lifeStatus === 'deceased') {
+  if (!protagonist?.characterId || !isMaleGender(protagonist.gender) || (protagonist as Character & { lifeStatus?: string }).lifeStatus === 'deceased') {
     throw new Error('DUAL_CULTIVATION_PROTAGONIST_MUST_BE_LIVING_MALE');
   }
   if (!Number.isInteger(durationHours) || durationHours <= 0
