@@ -26,3 +26,7 @@ The C-layer employment contract retained only a Job Opening ID. It did not freez
 
 ## Verification
 Adds `test:v495-profession-private-service-target` to the blocking workflow. Coverage includes first-client binding, same-client reuse, second-client rejection, historical conflict, malformed evidence, truncation UNKNOWN, legacy pass-through and write guards.
+
+
+## V495-R1 TypeScript module-augmentation repair
+The initial full typecheck correctly identified that the new model-extension file had no top-level import/export, so its relative `declare module '../types'` was parsed as an illegal ambient declaration. The file now imports `../types`, making it an external module augmentation in the same shape as the repository's established versioned model extensions. The `Profession` fields and runtime behavior are unchanged.

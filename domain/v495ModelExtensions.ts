@@ -1,3 +1,5 @@
+import '../types';
+
 declare module '../types' {
   interface Profession {
     professionJobProfileId?: string;

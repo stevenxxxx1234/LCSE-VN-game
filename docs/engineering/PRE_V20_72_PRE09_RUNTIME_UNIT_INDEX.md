@@ -19,3 +19,5 @@ This index tracks candidate-side runtime enforcement separately from PRE-09 defi
 | PRE-09/V495 | Pin exact Job Profile/Profession Definition versions on C-layer employment contracts; enforce exactly-one private-service client at first delivery | `domain/v495ModelExtensions.ts`; `domain/professionPrivateServiceRules.ts`; `tests/v495-profession-private-service-target.test.mjs` | Implemented; blocking CI pending |
 
 | PRE-09/V494-R2 | Align shared V492 legacy-candidate reason assertion with the V494 Character credential-ledger UNKNOWN contract | `tests/v492-profession-job-profile-candidate-eligibility.test.mjs`; V494 report | Test-only compatibility repair; CI pending |
+
+| PRE-09/V495-R1 | Make the additive Profession model-extension declaration an external module augmentation, as required for relative module merging | `domain/v495ModelExtensions.ts`; V495 report | Type-level repair; full CI pending |
