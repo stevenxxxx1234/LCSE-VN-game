@@ -86,11 +86,14 @@ export function canonicalizeGeneratedNpcTechniqueReferences(
     }
     // Match CharacterStore's existing normalization contract: absent or
     // malformed legacy skill containers normalize to an empty list.
-    const rawSkills = Array.isArray(npc.skills) ? npc.skills : [];
+    const rawSkills: unknown[] = Array.isArray(npc.skills) ? npc.skills as unknown[] : [];
     const skills = normalizeAbilityList(rawSkills, 0);
-    const rawById = new Map(rawSkills.filter((row): row is Record<string, unknown> =>
-      !!row && typeof row === 'object' && typeof (row as Record<string, unknown>).id === 'string')
-      .map(row => [String(row.id), row]));
+    const rawById = new Map<string, Record<string, unknown>>();
+    for (const value of rawSkills) {
+      if (!value || typeof value !== 'object' || Array.isArray(value)) continue;
+      const row = value as Record<string, unknown>;
+      if (typeof row.id === 'string') rawById.set(row.id, row);
+    }
     const canonicalSkills = skills.flatMap((ability, skillIndex) => {
       const raw = rawById.get(ability.id) || {};
       const hasReference = raw.definitionId !== undefined || raw.definitionVersion !== undefined;
