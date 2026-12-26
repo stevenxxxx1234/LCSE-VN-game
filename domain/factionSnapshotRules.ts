@@ -131,6 +131,15 @@ export function createInitialFactionSnapshot(input: {
     .filter(definition => referencedTechniqueDefinitionIds.has(definition.definitionId))
     .sort((a, b) => a.definitionId.localeCompare(b.definitionId) || a.definitionVersion - b.definitionVersion)
     .map(definition => clone(definition));
+  if (techniqueDefinitions.length > 5_000) {
+    throw new Error('初始势力快照功法定义版本数量超过安全上限。');
+  }
+  const capturedDefinitionKeys = new Set<string>();
+  for (const definition of techniqueDefinitions) {
+    const key = `${definition.definitionId}@${definition.definitionVersion}`;
+    if (capturedDefinitionKeys.has(key)) throw new Error('初始势力快照功法定义存在重复版本。');
+    capturedDefinitionKeys.add(key);
+  }
   for (const definitionId of referencedTechniqueDefinitionIds) {
     if (!techniqueDefinitions.some(definition => definition.definitionId === definitionId)) {
       throw new Error(`初始势力成员功法定义 ${definitionId} 缺少完整版本历史，快照未创建。`);
