@@ -17,7 +17,7 @@ Connects the versioned V496-R1 calculation snapshot to the existing erotic narra
 - AI-generated scene DTO cannot inject settlement metadata.
 
 ## Validation
-`tests/v497-dual-cultivation-authoritative-settlement.test.mjs` guards the full wiring boundary, stable idempotency keys, Character-authoritative mutation, hidden checkpoint, AI DTO exclusion, and post-Tick ordering. The V496 pure rule tests cover the arithmetic and ownership/gender/mode constraints. Full workflow #922 baseline remains separate; this unit adds V497 to that workflow.
+`tests/v497-dual-cultivation-authoritative-settlement.test.mjs` guards the wiring boundary, stable idempotency keys, Character-authoritative mutation, hidden checkpoint, AI DTO exclusion, and post-Tick ordering. The V496 pure rule tests cover arithmetic and ownership/gender/mode constraints. The full regression initially exposed an obsolete V339 source-format assertion that pinned the old one-line `beforeExecute` callback. V339 now accepts whitespace/multiline formatting while still asserting that the parent `world.advance` callback executes `advanceTimeAndWorldCore`; no runtime assertion was weakened. CI re-run pending.
 
 ## Remaining PRE-04
 The dedicated dual-scene selection UI and end-to-end browser interaction test remain V496-R3. Until that closes and the combined CI passes, PRE-04 is not marked complete.

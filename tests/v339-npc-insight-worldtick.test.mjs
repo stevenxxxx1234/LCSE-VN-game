@@ -62,7 +62,7 @@ assert.match(actionHandler, /remainingWorldTaskBudget[\s\S]*?maxNewInsightBudget
 assert.match(transactionService, /if \(hasActiveTurnTransaction\(\)\) return executeInside\(\)/,
   'nested insight command joins the active parent transaction');
 assert.match(transactionService, /beforeExecute\?\.\(\)[\s\S]*?gameCommandExecutor\.execute/);
-assert.match(actionHandler, /beforeExecute: async \(\) => \{ tickRuntimeSummary = await advanceTimeAndWorldCore/);
+assert.match(actionHandler, /beforeExecute: async \(\) => \{\s*tickRuntimeSummary = await advanceTimeAndWorldCore/);
 assert.match(actionHandler, /const withInsight = await executeReadyNpcInsightTasks/,
   'insight executor runs within the world.advance beforeExecute callback');
 assert.match(transactionLifecycle, /catch \(primaryError\)[\s\S]*?await adapter\.rollback\(transactionId\)[\s\S]*?throw primaryError/);
