@@ -19,6 +19,7 @@ import { applyFactionPositionServiceDelivery } from '../domain/factionPositionRu
 import { quotePlayerInterviewSalaryV1, type InterviewSalaryQuoteBoundV1 } from '../domain/playerJobInterviewSalaryPolicy';
 import type { FactionJobOpening } from '../domain/v215ModelExtensions';
 import { inspectProfessionJobProfileCandidateEligibilityV1, type ProfessionJobProfileCandidateEligibilityV1 } from '../domain/professionJobProfileCandidateEligibility';
+import { resolveProfessionDefinitionSnapshotForJobProfileV1 } from '../domain/professionDefinitionLibrary';
 import '../domain/v495ModelExtensions';
 import '../domain/v513ModelExtensions';
 import { createProfessionCareerProgressionV1, fingerprintProfessionCareerEvidenceV1 } from '../domain/professionCareerProgressionRules';
