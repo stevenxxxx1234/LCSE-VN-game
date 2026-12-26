@@ -144,6 +144,10 @@ assert.throws(()=>rules.appendCharacterProfessionCourseCompletionReceiptV1({
 assert.throws(()=>rules.appendCharacterProfessionCourseCompletionReceiptV1({
   characterId:character.characterId,current:appended,
   receipt:{...receipt,requestId:'request.course.v511.other'},nowWorldHours:220,
+}),/EVIDENCE_FINGERPRINT_MISMATCH/);
+const conflictingSameId=makeReceipt(courseA,{offeringId:'offering.course.v511.changed'});
+assert.throws(()=>rules.appendCharacterProfessionCourseCompletionReceiptV1({
+  characterId:character.characterId,current:appended,receipt:conflictingSameId,nowWorldHours:220,
 }),/RECEIPT_ID_CONFLICT/);
 const differentRequest=makeReceipt(courseA,{receiptId:'receipt.course.v511.b',requestId:receipt.requestId});
 assert.throws(()=>rules.appendCharacterProfessionCourseCompletionReceiptV1({
