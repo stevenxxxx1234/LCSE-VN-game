@@ -89,7 +89,7 @@ const promotedCareerRecord={...careerRecord,currentCareerGrade:2,updatedAtWorldH
  schemaVersion:1,receiptId:'receipt.v492',requestId:'request.v492',sourceEventId:'event.v492',
  characterId:actor.characterId,professionDefinitionId:pid,professionDefinitionVersion:1,
  fromGrade:1,toGrade:2,promotedAtWorldHours:2,skillEvidence:[],qualificationCredentialIds:[],
- evidenceFingerprint:'b1c2d3e4',
+ evidenceFingerprint:careerRules.fingerprintProfessionCareerEvidenceV1({skillEvidence:[],qualificationCredentialIds:[]}),
 }]};
 assert.equal(careerRun({...actor,professionCareerProgressions:[promotedCareerRecord]}).status,'ELIGIBLE');
 assert.equal(careerRun({...actor,professionCareerProgressions:[{...promotedCareerRecord,professionDefinitionVersion:2}]}).status,'UNKNOWN',
