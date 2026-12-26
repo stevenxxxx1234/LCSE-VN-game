@@ -82,6 +82,9 @@ let failAuthoritativeCharacterId = null;
 const characterWriteCalls = [];
 
 const stubs = {
+  '../domain/factionOrganizationStructureRules': {
+    validateFactionOrganizationReferenceClosure: () => ({ ok: true, errors: [], factionCount: 0, structureCount: 0 }),
+  },
   '../domain/gameCommand': { gameCommandExecutor: { clearProcessCache() {} } },
   './ecsManager': {
     ecsManager: {
