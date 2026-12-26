@@ -42,7 +42,7 @@ assert.match(screen, /if \(isHalted\) return 0/u, '驻足模式的时间输入�
 assert.match(screen, /maxDurationHours/u);
 assert.match(screen, /disabled=\{isInteracting \|\| isHalted/u);
 assert.match(actionSource, /planStoryCruiseTickSlices\(hoursToAdvance\)/u);
-assert.match(actionSource, /for \(const slice of cruiseTickSlices\)[\s\S]*?advanceTimeAndWorld\(slice\.hours/u);
+assert.match(actionSource, /executeStoryCruiseTickPlan\(cruiseTickSlices, cruiseRequestId[\s\S]*?advanceTimeAndWorld\(slice\.hours/u);
 assert.match(actionSource, /world\.advance:cruise:\$\{cruiseRequestId\}:\$\{slice\.index\}/u,
   'every daily slice has a stable request-scoped idempotency key');
 assert.match(actionSource, /emitNarrativeWorldEvents: slice\.emitNarrativeWorldEvents/u);

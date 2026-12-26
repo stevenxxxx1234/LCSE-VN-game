@@ -21,6 +21,7 @@ on:
       - docs/engineering/PRE_V20_72_PRE04_DUAL_CULTIVATION_PASSIVE_OFFSET_V499.md
       - tests/v499-dual-cultivation-passive-offset.test.mjs
       - tests/v500-story-cruise-simulation.test.mjs
+      - tests/v501-story-cruise-executor.test.mjs
       - domain/storyCruiseRules.ts
       - docs/engineering/PRE_V20_72_PRE04_DUAL_CULTIVATION_AUTHORITATIVE_SETTLEMENT_V497.md
       - domain/professionPrivateServiceRules.ts
@@ -840,6 +841,9 @@ jobs:
 
       - name: Run V500 PRE-11 long-span cruise planning and daily Tick orchestration
         run: npm run test:v500-story-cruise-simulation
+
+      - name: Run V501 PRE-11 sequential cruise execution and retry keys
+        run: npm run test:v501-story-cruise-sequential-executor
 
       - name: Run V442 TerritoryPopulation demographics and profile validation
         run: npm run test:v442-territory-population-model

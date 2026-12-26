@@ -10,7 +10,7 @@ import {
     type DualCultivationScenePlan,
 } from '../domain/dualCultivationSceneRules';
 import { resolveAuthoritativeEP } from '../domain/numericCalculationRules';
-import { planStoryCruiseTickSlices } from '../domain/storyCruiseRules';
+import { executeStoryCruiseTickPlan, planStoryCruiseTickSlices } from '../domain/storyCruiseRules';
 import { createNarrativeActionProposal, validateActionProposal, applyActionProposalProfilePatch } from '../domain/actionProposal';
 import { planNpcScheduleUpdates } from '../domain/worldScheduler';
 import { appendScheduleTimelineEntries, appendIntentTimelineEntry, appendRecordedCharacterEvent, appendCharacterSceneEntryWithResult, isCharacterSceneTimelineReadbackConsistent, advanceCharacterPeriodSummaries, ensureCharacterActivityTimeline } from '../domain/characterTimelineRules';
@@ -3413,12 +3413,12 @@ export async function handleStoryCruiseAction(
         // Cruise is a long span, but each 24-hour slice reuses the normal
         // authoritative Tick so daily NPC schedules, work, social and task budgets
         // are revisited. Every slice remains inside this one outer cruise transaction.
-        for (const slice of cruiseTickSlices) {
+        await executeStoryCruiseTickPlan(cruiseTickSlices, cruiseRequestId, async (slice, commandId) => {
             await advanceTimeAndWorld(slice.hours, {
-                commandId: `world.advance:cruise:${cruiseRequestId}:${slice.index}`,
+                commandId,
                 emitNarrativeWorldEvents: slice.emitNarrativeWorldEvents,
             });
-        }
+        });
         if (transactionId) await commitTurnTransaction(transactionId);
         return true;
 
