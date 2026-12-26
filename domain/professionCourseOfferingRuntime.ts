@@ -293,10 +293,10 @@ export function validateProfessionCourseOfferingV1(input: {
         || !enrollments.some(row => row.characterId === assessment.characterId && row.status !== 'withdrawn')) {
         errors.push('COURSE_OFFERING:ASSESSMENT_INVALID:' + assessment.assessmentId);
       }
-      if (assessment.outcome === 'passed' && course?.assessmentPolicy.required
-        && (assessment.score < course.assessmentPolicy.minimumScore
-          || !course.assessmentPolicy.allowedAssessmentKinds.includes(assessment.kind)
-          || assessment.reviewerCharacterIds.length < course.assessmentPolicy.minimumReviewerCount)) {
+      if (course?.assessmentPolicy.required
+        && (!course.assessmentPolicy.allowedAssessmentKinds.includes(assessment.kind)
+          || assessment.reviewerCharacterIds.length < course.assessmentPolicy.minimumReviewerCount
+          || (assessment.outcome === 'passed' && assessment.score < course.assessmentPolicy.minimumScore))) {
         errors.push('COURSE_OFFERING:ASSESSMENT_POLICY_NOT_MET:' + assessment.assessmentId);
       }
       assessmentIds.add(assessment.assessmentId);
@@ -460,7 +460,10 @@ export function enrollProfessionCourseCandidateV1(input: {
       lifeStatusAtEnrollment: 'alive' as const,
       enrolledAtWorldHours: input.nowWorldHours,
       status: 'enrolled' as const,
-      eligibilityEvidence: clone(input.evidence),
+      eligibilityEvidence: {
+        ...clone(input.evidence),
+        currentCareerGrade: input.evidence.currentCareerGrade ?? input.character.currentCareerGrade,
+      },
     }],
   };
   return { state: replaceOffering(input.state, nextOffering), eligibility };
