@@ -54,6 +54,7 @@ export interface ProfessionCourseAssessmentRecordV1 {
 
 export interface ProfessionCourseEnrollmentV1 {
   characterId: string;
+  lifeStatusAtEnrollment: 'alive';
   enrolledAtWorldHours: number;
   status: ProfessionCourseEnrollmentStatusV1;
   /** Snapshot used for the enrollment decision; missing evidence is never synthesized. */
@@ -258,6 +259,7 @@ export function validateProfessionCourseOfferingV1(input: {
     if (course && activeCount > course.enrollmentCapacity) errors.push('COURSE_OFFERING:CAPACITY_EXCEEDED');
     for (const enrollment of offering.enrollments) {
       if (!validId(enrollment.characterId) || enrolledIds.has(enrollment.characterId)
+        || enrollment.lifeStatusAtEnrollment !== 'alive'
         || !validWorldHour(enrollment.enrolledAtWorldHours)
         || enrollment.enrolledAtWorldHours < offering.enrollmentOpenAtWorldHours
         || enrollment.enrolledAtWorldHours > offering.enrollmentCloseAtWorldHours
@@ -442,7 +444,11 @@ export function enrollProfessionCourseCandidateV1(input: {
     throw new Error('COURSE_OFFERING_CAPACITY_FULL');
   }
   const eligibility = evaluateProfessionCourseEnrollmentEligibilityV1({
-    character: input.character, course: input.course, profession: input.profession,
+    character: {
+      characterId: enrollment.characterId,
+      lifeStatus: enrollment.lifeStatusAtEnrollment,
+      currentCareerGrade: enrollment.eligibilityEvidence.currentCareerGrade,
+    }, course: input.course, profession: input.profession,
     evidence: input.evidence, nowWorldHours: input.nowWorldHours,
     courseStartAtWorldHours: offering.startsAtWorldHours,
   });
@@ -451,6 +457,7 @@ export function enrollProfessionCourseCandidateV1(input: {
     ...offering,
     enrollments: [...offering.enrollments, {
       characterId: input.character.characterId,
+      lifeStatusAtEnrollment: 'alive' as const,
       enrolledAtWorldHours: input.nowWorldHours,
       status: 'enrolled' as const,
       eligibilityEvidence: clone(input.evidence),
@@ -592,7 +599,6 @@ export function completeProfessionCourseOfferingV1(input: {
 export function createProfessionCourseOfferingCompletionReceiptV1(input: {
   state: ProfessionCourseOfferingStateV1;
   offeringId: string;
-  character: { characterId: string; lifeStatus: string; currentCareerGrade?: number | null };
   course: ProfessionCourseDefinitionV1;
   profession: ProfessionDefinitionV1;
   issuedByCharacterId: string;
@@ -608,16 +614,14 @@ export function createProfessionCourseOfferingCompletionReceiptV1(input: {
     || offering.professionDefinitionVersion !== input.profession.definitionVersion) {
     throw new Error('COURSE_OFFERING_EXACT_DEFINITION_MISMATCH');
   }
-  if (!validId(input.character.characterId) || input.character.lifeStatus !== 'alive') {
-    throw new Error('COURSE_COMPLETION_CHARACTER_NOT_ALIVE');
-  }
-  const enrollment = findEnrollment(offering, input.character.characterId);
+  if (!validId(input.characterId)) throw new Error('COURSE_COMPLETION_CHARACTER_ID_INVALID');
+  const enrollment = findEnrollment(offering, input.characterId);
   if (enrollment.status !== 'enrolled') throw new Error('COURSE_ENROLLMENT_NOT_ACTIVE');
   if (!offering.instructorCharacterIds.includes(input.issuedByCharacterId)) {
     throw new Error('COURSE_COMPLETION_ISSUER_NOT_INSTRUCTOR');
   }
   const attendedHours = offering.sessions.reduce((total, session) => {
-    const attendance = session.attendanceRecords.find(row => row.characterId === input.character.characterId);
+    const attendance = session.attendanceRecords.find(row => row.characterId === input.characterId);
     return total + (attendance ? attendance.attendedEndWorldHours - attendance.attendedStartWorldHours : 0);
   }, 0);
   if (attendedHours < input.course.durationWorldHours) throw new Error('COURSE_COMPLETION_ATTENDANCE_INSUFFICIENT');
