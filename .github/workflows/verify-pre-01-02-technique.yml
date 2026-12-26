@@ -12,6 +12,8 @@ on:
       - package.json
       - docs/engineering/PRE_V20_72_PRE04_DUAL_CULTIVATION_SCENE_RULESET_V1_V496.md
       - services/actionHandler.ts
+      - domain/generatedNpcTechniqueRules.ts
+      - tests/v507-generated-npc-technique-library-gate.test.mjs
       - services/authoritativeCharacterService.ts
       - types.ts
       - tests/v497-dual-cultivation-authoritative-settlement.test.mjs
@@ -828,6 +830,9 @@ jobs:
       - name: Run PRE-09 RES-05 resource consumer bindings
         run: npm run test:pre09-res05-resource-consumer-bindings
 
+      - name: Run V507 generated simulation NPC technique library gate
+        run: npm run test:v507-generated-npc-technique-library-gate
+
       - name: Run V496 PRE-04 dual-cultivation scene rules and request contract
         run: npm run test:v496-dual-cultivation-scene-rules
 
@@ -905,4 +910,5 @@ jobs:
           path: |
             package.json
             tests/v387-technique-progression.test.mjs
+            tests/v507-generated-npc-technique-library-gate.test.mjs
           retention-days: 30
