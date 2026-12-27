@@ -25,6 +25,8 @@ on:
       - domain/gameActionContract.ts
       - tests/v496-dual-cultivation-scene-rules.test.mjs
       - package.json
+      - domain/professionQualificationEvidenceResolver.ts
+      - tests/v523-profession-qualification-evidence-resolver.test.mjs
       - docs/engineering/PRE_V20_72_PRE04_DUAL_CULTIVATION_SCENE_RULESET_V1_V496.md
       - services/actionHandler.ts
       - domain/generatedNpcTechniqueRules.ts
@@ -1029,6 +1031,7 @@ jobs:
             test:v382-legacy-idb-archive-object-compatibility
             test:v383-persistent-storage-legacy-object-runtime
             test:v384-ability-service-store-api
+            test:v523-profession-qualification-evidence-resolver
           )
           for script in "${scripts[@]}"; do
             echo "===== $script ====="
