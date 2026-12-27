@@ -6,21 +6,13 @@
 
 - 仓库：`stevenxxxx1234/LCSE-VN-game`
 - 开发分支：`feature/pre-01-02-technique-progression`
-- 本文档同步前的分支 HEAD：`7e6759eb3e640b05620b0612a28fbd01c6f48db6393903c3c9109bfceea7304f`（Run #1060 对应的最新代码/测试/工作流验证基线）
-- 本文档同步前仓库 API 最后推送时间：`2026-12-26T21:23:23Z`
-- 最近已完成全量验证：Run #950 / `51975539484`，HEAD `dbdb5ad51432b248fbe4dd733a1e2356eb754a5010bbd2e490116ef5d1b8d75e`，`success`；135/135 steps 完成，覆盖 V496—V506、PRE-09/RES-01—05、全仓 TypeScript、生产构建与既有保护回归。
-- 最近完整成功验证：Run #1060 / `52010682561`，触发 HEAD `7e6759eb3e640b05620b0612a28fbd01c6f48db6393903c3c9109bfceea7304f`，`success`；142/142 steps 完成。V514-01 后续提交已触发 Run #1065 / `52022381707`（触发 HEAD `2ae183751c879d17c21187668bd6516436659077177e079ba0656ff0f46c7495`），当前 pending；Run #1062/#1064 属于早期 V514 迭代，其中 #1062 暴露了 V372 测试装载新依赖未 stub 的问题，已在 #1065 触发提交中补齐测试桩。全仓 TypeScript step 5、生产构建 step 6、PRE-09/V492 step 111、V493 step 112、V511 step 113、V512 step 114、V513 step 115、V494/V495 steps 116—117、RES-01—05 steps 118—122、V507-R11 step 123、PRE-04/V496—V499 steps 124—127、PRE-11/V500/V501/V503/V504 steps 128—130、PRE-08/V502/V506/V508/V509 steps 131—134、PRE-03/V510 step 135，以及末尾既有 technique/NPC/双模式/存档回归均 success。该运行是当前完整代码基线；后续文档同步提交不改变被验证的生产代码。CI 工作流以触发提交的 `GITHUB_SHA` 执行，V511/V512/V513 代码、测试、工作流路径均纳入触发过滤。
-- Run #938 / `51969284293`，HEAD `e7cb5ec...`，`success`（133/133 steps）；V499、V500、V501、V502、TypeScript、生产构建和既有回归全部通过。
-- Run #939 / `51969638617`，HEAD `77ed74b...`，`success`（134/134 steps）；额外包含 PRE-11/V503 TurnTransaction 中途失败恢复测试，V503 与全部既有回归通过。
-- Run #934 / `51965517578` 在 V499 定向测试因静态测试缺少一个右括号而失败（Node SyntaxError，非生产代码失败）；V496/V497/V498 均已在该次运行通过。该断言已在 `beb79b2e...` 修复。
-- #929 验证链接：https://github.com/stevenxxxx1234/LCSE-VN-game/actions/runs/51963655777
-- #932 验证链接：https://github.com/stevenxxxx1234/LCSE-VN-game/actions/runs/51964782753
-
-本轮 CI 修复提交只修复两个测试契约错误：
-1. PRE-09/V492-R3：测试改为匹配当前 `latestProfileEligibility` 与被固定的 Job Profile / Profession Definition 版本字段。
-2. PRE-09/V494-R3：自定义职业定义夹具使用 `sourceKind: 'player-authored'` 的规范来源指纹，不放宽职业定义库的 provenance 校验。
-
-两项均未放宽或替换生产运行时门禁。Run #919 全部通过，覆盖 V492—V495、RES-01—05 及工作流末尾的既有双模式、关系、功法、NPC、存档回归步骤。
+- 本次 PRE-09/V521 代码验证 HEAD：`85919a5a4edbd5a918033bfe4bb86b8dd0a0aaacbc4d61d0006ab2d80e349f89`
+- 该代码验证检查点的仓库 API `pushed_at`：`2026-12-27T14:58:24Z`
+- 最近完整成功验证：Run #1229 / `52126480604`，触发 HEAD 与上述代码验证 HEAD 完全一致，`success`；**158/158 steps 成功，0 failures，0 skipped**。
+- Run #1229 完成全仓 TypeScript 检查、生产构建、PRE-09/V520-01 issuer registry、PRE-09/V521-01 assessment ledger、V521-02 transactional service/SaveBundle/TurnSnapshot、V521-03 UI authority boundary、RES-06-R2/R3/R4/R5、V442、V371、V305，以及末尾 technique/NPC/双模式/存档回归。
+- V521 专项步骤：#144 V521-01、#145 V521-02、#146 V521-03，均 success。V521 与 RES-06-R2/R3/R4/R5 的联合回归在同一完整工作流中通过。
+- 当前文档与索引的后续提交仅同步工程报告、单元索引和实时交叉核对，不改变 Run #1229 所验证的生产代码。后续代码变更必须以新的实时分支 HEAD 和新 CI 运行重新建立验证基线。
+- 本文是 PRE-01—PRE-12 的实时源码交叉核对入口，不是 V20.72.0 前预备工程阶段验收；不得把单元 CI 通过误写为整个 PRE 阶段已完成。
 
 ## 2. 状态定义
 
@@ -325,7 +317,7 @@
 - RES-06 report and resource unit index now mark the unit **closed / CI_VERIFIED**. It must not be recreated. Manual browser/IndexedDB and Windows-device acceptance remain explicitly unclaimed.
 - Physical possession still does not satisfy V475 Book-study evidence. The existing NPC book-study and technique-book progression mechanisms remain separate; no study receipt, course receipt, skill or credential is fabricated.
 - Repository API after the documentation sync reports `pushed_at=2026-12-27T04:00:11Z`; current branch HEAD is `15a29bd884dfe608c258ae9619a894a14ce669496a913f2c7762bb3caa0f8863`. The verified code SHA is the prior code checkpoint above; the latest two commits only update engineering records.
-- PRE-09/V520-01 has now closed the trusted issuer registry/accreditation source. The next distinct gap is V521-01 authoritative qualification assessment evidence and reviewer identity/authority. Reuse V475 assessmentPolicy, V493 credential evidence shape, V520's trusted issuer resolver, V425 territorial authority and the existing organization/position model. Credential issuance remains later and must not fabricate missing Book-study, Course, practice or prerequisite evidence.
+- PRE-09/V520-01 and V521-01/02/03 are now closed: trusted issuer registry, authoritative assessment ledger/reviewer authority, transactional persistence and the existing-library assessment panel. The next distinct evidence gap is V522-01 Profession Book Study receipts. Reuse the existing RES-06 physical Book binding history and player/NPC book-study execution; do not create another Book catalog. Credential issuance remains later and must not fabricate missing Book-study, Course, practice or prerequisite evidence.
 
 
 ## 40. PRE-09/V519-01 — Seven Profession Catalogs in TurnTransaction rollback
@@ -337,7 +329,7 @@
 - V372 integration now mutates all seven catalog revisions inside a real TurnTransaction and proves rollback restores the exact prior revision/history, releases the transaction lock and creates no Undo entry. Dedicated V519 contract tests cover legacy compatibility, complete bundle acceptance, partial bundle rejection, corruption in each catalog and null catalog/Offering payloads.
 - Run #1170 / 52055618481 verified exact HEAD 688be02f8bd6bdf690e92eb0ef1db9f847ce8d25669cad7a47b8d949b8b4236e: **154/154 successful workflow steps**, no failures or skipped steps. The V519 test output explicitly reported PASS; the full run also passed TypeScript, production build and existing technique/NPC/dual-mode/persistence regressions.
 - Unit status: **closed / CI_VERIFIED**. No changes to profession eligibility rules, game mechanics, dual-mode behavior, relationship authority, content policy, NPC behavior or course/credential evidence semantics. Browser/IndexedDB manual E2E is not claimed.
-- V520-01 now supplies the trusted registry/resolver and is closed; it does not issue credentials. The next distinct unit is PRE-09/V521-01 authoritative assessment evidence and reviewer authority. The later credential service must consume V520's resolver, use existing Faction controller rules and keep missing Course/Book/practice/prerequisite evidence UNKNOWN.
+- V520-01 supplies the trusted issuer registry/resolver and V521-01/02/03 now supply the authoritative assessment ledger, reviewer authority, transactional persistence and existing-library UI. Run #1229 verified the exact V521 code checkpoint with 158/158 successful workflow steps and no failures/skips. V521 does not issue credentials. The next distinct unit is PRE-09/V522-01 Book Study evidence receipts, grounded in the existing physical Book binding history and player/NPC study execution. Missing Course/Book/practice/prerequisite evidence remains UNKNOWN until authoritative sources exist.
 
 
 ## 41. PRE-09/V520-01 — Trusted Qualification Issuer Registry
@@ -349,4 +341,17 @@
 - The existing Profession Qualification Library now opens the issuer management panel, showing current state and append-only history. WorldStore persists the registry; SaveBundle and TurnSnapshot validate it. Legacy saves/snapshots that omit the field remain compatible; null/malformed states fail closed. Faction deletion and country graph replacement cannot orphan any issuer history, including revoked records.
 - Run #1193 / 52060127001 verified exact HEAD f83da04e7f7881ef0b40cb61679c53e013056e3a36077d03be10316392d15f2f: **155/155 successful workflow steps**, no failures or skipped steps. Dedicated issuer lifecycle, authoritative service, SaveBundle, TurnSnapshot and V372 rollback tests all emitted PASS; TypeScript, production build and existing technique/NPC/dual-mode/persistence regressions passed.
 - Unit status: **closed / CI_VERIFIED**. This does not complete credential issuance, renewal/revocation, autonomous NPC accreditation governance or browser/IndexedDB manual acceptance. The later credential service must use the trusted resolver and existing Faction controller rules; missing assessment/Course/Book/practice/prerequisite evidence remains UNKNOWN.
-- Next distinct unit: PRE-09/V521-01 authoritative Qualification Assessment Ledger and reviewer identity/authority, with outcome derived from the immutable assessment policy rather than caller-supplied passed/failed state.
+- V521-01/02/03 are now closed and individually indexed. Next distinct unit: PRE-09/V522-01 Profession Book Study Evidence Ledger, reusing the existing RES-06 binding and ability-service book-study paths. Do not create a parallel Book catalog; only successfully completed study of an already-bound Profession Book may produce qualification evidence.
+
+
+## 42. PRE-09/V521-01/02/03 — Authoritative Qualification Assessment closure
+
+- V521 is split into three non-overlapping subunits to keep the evidence model, mutation/persistence boundary and UI independently testable and stage-integrable:
+  - **V521-01 — Domain evidence ledger and reviewer authority.** `domain/professionQualificationAssessmentLedger.ts` adds append-only events pinned to exact Profession/Qualification definition versions and V520 issuer-registry revision/version. The assessment kind and score are checked against the pinned policy; pass/fail is derived from the immutable minimum score. Reviewer CharacterIds are resolved through existing Faction identity, organization and position rules. Candidate self-review is forbidden; reviewer count, role and position tier are checked; the acting reviewer must be among the reviewer set. Caller-supplied accredited status or outcome is not accepted.
+  - **V521-02 — Authoritative command and persistence.** `services/professionQualificationAssessmentService.ts` and WorldStore route the mutation through the existing GameCommand/TurnTransaction boundary, enforce expected revisions/idempotency, bind the actor to the actual protagonist, verify write readback inside the transaction and recheck the committed state. TurnSnapshot and SaveBundle validate the assessment ledger against the complete seven-catalog PRE-09 bundle and V520 issuer registry. Legacy omission remains compatible; null, malformed or partial dependency state fails closed. V372 rollback integration proves exact restoration without an Undo entry.
+  - **V521-03 — Existing-library UI.** `ProfessionQualificationAssessmentPanel.tsx` is reachable from the existing Profession Qualification Library. Reviewer options use the same authority resolver; the protagonist cannot sign in another character's place; the outcome is not user-selectable; evidence reference IDs are explicitly not presented as independently verified files or course artifacts.
+- Code/test units: `domain/professionQualificationAssessmentLedger.ts`; `services/professionQualificationAssessmentService.ts`; `stores/useWorldStore.ts`; `services/turnSnapshotContract.ts`; `services/turnTransaction.ts`; `domain/saveBundleContract.ts`; `components/ProfessionQualificationAssessmentPanel.tsx`; `components/ProfessionQualificationLibraryPanel.tsx`; `tests/v521-profession-qualification-assessment-ledger.test.mjs`; `tests/v521-profession-qualification-assessment-service.test.mjs`; `tests/v521-profession-qualification-assessment-persistence.test.mjs`; `tests/v521-profession-qualification-assessment-ui.test.mjs`; `tests/v372-turn-archive-transaction.integration.test.mjs`.
+- Reports: `PRE_V20_72_PRE09_QUALIFICATION_ASSESSMENT_LEDGER_V521_01.md`; `PRE_V20_72_PRE09_QUALIFICATION_ASSESSMENT_SERVICE_V521_02.md`; `PRE_V20_72_PRE09_QUALIFICATION_ASSESSMENT_UI_V521_03.md`.
+- Run #1229 / `52126480604`, exact verified code HEAD `85919a5a4edbd5a918033bfe4bb86b8dd0a0aaacbc4d61d0006ab2d80e349f89`: **158/158 successful steps, 0 failures, 0 skipped**. Full TypeScript check and production build passed; V521-01/02/03 and RES-06-R2/R3/R4/R5 passed with the existing technique/NPC/dual-mode/persistence regressions.
+- **Status: CLOSED / CI_VERIFIED.** This closes assessment evidence provenance only. It does not issue/revoke credentials and does not claim browser/IndexedDB manual E2E. Qualification evidence assembly still requires authoritative Course, Book-study, practice-hour and prerequisite-credential sources; missing evidence remains UNKNOWN.
+- Next distinct unit: **PRE-09/V522-01 Profession Book Study Evidence Ledger**. Reuse the existing Profession Book catalog, RES-06 physical item binding state and both player/NPC ability-service book-study paths. First verify the actual item binding, study event and Character learning-source readback; do not count arbitrary BookIds or free-form claims.
