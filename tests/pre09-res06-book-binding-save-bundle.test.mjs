@@ -56,7 +56,7 @@ try{
   assert.throws(()=>makeBundle({professionBookItemBindingState:{...bound,revision:bound.revision+1}}),
     /professionBookItemBindingState invalid/);
   const corrupted=structuredClone(bound);
-  corrupted.records[0].itemFingerprint='0000000000000000';
+  corrupted.records[0].itemFingerprint='not-a-fingerprint';
   assert.throws(()=>makeBundle({professionBookItemBindingState:corrupted}),
     /professionBookItemBindingState invalid/);
   const store=require('node:fs').readFileSync(new URL('../stores/useWorldStore.ts',import.meta.url),'utf8');
