@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   resolveProfessionQualificationAssessmentReviewerOptionsV1,
-  type ProfessionQualificationAssessmentKindV1,
 } from '../domain/professionQualificationAssessmentLedger';
+import type { ProfessionQualificationAssessmentKindV1 } from '../domain/professionQualificationRules';
 import { resolveCurrentProfessionDefinitionCatalogV1 } from '../domain/professionDefinitionLibrary';
 import { resolveCurrentProfessionQualificationCatalogV1 } from '../domain/professionQualificationLibrary';
 import { resolveCurrentProfessionQualificationIssuerRegistryV1 } from '../domain/professionQualificationIssuerRegistry';
