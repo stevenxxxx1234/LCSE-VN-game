@@ -29,7 +29,7 @@ assert.deepEqual(
   registered,
   'same request id and payload is idempotent even after the registry revision advances',
 );
-assert.throws(() => rules.appendProfessionQualificationIssuerRegistryEventV1(empty, {
+assert.throws(() => rules.appendProfessionQualificationIssuerRegistryEventV1(registered, {
   ...register, reason: 'Different payload',
 }, countries), /REQUEST_ID_CONFLICT/u);
 
@@ -82,9 +82,7 @@ assert.throws(() => rules.resolveProfessionQualificationIssuerSnapshotV1(revoked
 assert.throws(() => rules.resolveProfessionQualificationIssuerSnapshotV1(revoked, countries, issuerId, 'government'),
   /KIND_MISMATCH/u);
 
-const missingFaction = rules.appendProfessionQualificationIssuerRegistryEventV1(empty, {
+assert.throws(() => rules.appendProfessionQualificationIssuerRegistryEventV1(empty, {
   ...register, issuerId: 'faction:v520:missing', requestId: 'req:v520:missing1',
-}, countries);
-assert.ok(rules.validateProfessionQualificationIssuerRegistryStateV1(missingFaction, countries)
-  .some(error => error.includes('FACTION_NOT_FOUND')) === false,
-  'append rejects unknown Faction before producing a state');
+}, countries), /FACTION_NOT_FOUND/u,
+  'issuer registration must resolve exactly one existing stable FactionId');
