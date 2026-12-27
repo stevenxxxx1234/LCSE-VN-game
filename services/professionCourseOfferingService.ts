@@ -176,7 +176,8 @@ function materializeEnrollmentEvidence(world: WorldState, characters: Character[
         ...characters.flatMap(row => Object.values(row.equipment || {}).filter((item): item is NonNullable<typeof item> => !!item)),
       ];
       const resolution = resolveProfessionBookEnrollmentEvidenceV1({
-        state: world.professionBookItemBindingState || createEmptyProfessionBookItemBindingStateV1(),
+        state: world.professionBookItemBindingState === undefined
+          ? createEmptyProfessionBookItemBindingStateV1() : world.professionBookItemBindingState,
         bookLibrary: world.professionBookLibrary,
         professionLibrary: world.professionDefinitionLibrary,
         requiredBookIds: course.requiredBookIds,
