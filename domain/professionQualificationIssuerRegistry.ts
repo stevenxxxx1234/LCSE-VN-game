@@ -195,7 +195,7 @@ export function appendProfessionQualificationIssuerRegistryEventV1(
   const expectedStatus = input.action === 'register'
     ? 'registered'
     : input.action === 'accredit'
-      ? (previous?.status === 'registered' || previous?.status === 'suspended' ? 'accredited' : null)
+      ? (previous?.status === 'registered' ? 'accredited' : null)
       : input.action === 'suspend'
         ? (previous?.status === 'accredited' ? 'suspended' : null)
         : input.action === 'reinstate'
