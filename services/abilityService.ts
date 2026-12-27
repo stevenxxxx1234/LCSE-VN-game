@@ -1156,7 +1156,7 @@ export async function studyAbilityBook(characterIdentifier: string, bookId: stri
   const studyDays = calculateBookReadingTime(character, definition.bookTier, definition.qualityTier);
   assertAliveForTimedAction(character, studyDays * 24);
   const studyStartedAtWorldHours = useGameStore.getState().gameTimeInHours;
-  return runAbilityCommand({
+  const result = await runAbilityCommand({
     commandType: 'ability.skill.learn', actorId: character.characterId!, targetId: character.characterId,
     origin: 'ability:book-study',
     parameters: { characterId: character.characterId, bookId, abilityId: definition.id, bookTier: definition.bookTier, studyDays, sourceBookConsumed: false },
@@ -1206,6 +1206,22 @@ export async function studyAbilityBook(characterIdentifier: string, bookId: stri
       return abilityReadback;
     },
   });
+  // Cached-command replay skips mutate, so independently verify the learning
+  // provenance and any required bound-book receipt after the command boundary.
+  const finalReadback = findCharacter(character.characterId!);
+  const finalAbility = normalizedSkills(finalReadback).find(skill => skill.id === result.id);
+  const finalSource = finalAbility?.learningSources?.find(row =>
+    row.kind === 'book' && row.sourceId === bookId);
+  if (!finalAbility || !finalSource || !finalAbility.sourceBookIds.includes(bookId)) {
+    throw new Error('BOOK_STUDY_POST_COMMAND_READBACK_MISMATCH');
+  }
+  assertBoundProfessionBookStudyReceipt({
+    characterId: character.characterId!,
+    bookItem: book,
+    learningSourceId: finalSource.id,
+    abilityId: finalAbility.id,
+  });
+  return finalAbility;
 }
 
 export async function forgetAbility(characterIdentifier: string, abilityId: string): Promise<void> {
