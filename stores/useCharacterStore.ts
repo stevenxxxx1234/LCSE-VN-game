@@ -30,7 +30,6 @@ import { validateCharacterProfessionCourseCompletionLedgerV1 } from '../domain/p
 import { validateCharacterProfessionCareerProgressionLedgerV1 } from '../domain/professionCareerProgressionRules';
 import '../domain/v495ModelExtensions';
 import { validateCharacterProfessionCredentialLedgerV1 } from '../domain/professionQualificationCharacterLedger';
-import { findCharacterProfessionQualificationAssessmentReferenceBlockersV1 } from '../domain/professionQualificationAssessmentLedger';
 import '../domain/v216ModelExtensions';
 import { projectCharacterRuntimeExtensions } from '../domain/characterRuntimeExtensions';
 import { makeAdministrativeSpatialBinding, resolveAdministrativeLocationRef } from '../domain/spatialBindingRules';
@@ -793,14 +792,6 @@ export const useCharacterStore = create<CharacterState>()(
                     if (equityBlockers.length > 0) {
                         throw new Error(`角色“${char.name}”仍被 ${equityBlockers.map(row => row.sourceFactionName).join('、')} 持有股权引用，请先转让或清除股权后再删除角色。`);
                     }
-                    const assessmentBlockers = findCharacterProfessionQualificationAssessmentReferenceBlockersV1(
-                        useWorldStore.getState().professionQualificationAssessmentLedger
-                            || { schemaVersion: 1, revision: 0, records: [] },
-                        char.characterId,
-                    );
-                    if (assessmentBlockers.length > 0) {
-                        throw new Error(`角色“${char.name}”仍被职业资格考核历史引用（考核/候选人/评审人），请先按历史档案保留规则处理，不能直接删除。`);
-                    }
                 }
                 const personalInventoryStore = (window as any).stores?.useCharacterInventoryStore;
                 const personalInventories = personalInventoryStore?.getState?.()?.inventories as Record<string, Item[]> | undefined;
@@ -1013,16 +1004,6 @@ export const useCharacterStore = create<CharacterState>()(
             _internal_clearAllCharacters: async () => {
                 assertAuthoritativeWriteContext('清空角色');
                 const characters = get().getAllCharacters();
-                const assessmentLedger = useWorldStore.getState().professionQualificationAssessmentLedger
-                    || { schemaVersion: 1, revision: 0, records: [] };
-                const assessmentBlockers = characters.flatMap(character => character.characterId
-                    ? findCharacterProfessionQualificationAssessmentReferenceBlockersV1(
-                        assessmentLedger, character.characterId,
-                    )
-                    : []);
-                if (assessmentBlockers.length > 0) {
-                    throw new Error('仍有职业资格考核历史引用现存角色，不能仅清空角色而遗失考核主体与评审人身份。');
-                }
                 const command = createGameCommand({
                     commandType: 'character.clear', expectedWorldVersion: useGameStore.getState().worldVersion || 0,
                     origin: 'character-store:clear-all',
