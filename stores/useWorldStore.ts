@@ -57,12 +57,12 @@ import {
 } from '../domain/professionQualificationLibrary';
 import type { ProfessionQualificationDefinitionV1 } from '../domain/professionQualificationRules';
 import {
-    appendProfessionQualificationIssuerRegistryEventV1,
     createEmptyProfessionQualificationIssuerRegistryStateV1,
     validateProfessionQualificationIssuerRegistryStateV1,
     type ProfessionQualificationIssuerRegistryMutationV1,
     type ProfessionQualificationIssuerRegistryStateV1,
 } from '../domain/professionQualificationIssuerRegistry';
+import { mutateProfessionQualificationIssuerRegistryV1 } from '../services/professionQualificationIssuerRegistryService';
 import {
     createEmptyProfessionBookLibraryStateV1, validateProfessionBookLibraryStateV1,
     createProfessionBookDefinitionsBulkV1, updateProfessionBookDefinitionV1,
@@ -1537,57 +1537,16 @@ export const useWorldStore = create<WorldState>()(
                 );
             },
 
-            mutateProfessionQualificationIssuerRegistry: async input => {
-                const assertAccreditationAdministrator = () => {
-                    const liveStore = useCharacterStore.getState();
-                    if (!isValidCharacterId(input.actorCharacterId) || liveStore.protagonistId !== input.actorCharacterId) {
-                        throw new Error('PROFESSION_QUALIFICATION_ISSUER_ADMIN_NOT_PROTAGONIST');
-                    }
-                    const actor = liveStore.getAllCharacters().find(row => row.characterId === input.actorCharacterId);
-                    if (!actor || actor.lifeStatus !== 'alive') {
-                        throw new Error('PROFESSION_QUALIFICATION_ISSUER_ADMIN_NOT_ALIVE');
-                    }
-                };
-                assertAccreditationAdministrator();
-                const current = get().professionQualificationIssuerRegistry || createEmptyProfessionQualificationIssuerRegistryStateV1();
-                const countries = get().countries;
-                const normalizedReason = assertWorldTextAllowed(input.reason, '职业资格签发机构管理原因');
-                const mutation = { ...input, reason: normalizedReason } as ProfessionQualificationIssuerRegistryMutationV1;
-                const preview = appendProfessionQualificationIssuerRegistryEventV1(current, mutation, countries);
-                const parameters = {
-                    action: input.action,
-                    issuerId: input.issuerId,
-                    ...(input.action === 'register' ? { issuerKind: input.issuerKind } : {}),
-                    expectedRegistryRevision: input.expectedRegistryRevision,
-                    ...(input.action === 'register' ? {} : { expectedIssuerVersion: input.expectedIssuerVersion }),
-                    actorCharacterId: input.actorCharacterId,
-                    atWorldHours: input.atWorldHours,
-                    reason: normalizedReason,
-                    requestId: input.requestId,
-                    nextRevision: preview.revision,
-                };
-                return commitWorldCommand(
-                    'world.profession-qualification-issuer-registry.mutate',
-                    'world-store:profession-qualification-issuer-registry',
-                    parameters,
-                    () => {
-                        assertAccreditationAdministrator();
-                        const latest = get().professionQualificationIssuerRegistry || createEmptyProfessionQualificationIssuerRegistryStateV1();
-                        if (latest.revision !== current.revision) throw new Error('PROFESSION_QUALIFICATION_ISSUER_REGISTRY_REVISION_CONFLICT');
-                        const latestCountries = get().countries;
-                        const next = appendProfessionQualificationIssuerRegistryEventV1(latest, mutation, latestCountries);
-                        set({ professionQualificationIssuerRegistry: next });
-                        return next;
-                    },
-                ).then(result => {
-                    const saved = get().professionQualificationIssuerRegistry || createEmptyProfessionQualificationIssuerRegistryStateV1();
-                    const errors = validateProfessionQualificationIssuerRegistryStateV1(saved, get().countries);
-                    if (errors.length || saved.revision !== preview.revision || JSON.stringify(saved) !== JSON.stringify(result)) {
-                        throw new Error('PROFESSION_QUALIFICATION_ISSUER_REGISTRY_READBACK_MISMATCH:' + errors.join('|'));
-                    }
-                    return structuredClone(saved);
-                });
-            },
+            mutateProfessionQualificationIssuerRegistry: async input =>
+                mutateProfessionQualificationIssuerRegistryV1(input, {
+                    getWorldState: () => ({
+                        countries: get().countries,
+                        professionQualificationIssuerRegistry: get().professionQualificationIssuerRegistry,
+                    }),
+                    setWorldState: patch => set(patch),
+                    getCharacterState: () => useCharacterStore.getState(),
+                    commitWorldCommand,
+                }),
 
 
             createProfessionCourseDefinition: async input => commitProfessionCourseLibraryMutation(
