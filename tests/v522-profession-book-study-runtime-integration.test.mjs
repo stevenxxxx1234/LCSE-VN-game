@@ -30,7 +30,7 @@ assert.match(player, /appendBoundProfessionBookStudyReceipt\(\{[\s\S]*?startedAt
 assert.match(player, /learningSource = abilityReadback\.learningSources\?\.find\(row =>\s*row\.kind === 'book' && row\.sourceId === bookId/);
 
 const npcStart = ability.indexOf('export async function executeNpcBookStudyDuringWorldTick');
-const npcEnd = ability.indexOf('function isTechniquePotentialReadbackValid', npcStart);
+const npcEnd = ability.indexOf('export async function executeNpcWorkShiftDuringWorldTick', npcStart);
 assert.ok(npcStart >= 0 && npcEnd > npcStart);
 const npc = ability.slice(npcStart, npcEnd);
 assert.doesNotMatch(npc, /advanceWorldTime\s*\(/, 'NPC study remains inside the parent world.advance tick');
