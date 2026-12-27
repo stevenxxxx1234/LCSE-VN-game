@@ -116,7 +116,7 @@ const rebound=binding.bindProfessionBookItemV1({state:unbound,bookLibrary:bookAc
 assert.equal(rebound.records.at(-1).bindingVersion,3);
 assert.equal(binding.resolveCurrentProfessionBookItemBindingsV1(rebound).length,1);
 assert.deepEqual(binding.validateProfessionBookItemBindingStateV1(rebound,bookActiveState,professionActive),[]);
-const revisedBookLibrary=books.retireProfessionBookDefinitionV1({state:bookActiveState,
+const revisedBookLibrary=books.retireProfessionBookDefinitionV1({state:bookActiveState,professions:professionActive,
   definitionId:bookId,expectedVersion:2,retiredAtWorldHours:10});
 assert.deepEqual(binding.validateProfessionBookItemBindingStateV1(rebound,revisedBookLibrary,professionActive),[],
   'a later catalog revision must not invalidate the lifecycle facts captured when the physical book was bound');
