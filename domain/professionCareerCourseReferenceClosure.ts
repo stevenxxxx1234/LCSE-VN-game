@@ -178,7 +178,7 @@ export function validateProfessionCareerCourseReferenceClosureV1(
     }
   }
 
-  for (const offering of offerings.offerings) {
+  for (const offering of offeringRows) {
     if (!characterById.has(offering.createdByCharacterId)
       || offering.instructorCharacterIds.some(id => !characterById.has(id))) {
       errors.push('PROFESSION_CAREER_COURSE_REFERENCE:OFFERING_STAFF_REFERENCE_MISSING:' + offering.offeringId);
