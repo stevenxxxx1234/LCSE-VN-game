@@ -1,5 +1,6 @@
 import type { Country, Faction } from '../types';
 import { findWorldFactionLocations } from './worldTerritory';
+import { assertWorldTextAllowed } from './worldContentPolicy';
 import type { ProfessionQualificationIssuerKindV1, ProfessionQualificationIssuerSnapshotV1 } from './professionQualificationRules';
 
 export type ProfessionQualificationIssuerRegistryStatusV1 =
@@ -71,13 +72,6 @@ const REQUEST_ID_PATTERN = /^[a-zA-Z0-9][a-zA-Z0-9._:-]{5,159}$/u;
 const ISSUER_KINDS = new Set<ProfessionQualificationIssuerKindV1>([
   'school', 'faction', 'government', 'independent-board',
 ]);
-const NEXT_STATUS: Record<ProfessionQualificationIssuerRegistryActionV1, ProfessionQualificationIssuerRegistryStatusV1> = {
-  register: 'registered',
-  accredit: 'accredited',
-  suspend: 'suspended',
-  reinstate: 'accredited',
-  revoke: 'revoked',
-};
 
 export function createEmptyProfessionQualificationIssuerRegistryStateV1(): ProfessionQualificationIssuerRegistryStateV1 {
   return { schemaVersion: 1, revision: 0, records: [] };
@@ -131,6 +125,8 @@ export function validateProfessionQualificationIssuerRegistryStateV1(
       continue;
     }
     previousGlobalTime = row.changedAtWorldHours;
+    try { assertWorldTextAllowed(row.reason, '职业资格签发机构管理原因'); }
+    catch { errors.push(`PROFESSION_QUALIFICATION_ISSUER_REGISTRY_CONTENT_POLICY:${row.issuerId}@${row.version}`); }
     if (requestIds.has(row.requestId)) errors.push(`PROFESSION_QUALIFICATION_ISSUER_REGISTRY_REQUEST_DUPLICATE:${row.requestId}`);
     requestIds.add(row.requestId);
     const history = histories.get(row.issuerId) || [];
@@ -141,7 +137,7 @@ export function validateProfessionQualificationIssuerRegistryStateV1(
     const expectedStatus = row.action === 'register'
       ? (!previous ? 'registered' : null)
       : row.action === 'accredit'
-        ? (previous?.status === 'registered' || previous?.status === 'suspended' ? 'accredited' : null)
+        ? (previous?.status === 'registered' ? 'accredited' : null)
         : row.action === 'suspend'
           ? (previous?.status === 'accredited' ? 'suspended' : null)
           : row.action === 'reinstate'
