@@ -955,7 +955,7 @@ jobs:
       - name: Run PRE-09/V519-01 Profession catalog snapshot closure and null-corruption gates
         run: npm run test:v519-profession-catalog-turn-snapshot
 
-      - name: Run PRE-09/V520-01 issuer lifecycle, SaveBundle and TurnSnapshot gates
+      - name: Run PRE-09/V520-01 issuer lifecycle, SaveBundle, TurnSnapshot and rollback gates
         run: npm run test:v520-profession-qualification-issuer-registry
 
       - name: Run RES-06-R2 PRE-09 physical Profession Book binding chronology and ownership regression
