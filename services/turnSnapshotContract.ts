@@ -17,6 +17,7 @@ import { validateProfessionFacilityLibraryStateV1, type ProfessionFacilityLibrar
 import { validateProfessionJobProfileLibraryStateV1, type ProfessionJobProfileLibraryStateV1 } from '../domain/professionJobProfileLibrary';
 import { validateProfessionJobProfileReferencesV1 } from '../domain/professionJobProfileReferenceBindings';
 import { validateProfessionQualificationIssuerRegistryStateV1, type ProfessionQualificationIssuerRegistryStateV1 } from '../domain/professionQualificationIssuerRegistry';
+import { validateProfessionQualificationAssessmentLedgerV1, type ProfessionQualificationAssessmentLedgerStateV1 } from '../domain/professionQualificationAssessmentLedger';
 import {
     validateProfessionBookItemBindingStateShapeV1,
     type ProfessionBookItemBindingStateV1,
@@ -49,7 +50,7 @@ export interface GameTurnSnapshot {
     characterInventories?: { inventories: Record<string, Item[]> };
     /** Added with the system-owned item pool; absent in older snapshots. */
     systemInventory?: { inventory: Item[] };
-    world: { worldEvents: WorldEvent[]; countries: Country[]; cultivationSystemMap: Record<string, number>; worldTickRuntime?: WorldTickRuntimeState; techniqueLibrary?: TechniqueDefinitionRecord[]; techniqueTemplateExamples?: TechniqueTemplateExampleRecord[]; professionCourseOfferingState?: ProfessionCourseOfferingStateV1; professionBookItemBindingState?: ProfessionBookItemBindingStateV1; professionDefinitionLibrary?: ProfessionDefinitionLibraryStateV1; professionQualificationLibrary?: ProfessionQualificationLibraryStateV1; professionCourseLibrary?: ProfessionCourseLibraryStateV1; professionBookLibrary?: ProfessionBookLibraryStateV1; professionToolLibrary?: ProfessionToolLibraryStateV1; professionFacilityLibrary?: ProfessionFacilityLibraryStateV1; professionJobProfileLibrary?: ProfessionJobProfileLibraryStateV1; professionQualificationIssuerRegistry?: ProfessionQualificationIssuerRegistryStateV1 };
+    world: { worldEvents: WorldEvent[]; countries: Country[]; cultivationSystemMap: Record<string, number>; worldTickRuntime?: WorldTickRuntimeState; techniqueLibrary?: TechniqueDefinitionRecord[]; techniqueTemplateExamples?: TechniqueTemplateExampleRecord[]; professionCourseOfferingState?: ProfessionCourseOfferingStateV1; professionBookItemBindingState?: ProfessionBookItemBindingStateV1; professionDefinitionLibrary?: ProfessionDefinitionLibraryStateV1; professionQualificationLibrary?: ProfessionQualificationLibraryStateV1; professionCourseLibrary?: ProfessionCourseLibraryStateV1; professionBookLibrary?: ProfessionBookLibraryStateV1; professionToolLibrary?: ProfessionToolLibraryStateV1; professionFacilityLibrary?: ProfessionFacilityLibraryStateV1; professionJobProfileLibrary?: ProfessionJobProfileLibraryStateV1; professionQualificationIssuerRegistry?: ProfessionQualificationIssuerRegistryStateV1; professionQualificationAssessmentLedger?: ProfessionQualificationAssessmentLedgerStateV1 };
     relations: { edges: Record<string, unknown> };
     journal: { goals: Goal[]; rumors: Rumor[]; trackedGoalId: string | null };
     eroticStatus: { cards: Record<string, EroticStatusCard> };
@@ -149,10 +150,29 @@ export function validateTurnSnapshotShape(value: unknown): value is GameTurnSnap
         && validateProfessionQualificationIssuerRegistryStateV1(
             world.professionQualificationIssuerRegistry, Array.isArray(world.countries) ? world.countries : [],
         ).length > 0) return false;
+    if (world.professionQualificationAssessmentLedger !== undefined) {
+        if (world.professionQualificationIssuerRegistry === undefined) return false;
+        if (professionCatalogFieldsForAssessment.some(field => world[field] === undefined)) return false;
+        const assessmentErrors = validateProfessionQualificationAssessmentLedgerV1(
+            world.professionQualificationAssessmentLedger, {
+                countries: Array.isArray(world.countries) ? world.countries : [],
+                characters: [],
+                professionDefinitionLibrary: world.professionDefinitionLibrary as ProfessionDefinitionLibraryStateV1,
+                professionQualificationLibrary: world.professionQualificationLibrary as ProfessionQualificationLibraryStateV1,
+                professionQualificationIssuerRegistry: world.professionQualificationIssuerRegistry,
+            },
+        );
+        if (assessmentErrors.length) return false;
+    }
 
     // PRE-09 versioned catalogs form one dependency bundle. New snapshots carry
     // all seven together so a failed catalog command can roll back atomically.
     // Historical snapshots omit the whole bundle and remain readable.
+    const professionCatalogFieldsForAssessment = [
+        'professionDefinitionLibrary', 'professionQualificationLibrary', 'professionCourseLibrary',
+        'professionBookLibrary', 'professionToolLibrary', 'professionFacilityLibrary',
+        'professionJobProfileLibrary',
+    ] as const;
     const professionCatalogFields = [
         'professionDefinitionLibrary', 'professionQualificationLibrary', 'professionCourseLibrary',
         'professionBookLibrary', 'professionToolLibrary', 'professionFacilityLibrary',
