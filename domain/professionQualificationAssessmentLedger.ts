@@ -387,8 +387,7 @@ export function appendProfessionQualificationAssessmentEventV1(
     || !Number.isFinite(input.assessedAtWorldHours) || input.assessedAtWorldHours < 0
     || !Number.isFinite(input.nowWorldHours) || input.nowWorldHours < input.assessedAtWorldHours
     || !Array.isArray(input.reviewerCharacterIds) || !Array.isArray(input.evidenceReferenceIds)
-    || input.evidenceReferenceIds.length < 1
-    || input.evidenceReferenceIds.length > MAX_ASSESSMENT_EVIDENCE_REFERENCES) {
+    || input.evidenceReferenceIds.length < 1) {
     throw new Error('PROFESSION_QUALIFICATION_ASSESSMENT_INPUT_INVALID');
   }
   const prior = state.records.find(row => row.requestId === input.requestId);
