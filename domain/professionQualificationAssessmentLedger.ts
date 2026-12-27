@@ -428,6 +428,19 @@ export function appendProfessionQualificationAssessmentEventV1(
   return next;
 }
 
+/** Assessment history pins every candidate, reviewer and recording actor CharacterId. */
+export function findCharacterProfessionQualificationAssessmentReferenceBlockersV1(
+  state: ProfessionQualificationAssessmentLedgerStateV1,
+  characterId: string,
+): ProfessionQualificationAssessmentEventV1[] {
+  if (!isValidCharacterId(characterId)) {
+    throw new Error('PROFESSION_QUALIFICATION_ASSESSMENT_REFERENCE_CHARACTER_ID_INVALID');
+  }
+  return state.records.filter(row => row.candidateCharacterId === characterId
+    || row.actorCharacterId === characterId
+    || row.reviewerCharacterIds.includes(characterId));
+}
+
 export function toProfessionQualificationAssessmentEvidenceV1(
   event: ProfessionQualificationAssessmentEventV1,
 ): ProfessionQualificationAssessmentEvidenceV1 {
