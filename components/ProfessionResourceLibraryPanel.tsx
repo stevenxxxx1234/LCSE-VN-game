@@ -44,7 +44,7 @@ function ResourcePanel<D extends ProfessionResourceDefinitionBaseV1>(props: Conf
   const playerInventory=useInventoryStore(s=>s.inventory);
   const worldBookLibrary=useWorldStore(s=>s.professionBookLibrary);
   const worldBindingState=useWorldStore(s=>s.professionBookItemBindingState);
-  const bindingState=worldBindingState || createEmptyProfessionBookItemBindingStateV1();
+  const bindingState=worldBindingState===undefined?createEmptyProfessionBookItemBindingStateV1():worldBindingState;
   const [bindingItemId,setBindingItemId]=useState('');
   const [bindingBusy,setBindingBusy]=useState(false);
   const [bindingMessage,setBindingMessage]=useState('');
