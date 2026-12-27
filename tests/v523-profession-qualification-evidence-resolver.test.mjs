@@ -203,8 +203,21 @@ const candidate = {
   name: 'Candidate',
   gender: '女性',
   lifeStatus: 'alive',
-  currentCareerTier: 1,
   currentCareerGrade: 1,
+  professionCareerProgressions: [{
+    schemaVersion: 1,
+    progressionId: 'progression:v523:candidate',
+    characterId: candidateId,
+    professionDefinitionId: professionId,
+    professionDefinitionVersion: profession.definitionVersion,
+    careerTrack: profession.careerTrack,
+    initialCareerGrade: 1,
+    currentCareerGrade: 1,
+    startedAtWorldHours: 1,
+    updatedAtWorldHours: 1,
+    entryEvidenceFingerprint: 'deadbeef',
+    promotionReceipts: [],
+  }],
   skills: [skill],
   professions: [],
   professionQualificationCredentials: [],
@@ -361,6 +374,15 @@ assert.equal(result.evidence.completedCourses[0].completionReceiptId, courseRece
 assert.equal(result.evidence.assessment.assessmentId, 'assessment:v523:passed');
 assert.equal(result.issuer.issuerId, issuerId);
 assert.equal(result.evaluation.ok, true);
+
+// Career-tier requirements must come from the matching version-bound progression.
+const noCareerProgression = { ...candidate, professionCareerProgressions: [] };
+const noCareerCharacters = [noCareerProgression, controller, manager];
+const missingCareerProgression = resolver.resolveProfessionQualificationEvidenceV1({
+  ...input, character: noCareerProgression, characters: noCareerCharacters,
+});
+assert.equal(missingCareerProgression.status, 'UNKNOWN');
+assert.ok(missingCareerProgression.errors.includes('PROFESSION_QUALIFICATION_CAREER_PROGRESSION_NOT_MATERIALIZED'));
 
 // Missing assessment state is UNKNOWN, never a fabricated passing result.
 const noAssessment = resolver.resolveProfessionQualificationEvidenceV1({
