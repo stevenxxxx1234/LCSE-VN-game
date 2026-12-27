@@ -8,8 +8,8 @@ let worldState, gameState, inventoryState, characterInventoryState, systemInvent
 const protagonistId='character.player.res06service';
 const npcId='character.npc.res06service';
 const characters=[
-  {characterId:protagonistId,name:'主角',equipment:{}},
-  {characterId:npcId,name:'学习者',equipment:{}},
+  {characterId:protagonistId,name:'主角',lifeStatus:'alive',equipment:{}},
+  {characterId:npcId,name:'学习者',lifeStatus:'alive',equipment:{}},
 ];
 const worldStore={
   getState:()=>worldState,
@@ -118,6 +118,10 @@ characterInventoryState={inventories:{[npcId]:[physicalBook]}};
 await assert.rejects(()=>service.bindProfessionBookItem({actorCharacterId:protagonistId,itemId:physicalBook.id,
   bookDefinitionId:bookId,bookDefinitionVersion:2,expectedBindingRevision:0}),/OWNERSHIP_STATE_INVALID/);
 assert.equal(worldState.professionBookItemBindingState.revision,0);
+assert.equal(commands.length,2);
+characters[0].lifeStatus='deceased';
+await assert.rejects(()=>service.bindProfessionBookItem({actorCharacterId:protagonistId,itemId:physicalBook.id,
+  bookDefinitionId:bookId,bookDefinitionVersion:2,expectedBindingRevision:0}),/ACTOR_NOT_ALIVE/);
 assert.equal(commands.length,2);
 
 console.log('PRE-09/RES-06 inventory-authoritative binding service tests passed.');
