@@ -1,6 +1,7 @@
 import type { Character, Country } from '../types';
 import './v493ModelExtensions';
 import './v511ModelExtensions';
+import './v213ModelExtensions';
 import {
   resolveCurrentProfessionDefinitionCatalogV1,
   type ProfessionDefinitionLibraryStateV1,
@@ -334,8 +335,20 @@ export function resolveProfessionQualificationEvidenceV1(
     return failure('BLOCKED', characterId, professionId, qualificationId, ['PROFESSION_QUALIFICATION_CONTEXT_NOT_ACTIVE_OR_LINKED']);
   }
 
-  // Career-tier eligibility is derived from the character's version-bound
-  // progression record; a caller-supplied tier is not authoritative evidence.
+  // PRE-09 qualification issuance requires explicit living-person evidence.
+  // Legacy Character records without lifeStatus remain UNKNOWN, not implicitly alive.
+  if (input.character.lifeStatus === undefined) {
+    return failure('UNKNOWN', characterId, professionId, qualificationId, [
+      'PROFESSION_QUALIFICATION_CHARACTER_LIFE_STATUS_NOT_MATERIALIZED',
+    ]);
+  }
+  if (input.character.lifeStatus !== 'alive') {
+    return failure('BLOCKED', characterId, professionId, qualificationId, [
+      'PROFESSION_QUALIFICATION_CHARACTER_NOT_ALIVE',
+    ]);
+  }
+  // Career-tier eligibility is derived from the exact-version progression
+  // record; a caller-supplied tier is not authoritative evidence.
   const careerProgression = resolveCharacterProfessionCareerProgressionV1(
     input.character, profession.id, profession.definitionVersion,
   );
@@ -344,18 +357,10 @@ export function resolveProfessionQualificationEvidenceV1(
       'PROFESSION_QUALIFICATION_CAREER_PROGRESSION_NOT_MATERIALIZED',
     ]);
   }
-  // Character is the active world-person aggregate. The current Character
-  // schema has no persisted death flag; honor an explicit extension if present.
-  const explicitLifeStatus = (input.character as Character & { lifeStatus?: unknown }).lifeStatus;
-  if (explicitLifeStatus !== undefined && explicitLifeStatus !== 'alive') {
-    return failure('BLOCKED', characterId, professionId, qualificationId, [
-      'PROFESSION_QUALIFICATION_CHARACTER_NOT_ALIVE',
-    ]);
-  }
   const evaluationCharacter = {
     characterId,
     gender: input.character.gender,
-    lifeStatus: 'alive',
+    lifeStatus: input.character.lifeStatus,
     ...(careerProgression ? { currentCareerTier: careerProgression.currentCareerGrade } : {}),
   };
 
