@@ -4,6 +4,7 @@ import { useCharacterStore } from '../stores/useCharacterStore';
 import { useGameStore } from '../stores/useGameStore';
 import { allWorldFactions } from '../domain/worldTerritory';
 import {
+  createEmptyProfessionQualificationIssuerRegistryStateV1,
   resolveCurrentProfessionQualificationIssuerRegistryV1,
   type ProfessionQualificationIssuerRegistryActionV1,
   type ProfessionQualificationIssuerKindV1,
@@ -31,7 +32,7 @@ export function ProfessionQualificationIssuerRegistryPanel({
   onClose,
 }: ProfessionQualificationIssuerRegistryPanelProps) {
   const countries = useWorldStore(state => state.countries);
-  const registry = useWorldStore(state => state.professionQualificationIssuerRegistry);
+  const registry = useWorldStore(state => state.professionQualificationIssuerRegistry || createEmptyProfessionQualificationIssuerRegistryStateV1());
   const mutateIssuerRegistry = useWorldStore(state => state.mutateProfessionQualificationIssuerRegistry);
   const protagonistId = useCharacterStore(state => state.protagonistId);
   const worldHours = useGameStore(state => state.gameTimeInHours);
@@ -42,10 +43,10 @@ export function ProfessionQualificationIssuerRegistryPanel({
   const [error, setError] = useState('');
 
   const factions = useMemo(() => allWorldFactions(countries), [countries]);
-  const projections = useMemo(
-    () => resolveCurrentProfessionQualificationIssuerRegistryV1(registry, countries),
-    [registry, countries],
-  );
+  const projections = useMemo(() => {
+    try { return resolveCurrentProfessionQualificationIssuerRegistryV1(registry, countries); }
+    catch { return []; }
+  }, [registry, countries]);
   const selectedFaction = factions.find(row => row.id === selectedFactionId);
   const current = projections.find(row => row.issuerId === selectedFactionId);
   const canSubmit = !!protagonistId && !!selectedFaction && reason.trim().length >= 3 && !busy;
@@ -100,7 +101,7 @@ export function ProfessionQualificationIssuerRegistryPanel({
           </label>
           <label className="grid gap-1 text-sm">
             <span className="text-slate-300">机构类型（首次登记时确定）</span>
-            <select className="rounded border border-slate-600 bg-slate-900 px-3 py-2" value={issuerKind} onChange={event => setIssuerKind(event.target.value as ProfessionQualificationIssuerKindV1)} disabled={!!current}>
+            <select className="rounded border border-slate-600 bg-slate-900 px-3 py-2" value={current?.issuerKind ?? issuerKind} onChange={event => setIssuerKind(event.target.value as ProfessionQualificationIssuerKindV1)} disabled={!!current}>
               {ISSUER_KINDS.map(kind => <option key={kind.value} value={kind.value}>{kind.label}</option>)}
             </select>
           </label>
