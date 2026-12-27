@@ -9,6 +9,10 @@ const qualificationLibraryModule = require('../.test-build/domain/professionQual
 const courseCatalog = require('../.test-build/domain/professionCourseCatalog.js');
 const courseOffering = require('../.test-build/domain/professionCourseOfferingRuntime.js');
 const courseCompletion = require('../.test-build/domain/professionCourseCompletionLedger.js');
+const bookCatalog = require('../.test-build/domain/professionBookCatalog.js');
+const bookBinding = require('../.test-build/domain/professionBookItemBindingRules.js');
+const bookStudy = require('../.test-build/domain/professionBookStudyReceiptLedger.js');
+const types = require('../.test-build/types.js');
 const issuerRules = require('../.test-build/domain/professionQualificationIssuerRegistry.js');
 const assessmentRules = require('../.test-build/domain/professionQualificationAssessmentLedger.js');
 const positionRules = require('../.test-build/domain/factionPositionRules.js');
@@ -21,6 +25,7 @@ const issuerId = 'faction:v523:school';
 const professionId = 'profession.custom.v523';
 const qualificationId = 'qualification.custom.v523';
 const courseId = 'course.custom.v523';
+const bookId = 'book.custom.v523';
 
 const seed = catalog.getProfessionDefinitionByIdV1('profession.life.legal-services');
 assert.ok(seed);
@@ -31,7 +36,7 @@ const professionDraft = {
   lifecycle: 'template',
   qualificationIds: [qualificationId],
   courseIds: [courseId],
-  bookIds: [],
+  bookIds: [bookId],
   provenance: { sourceKind: 'player-authored', sourceId: professionId, createdUnderCatalogVersion: 1 },
 };
 let professionDefinitionLibrary = professionLibraryModule.createProfessionDefinitionV1(
@@ -50,6 +55,88 @@ const profession = professionLibraryModule.resolveCurrentProfessionDefinitionCat
 assert.ok(profession);
 const node = profession.skillTree.nodes[0];
 assert.ok(node);
+
+const bookDraft = {
+  schemaVersion: 1,
+  definitionVersion: 1,
+  id: bookId,
+  displayName: '职业实务教材',
+  description: '用于验证职业资格所需的专业知识学习证据。',
+  lifecycle: 'draft',
+  professionDefinitionId: professionId,
+  professionDefinitionVersion: profession.definitionVersion,
+  careerTrack: profession.careerTrack,
+  minimumCareerGrade: 1,
+  supportedSkillNodeIds: [node.nodeId],
+  requiredQualificationIds: [],
+  requiredCourseIds: [],
+  tags: ['PRE-09', 'V523'],
+  lockedFields: [],
+  bookKind: 'textbook',
+  contentSections: [{
+    sectionId: 'section.v523.practice',
+    title: '实务基础',
+    summary: '职业知识与实务基础。',
+  }],
+  learningObjectives: ['掌握职业实务基础'],
+  readingWorldHours: 12,
+  provenance: { sourceKind: 'player-authored', sourceId: bookId, catalogVersion: 1 },
+};
+let professionBookLibrary = bookCatalog.createProfessionBookDefinitionsBulkV1(
+  bookCatalog.createEmptyProfessionBookLibraryStateV1(),
+  professionDefinitionLibrary,
+  { definitions: [bookDraft], source: 'manual', createdAtWorldHours: 1 },
+);
+professionBookLibrary = bookCatalog.activateProfessionBookDefinitionV1({
+  state: professionBookLibrary,
+  professions: professionDefinitionLibrary,
+  definitionId: bookId,
+  expectedVersion: 1,
+  activatedAtWorldHours: 2,
+});
+const physicalBook = {
+  id: 'item.physical.v523',
+  name: '职业实务教材（实体）',
+  description: '实体职业教材。',
+  category: types.ItemCategory.BOOK,
+  type: types.ItemType.PROFESSION_BOOK,
+  grade: { name: '普通', tier: 1, rarityTier: 1 },
+  stats: {},
+  value: 120,
+  effects: { professionBook: true },
+};
+const professionBookItemBindingState = bookBinding.bindProfessionBookItemV1({
+  state: bookBinding.createEmptyProfessionBookItemBindingStateV1(),
+  bookLibrary: professionBookLibrary,
+  professionLibrary: professionDefinitionLibrary,
+  item: physicalBook,
+  itemId: physicalBook.id,
+  bookDefinitionId: bookId,
+  bookDefinitionVersion: 2,
+  actorCharacterId: candidateId,
+  boundAtWorldHours: 5,
+});
+const professionBookStudyReceiptLedger = bookStudy.appendProfessionBookStudyReceiptV1(
+  bookStudy.createEmptyProfessionBookStudyReceiptLedgerV1(),
+  {
+    expectedRevision: 0,
+    requestId: 'request.book-study.v523.001',
+    sourceEventId: 'event.book-study.v523.001',
+    characterId: candidateId,
+    actorCharacterId: candidateId,
+    bookItem: physicalBook,
+    learningSourceId: 'learning.book.v523.001',
+    abilityId: 'ability.profession.v523.book',
+    startedAtWorldHours: 5,
+    completedAtWorldHours: 17,
+    studyHours: 12,
+  },
+  {
+    bookItemBindingState: professionBookItemBindingState,
+    bookLibrary: professionBookLibrary,
+    professionLibrary: professionDefinitionLibrary,
+  },
+);
 
 const courseDraft = {
   schemaVersion: 1,
@@ -123,7 +210,7 @@ const qualificationDraft = {
   }],
   prerequisiteQualificationIds: [],
   requiredCourseIds: [courseId],
-  requiredBookIds: [],
+  requiredBookIds: [bookId],
   minimumPracticeHours: 10,
   assessmentPolicy: {
     allowedAssessmentKinds: ['written-exam'],
@@ -358,6 +445,9 @@ const input = {
   professionQualificationLibrary,
   professionCourseLibrary,
   professionCourseOfferingState: offeringState,
+  professionBookLibrary,
+  professionBookItemBindingState,
+  professionBookStudyReceiptLedger,
   professionQualificationIssuerRegistry: issuerRegistry,
   professionQualificationAssessmentLedger: assessmentLedger,
   professionDefinitionId: professionId,
@@ -371,6 +461,8 @@ assert.equal(result.evidence.practiceHours, 10,
   'practice hours derive from instructor-verified practical attendance intervals, not caller input');
 assert.deepEqual(result.evidence.completedCourses.map(row => row.courseId), [courseId]);
 assert.equal(result.evidence.completedCourses[0].completionReceiptId, courseReceipt.receiptId);
+assert.deepEqual(result.evidence.completedBooks.map(row => row.bookId), [bookId]);
+assert.equal(result.evidence.completedBooks[0].studyReceiptId, 'request.book-study.v523.001');
 assert.equal(result.evidence.assessment.assessmentId, 'assessment:v523:passed');
 assert.equal(result.issuer.issuerId, issuerId);
 assert.equal(result.evaluation.ok, true);
