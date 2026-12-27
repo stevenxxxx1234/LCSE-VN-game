@@ -72,7 +72,10 @@ export interface ProfessionQualificationDefinitionV1 {
 }
 
 export interface ProfessionQualificationSkillEvidenceV1 {
+  /** Stable Character skill ID when resolved from a live Character; legacy snapshots may store the node ID here. */
   skillId: string;
+  /** Exact node in the pinned Profession skill tree; optional for backward compatibility. */
+  skillNodeId?: string;
   skillCategory: ProfessionSkillCategoryV1;
   skillSubCategory: string;
   tier: number;
@@ -441,6 +444,7 @@ export function evaluateProfessionQualificationEvidenceV1(input: EvaluateProfess
     const skillIds = new Set<string>();
     for (const row of ev.skillEvidence) {
       if (!row || typeof row !== 'object' || !ID_PATTERN.test(row.skillId || '')
+        || (row.skillNodeId !== undefined && !ID_PATTERN.test(row.skillNodeId || ''))
         || !Number.isInteger(row.tier) || row.tier < 0 || row.tier > 12) {
         errors.push('PROFESSION_QUALIFICATION:EVIDENCE_SKILL_INVALID');
         continue;
@@ -451,7 +455,9 @@ export function evaluateProfessionQualificationEvidenceV1(input: EvaluateProfess
     for (const requirement of definition.skillRequirements || []) {
       const matches = ev.skillEvidence.filter(row => row && row.skillCategory === requirement.skillCategory
         && row.skillSubCategory === requirement.skillSubCategory
-        && (!requirement.skillNodeId || row.skillId === requirement.skillNodeId)
+        && (!requirement.skillNodeId
+          || row.skillNodeId === requirement.skillNodeId
+          || row.skillId === requirement.skillNodeId)
         && Number.isInteger(row.tier) && row.tier >= requirement.minimumSkillTier);
       if (!matches.length) errors.push('PROFESSION_QUALIFICATION:EVIDENCE_SKILL_REQUIREMENT_MISSING:' + requirement.skillSubCategory);
     }
