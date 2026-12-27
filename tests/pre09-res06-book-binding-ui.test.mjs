@@ -11,6 +11,9 @@ assert.ok(panel.includes("bookDefinitionId:selectedBook.id"));
 assert.ok(panel.includes("bookDefinitionVersion:selectedBook.definitionVersion"));
 assert.ok(panel.includes("expectedBindingRevision:bindingState.revision"));
 assert.ok(panel.includes("expectedBindingVersion:row.bindingVersion"));
+assert.ok(panel.includes("if(selectedBook)currentBookBindings=allCurrentBindings.filter(row=>"));
+assert.ok(!panel.includes("row.bookDefinitionId===selectedBook.id&&row.bookDefinitionVersion===selectedBook.definitionVersion"),
+  'superseded Book versions must remain visible for unbinding');
 assert.ok(panel.includes("绑定不会创建、复制、移动或消耗物品"));
 assert.ok(service.includes("ACTOR_NOT_ALIVE"));
 assert.ok(service.includes("ACTOR_MUST_OWN_EXACTLY_ONE_ITEM"));
