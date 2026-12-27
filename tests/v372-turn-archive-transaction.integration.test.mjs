@@ -69,7 +69,7 @@ const emptyStore = (state = {}) => ({
 });
 const interaction = emptyStore({ interactionTargets: [], storyInteractionTargets: [], lastInteractionPrompt: '' });
 const emptyCatalog = () => ({ schemaVersion: 1, revision: 0, records: [] });
-const world = emptyStore({ worldEvents: [], countries: [], cultivationSystemMap: {}, worldTickRuntime: {}, professionBookItemBindingState: { schemaVersion: 1, revision: 0, records: [] }, professionDefinitionLibrary: emptyCatalog(), professionQualificationLibrary: emptyCatalog(), professionCourseLibrary: emptyCatalog(), professionBookLibrary: emptyCatalog(), professionToolLibrary: emptyCatalog(), professionFacilityLibrary: emptyCatalog(), professionJobProfileLibrary: emptyCatalog(), professionQualificationIssuerRegistry: { schemaVersion: 1, revision: 0, records: [] }, professionQualificationAssessmentLedger: { schemaVersion: 1, revision: 0, records: [] } });
+const world = emptyStore({ worldEvents: [], countries: [], cultivationSystemMap: {}, worldTickRuntime: {}, professionBookItemBindingState: { schemaVersion: 1, revision: 0, records: [] }, professionDefinitionLibrary: emptyCatalog(), professionQualificationLibrary: emptyCatalog(), professionCourseLibrary: emptyCatalog(), professionBookLibrary: emptyCatalog(), professionToolLibrary: emptyCatalog(), professionFacilityLibrary: emptyCatalog(), professionJobProfileLibrary: emptyCatalog(), professionQualificationIssuerRegistry: { schemaVersion: 1, revision: 0, records: [] }, professionQualificationAssessmentLedger: { schemaVersion: 1, revision: 0, records: [] }, professionBookStudyReceiptLedger: { schemaVersion: 1, revision: 0, records: [] } });
 const journal = emptyStore({ goals: [], rumors: [], trackedGoalId: null });
 const relations = emptyStore({ edges: {} });
 const erotic = emptyStore({ cards: {} });
@@ -203,6 +203,10 @@ const stubs = {
     createEmptyProfessionQualificationAssessmentLedgerV1: () => ({ schemaVersion: 1, revision: 0, records: [] }),
     validateProfessionQualificationAssessmentLedgerV1: () => [],
   },
+  '../domain/professionBookStudyReceiptLedger': {
+    createEmptyProfessionBookStudyReceiptLedgerV1: () => ({ schemaVersion: 1, revision: 0, records: [] }),
+    validateProfessionBookStudyReceiptLedgerV1: () => [],
+  },
 };
 const originalLoad = Module._load;
 Module._load = function(request, parent, isMain) {
@@ -331,6 +335,19 @@ try {
     'failed item transaction restores the exact prior physical Book binding ledger');
   assert.equal(hasActiveTurnTransaction(), false, 'binding ledger rollback releases the transaction lock');
   assert.equal(turnHistory.snapshots.length, 3, 'rolled-back Book binding does not create an Undo entry');
+
+  // PRE-09/V522-02: completed Book-study receipts share the exact same
+  // rollback boundary as the binding and character ability mutation.
+  const bookStudyReceiptBaseline = structuredClone(world.getState().professionBookStudyReceiptLedger);
+  const bookStudyReceiptRollbackTransaction = await beginTurnTransaction('story');
+  world.setState({ professionBookStudyReceiptLedger: {
+    schemaVersion: 1, revision: 1, records: [{ testOnlyMutation: true }],
+  } });
+  await rollbackTurnTransaction(bookStudyReceiptRollbackTransaction);
+  assert.deepEqual(world.getState().professionBookStudyReceiptLedger, bookStudyReceiptBaseline,
+    'failed Book-study transaction restores the exact prior append-only receipt ledger');
+  assert.equal(hasActiveTurnTransaction(), false, 'Book-study receipt rollback releases the transaction lock');
+  assert.equal(turnHistory.snapshots.length, 3, 'rolled-back Book-study receipt does not create an Undo entry');
 
   // PRE-09/V519-01: all seven versioned Profession catalogs share the
   // same rollback boundary. A failed mutation must restore every catalog,
