@@ -932,6 +932,9 @@ jobs:
       - name: Run V515-01 PRE-09 atomic course completion receipt issuance and enrollment closure
         run: npm run test:v515-profession-course-completion-issuance
 
+      - name: Run V516-01 PRE-09 Profession Definition activation evidence gate
+        run: npm run test:v516-profession-definition-activation
+
       - name: Run V510 PRE-03 faction snapshot technique definition bundle
         run: npm run test:v510-faction-snapshot-technique-definition-bundle
 
