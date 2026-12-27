@@ -35,6 +35,7 @@ import {
     createEmptyProfessionQualificationIssuerRegistryStateV1,
     validateProfessionQualificationIssuerRegistryStateV1,
 } from '../domain/professionQualificationIssuerRegistry';
+import { createEmptyProfessionQualificationAssessmentLedgerV1, validateProfessionQualificationAssessmentLedgerV1 } from '../domain/professionQualificationAssessmentLedger';
 import { setDomainEventTransactionId, setDomainEventTransactionStatus, reconcileDomainEventTransactions, flushDomainEventJournal, getDomainEventJournalSnapshot } from './domainEventJournal';
 import { useCharacterInventoryStore } from '../stores/useCharacterInventoryStore';
 import { useSystemInventoryStore } from '../stores/useSystemInventoryStore';
@@ -167,6 +168,11 @@ async function captureSnapshot(mode: GameTurnMode): Promise<GameTurnSnapshot> {
                     ? createEmptyProfessionQualificationIssuerRegistryStateV1() : world.professionQualificationIssuerRegistry,
                 'profession-qualification-issuer-registry',
             ),
+            professionQualificationAssessmentLedger: cloneSerializable(
+                world.professionQualificationAssessmentLedger === undefined
+                    ? createEmptyProfessionQualificationAssessmentLedgerV1() : world.professionQualificationAssessmentLedger,
+                'profession-qualification-assessment-ledger',
+            ),
         },
         relations: { edges: relations.edges },
         journal: {
@@ -233,6 +239,11 @@ async function applySnapshot(snapshot: GameTurnSnapshot, reloadPortraits = true)
         : liveWorldForCourseRestore.professionQualificationIssuerRegistry === undefined
             ? createEmptyProfessionQualificationIssuerRegistryStateV1()
             : liveWorldForCourseRestore.professionQualificationIssuerRegistry;
+    const restoredProfessionQualificationAssessmentLedger = snapshot.world.professionQualificationAssessmentLedger
+        ? cloneSerializable(snapshot.world.professionQualificationAssessmentLedger, 'profession-qualification-assessment-ledger')
+        : liveWorldForCourseRestore.professionQualificationAssessmentLedger === undefined
+            ? createEmptyProfessionQualificationAssessmentLedgerV1()
+            : liveWorldForCourseRestore.professionQualificationAssessmentLedger;
     const issuerRegistryErrors = validateProfessionQualificationIssuerRegistryStateV1(
         restoredProfessionQualificationIssuerRegistry, snapshot.world.countries || [],
     );
@@ -262,6 +273,19 @@ async function applySnapshot(snapshot: GameTurnSnapshot, reloadPortraits = true)
     ];
     if (professionCatalogErrors.length) {
         throw new Error('回退快照中的 PRE-09 职业目录依赖闭合校验失败：' + professionCatalogErrors.join('|'));
+    }
+    const assessmentLedgerErrors = validateProfessionQualificationAssessmentLedgerV1(
+        restoredProfessionQualificationAssessmentLedger, {
+            countries: snapshot.world.countries || [],
+            characters: [],
+            professionDefinitionLibrary: restoredProfessionDefinitionLibrary,
+            professionQualificationLibrary: restoredProfessionQualificationLibrary,
+            professionQualificationIssuerRegistry: restoredProfessionQualificationIssuerRegistry,
+        professionQualificationAssessmentLedger: restoredProfessionQualificationAssessmentLedger,
+        },
+    );
+    if (assessmentLedgerErrors.length) {
+        throw new Error('回退快照中的职业资格考核台账校验失败：' + assessmentLedgerErrors.join('|'));
     }
     const restoredCourseOfferingState = snapshot.world.professionCourseOfferingState
         ? cloneSerializable(snapshot.world.professionCourseOfferingState, 'profession-course-offerings')
