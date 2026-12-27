@@ -1246,6 +1246,16 @@ export const useWorldStore = create<WorldState>()(
                 const issuerRegistry = get().professionQualificationIssuerRegistry === undefined ? createEmptyProfessionQualificationIssuerRegistryStateV1() : get().professionQualificationIssuerRegistry;
                 const issuerErrors = validateProfessionQualificationIssuerRegistryStateV1(issuerRegistry, normalizedCountries);
                 if (issuerErrors.length) throw new Error('PROFESSION_QUALIFICATION_ISSUER_FACTION_REFERENCE_CONFLICT:' + issuerErrors.join('|'));
+                const assessmentLedger = get().professionQualificationAssessmentLedger === undefined
+                    ? createEmptyProfessionQualificationAssessmentLedgerV1() : get().professionQualificationAssessmentLedger;
+                const assessmentErrors = validateProfessionQualificationAssessmentLedgerV1(assessmentLedger, {
+                    countries: normalizedCountries,
+                    characters: useCharacterStore.getState().getAllCharacters(),
+                    professionDefinitionLibrary: get().professionDefinitionLibrary,
+                    professionQualificationLibrary: get().professionQualificationLibrary,
+                    professionQualificationIssuerRegistry: issuerRegistry,
+                });
+                if (assessmentErrors.length) throw new Error('PROFESSION_QUALIFICATION_ASSESSMENT_FACTION_REFERENCE_CONFLICT:' + assessmentErrors.join('|'));
                 await commitWorldCommand('world.countries.set', 'world-store:set-countries', {
                     countryIds: normalizedCountries.map(country => country.id),
                     cityCount: normalizedCountries.reduce((sum, country) => sum + country.cities.length, 0),
@@ -1254,6 +1264,16 @@ export const useWorldStore = create<WorldState>()(
                     const latestIssuerRegistry = get().professionQualificationIssuerRegistry === undefined ? createEmptyProfessionQualificationIssuerRegistryStateV1() : get().professionQualificationIssuerRegistry;
                     const latestIssuerErrors = validateProfessionQualificationIssuerRegistryStateV1(latestIssuerRegistry, normalizedCountries);
                     if (latestIssuerErrors.length) throw new Error('PROFESSION_QUALIFICATION_ISSUER_FACTION_REFERENCE_CONFLICT:' + latestIssuerErrors.join('|'));
+                    const latestAssessmentLedger = get().professionQualificationAssessmentLedger === undefined
+                        ? createEmptyProfessionQualificationAssessmentLedgerV1() : get().professionQualificationAssessmentLedger;
+                    const latestAssessmentErrors = validateProfessionQualificationAssessmentLedgerV1(latestAssessmentLedger, {
+                        countries: normalizedCountries,
+                        characters: useCharacterStore.getState().getAllCharacters(),
+                        professionDefinitionLibrary: get().professionDefinitionLibrary,
+                        professionQualificationLibrary: get().professionQualificationLibrary,
+                        professionQualificationIssuerRegistry: latestIssuerRegistry,
+                    });
+                    if (latestAssessmentErrors.length) throw new Error('PROFESSION_QUALIFICATION_ASSESSMENT_FACTION_REFERENCE_CONFLICT:' + latestAssessmentErrors.join('|'));
                     set({ countries: normalizedCountries });
                 });
             },
