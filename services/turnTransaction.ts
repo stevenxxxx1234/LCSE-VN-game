@@ -20,6 +20,17 @@ import {
     validateProfessionBookItemBindingStateV1,
 } from '../domain/professionBookItemBindingRules';
 import { validateProfessionCareerCourseReferenceClosureV1 } from '../domain/professionCareerCourseReferenceClosure';
+import {
+    createEmptyProfessionDefinitionLibraryStateV1, validateProfessionDefinitionLibraryStateV1,
+    resolveCurrentProfessionDefinitionCatalogV1,
+} from '../domain/professionDefinitionLibrary';
+import { createEmptyProfessionQualificationLibraryStateV1, validateProfessionQualificationLibraryStateV1 } from '../domain/professionQualificationLibrary';
+import { createEmptyProfessionCourseLibraryStateV1, validateProfessionCourseLibraryStateV1 } from '../domain/professionCourseCatalog';
+import { createEmptyProfessionBookLibraryStateV1, validateProfessionBookLibraryStateV1 } from '../domain/professionBookCatalog';
+import { createEmptyProfessionToolLibraryStateV1, validateProfessionToolLibraryStateV1 } from '../domain/professionToolCatalog';
+import { createEmptyProfessionFacilityLibraryStateV1, validateProfessionFacilityLibraryStateV1 } from '../domain/professionFacilityCatalog';
+import { createEmptyProfessionJobProfileLibraryStateV1, validateProfessionJobProfileLibraryStateV1 } from '../domain/professionJobProfileLibrary';
+import { validateProfessionJobProfileReferencesV1 } from '../domain/professionJobProfileReferenceBindings';
 import { setDomainEventTransactionId, setDomainEventTransactionStatus, reconcileDomainEventTransactions, flushDomainEventJournal, getDomainEventJournalSnapshot } from './domainEventJournal';
 import { useCharacterInventoryStore } from '../stores/useCharacterInventoryStore';
 import { useSystemInventoryStore } from '../stores/useSystemInventoryStore';
@@ -126,6 +137,27 @@ async function captureSnapshot(mode: GameTurnMode): Promise<GameTurnSnapshot> {
                     ? createEmptyProfessionBookItemBindingStateV1() : world.professionBookItemBindingState,
                 'profession-book-item-bindings',
             ),
+            professionDefinitionLibrary: cloneSerializable(
+                world.professionDefinitionLibrary || createEmptyProfessionDefinitionLibraryStateV1(), 'profession-definitions',
+            ),
+            professionQualificationLibrary: cloneSerializable(
+                world.professionQualificationLibrary || createEmptyProfessionQualificationLibraryStateV1(), 'profession-qualifications',
+            ),
+            professionCourseLibrary: cloneSerializable(
+                world.professionCourseLibrary || createEmptyProfessionCourseLibraryStateV1(), 'profession-courses',
+            ),
+            professionBookLibrary: cloneSerializable(
+                world.professionBookLibrary || createEmptyProfessionBookLibraryStateV1(), 'profession-books',
+            ),
+            professionToolLibrary: cloneSerializable(
+                world.professionToolLibrary || createEmptyProfessionToolLibraryStateV1(), 'profession-tools',
+            ),
+            professionFacilityLibrary: cloneSerializable(
+                world.professionFacilityLibrary || createEmptyProfessionFacilityLibraryStateV1(), 'profession-facilities',
+            ),
+            professionJobProfileLibrary: cloneSerializable(
+                world.professionJobProfileLibrary || createEmptyProfessionJobProfileLibraryStateV1(), 'profession-job-profiles',
+            ),
         },
         relations: { edges: relations.edges },
         journal: {
@@ -163,6 +195,54 @@ async function applySnapshot(snapshot: GameTurnSnapshot, reloadPortraits = true)
     // Validate the entire cross-store snapshot before touching any live store.
     assertValidTurnSnapshot(snapshot);
     const liveWorldForCourseRestore = useWorldStore.getState();
+    // Older snapshots do not carry the PRE-09 catalog bundle. In that case
+    // preserve the current libraries rather than erasing definitions created
+    // after the historical snapshot was written.
+    const restoredProfessionDefinitionLibrary = snapshot.world.professionDefinitionLibrary
+        ? cloneSerializable(snapshot.world.professionDefinitionLibrary, 'profession-definitions')
+        : liveWorldForCourseRestore.professionDefinitionLibrary || createEmptyProfessionDefinitionLibraryStateV1();
+    const restoredProfessionQualificationLibrary = snapshot.world.professionQualificationLibrary
+        ? cloneSerializable(snapshot.world.professionQualificationLibrary, 'profession-qualifications')
+        : liveWorldForCourseRestore.professionQualificationLibrary || createEmptyProfessionQualificationLibraryStateV1();
+    const restoredProfessionCourseLibrary = snapshot.world.professionCourseLibrary
+        ? cloneSerializable(snapshot.world.professionCourseLibrary, 'profession-courses')
+        : liveWorldForCourseRestore.professionCourseLibrary || createEmptyProfessionCourseLibraryStateV1();
+    const restoredProfessionBookLibrary = snapshot.world.professionBookLibrary
+        ? cloneSerializable(snapshot.world.professionBookLibrary, 'profession-books')
+        : liveWorldForCourseRestore.professionBookLibrary || createEmptyProfessionBookLibraryStateV1();
+    const restoredProfessionToolLibrary = snapshot.world.professionToolLibrary
+        ? cloneSerializable(snapshot.world.professionToolLibrary, 'profession-tools')
+        : liveWorldForCourseRestore.professionToolLibrary || createEmptyProfessionToolLibraryStateV1();
+    const restoredProfessionFacilityLibrary = snapshot.world.professionFacilityLibrary
+        ? cloneSerializable(snapshot.world.professionFacilityLibrary, 'profession-facilities')
+        : liveWorldForCourseRestore.professionFacilityLibrary || createEmptyProfessionFacilityLibraryStateV1();
+    const restoredProfessionJobProfileLibrary = snapshot.world.professionJobProfileLibrary
+        ? cloneSerializable(snapshot.world.professionJobProfileLibrary, 'profession-job-profiles')
+        : liveWorldForCourseRestore.professionJobProfileLibrary || createEmptyProfessionJobProfileLibraryStateV1();
+    const professionCatalogErrors = [
+        ...validateProfessionDefinitionLibraryStateV1(restoredProfessionDefinitionLibrary),
+        ...validateProfessionQualificationLibraryStateV1(
+            restoredProfessionQualificationLibrary,
+            resolveCurrentProfessionDefinitionCatalogV1(restoredProfessionDefinitionLibrary, { includeRetired: true }),
+        ),
+        ...validateProfessionCourseLibraryStateV1(restoredProfessionCourseLibrary, restoredProfessionDefinitionLibrary),
+        ...validateProfessionBookLibraryStateV1(restoredProfessionBookLibrary, restoredProfessionDefinitionLibrary),
+        ...validateProfessionToolLibraryStateV1(restoredProfessionToolLibrary, restoredProfessionDefinitionLibrary),
+        ...validateProfessionFacilityLibraryStateV1(restoredProfessionFacilityLibrary, restoredProfessionDefinitionLibrary),
+        ...validateProfessionJobProfileLibraryStateV1(restoredProfessionJobProfileLibrary, restoredProfessionDefinitionLibrary),
+        ...validateProfessionJobProfileReferencesV1({
+            professionDefinitionLibrary: restoredProfessionDefinitionLibrary,
+            professionQualificationLibrary: restoredProfessionQualificationLibrary,
+            professionCourseLibrary: restoredProfessionCourseLibrary,
+            professionFacilityLibrary: restoredProfessionFacilityLibrary,
+            professionBookLibrary: restoredProfessionBookLibrary,
+            professionToolLibrary: restoredProfessionToolLibrary,
+            professionJobProfileLibrary: restoredProfessionJobProfileLibrary,
+        }),
+    ];
+    if (professionCatalogErrors.length) {
+        throw new Error('回退快照中的 PRE-09 职业目录依赖闭合校验失败：' + professionCatalogErrors.join('|'));
+    }
     const restoredCourseOfferingState = snapshot.world.professionCourseOfferingState
         ? cloneSerializable(snapshot.world.professionCourseOfferingState, 'profession-course-offerings')
         : createEmptyProfessionCourseOfferingStateV1();
@@ -171,8 +251,8 @@ async function applySnapshot(snapshot: GameTurnSnapshot, reloadPortraits = true)
         : createEmptyProfessionBookItemBindingStateV1();
     const bookBindingErrors = validateProfessionBookItemBindingStateV1(
         restoredBookItemBindingState,
-        liveWorldForCourseRestore.professionBookLibrary,
-        liveWorldForCourseRestore.professionDefinitionLibrary,
+        restoredProfessionBookLibrary,
+        restoredProfessionDefinitionLibrary,
     );
     if (bookBindingErrors.length) {
         throw new Error('回退快照中的职业实体书绑定账本与当前不可变目录不一致：' + bookBindingErrors.join('|'));
@@ -204,8 +284,8 @@ async function applySnapshot(snapshot: GameTurnSnapshot, reloadPortraits = true)
     });
     const careerCourseClosure = validateProfessionCareerCourseReferenceClosureV1({
         characters: normalizedSnapshotCharacters,
-        professionDefinitionLibrary: liveWorldForCourseRestore.professionDefinitionLibrary,
-        professionCourseLibrary: liveWorldForCourseRestore.professionCourseLibrary,
+        professionDefinitionLibrary: restoredProfessionDefinitionLibrary,
+        professionCourseLibrary: restoredProfessionCourseLibrary,
         offeringState: restoredCourseOfferingState,
         nowWorldHours: snapshot.game.gameTimeInHours,
     });
@@ -265,6 +345,13 @@ async function applySnapshot(snapshot: GameTurnSnapshot, reloadPortraits = true)
         techniqueTemplateExamples: cloneSerializable(snapshot.world.techniqueTemplateExamples || [], 'technique-template-examples'),
         professionCourseOfferingState: restoredCourseOfferingState,
         professionBookItemBindingState: restoredBookItemBindingState,
+        professionDefinitionLibrary: restoredProfessionDefinitionLibrary,
+        professionQualificationLibrary: restoredProfessionQualificationLibrary,
+        professionCourseLibrary: restoredProfessionCourseLibrary,
+        professionBookLibrary: restoredProfessionBookLibrary,
+        professionToolLibrary: restoredProfessionToolLibrary,
+        professionFacilityLibrary: restoredProfessionFacilityLibrary,
+        professionJobProfileLibrary: restoredProfessionJobProfileLibrary,
     });
     useRelationStore.setState({ edges: cloneSerializable(persistentGraph.relationEdges, 'relations') });
     useJournalStore.setState({
