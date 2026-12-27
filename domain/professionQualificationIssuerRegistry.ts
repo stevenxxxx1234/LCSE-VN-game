@@ -256,6 +256,8 @@ export function resolveProfessionQualificationIssuerSnapshotV1(
     .find(row => row.issuerId === issuerId);
   if (!current) throw new Error('PROFESSION_QUALIFICATION_ISSUER_NOT_REGISTERED');
   if (current.issuerKind !== expectedKind) throw new Error('PROFESSION_QUALIFICATION_ISSUER_KIND_MISMATCH');
+  if (current.status === 'suspended') throw new Error('PROFESSION_QUALIFICATION_ISSUER_SUSPENDED');
+  if (current.status === 'revoked') throw new Error('PROFESSION_QUALIFICATION_ISSUER_REVOKED');
   return {
     kind: current.issuerKind,
     issuerId: current.issuerId,
