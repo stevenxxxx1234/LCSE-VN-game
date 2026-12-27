@@ -8,17 +8,11 @@ const professionLibrary=require('../.test-build/domain/professionDefinitionLibra
 const courseLibraryModule=require('../.test-build/domain/professionCourseCatalog.js');
 const seed=professionCatalog.PROFESSION_DEFINITION_CATALOG_V1.find(row=>row.id==='profession.life.legal-services');
 assert.ok(seed);
-const professionId='profession.custom.v514-03',courseId='course.custom.v514-03',bookCourseId='course.custom.v514-03.book-required';
-const professionDefinition={...structuredClone(seed),id:professionId,lifecycle:'active',
-  courseIds:[courseId,bookCourseId],bookIds:['book.required'],
-  skillTree:{nodes:seed.skillTree.nodes.map(row=>({...row}))},
-  provenance:{sourceKind:'player-authored',sourceId:professionId,createdUnderCatalogVersion:1}};
-const professionState=professionLibrary.createProfessionDefinitionV1(
-  professionLibrary.createEmptyProfessionDefinitionLibraryStateV1(),
-  {definition:professionDefinition,source:'manual',createdAtWorldHours:1});
-const profession=professionLibrary.resolveCurrentProfessionDefinitionCatalogV1(professionState)
-  .find(row=>row.id===professionId);
-assert.ok(profession);
+const professionId=seed.id,courseId='course.custom.v514-03',bookCourseId='course.custom.v514-03.book-required';
+const professionState=professionLibrary.createEmptyProfessionDefinitionLibraryStateV1();
+// Use an existing immutable active seed Profession; PRE-09 must not bypass the
+// library's rule that player-authored Profession creation starts as draft/proposed.
+const profession=structuredClone(seed);
 const makeCourse=(id,requiredBookIds=[])=>({schemaVersion:1,definitionVersion:1,id,displayName:id,
   description:'V514-03 offering service test',lifecycle:'draft',professionDefinitionId:professionId,
   professionDefinitionVersion:1,careerTrack:profession.careerTrack,courseKind:'foundation',minimumCareerGrade:1,
