@@ -47,14 +47,14 @@ try {
   assert.equal(valid.ok, true, valid.error || 'registered and accredited issuer history survives SaveBundle validation');
 
   const missingFaction = structuredClone(withAccredited);
-  const invalid = save.validateSaveBundle(makeBundle({
+  assert.throws(() => makeBundle({
     professionQualificationIssuerRegistry: missingFaction,
     countries: [],
-  }));
-  assert.equal(invalid.ok, false, 'issuer history cannot point to a missing Faction identity');
+  }), /professionQualificationIssuerRegistry/u,
+  'issuer history cannot point to a missing Faction identity');
 
-  const nullState = save.validateSaveBundle(makeBundle({ professionQualificationIssuerRegistry: null }));
-  assert.equal(nullState.ok, false, 'null issuer registry must fail closed');
+  assert.throws(() => makeBundle({ professionQualificationIssuerRegistry: null }),
+    /professionQualificationIssuerRegistry/u, 'null issuer registry must fail closed');
 
   console.log('PRE-09/V520-01 issuer registry SaveBundle persistence, legacy compatibility and Faction reference closure — PASS');
 } finally {
