@@ -27,6 +27,13 @@ const STATUS_LABEL: Record<string, string> = {
   suspended: '认证暂停',
   revoked: '认证已吊销',
 };
+const ACTION_LABEL: Record<string, string> = {
+  register: '登记',
+  accredit: '认证',
+  suspend: '暂停',
+  reinstate: '恢复',
+  revoke: '吊销',
+};
 
 export function ProfessionQualificationIssuerRegistryPanel({
   onClose,
@@ -49,6 +56,7 @@ export function ProfessionQualificationIssuerRegistryPanel({
   }, [registry, countries]);
   const selectedFaction = factions.find(row => row.id === selectedFactionId);
   const current = projections.find(row => row.issuerId === selectedFactionId);
+  const history = registry.records.filter(row => row.issuerId === selectedFactionId).slice().reverse();
   const canSubmit = !!protagonistId && !!selectedFaction && reason.trim().length >= 3 && !busy;
 
   const runMutation = async (action: ProfessionQualificationIssuerRegistryActionV1) => {
@@ -112,6 +120,15 @@ export function ProfessionQualificationIssuerRegistryPanel({
             <div><span className="text-slate-400">稳定主体：</span>{selectedFaction.name} <span className="text-slate-500">({selectedFaction.id})</span></div>
             <div className="mt-1"><span className="text-slate-400">认证状态：</span>{current ? STATUS_LABEL[current.status] : '尚未登记'}</div>
             {current && <div className="mt-1"><span className="text-slate-400">机构类型：</span>{ISSUER_KINDS.find(kind => kind.value === current.issuerKind)?.label || current.issuerKind} · <span className="text-slate-400">版本：</span>{current.version}</div>}
+            {history.length > 0 && <div className="mt-3 border-t border-slate-700 pt-2">
+              <div className="mb-1 text-xs font-semibold text-slate-300">追加式认证历史</div>
+              <div className="max-h-32 space-y-2 overflow-y-auto">
+                {history.map(event => <div key={event.requestId} className="rounded bg-slate-950/70 px-2 py-1 text-xs">
+                  <div className="flex flex-wrap justify-between gap-2"><span>{ACTION_LABEL[event.action]} · {STATUS_LABEL[event.status]}</span><span className="text-slate-500">v{event.version} · {event.changedAtWorldHours}h</span></div>
+                  <p className="mt-1 text-slate-400">{event.reason}</p>
+                </div>)}
+              </div>
+            </div>}
           </div>
         )}
 
