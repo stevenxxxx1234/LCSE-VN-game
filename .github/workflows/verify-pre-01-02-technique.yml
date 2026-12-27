@@ -12,6 +12,8 @@ on:
       - tests/pre09-res06-profession-book-item-binding.test.mjs
       - tests/pre09-res06-profession-book-binding-service.test.mjs
       - tests/pre09-res06-book-binding-save-bundle.test.mjs
+      - tests/pre09-res06-book-binding-ui.test.mjs
+      - components/ProfessionResourceLibraryPanel.tsx
       - docs/engineering/PRE_V20_72_PRE09_PHYSICAL_BOOK_ITEM_BINDING_LEDGER_RES06.md
       - domain/dualCultivationSceneRules.ts
       - domain/gameActionContract.ts
@@ -956,6 +958,9 @@ jobs:
 
       - name: Run RES-06-R4 PRE-09 WorldState and SaveBundle ledger persistence
         run: npm run test:pre09-res06-book-binding-save-bundle
+
+      - name: Run RES-06-R5 PRE-09 physical Book binding UI authority boundary
+        run: npm run test:pre09-res06-book-binding-ui
 
       - name: Run V510 PRE-03 faction snapshot technique definition bundle
         run: npm run test:v510-faction-snapshot-technique-definition-bundle
