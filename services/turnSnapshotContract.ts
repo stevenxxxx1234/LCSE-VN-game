@@ -6,6 +6,17 @@ import { validateTechniqueDefinitionRecord, type TechniqueDefinitionRecord } fro
 import { validateTechniqueTemplateExampleRecord, type TechniqueTemplateExampleRecord } from '../domain/techniqueTemplateExamples';
 import type { ProfessionCourseOfferingStateV1 } from '../domain/professionCourseOfferingRuntime';
 import {
+    validateProfessionDefinitionLibraryStateV1, resolveCurrentProfessionDefinitionCatalogV1,
+    type ProfessionDefinitionLibraryStateV1,
+} from '../domain/professionDefinitionLibrary';
+import { validateProfessionQualificationLibraryStateV1, type ProfessionQualificationLibraryStateV1 } from '../domain/professionQualificationLibrary';
+import { validateProfessionCourseLibraryStateV1, type ProfessionCourseLibraryStateV1 } from '../domain/professionCourseCatalog';
+import { validateProfessionBookLibraryStateV1, type ProfessionBookLibraryStateV1 } from '../domain/professionBookCatalog';
+import { validateProfessionToolLibraryStateV1, type ProfessionToolLibraryStateV1 } from '../domain/professionToolCatalog';
+import { validateProfessionFacilityLibraryStateV1, type ProfessionFacilityLibraryStateV1 } from '../domain/professionFacilityCatalog';
+import { validateProfessionJobProfileLibraryStateV1, type ProfessionJobProfileLibraryStateV1 } from '../domain/professionJobProfileLibrary';
+import { validateProfessionJobProfileReferencesV1 } from '../domain/professionJobProfileReferenceBindings';
+import {
     validateProfessionBookItemBindingStateShapeV1,
     type ProfessionBookItemBindingStateV1,
 } from '../domain/professionBookItemBindingRules';
@@ -37,7 +48,7 @@ export interface GameTurnSnapshot {
     characterInventories?: { inventories: Record<string, Item[]> };
     /** Added with the system-owned item pool; absent in older snapshots. */
     systemInventory?: { inventory: Item[] };
-    world: { worldEvents: WorldEvent[]; countries: Country[]; cultivationSystemMap: Record<string, number>; worldTickRuntime?: WorldTickRuntimeState; techniqueLibrary?: TechniqueDefinitionRecord[]; techniqueTemplateExamples?: TechniqueTemplateExampleRecord[]; professionCourseOfferingState?: ProfessionCourseOfferingStateV1; professionBookItemBindingState?: ProfessionBookItemBindingStateV1 };
+    world: { worldEvents: WorldEvent[]; countries: Country[]; cultivationSystemMap: Record<string, number>; worldTickRuntime?: WorldTickRuntimeState; techniqueLibrary?: TechniqueDefinitionRecord[]; techniqueTemplateExamples?: TechniqueTemplateExampleRecord[]; professionCourseOfferingState?: ProfessionCourseOfferingStateV1; professionBookItemBindingState?: ProfessionBookItemBindingStateV1; professionDefinitionLibrary?: ProfessionDefinitionLibraryStateV1; professionQualificationLibrary?: ProfessionQualificationLibraryStateV1; professionCourseLibrary?: ProfessionCourseLibraryStateV1; professionBookLibrary?: ProfessionBookLibraryStateV1; professionToolLibrary?: ProfessionToolLibraryStateV1; professionFacilityLibrary?: ProfessionFacilityLibraryStateV1; professionJobProfileLibrary?: ProfessionJobProfileLibraryStateV1 };
     relations: { edges: Record<string, unknown> };
     journal: { goals: Goal[]; rumors: Rumor[]; trackedGoalId: string | null };
     eroticStatus: { cards: Record<string, EroticStatusCard> };
@@ -133,6 +144,45 @@ export function validateTurnSnapshotShape(value: unknown): value is GameTurnSnap
     // Added with PRE-09/RES-06; old snapshots omit the field and restore to an empty ledger.
     if (world.professionBookItemBindingState !== undefined
         && validateProfessionBookItemBindingStateShapeV1(world.professionBookItemBindingState).length > 0) return false;
+
+    // PRE-09 versioned catalogs form one dependency bundle. New snapshots carry
+    // all seven together so a failed catalog command can roll back atomically.
+    // Historical snapshots omit the whole bundle and remain readable.
+    const professionCatalogFields = [
+        'professionDefinitionLibrary', 'professionQualificationLibrary', 'professionCourseLibrary',
+        'professionBookLibrary', 'professionToolLibrary', 'professionFacilityLibrary',
+        'professionJobProfileLibrary',
+    ] as const;
+    const presentProfessionCatalogFields = professionCatalogFields.filter(field => world[field] !== undefined);
+    if (presentProfessionCatalogFields.length !== 0 && presentProfessionCatalogFields.length !== professionCatalogFields.length) {
+        return false;
+    }
+    if (presentProfessionCatalogFields.length === professionCatalogFields.length) {
+        const professionLibrary = world.professionDefinitionLibrary as ProfessionDefinitionLibraryStateV1;
+        const qualificationLibrary = world.professionQualificationLibrary as ProfessionQualificationLibraryStateV1;
+        const courseLibrary = world.professionCourseLibrary as ProfessionCourseLibraryStateV1;
+        const bookLibrary = world.professionBookLibrary as ProfessionBookLibraryStateV1;
+        const toolLibrary = world.professionToolLibrary as ProfessionToolLibraryStateV1;
+        const facilityLibrary = world.professionFacilityLibrary as ProfessionFacilityLibraryStateV1;
+        const jobProfileLibrary = world.professionJobProfileLibrary as ProfessionJobProfileLibraryStateV1;
+        if (validateProfessionDefinitionLibraryStateV1(professionLibrary).length > 0) return false;
+        const professions = resolveCurrentProfessionDefinitionCatalogV1(professionLibrary, { includeRetired: true });
+        if (validateProfessionQualificationLibraryStateV1(qualificationLibrary, professions).length > 0
+            || validateProfessionCourseLibraryStateV1(courseLibrary, professionLibrary).length > 0
+            || validateProfessionBookLibraryStateV1(bookLibrary, professionLibrary).length > 0
+            || validateProfessionToolLibraryStateV1(toolLibrary, professionLibrary).length > 0
+            || validateProfessionFacilityLibraryStateV1(facilityLibrary, professionLibrary).length > 0
+            || validateProfessionJobProfileLibraryStateV1(jobProfileLibrary, professionLibrary).length > 0) return false;
+        if (validateProfessionJobProfileReferencesV1({
+            professionDefinitionLibrary: professionLibrary,
+            professionQualificationLibrary: qualificationLibrary,
+            professionCourseLibrary: courseLibrary,
+            professionFacilityLibrary: facilityLibrary,
+            professionBookLibrary: bookLibrary,
+            professionToolLibrary: toolLibrary,
+            professionJobProfileLibrary: jobProfileLibrary,
+        }).length > 0) return false;
+    }
 
     // Optional for snapshots created before PRE-03 introduced the canonical
     // technique library. When present, every immutable definition/version must
