@@ -1,7 +1,7 @@
 # PRE-09/V518-01 — Profession Qualification Definition Activation Evidence Gate
 
 ## Status
-Implementation, isolated domain test, WorldStore command wiring, explicit protagonist UI action and blocking workflow gate committed. **CI acceptance pending**; do not mark accepted until the dedicated test and complete workflow pass.
+**Accepted — full CI verified.** Run #1110 / `52041116638`, commit `43733b732301736800bf5d77116f838a0dc6b23ae595904c4557213450aa2ff8`: 149/149 workflow steps passed, including V518-01, full TypeScript check, production build and existing dual-mode/transaction/persistence/NPC regressions.
 
 ## Why this unit exists
 V475/V476 intentionally create immutable Qualification Definitions as `draft` or `proposed` metadata. The ordinary update path rejects a direct transition to `active` with `ACTIVATION_REQUIRES_EVIDENCE_GATE`, while V475 eligibility/credential issuance requires an active Qualification Definition. No dedicated activation command existed. This unit closes that missing lifecycle transition without issuing a Character credential.
