@@ -19,6 +19,7 @@ import {
   type ProfessionQualificationEvaluationV1,
 } from './professionQualificationRules';
 import {
+  resolveCharacterProfessionCareerProgressionV1,
   resolveProfessionSkillNodeEvidenceV1,
 } from './professionCareerProgressionRules';
 import {
@@ -333,6 +334,31 @@ export function resolveProfessionQualificationEvidenceV1(
     return failure('BLOCKED', characterId, professionId, qualificationId, ['PROFESSION_QUALIFICATION_CONTEXT_NOT_ACTIVE_OR_LINKED']);
   }
 
+  // Career-tier eligibility is derived from the character's version-bound
+  // progression record; a caller-supplied tier is not authoritative evidence.
+  const careerProgression = resolveCharacterProfessionCareerProgressionV1(
+    input.character, profession.id, profession.definitionVersion,
+  );
+  if (qualification.minimumCareerTier !== undefined && !careerProgression) {
+    return failure('UNKNOWN', characterId, professionId, qualificationId, [
+      'PROFESSION_QUALIFICATION_CAREER_PROGRESSION_NOT_MATERIALIZED',
+    ]);
+  }
+  // Character is the active world-person aggregate. The current Character
+  // schema has no persisted death flag; honor an explicit extension if present.
+  const explicitLifeStatus = (input.character as Character & { lifeStatus?: unknown }).lifeStatus;
+  if (explicitLifeStatus !== undefined && explicitLifeStatus !== 'alive') {
+    return failure('BLOCKED', characterId, professionId, qualificationId, [
+      'PROFESSION_QUALIFICATION_CHARACTER_NOT_ALIVE',
+    ]);
+  }
+  const evaluationCharacter = {
+    characterId,
+    gender: input.character.gender,
+    lifeStatus: 'alive',
+    ...(careerProgression ? { currentCareerTier: careerProgression.currentCareerGrade } : {}),
+  };
+
   const issuerErrors = validateProfessionQualificationIssuerRegistryStateV1(
     input.professionQualificationIssuerRegistry, input.countries,
   );
@@ -437,7 +463,7 @@ export function resolveProfessionQualificationEvidenceV1(
   const evaluation = evaluateProfessionQualificationEvidenceV1({
     definition: qualification,
     profession,
-    character: input.character,
+    character: evaluationCharacter,
     issuer,
     evidence,
     existingCredentials: credentialLedger.credentials,
