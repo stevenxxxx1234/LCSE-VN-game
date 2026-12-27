@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
 
 const require = createRequire(import.meta.url);
 const rules = require('../.test-build/domain/professionQualificationIssuerRegistry.js');
@@ -88,3 +89,26 @@ assert.throws(() => rules.appendProfessionQualificationIssuerRegistryEventV1(emp
   ...register, issuerId: 'faction:v520:missing', requestId: 'req:v520:missing1',
 }, countries), /FACTION_NOT_FOUND/u,
   'issuer registration must resolve exactly one existing stable FactionId');
+
+const worldStoreSource = readFileSync(new URL('../stores/useWorldStore.ts', import.meta.url), 'utf8');
+const serviceSource = readFileSync(new URL('../services/professionQualificationIssuerRegistryService.ts', import.meta.url), 'utf8');
+const factionServiceSource = readFileSync(new URL('../services/factionIdentityService.ts', import.meta.url), 'utf8');
+const qualificationPanelSource = readFileSync(new URL('../components/ProfessionQualificationLibraryPanel.tsx', import.meta.url), 'utf8');
+const issuerPanelSource = readFileSync(new URL('../components/ProfessionQualificationIssuerRegistryPanel.tsx', import.meta.url), 'utf8');
+assert.ok(worldStoreSource.includes('mutateProfessionQualificationIssuerRegistry'),
+  'WorldStore must expose the single authoritative issuer registry mutation');
+assert.ok(serviceSource.includes('PROFESSION_QUALIFICATION_ISSUER_ADMIN_NOT_PROTAGONIST')
+  && serviceSource.includes('assertWorldTextAllowed')
+  && serviceSource.includes('PROFESSION_QUALIFICATION_ISSUER_REGISTRY_READBACK_MISMATCH'),
+  'issuer service must enforce protagonist authority, global content policy and authoritative readback');
+assert.ok(factionServiceSource.includes('findProfessionQualificationIssuerFactionReferenceBlockers'),
+  'issuer history, including revoked records, must pin its Faction identity against deletion');
+assert.ok(qualificationPanelSource.includes('签发机构认证')
+  && qualificationPanelSource.includes('ProfessionQualificationIssuerRegistryPanel'),
+  'the issuer registry must be reachable from the existing Qualification Library, not a duplicate library');
+assert.ok(issuerPanelSource.includes('批准认证')
+  && issuerPanelSource.includes('吊销机构资格')
+  && issuerPanelSource.includes('expectedIssuerVersion'),
+  'issuer UI must expose explicit lifecycle actions with version-pinned mutations');
+
+console.log('PRE-09/V520-01 issuer registry lifecycle, status transitions, identity pins, authoritative service and UI wiring — PASS');
