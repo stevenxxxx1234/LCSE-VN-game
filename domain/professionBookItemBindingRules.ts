@@ -213,7 +213,7 @@ export function resolveProfessionBookEnrollmentEvidenceV1(input:{
   state:ProfessionBookItemBindingStateV1;bookLibrary:ProfessionBookLibraryStateV1;
   professionLibrary:ProfessionDefinitionLibraryStateV1;requiredBookIds:readonly string[];
   ownedItems:readonly Item[];allItems:readonly Item[];
-}):ProfessionBookItemBindingResolutionV1 {
+}):ProfessionBookEnrollmentEvidenceResolutionV1 {
   const errors=validateProfessionBookItemBindingStateV1(input.state,input.bookLibrary,input.professionLibrary);
   if(errors.length)return {status:'CONFLICT',ownedBookIds:[],reasons:errors};
   const activeBooks=resolveCurrentProfessionBookCatalogV1(input.bookLibrary,input.professionLibrary)
@@ -225,10 +225,10 @@ export function resolveProfessionBookEnrollmentEvidenceV1(input:{
     const bindings=resolveCurrentProfessionBookItemBindingsV1(input.state)
       .filter(row=>row.bookDefinitionId===bookId&&row.bookDefinitionVersion===book.definitionVersion);
     if(!bindings.length){unknown.push('PROFESSION_BOOK_ITEM_BINDING_NOT_MATERIALIZED:'+bookId);continue;}
-    let validOwned=false,validExisting=false;
+    let validOwned=false,validExisting=false,missingBindingItem=false;
     for(const binding of bindings){
       const all=input.allItems.filter(item=>item.id===binding.itemId);
-      if(all.length!==1){unknown.push('PROFESSION_BOOK_ITEM_INSTANCE_NOT_UNIQUE:'+binding.itemId);continue;}
+      if(all.length!==1){missingBindingItem=true;continue;}
       const item=all[0];
       try{
         if(fingerprintProfessionBookPhysicalItemV1(item)!==binding.itemFingerprint){conflicts.push('PROFESSION_BOOK_ITEM_FINGERPRINT_CONFLICT:'+binding.itemId);continue;}
