@@ -92,6 +92,7 @@ export type GameCommandType =
   | 'world.profession-qualification-library.create'
   | 'world.profession-qualification-library.bulk-create'
   | 'world.profession-qualification-library.update'
+  | 'world.profession-qualification-library.activate'
   | 'world.profession-qualification-library.duplicate'
   | 'world.profession-qualification-library.retire'
   | 'world.profession-course-library.create'
@@ -243,6 +244,7 @@ export const GAME_COMMAND_TYPES: readonly GameCommandType[] = [
   'world.profession-job-profile-library.activate',
   'world.profession-library.activate',
   'world.profession-course-library.activate',
+  'world.profession-qualification-library.activate',
   'world.technique-library.create', 'world.technique-library.bulk-create', 'world.technique-library.snapshot-import', 'world.technique-library.update', 'world.technique-library.duplicate',
   'world.technique-library.retire', 'world.technique-library.delete',
   'world.technique-example.create', 'world.technique-example.update', 'world.technique-example.duplicate',
