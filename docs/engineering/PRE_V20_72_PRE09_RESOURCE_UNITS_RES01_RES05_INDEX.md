@@ -9,7 +9,7 @@ Checkpoint branch: `feature/pre-01-02-technique-progression`. This index identif
 | PRE-09/RES-03 | 18dce2f3b8e7309384ac76cc774179c1f988d8ab028901baa458b6d8dbcf2d98 | Job Profile book/tool reference resolution | tests/pre09-res03-job-profile-book-tool-bindings.test.mjs |
 | PRE-09/RES-04 | 0ad77283059b420b90929412f4ba1a84ee9ba3570f6b0c9105158d5c0cf3500d | Shared metadata editor and profession library entry points | tests/pre09-res04-resource-library-ui.test.mjs |
 | PRE-09/RES-05 | 7297cede4d3b01dc3b9b156406987ab17218c5ec86cd1b12d52881ee804a49f6 | Course/facility/qualification resource reference inspection | tests/pre09-res05-resource-consumer-bindings.test.mjs |
-| PRE-09/RES-06 | da897b7f4772 (domain rules); 0e31779a6457 (ownership fail-closed); 40e36b183ac5 (fingerprint/chronology) | Append-only binding of existing physical Profession Book item IDs to exact active Book/Profession versions; enrollment evidence resolver | tests/pre09-res06-profession-book-item-binding.test.mjs (full workflow pending) |
+| PRE-09/RES-06 | da897b7f4772 (domain rules); 0e31779a6457 (ownership fail-closed); 40e36b183ac5 (fingerprint/chronology) | Append-only physical Profession Book binding, inventory-authoritative item.transaction service, WorldState/SaveBundle persistence and fail-closed enrollment evidence resolver | tests/pre09-res06-profession-book-item-binding.test.mjs; tests/pre09-res06-profession-book-binding-service.test.mjs; tests/pre09-res06-book-binding-save-bundle.test.mjs (full workflow pending) |
 
 ## Corrections and verification
 - RES-01 test/factory/policy corrections: c86320d74b3a2fd253f9cd7e13790860f243e87eafd411bdb1df002a2ace5652, e3bfb90fa33783e8c4cc611c042dd82b6022eb66bb580c4ddfee541afb226d2d. CI run 51880522646 succeeded for the latter only.
@@ -21,6 +21,6 @@ Checkpoint branch: `feature/pre-01-02-technique-progression`. This index identif
 
 
 ## RES-06 acceptance boundary
-- RES-06 is registered as a separate physical-item binding unit. The pure domain ledger and isolated test gate exist; its current status remains **pending full CI and authoritative integration**.
-- Do not mark RES-06 accepted until WorldState/SaveBundle persistence, inventory-authoritative WorldStore command, item-transfer/undo/readback safety and Course/Qualification evidence integration are verified.
+- RES-06 is registered as a separate physical-item binding unit. The domain ledger, inventory-authoritative transaction service, WorldState/SaveBundle persistence and isolated regression gates exist; its current status remains **pending full CI and Course/Qualification evidence integration**.
+- Do not mark RES-06 accepted until full CI, TurnTransaction rollback/readback, item-transfer/undo safety and Course/Qualification evidence integration are verified.
 - RES-06 extends RES-01–05; it does not replace their metadata catalogs or the existing NPC book-study and technique-book progression systems.
