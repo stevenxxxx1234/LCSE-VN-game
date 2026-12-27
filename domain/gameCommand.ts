@@ -96,6 +96,7 @@ export type GameCommandType =
   | 'world.profession-qualification-library.duplicate'
   | 'world.profession-qualification-library.retire'
   | 'world.profession-qualification-issuer-registry.mutate'
+  | 'world.profession-qualification-assessment.record'
   | 'world.profession-course-library.create'
   | 'world.profession-course-library.bulk-create'
   | 'world.profession-course-library.update'
