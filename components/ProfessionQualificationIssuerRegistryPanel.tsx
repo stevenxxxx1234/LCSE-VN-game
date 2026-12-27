@@ -7,8 +7,8 @@ import {
   createEmptyProfessionQualificationIssuerRegistryStateV1,
   resolveCurrentProfessionQualificationIssuerRegistryV1,
   type ProfessionQualificationIssuerRegistryActionV1,
-  type ProfessionQualificationIssuerKindV1,
 } from '../domain/professionQualificationIssuerRegistry';
+import type { ProfessionQualificationIssuerKindV1 } from '../domain/professionQualificationRules';
 
 interface ProfessionQualificationIssuerRegistryPanelProps {
   onClose?: () => void;
