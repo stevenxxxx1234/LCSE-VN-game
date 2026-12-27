@@ -7,6 +7,8 @@ on:
     paths:
       - tests/v495-profession-private-service-target.test.mjs
       - domain/professionBookItemBindingRules.ts
+      - services/itemTransactionService.ts
+      - tests/v237-system-inventory.test.mjs
       - services/professionBookItemBindingService.ts
       - domain/saveBundleContract.ts
       - tests/pre09-res06-profession-book-item-binding.test.mjs
