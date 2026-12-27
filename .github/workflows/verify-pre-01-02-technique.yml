@@ -961,6 +961,8 @@ jobs:
         run: npm run test:v521-profession-qualification-assessment-ledger
       - name: Run PRE-09/V521-02 transactional assessment service and SaveBundle/TurnSnapshot persistence
         run: npm run test:v521-profession-qualification-assessment-service
+      - name: Run PRE-09/V521-03 qualification assessment panel authority boundary
+        run: npm run test:v521-profession-qualification-assessment-ui
 
       - name: Run RES-06-R2 PRE-09 physical Profession Book binding chronology and ownership regression
         run: npm run test:pre09-res06-profession-book-item-binding
