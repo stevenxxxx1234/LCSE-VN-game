@@ -1,7 +1,7 @@
 # PRE-09/V515-01 — Atomic Course Completion Receipt Issuance and Enrollment Closure
 
 ## Status
-Implementation and dedicated test committed; full workflow CI pending. This unit is not accepted until the dedicated test and full verification workflow pass.
+**Accepted — full CI verified.** Run #1081 / `52031886524`: V515-01 dedicated step passed; full workflow 146/146 steps passed, including full TypeScript check, production build and existing technique/NPC/mode/persistence regressions.
 
 ## Unit boundary
 V514-03 deliberately separates Offering completion from per-student completion evidence. V515-01 closes exactly that boundary: one trusted instructor issues one immutable V511 Character receipt while the corresponding V512 Offering enrollment is marked completed with the same receipt ID.
@@ -29,6 +29,8 @@ This is not a second course catalog, Offering state machine, completion ledger, 
 ## Files
 - `services/professionCourseCompletionService.ts`
 - `tests/v515-profession-course-completion-issuance.test.mjs`
+- `package.json` isolated service bundle test command
+- `.github/workflows/verify-pre-01-02-technique.yml`
 - `package.json`
 - `.github/workflows/verify-pre-01-02-technique.yml`
 
