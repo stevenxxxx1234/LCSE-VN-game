@@ -232,7 +232,7 @@ export async function issueProfessionQualificationCredentialV1(input: {
   const committed = findCharacter(input.characterId);
   const readback = validateCharacterProfessionCredentialLedgerV1({
     characterId: input.characterId,
-    credentials: committed.professionQualificationCredentials,
+    credentials: committed.professionQualificationCredentials ?? [],
     nowWorldHours: useGameStore.getState().gameTimeInHours,
   });
   const credential = readback.ok
