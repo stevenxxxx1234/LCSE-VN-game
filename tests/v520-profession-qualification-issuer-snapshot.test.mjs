@@ -31,7 +31,7 @@ assert.equal(contract.validateTurnSnapshotShape(empty), true, 'new snapshots acc
 const registered = registryRules.appendProfessionQualificationIssuerRegistryEventV1(
   empty.world.professionQualificationIssuerRegistry,
   { action: 'register', issuerId, issuerKind: 'school', expectedRegistryRevision: 0,
-    actorCharacterId: 'character:v520:admin', atWorldHours: 1, reason: 'Snapshot test issuer',
+    actorCharacterId: 'char_v520admin0000', atWorldHours: 1, reason: 'Snapshot test issuer',
     requestId: 'req:v520:snapshot1' },
   countries,
 );
