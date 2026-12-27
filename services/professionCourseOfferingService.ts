@@ -1,4 +1,4 @@
-import type { Character } from '../types';
+import type { Character, Item } from '../types';
 import {
   appendProfessionCourseOfferingV1, completeProfessionCourseOfferingV1, completeProfessionCourseSessionV1,
   createEmptyProfessionCourseOfferingStateV1, createProfessionCourseOfferingV1, enrollProfessionCourseCandidateV1,
@@ -170,7 +170,7 @@ function materializeEnrollmentEvidence(world: WorldState, characters: Character[
       if (!ownership.ok) return { unknown: ['PROFESSION_BOOK_OWNERSHIP_GRAPH_INVALID:' + (ownership.error || 'UNKNOWN')] };
       const ownerBag = character.characterId === protagonistId
         ? inventory : (characterInventories[character.characterId!] || []);
-      const ownerEquipment = Object.values(character.equipment || {}).filter((item): item is NonNullable<typeof item> => !!item);
+      const ownerEquipment = Object.values(character.equipment || {}).filter((item): item is Item => !!item);
       const allItems = [
         ...inventory, ...Object.values(characterInventories).flat(), ...systemInventory,
         ...characters.flatMap(row => Object.values(row.equipment || {}).filter((item): item is NonNullable<typeof item> => !!item)),
