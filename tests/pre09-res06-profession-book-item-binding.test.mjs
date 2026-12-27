@@ -46,7 +46,7 @@ const physicalBook={id:'item.physical.res06',name:'职业专业教材（实体�
   category:types.ItemCategory.BOOK,type:types.ItemType.PROFESSION_BOOK,
   grade:{name:'普通',tier:1,rarityTier:1},stats:{},value:120,effects:{professionBook:true}};
 const fingerprint=binding.fingerprintProfessionBookPhysicalItemV1(physicalBook);
-assert.match(fingerprint,/^[a-f0-9]{8}$/u);
+assert.match(fingerprint,/^[a-f0-9]{16}$/u);
 assert.throws(()=>binding.fingerprintProfessionBookPhysicalItemV1({
   ...physicalBook,type:types.ItemType.TECHNIQUE_BOOK}),/PHYSICAL_PROFESSION_BOOK_REQUIRED/);
 
@@ -114,6 +114,10 @@ const rebound=binding.bindProfessionBookItemV1({state:unbound,bookLibrary:bookAc
 assert.equal(rebound.records.at(-1).bindingVersion,3);
 assert.equal(binding.resolveCurrentProfessionBookItemBindingsV1(rebound).length,1);
 assert.deepEqual(binding.validateProfessionBookItemBindingStateV1(rebound,bookActiveState,professionActive),[]);
+const timeRegression=structuredClone(rebound);
+timeRegression.records[1].createdAtWorldHours=4;
+assert.ok(binding.validateProfessionBookItemBindingStateV1(timeRegression,bookActiveState,professionActive)
+  .includes('PROFESSION_BOOK_ITEM_BINDING:WORLD_TIME_REGRESSION:'+physicalBook.id));
 
 assert.throws(()=>binding.bindProfessionBookItemV1({state:rebound,bookLibrary:bookActiveState,
   professionLibrary:professionActive,item:physicalBook,itemId:physicalBook.id,
