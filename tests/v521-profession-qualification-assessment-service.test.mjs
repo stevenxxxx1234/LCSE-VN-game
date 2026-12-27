@@ -100,6 +100,15 @@ assert.deepEqual(world.professionQualificationAssessmentLedger, before,
   'failed authoritative command leaves assessment ledger unchanged');
 
 await assert.rejects(service.recordProfessionQualificationAssessmentV1({
+  ...input, assessmentId: 'assessment:v521:service-readback', requestId: 'request:v521:service-readback',
+}, {
+  ...dependencies,
+  setWorldState: () => {},
+}), /WRITE_READBACK_MISMATCH/u);
+assert.deepEqual(world.professionQualificationAssessmentLedger, before,
+  'a missing authoritative write is rejected before the command boundary can commit');
+
+await assert.rejects(service.recordProfessionQualificationAssessmentV1({
   ...input, assessmentId: 'assessment:v521:service003', requestId: 'request:v521:service003',
 }, {
   ...dependencies,
