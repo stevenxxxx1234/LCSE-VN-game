@@ -240,6 +240,10 @@ assert.throws(() => ledger.appendProfessionQualificationAssessmentEventV1(empty,
 }, context), /EVIDENCE_REFERENCES_INVALID/u, 'non-string references are not coerced into valid IDs');
 assert.throws(() => ledger.appendProfessionQualificationAssessmentEventV1(empty, {
   ...input,
+  evidenceReferenceIds: Array.from({ length: 33 }, (_, index) => `evidence:v521:${index}`),
+}, context), /EVIDENCE_REFERENCES_INVALID/u, 'evidence reference payload is bounded');
+assert.throws(() => ledger.appendProfessionQualificationAssessmentEventV1(empty, {
+  ...input,
   assessmentId: 123,
 }, context), /INPUT_INVALID/u, 'non-string assessment IDs fail closed');
 assert.throws(() => ledger.appendProfessionQualificationAssessmentEventV1(empty, {
@@ -251,6 +255,12 @@ assert.throws(() => ledger.appendProfessionQualificationAssessmentEventV1(empty,
   ...input,
   reviewerCharacterIds: [managerId, managerId],
 }, context), /REVIEWERS_INVALID/u);
+assert.throws(() => ledger.appendProfessionQualificationAssessmentEventV1(empty, {
+  ...input,
+  reviewerCharacterIds: [controllerId, managerId, 'char_v521reviewer003', 'char_v521reviewer004',
+    'char_v521reviewer005', 'char_v521reviewer006', 'char_v521reviewer007', 'char_v521reviewer008',
+    'char_v521reviewer009'],
+}, context), /REVIEWERS_INVALID/u, 'reviewer payload is bounded before identity resolution');
 
 const tampered = structuredClone(passed);
 tampered.records[0].outcome = 'failed';
