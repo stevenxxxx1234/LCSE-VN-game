@@ -11,7 +11,7 @@
 
 ## Contract implemented
 - Physical binding accepts only an existing item with ItemCategory.BOOK and ItemType.PROFESSION_BOOK; it does not mint or grant an item.
-- Binding pins exact Book Definition ID/version and exact Profession Definition ID/version.
+- Binding pins exact Book Definition ID/version and exact Profession Definition ID/version, plus the active lifecycle facts captured at bind time. Later Book/Profession retirement does not invalidate the historical bind/unbind ledger.
 - Each physical item has an append-only per-item binding sequence (bind / unbind) with monotonic bindingVersion, actor ID, world hour and 64-bit deterministic item fingerprint.
 - Binding requires the exact Book and Profession snapshots to be active and the Book Definition to validate against its pinned Profession snapshot.
 - Unbinding is optimistic-version guarded; stale unbind attempts fail closed.
@@ -26,7 +26,7 @@
 - It does not create physical books, grant profession skills, fabricate study/completion receipts, or grant credentials.
 - The pure resolver consumes caller-supplied ownedItems and allItems; the Course enrollment service supplies snapshots from the existing inventory stores after the global ownership validator passes. Evidence resolution remains distinct from the authorization to bind.
 - Course enrollment now materializes ownedBookIds from the exact active Book Definition binding and the candidate's current authoritative inventory/equipment snapshot. Missing instance/binding or conflicting ownership remains UNKNOWN; a valid binding owned by another character does not satisfy the candidate's requirement.
-- The existing Book Library UI exposes bind/unbind controls only for an active selected Book Definition and physical Profession Book items already in the protagonist's bag. It does not create, duplicate, move or consume items.
+- The existing Book Library UI exposes bind controls only for an active selected Book Definition and physical Profession Book items already in the protagonist's bag; its unbind list includes bindings to superseded/retired historical versions so those instances cannot become permanently stuck. It does not create, duplicate, move or consume items.
 - No NPC autonomous learning, teacher accreditation, issuer registry, or Facility instance/access behavior is introduced.
 
 ## Files
