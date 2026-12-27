@@ -1,6 +1,7 @@
 import type { Country, Faction } from '../types';
 import { findWorldFactionLocations } from './worldTerritory';
 import { assertWorldTextAllowed } from './worldContentPolicy';
+import { isValidCharacterId } from './characterIdentity';
 import type { ProfessionQualificationIssuerKindV1, ProfessionQualificationIssuerSnapshotV1 } from './professionQualificationRules';
 
 export type ProfessionQualificationIssuerRegistryStatusV1 =
@@ -118,7 +119,7 @@ export function validateProfessionQualificationIssuerRegistryStateV1(
       || !['registered', 'accredited', 'suspended', 'revoked'].includes(row.status)
       || !Number.isFinite(row.changedAtWorldHours) || row.changedAtWorldHours < 0
       || row.changedAtWorldHours < previousGlobalTime
-      || !ID_PATTERN.test(row.changedByCharacterId || '')
+      || !isValidCharacterId(row.changedByCharacterId)
       || typeof row.reason !== 'string' || !row.reason.trim() || row.reason.length > 500
       || !REQUEST_ID_PATTERN.test(row.requestId || '')) {
       errors.push(`PROFESSION_QUALIFICATION_ISSUER_REGISTRY_RECORD_INVALID:${index}`);
@@ -167,7 +168,7 @@ export function appendProfessionQualificationIssuerRegistryEventV1(
 ): ProfessionQualificationIssuerRegistryStateV1 {
   const currentErrors = validateProfessionQualificationIssuerRegistryStateV1(state, countries);
   if (currentErrors.length) throw new Error('PROFESSION_QUALIFICATION_ISSUER_REGISTRY_INVALID:' + currentErrors.join('|'));
-  if (!ID_PATTERN.test(input.issuerId || '') || !ID_PATTERN.test(input.actorCharacterId || '')
+  if (!ID_PATTERN.test(input.issuerId || '') || !isValidCharacterId(input.actorCharacterId)
     || !REQUEST_ID_PATTERN.test(input.requestId || '') || !Number.isFinite(input.atWorldHours) || input.atWorldHours < 0
     || typeof input.reason !== 'string' || !input.reason.trim() || input.reason.length > 500
     || !Number.isSafeInteger(input.expectedRegistryRevision) || input.expectedRegistryRevision < 0) {
