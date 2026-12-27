@@ -131,7 +131,7 @@ async function captureSnapshot(mode: GameTurnMode): Promise<GameTurnSnapshot> {
             worldTickRuntime: world.worldTickRuntime,
             techniqueLibrary: cloneSerializable(world.techniqueLibrary || [], 'technique-library'),
             techniqueTemplateExamples: cloneSerializable(world.techniqueTemplateExamples || [], 'technique-template-examples'),
-            professionCourseOfferingState: cloneSerializable(world.professionCourseOfferingState || createEmptyProfessionCourseOfferingStateV1(), 'profession-course-offerings'),
+            professionCourseOfferingState: cloneSerializable(world.professionCourseOfferingState === undefined ? createEmptyProfessionCourseOfferingStateV1() : world.professionCourseOfferingState, 'profession-course-offerings'),
             professionBookItemBindingState: cloneSerializable(
                 world.professionBookItemBindingState === undefined
                     ? createEmptyProfessionBookItemBindingStateV1() : world.professionBookItemBindingState,
