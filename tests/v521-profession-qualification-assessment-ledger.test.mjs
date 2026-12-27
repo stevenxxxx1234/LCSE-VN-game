@@ -4,6 +4,8 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const catalog = require('../.test-build/domain/professionDefinitionCatalog.js');
 const position = require('../.test-build/domain/factionPositionRules.js');
+const professionLibraryModule = require('../.test-build/domain/professionDefinitionLibrary.js');
+const qualificationLibraryModule = require('../.test-build/domain/professionQualificationLibrary.js');
 const issuerRules = require('../.test-build/domain/professionQualificationIssuerRegistry.js');
 const ledger = require('../.test-build/domain/professionQualificationAssessmentLedger.js');
 
@@ -15,71 +17,58 @@ const otherId = 'char_v521otherreviewer00';
 const qualificationId = 'qualification.v521.professional';
 const professionSeed = catalog.getProfessionDefinitionByIdV1('profession.life.legal-services');
 assert.ok(professionSeed);
-
-const profession = {
-  ...professionSeed,
-  definitionVersion: 1,
-  lifecycle: 'active',
-  qualificationIds: [qualificationId],
-  courseIds: [],
-  bookIds: [],
+const professionId = 'profession.custom.v521';
+const professionDraft = {
+  ...professionSeed, id: professionId, definitionVersion: 1, lifecycle: 'template',
+  qualificationIds: [qualificationId], courseIds: [], bookIds: [],
+  provenance: { sourceKind: 'player-authored', sourceId: professionId, createdUnderCatalogVersion: 1 },
 };
-const qualification = {
-  schemaVersion: 1,
-  definitionVersion: 1,
-  id: qualificationId,
+let professionDefinitionLibrary = professionLibraryModule.createProfessionDefinitionV1(
+  professionLibraryModule.createEmptyProfessionDefinitionLibraryStateV1(),
+  { definition: professionDraft, source: 'manual', createdAtWorldHours: 0 },
+);
+professionDefinitionLibrary = {
+  ...professionDefinitionLibrary,
+  records: professionDefinitionLibrary.records.map(row => ({
+    ...row, definition: { ...row.definition, lifecycle: 'active' },
+  })),
+};
+const professions = professionLibraryModule.resolveCurrentProfessionDefinitionCatalogV1(professionDefinitionLibrary);
+const profession = professions.find(row => row.id === professionId);
+assert.ok(profession);
+const qualificationDraft = {
+  schemaVersion: 1, definitionVersion: 1, id: qualificationId,
   displayName: 'V521 Professional Qualification',
-  description: 'An active qualification used to verify authoritative assessment provenance.',
-  lifecycle: 'active',
-  professionDefinitionId: profession.id,
-  kind: 'professional-license',
-  minimumCareerTier: 1,
-  skillRequirements: [],
-  prerequisiteQualificationIds: [],
-  requiredCourseIds: [],
-  requiredBookIds: [],
-  minimumPracticeHours: 0,
+  description: 'A qualification used to verify authoritative assessment provenance.',
+  lifecycle: 'draft', professionDefinitionId: profession.id, kind: 'professional-license',
+  minimumCareerTier: 1, skillRequirements: [], prerequisiteQualificationIds: [],
+  requiredCourseIds: [], requiredBookIds: [], minimumPracticeHours: 0,
   assessmentPolicy: {
     allowedAssessmentKinds: ['written-exam', 'practical-exam'],
-    minimumScore: 80,
-    minimumReviewerCount: 2,
+    minimumScore: 80, minimumReviewerCount: 2,
   },
   issuerPolicy: {
-    allowedIssuerKinds: ['school'],
-    authorizedIssuerIds: [issuerId],
-    requiresAccreditedIssuer: true,
+    allowedIssuerKinds: ['school'], authorizedIssuerIds: [issuerId], requiresAccreditedIssuer: true,
   },
   validityPolicy: { kind: 'permanent' },
   renewalPolicy: { allowed: false, minimumAssessmentScore: 80, requiredCourseIds: [] },
   provenance: {
-    sourceKind: 'player-authored',
-    sourceId: qualificationId,
-    createdUnderSchemaVersion: 1,
+    sourceKind: 'player-authored', sourceId: qualificationId, createdUnderSchemaVersion: 1,
   },
 };
-const professionDefinitionLibrary = {
-  schemaVersion: 1,
-  revision: 1,
-  records: [{
-    schemaVersion: 1,
-    recordId: profession.id + '@1',
-    changeKind: 'baseline',
-    createdAtWorldHours: 0,
-    definition: profession,
-  }],
-};
-const professionQualificationLibrary = {
-  schemaVersion: 1,
-  revision: 1,
-  records: [{
-    schemaVersion: 1,
-    recordId: qualificationId + '@1',
-    changeKind: 'baseline',
-    createdAtWorldHours: 0,
-    definition: qualification,
-  }],
-};
-
+let professionQualificationLibrary = qualificationLibraryModule.createProfessionQualificationDefinitionV1(
+  qualificationLibraryModule.createEmptyProfessionQualificationLibraryStateV1(),
+  professions,
+  { definition: qualificationDraft, source: 'manual', createdAtWorldHours: 0 },
+);
+professionQualificationLibrary = qualificationLibraryModule.activateProfessionQualificationDefinitionV1({
+  state: professionQualificationLibrary, professions, qualificationId, expectedVersion: 1,
+  actorCharacterId: controllerId, activatedAtWorldHours: 3,
+});
+const qualification = qualificationLibraryModule.resolveCurrentProfessionQualificationCatalogV1(
+  professionQualificationLibrary, professions,
+).find(row => row.id === qualificationId);
+assert.ok(qualification);
 const faction = {
   id: issuerId,
   name: 'V521 Accredited Institute',
@@ -157,7 +146,7 @@ const input = {
   assessmentId: 'assessment:v521:001',
   candidateCharacterId: candidateId,
   qualificationId,
-  expectedQualificationDefinitionVersion: 1,
+  expectedQualificationDefinitionVersion: 2,
   expectedProfessionDefinitionVersion: 1,
   issuerId,
   assessmentKind: 'written-exam',
@@ -228,7 +217,7 @@ assert.throws(() => ledger.appendProfessionQualificationAssessmentEventV1(empty,
 }, context), /KIND_NOT_ALLOWED/u);
 assert.throws(() => ledger.appendProfessionQualificationAssessmentEventV1(empty, {
   ...input,
-  expectedQualificationDefinitionVersion: 2,
+  expectedQualificationDefinitionVersion: 3,
 }, context), /DEFINITION_VERSION_CONFLICT/u);
 assert.throws(() => ledger.appendProfessionQualificationAssessmentEventV1(empty, {
   ...input,
