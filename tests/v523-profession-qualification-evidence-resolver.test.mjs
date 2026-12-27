@@ -14,9 +14,9 @@ const assessmentRules = require('../.test-build/domain/professionQualificationAs
 const positionRules = require('../.test-build/domain/factionPositionRules.js');
 const resolver = require('../.test-build/domain/professionQualificationEvidenceResolver.js');
 
-const candidateId = 'char:v523:candidate';
-const controllerId = 'char:v523:controller';
-const managerId = 'char:v523:manager';
+const candidateId = 'char_v523candidate0000';
+const controllerId = 'char_v523controller0000';
+const managerId = 'char_v523manager0000';
 const issuerId = 'faction:v523:school';
 const professionId = 'profession.custom.v523';
 const qualificationId = 'qualification.custom.v523';
