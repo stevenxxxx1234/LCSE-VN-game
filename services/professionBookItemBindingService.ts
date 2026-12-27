@@ -37,7 +37,8 @@ function readContext(actorCharacterId: string): BindingContext {
     : (characterInventories[actorCharacterId] || []);
   const world = useWorldStore.getState();
   const game = useGameStore.getState();
-  const bindingState = world.professionBookItemBindingState || createEmptyProfessionBookItemBindingStateV1();
+  const bindingState = world.professionBookItemBindingState === undefined
+    ? createEmptyProfessionBookItemBindingStateV1() : world.professionBookItemBindingState;
   const bookLibrary = world.professionBookLibrary;
   const professionLibrary = world.professionDefinitionLibrary;
   const worldHour = game.gameTimeInHours;
