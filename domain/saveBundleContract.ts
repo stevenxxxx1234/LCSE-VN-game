@@ -18,6 +18,7 @@ import { validateProfessionCourseOfferingStateV1 } from './professionCourseOffer
 import { PROFESSION_DEFINITION_CATALOG_V1 } from './professionDefinitionCatalog';
 import { validateProfessionBookLibraryStateV1 } from './professionBookCatalog';
 import { validateProfessionBookItemBindingStateV1 } from './professionBookItemBindingRules';
+import { validateProfessionBookStudyReceiptLedgerV1 } from './professionBookStudyReceiptLedger';
 import { validateProfessionToolLibraryStateV1 } from './professionToolCatalog';
 import { validateProfessionFacilityLibraryStateV1 } from './professionFacilityCatalog';
 import { validateProfessionJobProfileLibraryStateV1 } from './professionJobProfileLibrary';
@@ -383,6 +384,30 @@ function normalizePersistedStore(key: string, raw: string, allowLegacyState = fa
           || createEmptyProfessionDefinitionLibraryStateV1(),
       );
       if (bindingErrors.length) throw new Error('professionBookItemBindingState invalid: ' + bindingErrors.join('；'));
+    }
+    optionalShape('professionBookStudyReceiptLedger', value => {
+      if (['professionBookItemBindingState', 'professionBookLibrary', 'professionDefinitionLibrary']
+        .some(field => state[field] === undefined || state[field] === null)) return false;
+      return validateProfessionBookStudyReceiptLedgerV1(value, {
+        bookItemBindingState: state.professionBookItemBindingState as import('./professionBookItemBindingRules').ProfessionBookItemBindingStateV1,
+        bookLibrary: state.professionBookLibrary as import('./professionBookCatalog').ProfessionBookLibraryStateV1,
+        professionLibrary: state.professionDefinitionLibrary as import('./professionDefinitionLibrary').ProfessionDefinitionLibraryStateV1,
+      }).length === 0;
+    });
+    if (state.professionBookStudyReceiptLedger !== undefined) {
+      if (['professionBookItemBindingState', 'professionBookLibrary', 'professionDefinitionLibrary']
+        .some(field => state[field] === undefined || state[field] === null)) {
+        throw new Error('职业教材研修回执台账缺少实体书绑定或职业目录依赖。');
+      }
+      const receiptErrors = validateProfessionBookStudyReceiptLedgerV1(
+        state.professionBookStudyReceiptLedger as import('./professionBookStudyReceiptLedger').ProfessionBookStudyReceiptLedgerStateV1,
+        {
+          bookItemBindingState: state.professionBookItemBindingState as import('./professionBookItemBindingRules').ProfessionBookItemBindingStateV1,
+          bookLibrary: state.professionBookLibrary as import('./professionBookCatalog').ProfessionBookLibraryStateV1,
+          professionLibrary: state.professionDefinitionLibrary as import('./professionDefinitionLibrary').ProfessionDefinitionLibraryStateV1,
+        },
+      );
+      if (receiptErrors.length) throw new Error('职业教材研修回执台账存档无效：' + receiptErrors.join('；'));
     }
     optionalShape('professionToolLibrary', value => validateProfessionToolLibraryStateV1(
       value as import('./professionToolCatalog').ProfessionToolLibraryStateV1,

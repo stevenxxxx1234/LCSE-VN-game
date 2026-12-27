@@ -22,6 +22,7 @@ import {
     validateProfessionBookItemBindingStateShapeV1,
     type ProfessionBookItemBindingStateV1,
 } from '../domain/professionBookItemBindingRules';
+import { validateProfessionBookStudyReceiptLedgerV1, type ProfessionBookStudyReceiptLedgerStateV1 } from '../domain/professionBookStudyReceiptLedger';
 
 export type GameTurnMode = 'story' | 'interaction' | 'cruise';
 export type GameTurnSnapshotStatus = 'pending' | 'committed' | 'restoring';
@@ -50,7 +51,7 @@ export interface GameTurnSnapshot {
     characterInventories?: { inventories: Record<string, Item[]> };
     /** Added with the system-owned item pool; absent in older snapshots. */
     systemInventory?: { inventory: Item[] };
-    world: { worldEvents: WorldEvent[]; countries: Country[]; cultivationSystemMap: Record<string, number>; worldTickRuntime?: WorldTickRuntimeState; techniqueLibrary?: TechniqueDefinitionRecord[]; techniqueTemplateExamples?: TechniqueTemplateExampleRecord[]; professionCourseOfferingState?: ProfessionCourseOfferingStateV1; professionBookItemBindingState?: ProfessionBookItemBindingStateV1; professionDefinitionLibrary?: ProfessionDefinitionLibraryStateV1; professionQualificationLibrary?: ProfessionQualificationLibraryStateV1; professionCourseLibrary?: ProfessionCourseLibraryStateV1; professionBookLibrary?: ProfessionBookLibraryStateV1; professionToolLibrary?: ProfessionToolLibraryStateV1; professionFacilityLibrary?: ProfessionFacilityLibraryStateV1; professionJobProfileLibrary?: ProfessionJobProfileLibraryStateV1; professionQualificationIssuerRegistry?: ProfessionQualificationIssuerRegistryStateV1; professionQualificationAssessmentLedger?: ProfessionQualificationAssessmentLedgerStateV1 };
+    world: { worldEvents: WorldEvent[]; countries: Country[]; cultivationSystemMap: Record<string, number>; worldTickRuntime?: WorldTickRuntimeState; techniqueLibrary?: TechniqueDefinitionRecord[]; techniqueTemplateExamples?: TechniqueTemplateExampleRecord[]; professionCourseOfferingState?: ProfessionCourseOfferingStateV1; professionBookItemBindingState?: ProfessionBookItemBindingStateV1; professionBookStudyReceiptLedger?: ProfessionBookStudyReceiptLedgerStateV1; professionDefinitionLibrary?: ProfessionDefinitionLibraryStateV1; professionQualificationLibrary?: ProfessionQualificationLibraryStateV1; professionCourseLibrary?: ProfessionCourseLibraryStateV1; professionBookLibrary?: ProfessionBookLibraryStateV1; professionToolLibrary?: ProfessionToolLibraryStateV1; professionFacilityLibrary?: ProfessionFacilityLibraryStateV1; professionJobProfileLibrary?: ProfessionJobProfileLibraryStateV1; professionQualificationIssuerRegistry?: ProfessionQualificationIssuerRegistryStateV1; professionQualificationAssessmentLedger?: ProfessionQualificationAssessmentLedgerStateV1 };
     relations: { edges: Record<string, unknown> };
     journal: { goals: Goal[]; rumors: Rumor[]; trackedGoalId: string | null };
     eroticStatus: { cards: Record<string, EroticStatusCard> };
@@ -146,6 +147,19 @@ export function validateTurnSnapshotShape(value: unknown): value is GameTurnSnap
     // Added with PRE-09/RES-06; old snapshots omit the field and restore to an empty ledger.
     if (world.professionBookItemBindingState !== undefined
         && validateProfessionBookItemBindingStateShapeV1(world.professionBookItemBindingState).length > 0) return false;
+    if (world.professionBookStudyReceiptLedger !== undefined) {
+        if (world.professionBookItemBindingState === undefined
+            || world.professionBookLibrary === undefined
+            || world.professionDefinitionLibrary === undefined) return false;
+        const receiptErrors = validateProfessionBookStudyReceiptLedgerV1(
+            world.professionBookStudyReceiptLedger as ProfessionBookStudyReceiptLedgerStateV1, {
+                bookItemBindingState: world.professionBookItemBindingState as ProfessionBookItemBindingStateV1,
+                bookLibrary: world.professionBookLibrary as ProfessionBookLibraryStateV1,
+                professionLibrary: world.professionDefinitionLibrary as ProfessionDefinitionLibraryStateV1,
+            },
+        );
+        if (receiptErrors.length) return false;
+    }
     if (world.professionQualificationIssuerRegistry !== undefined
         && validateProfessionQualificationIssuerRegistryStateV1(
             world.professionQualificationIssuerRegistry, Array.isArray(world.countries) ? world.countries : [],

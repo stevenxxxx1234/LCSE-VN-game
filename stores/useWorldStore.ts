@@ -72,6 +72,10 @@ import {
 } from '../domain/professionQualificationAssessmentLedger';
 import { recordProfessionQualificationAssessmentV1 } from '../services/professionQualificationAssessmentService';
 import {
+    createEmptyProfessionBookStudyReceiptLedgerV1,
+    type ProfessionBookStudyReceiptLedgerStateV1,
+} from '../domain/professionBookStudyReceiptLedger';
+import {
     createEmptyProfessionBookLibraryStateV1, validateProfessionBookLibraryStateV1,
     createProfessionBookDefinitionsBulkV1, updateProfessionBookDefinitionV1,
     duplicateProfessionBookDefinitionV1, activateProfessionBookDefinitionV1,
@@ -246,6 +250,8 @@ interface WorldState {
     professionBookLibrary: ProfessionBookLibraryStateV1;
     /** PRE-09/RES-06 append-only bindings from existing physical Profession Book items to exact catalog versions. */
     professionBookItemBindingState: ProfessionBookItemBindingStateV1;
+    /** PRE-09/V522 append-only receipts proving completed study of bound physical Profession Books. */
+    professionBookStudyReceiptLedger: ProfessionBookStudyReceiptLedgerStateV1;
     professionToolLibrary: ProfessionToolLibraryStateV1;
     professionFacilityLibrary: ProfessionFacilityLibraryStateV1;
     createProfessionFacilityDefinition: (input: ProfessionFacilityCreateInputV1) => Promise<ProfessionFacilityLibraryStateV1>;
@@ -309,6 +315,7 @@ const initialState = {
     professionCourseOfferingState: createEmptyProfessionCourseOfferingStateV1(),
     professionBookLibrary: createEmptyProfessionBookLibraryStateV1(),
     professionBookItemBindingState: createEmptyProfessionBookItemBindingStateV1(),
+    professionBookStudyReceiptLedger: createEmptyProfessionBookStudyReceiptLedgerV1(),
     professionToolLibrary: createEmptyProfessionToolLibraryStateV1(),
     professionFacilityLibrary: createEmptyProfessionFacilityLibraryStateV1(),
     professionJobProfileLibrary: createEmptyProfessionJobProfileLibraryStateV1(),
