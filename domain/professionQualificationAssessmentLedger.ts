@@ -185,6 +185,49 @@ function resolveReviewerAuthority(
   return result;
 }
 
+export interface ProfessionQualificationAssessmentReviewerOptionV1
+  extends ProfessionQualificationAssessmentReviewerAuthorityV1 {
+  characterName: string;
+}
+
+/** Lists only live Characters with a current qualifying organizational appointment in this issuer Faction. */
+export function resolveProfessionQualificationAssessmentReviewerOptionsV1(
+  countries: readonly Country[],
+  characters: readonly Character[],
+  issuerId: string,
+  candidateCharacterId: string,
+): ProfessionQualificationAssessmentReviewerOptionV1[] {
+  const locations = findWorldFactionLocations(countries, issuerId);
+  if (locations.length !== 1) {
+    throw new Error(locations.length
+      ? 'PROFESSION_QUALIFICATION_ASSESSMENT_ISSUER_AMBIGUOUS'
+      : 'PROFESSION_QUALIFICATION_ASSESSMENT_ISSUER_NOT_FOUND');
+  }
+  const faction = locations[0].faction;
+  const normalized = normalizeLegacyFactionLeadership(faction);
+  const assignedIds = new Set<string>([
+    normalized.controllerCharacterId || '',
+    normalized.ownerCharacterId || '',
+    ...(normalized.roleAssignments || [])
+      .filter(row => REVIEWER_ROLES.has(row.roleKind))
+      .map(row => row.characterId),
+  ].filter(Boolean));
+  const options: ProfessionQualificationAssessmentReviewerOptionV1[] = [];
+  for (const character of characters) {
+    if (!character.characterId || !assignedIds.has(character.characterId)
+      || character.characterId === candidateCharacterId || character.lifeStatus !== 'alive') continue;
+    try {
+      const authority = resolveReviewerAuthority(
+        faction, [character.characterId], candidateCharacterId, characters,
+      )[0];
+      options.push({ ...authority, characterName: character.name });
+    } catch {
+      // Invalid or insufficiently ranked appointments are intentionally not offered.
+    }
+  }
+  return options.sort((a, b) => a.characterName.localeCompare(b.characterName, 'zh-Hans'));
+}
+
 function sameRequest(
   event: ProfessionQualificationAssessmentEventV1,
   input: AppendProfessionQualificationAssessmentInputV1,
