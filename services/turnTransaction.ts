@@ -122,7 +122,8 @@ async function captureSnapshot(mode: GameTurnMode): Promise<GameTurnSnapshot> {
             techniqueTemplateExamples: cloneSerializable(world.techniqueTemplateExamples || [], 'technique-template-examples'),
             professionCourseOfferingState: cloneSerializable(world.professionCourseOfferingState || createEmptyProfessionCourseOfferingStateV1(), 'profession-course-offerings'),
             professionBookItemBindingState: cloneSerializable(
-                world.professionBookItemBindingState || createEmptyProfessionBookItemBindingStateV1(),
+                world.professionBookItemBindingState === undefined
+                    ? createEmptyProfessionBookItemBindingStateV1() : world.professionBookItemBindingState,
                 'profession-book-item-bindings',
             ),
         },
