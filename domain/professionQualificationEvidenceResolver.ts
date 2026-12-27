@@ -1,6 +1,6 @@
 import type { Character, Country } from '../types';
-import '../domain/v493ModelExtensions';
-import '../domain/v511ModelExtensions';
+import './v493ModelExtensions';
+import './v511ModelExtensions';
 import {
   resolveCurrentProfessionDefinitionCatalogV1,
   type ProfessionDefinitionLibraryStateV1,
@@ -308,7 +308,7 @@ export function resolveProfessionQualificationEvidenceV1(
     return failure('CONFLICT', characterId, professionId, qualificationId, ['PROFESSION_QUALIFICATION_EVIDENCE_INPUT_INVALID']);
   }
   const characterMatches = input.characters.filter(row => row.characterId === characterId);
-  if (characterMatches.length !== 1 || JSON.stringify(characterMatches[0]) !== JSON.stringify(input.character)) {
+  if (characterMatches.length !== 1 || characterMatches[0] !== input.character) {
     return failure('CONFLICT', characterId, professionId, qualificationId, ['PROFESSION_QUALIFICATION_EVIDENCE_CHARACTER_SNAPSHOT_MISMATCH']);
   }
 
