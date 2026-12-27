@@ -14,6 +14,7 @@ import { resolveCurrentProfessionDefinitionCatalogV1 } from '../domain/professio
 import { useWorldStore } from '../stores/useWorldStore';
 import { useCharacterStore } from '../stores/useCharacterStore';
 import { useGameStore } from '../stores/useGameStore';
+import { ProfessionQualificationIssuerRegistryPanel } from './ProfessionQualificationIssuerRegistryPanel';
 
 interface Props { onClose: () => void; }
 
@@ -46,6 +47,7 @@ const ProfessionQualificationLibraryPanel: React.FC<Props> = ({ onClose }) => {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
+  const [showIssuerRegistry, setShowIssuerRegistry] = useState(false);
 
   const professions = useMemo(() => {
     try {
@@ -277,6 +279,10 @@ const ProfessionQualificationLibraryPanel: React.FC<Props> = ({ onClose }) => {
           </div>
           <div className="flex items-center gap-3 text-xs text-gray-400">
             <span>当前定义 {visible.length} · 历史版本 {library.records.length}</span>
+            <button type="button" onClick={() => setShowIssuerRegistry(true)}
+              className="rounded border border-emerald-700 px-3 py-1 text-[10px] text-emerald-200 hover:bg-emerald-950/60">
+              签发机构认证
+            </button>
             <button type="button" onClick={onClose} className="text-2xl leading-none hover:text-white">&times;</button>
           </div>
         </div>
@@ -442,6 +448,7 @@ const ProfessionQualificationLibraryPanel: React.FC<Props> = ({ onClose }) => {
         </div>
       </div>
     </div>
+    {showIssuerRegistry && <ProfessionQualificationIssuerRegistryPanel onClose={() => setShowIssuerRegistry(false)} />}
   );
 };
 export default ProfessionQualificationLibraryPanel;
