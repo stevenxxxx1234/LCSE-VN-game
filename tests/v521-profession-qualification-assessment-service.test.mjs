@@ -115,7 +115,7 @@ assert.equal('outcome' in commands[0].parameters, false, 'callers cannot submit 
 
 const before = structuredClone(world.professionQualificationAssessmentLedger);
 await assert.rejects(service.recordProfessionQualificationAssessmentV1({
-  ...input, assessmentId: 'assessment:v521:service002', requestId: 'request:v521:service002',
+  ...input, assessmentId: 'assessment:v521:service002', requestId: 'request:v521:service002', expectedRevision: 1,
 }, {
   ...dependencies,
   commitWorldCommand: async () => { throw new Error('journal unavailable'); },
@@ -124,7 +124,7 @@ assert.deepEqual(world.professionQualificationAssessmentLedger, before,
   'failed authoritative command leaves assessment ledger unchanged');
 
 await assert.rejects(service.recordProfessionQualificationAssessmentV1({
-  ...input, assessmentId: 'assessment:v521:service-readback', requestId: 'request:v521:service-readback',
+  ...input, assessmentId: 'assessment:v521:service-readback', requestId: 'request:v521:service-readback', expectedRevision: 1,
 }, {
   ...dependencies,
   setWorldState: () => {},
@@ -133,7 +133,7 @@ assert.deepEqual(world.professionQualificationAssessmentLedger, before,
   'a missing authoritative write is rejected before the command boundary can commit');
 
 await assert.rejects(service.recordProfessionQualificationAssessmentV1({
-  ...input, assessmentId: 'assessment:v521:service003', requestId: 'request:v521:service003',
+  ...input, assessmentId: 'assessment:v521:service003', requestId: 'request:v521:service003', expectedRevision: 1,
 }, {
   ...dependencies,
   commitWorldCommand: async (_type, _origin, _parameters, mutation) => {
