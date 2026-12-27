@@ -157,6 +157,7 @@ function resolveSkillEvidence(
     }
     evidence.push({
       skillId: resolution.evidence.skillId,
+      skillNodeId: node.nodeId,
       skillCategory: node.skillCategory,
       skillSubCategory: node.skillSubCategory,
       tier: resolution.evidence.skillTier,
