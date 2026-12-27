@@ -14,6 +14,9 @@ export interface ProfessionBookItemBindingRecordV1 {
   bookDefinitionVersion: number;
   professionDefinitionId: string;
   professionDefinitionVersion: number;
+  /** Lifecycle facts captured at the bind event; later catalog retirement must not invalidate history. */
+  bookLifecycleAtBinding: 'active';
+  professionLifecycleAtBinding: 'active';
   itemFingerprint: string;
   actorCharacterId: string;
   createdAtWorldHours: number;
@@ -110,6 +113,7 @@ export function validateProfessionBookItemBindingStateV1(
       || !Number.isSafeInteger(row.bookDefinitionVersion) || row.bookDefinitionVersion < 1
       || !ID.test(row.professionDefinitionId || '')
       || !Number.isSafeInteger(row.professionDefinitionVersion) || row.professionDefinitionVersion < 1
+      || row.bookLifecycleAtBinding !== 'active' || row.professionLifecycleAtBinding !== 'active'
       || !FINGERPRINT.test(row.itemFingerprint || '')
       || !ACTOR_ID.test(row.actorCharacterId || '')
       || !Number.isSafeInteger(row.createdAtWorldHours) || row.createdAtWorldHours < 0) {
@@ -146,9 +150,9 @@ export function validateProfessionBookItemBindingStateV1(
       if (row.changeKind === 'bind') {
         if (active) errors.push('PROFESSION_BOOK_ITEM_BINDING:ITEM_ALREADY_BOUND:' + itemId);
         const book = exactBook(bookLibrary,row.bookDefinitionId,row.bookDefinitionVersion);
-        if (!book || book.lifecycle !== 'active') errors.push('PROFESSION_BOOK_ITEM_BINDING:BOOK_NOT_ACTIVE_AT_BIND:' + itemId);
+        if (!book) errors.push('PROFESSION_BOOK_ITEM_BINDING:BOOK_SNAPSHOT_MISSING_AT_BIND:' + itemId);
         const profession = book ? exactProfession(professionLibrary,book) : null;
-        if (!profession || profession.lifecycle !== 'active') errors.push('PROFESSION_BOOK_ITEM_BINDING:PROFESSION_NOT_ACTIVE_AT_BIND:' + itemId);
+        if (!profession) errors.push('PROFESSION_BOOK_ITEM_BINDING:PROFESSION_SNAPSHOT_MISSING_AT_BIND:' + itemId);
         active = row;
       } else {
         if (!active || !previous || row.bookDefinitionId !== active.bookDefinitionId
@@ -191,6 +195,7 @@ export function bindProfessionBookItemV1(input:ProfessionBookItemBindingInputV1)
   return append(input.state,{schemaVersion:1,recordId:input.itemId+'@'+version,itemId:input.itemId,
     bindingVersion:version,changeKind:'bind',bookDefinitionId:book.id,bookDefinitionVersion:book.definitionVersion,
     professionDefinitionId:book.professionDefinitionId,professionDefinitionVersion:book.professionDefinitionVersion,
+    bookLifecycleAtBinding:'active',professionLifecycleAtBinding:'active',
     itemFingerprint,actorCharacterId:input.actorCharacterId,createdAtWorldHours:input.boundAtWorldHours},
     input.bookLibrary,input.professionLibrary);
 }
