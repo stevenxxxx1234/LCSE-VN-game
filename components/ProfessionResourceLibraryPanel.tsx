@@ -64,7 +64,7 @@ function ResourcePanel<D extends ProfessionResourceDefinitionBaseV1>(props: Conf
   } catch (e) { invalid=e instanceof Error?e.message:String(e); }
   const visible=all.filter(x=>(showRetired||x.lifecycle!=='retired')&&(!professionId||x.professionDefinitionId===professionId));
   const selected=all.find(x=>x.id===selectedId);
-  const selectedBook=kind==='book'&&selected?selected as ProfessionBookDefinitionV1:null;
+  const selectedBook=kind==='book'&&selected?selected as unknown as ProfessionBookDefinitionV1:null;
   let bindingErrors:string[]=[];
   let currentBookBindings:ReturnType<typeof resolveCurrentProfessionBookItemBindingsV1>=[];
   let allCurrentBindings:ReturnType<typeof resolveCurrentProfessionBookItemBindingsV1>=[];
