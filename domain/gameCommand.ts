@@ -86,6 +86,7 @@ export type GameCommandType =
   | 'world.profession-library.create'
   | 'world.profession-library.bulk-create'
   | 'world.profession-library.update'
+  | 'world.profession-library.activate'
   | 'world.profession-library.duplicate'
   | 'world.profession-library.retire'
   | 'world.profession-qualification-library.create'
