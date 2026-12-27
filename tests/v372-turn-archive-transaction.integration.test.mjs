@@ -68,7 +68,7 @@ const emptyStore = (state = {}) => ({
   setState(value) { this._state = { ...this._state, ...(typeof value === 'function' ? value(this._state) : value) }; },
 });
 const interaction = emptyStore({ interactionTargets: [], storyInteractionTargets: [], lastInteractionPrompt: '' });
-const world = emptyStore({ worldEvents: [], countries: [], cultivationSystemMap: {}, worldTickRuntime: {} });
+const world = emptyStore({ worldEvents: [], countries: [], cultivationSystemMap: {}, worldTickRuntime: {}, professionBookItemBindingState: { schemaVersion: 1, revision: 0, records: [] } });
 const journal = emptyStore({ goals: [], rumors: [], trackedGoalId: null });
 const relations = emptyStore({ edges: {} });
 const erotic = emptyStore({ cards: {} });
@@ -88,6 +88,11 @@ const stubs = {
   '../domain/professionCourseOfferingRuntime': {
     createEmptyProfessionCourseOfferingStateV1: () => ({ schemaVersion: 1, revision: 0, offerings: [] }),
     validateProfessionCourseOfferingStateV1: () => [],
+  },
+  '../domain/professionBookItemBindingRules': {
+    createEmptyProfessionBookItemBindingStateV1: () => ({ schemaVersion: 1, revision: 0, records: [] }),
+    validateProfessionBookItemBindingStateShapeV1: () => [],
+    validateProfessionBookItemBindingStateV1: () => [],
   },
   '../domain/professionJobProfileRules': { resolveProfessionDefinitionSnapshotForJobProfileV1: () => null },
   '../domain/professionCareerCourseReferenceClosure': { validateProfessionCareerCourseReferenceClosureV1: () => ({ ok: true, errors: [] }) },
@@ -266,6 +271,27 @@ try {
   assert.equal(game.isStoryCruising, false, 'failed cruise clears the active cruise state through snapshot recovery');
   assert.equal(hasActiveTurnTransaction(), false, 'failed cruise releases the outer transaction lock');
   assert.equal(turnHistory.snapshots.length, 3, 'failed cruise leaves no committed Undo entry');
+
+  // PRE-09/RES-06: the new physical Book binding ledger is part of the same
+  // WorldStore Undo snapshot; a failed outer transaction must not leave a
+  // binding row behind after the item-side work has been rolled back.
+  const bindingLedgerBaseline = structuredClone(world.getState().professionBookItemBindingState);
+  const bindingRollbackTransaction = await beginTurnTransaction('story');
+  world.setState({ professionBookItemBindingState: {
+    schemaVersion: 1, revision: 1, records: [{
+      schemaVersion: 1, recordId: 'item.v372-binding@1', itemId: 'item.v372-binding',
+      changeKind: 'bind', bindingVersion: 1, bookDefinitionId: 'book.v372-binding',
+      bookDefinitionVersion: 1, professionDefinitionId: 'profession.v372-binding',
+      professionDefinitionVersion: 1, bookLifecycleAtBinding: 'active',
+      professionLifecycleAtBinding: 'active', itemFingerprint: '0123456789abcdef',
+      actorCharacterId: id, createdAtWorldHours: game.gameTimeInHours,
+    }],
+  }});
+  await rollbackTurnTransaction(bindingRollbackTransaction);
+  assert.deepEqual(world.getState().professionBookItemBindingState, bindingLedgerBaseline,
+    'failed item transaction restores the exact prior physical Book binding ledger');
+  assert.equal(hasActiveTurnTransaction(), false, 'binding ledger rollback releases the transaction lock');
+  assert.equal(turnHistory.snapshots.length, 3, 'rolled-back Book binding does not create an Undo entry');
 
   // PRE-04/V504: exercise the extracted production settlement service inside
   // the same real TurnTransaction boundary. The second Character write fails
