@@ -12,11 +12,11 @@
 ## Contract implemented
 - Physical binding accepts only an existing item with ItemCategory.BOOK and ItemType.PROFESSION_BOOK; it does not mint or grant an item.
 - Binding pins exact Book Definition ID/version and exact Profession Definition ID/version.
-- Each physical item has an append-only per-item binding sequence (bind / unbind) with monotonic bindingVersion, actor ID, world hour and item fingerprint.
+- Each physical item has an append-only per-item binding sequence (bind / unbind) with monotonic bindingVersion, actor ID, world hour and 64-bit deterministic item fingerprint.
 - Binding requires the exact Book and Profession snapshots to be active and the Book Definition to validate against its pinned Profession snapshot.
 - Unbinding is optimistic-version guarded; stale unbind attempts fail closed.
 - Current bindings are derived from the latest record per physical item. Historical records remain intact.
-- Enrollment evidence resolution distinguishes RESOLVED, UNKNOWN, and CONFLICT; missing instances remain UNKNOWN, while duplicate physical IDs, mutated item fingerprints, malformed ownership snapshots and conflicting data fail closed.
+- Enrollment evidence resolution distinguishes RESOLVED, UNKNOWN, and CONFLICT; missing instances remain UNKNOWN, while duplicate physical IDs, mutated item fingerprints, non-monotonic per-item world time, malformed ownership snapshots and conflicting data fail closed.
 - Required Book IDs must be valid and unique.
 
 ## Explicit authority boundary / not yet claimed
@@ -35,7 +35,7 @@
 ## Verification
 - npm run test:pre09-res06-profession-book-item-binding
 - Full PRE workflow run after this unit's latest commit is required before marking this unit accepted.
-- Coverage includes active exact-version binding, duplicate bind rejection, unbind/rebind sequence, stale-version rejection, invalid item/book/actor/time rejection, missing-instance UNKNOWN, valid ownership readback, duplicate-instance CONFLICT, and fingerprint/ownership mismatch CONFLICT.
+- Coverage includes active exact-version binding, duplicate bind rejection, unbind/rebind sequence, stale-version rejection, invalid item/book/actor/time rejection, missing-instance UNKNOWN, valid ownership readback, duplicate-instance CONFLICT, and fingerprint/ownership mismatch CONFLICT, and per-item chronology monotonicity.
 
 ## Next closure work
 1. Add WorldState/SaveBundle persistence using the existing optional-field backward-compatibility conventions.
