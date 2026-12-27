@@ -284,3 +284,13 @@
 - Run #1081 / `52031886524` verified that exact commit and completed successfully with **146/146 steps**. Full TypeScript check and production build passed; V514-01, V514-02, V514-03 and V515-01 dedicated tests passed; all existing technique, NPC, mode and persistence regression gates passed.
 - V514-03 and V515-01 are now individually closed and indexed. They must not be reimplemented or restarted. Follow-on PRE-09 work must reuse the same Course/Offering/Receipt/Career Grade authorities.
 - This does not close PRE-09 as a whole or the pre-V20.72.0 stage. Remaining boundaries include actual Course/Profession activation evidence gates, teacher/institution authorization, materialized Book/Tool possession and Facility access, learner/NPC course participation, full learning/qualification evidence, and SaveBundle/browser/long-run integration beyond the current unit tests.
+
+
+## 36. PRE-09/V516-01 Profession Definition Activation Evidence Gate — current checkpoint
+
+- The existing editor intentionally creates `template` / `proposed` Profession versions, while ordinary updates reject direct activation. There was no authoritative activation command or UI path. V516-01 adds a dedicated approval path; it does not remove or weaken the original guard.
+- Only the live protagonist can approve. The domain appends a new immutable active version and records approver ID, world hour and exact source version in the version record. For system seeds, the baseline is recorded before the active version.
+- Activation is lifecycle-only: all substantive Profession definition content must remain unchanged. WorldStore checks dependent catalog revisions and runs existing Job Profile/Qualification compatibility checks before commit and readback.
+- Existing historical references are not rewritten. New dependent Course/Qualification/Job Profile/Book/Tool/Facility definitions should bind the new active Profession version; any rebase of old definitions is a separate unit.
+- Dedicated test `tests/v516-profession-definition-activation.test.mjs` covers seed/custom activation, append-only history, evidence provenance, invalid/stale/retired cases, direct-update bypass rejection and source wiring. Full CI pending.
+- Course activation remains separate because its library explicitly requires delivery evidence; V516-01 does not bypass that gate.
