@@ -91,15 +91,12 @@ function exactProfession(professionLibrary: ProfessionDefinitionLibraryStateV1, 
   return resolveProfessionResourceProfessionSnapshotV1(professionLibrary,
     book.professionDefinitionId, book.professionDefinitionVersion);
 }
-export function validateProfessionBookItemBindingStateV1(
-  state: ProfessionBookItemBindingStateV1,
-  bookLibrary: ProfessionBookLibraryStateV1,
-  professionLibrary: ProfessionDefinitionLibraryStateV1,
-): string[] {
+export function validateProfessionBookItemBindingStateShapeV1(value: unknown): string[] {
   const errors:string[]=[];
-  if (!state || typeof state !== 'object' || state.schemaVersion !== 1
-    || !Number.isSafeInteger(state.revision) || state.revision < 0 || !Array.isArray(state.records)
-    || state.revision !== state.records.length || state.records.length > 100_000) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return ['PROFESSION_BOOK_ITEM_BINDING:STATE_INVALID'];
+  const state=value as ProfessionBookItemBindingStateV1;
+  if (state.schemaVersion !== 1 || !Number.isSafeInteger(state.revision) || state.revision < 0
+    || !Array.isArray(state.records) || state.revision !== state.records.length || state.records.length > 100_000) {
     return ['PROFESSION_BOOK_ITEM_BINDING:STATE_INVALID'];
   }
   const seen = new Set<string>();
@@ -122,18 +119,6 @@ export function validateProfessionBookItemBindingStateV1(
     }
     if (seen.has(row.recordId)) errors.push('PROFESSION_BOOK_ITEM_BINDING:DUPLICATE_RECORD:' + row.recordId);
     seen.add(row.recordId);
-    const book = exactBook(bookLibrary, row.bookDefinitionId, row.bookDefinitionVersion);
-    if (!book) errors.push('PROFESSION_BOOK_ITEM_BINDING:BOOK_DEFINITION_NOT_FOUND:' + row.bookDefinitionId + '@' + row.bookDefinitionVersion);
-    else {
-      const profession = exactProfession(professionLibrary, book);
-      if (!profession || profession.id !== row.professionDefinitionId
-        || profession.definitionVersion !== row.professionDefinitionVersion) {
-        errors.push('PROFESSION_BOOK_ITEM_BINDING:PROFESSION_SNAPSHOT_NOT_FOUND:' + row.bookDefinitionId);
-      } else {
-        const definitionErrors = validateProfessionBookDefinitionV1(book, profession);
-        if (definitionErrors.length) errors.push('PROFESSION_BOOK_ITEM_BINDING:BOOK_DEFINITION_INVALID:' + definitionErrors.join('|'));
-      }
-    }
     const rows = byItem.get(row.itemId) || [];
     rows.push(row);
     byItem.set(row.itemId, rows);
@@ -149,10 +134,6 @@ export function validateProfessionBookItemBindingStateV1(
       }
       if (row.changeKind === 'bind') {
         if (active) errors.push('PROFESSION_BOOK_ITEM_BINDING:ITEM_ALREADY_BOUND:' + itemId);
-        const book = exactBook(bookLibrary,row.bookDefinitionId,row.bookDefinitionVersion);
-        if (!book) errors.push('PROFESSION_BOOK_ITEM_BINDING:BOOK_SNAPSHOT_MISSING_AT_BIND:' + itemId);
-        const profession = book ? exactProfession(professionLibrary,book) : null;
-        if (!profession) errors.push('PROFESSION_BOOK_ITEM_BINDING:PROFESSION_SNAPSHOT_MISSING_AT_BIND:' + itemId);
         active = row;
       } else {
         if (!active || !previous || row.bookDefinitionId !== active.bookDefinitionId
@@ -165,6 +146,31 @@ export function validateProfessionBookItemBindingStateV1(
         active = null;
       }
     });
+  }
+  return [...new Set(errors)];
+}
+
+export function validateProfessionBookItemBindingStateV1(
+  state: ProfessionBookItemBindingStateV1,
+  bookLibrary: ProfessionBookLibraryStateV1,
+  professionLibrary: ProfessionDefinitionLibraryStateV1,
+): string[] {
+  const errors=validateProfessionBookItemBindingStateShapeV1(state);
+  if(errors.length) return errors;
+  for (const row of state.records) {
+    const book = exactBook(bookLibrary, row.bookDefinitionId, row.bookDefinitionVersion);
+    if (!book) {
+      errors.push('PROFESSION_BOOK_ITEM_BINDING:BOOK_DEFINITION_NOT_FOUND:' + row.bookDefinitionId + '@' + row.bookDefinitionVersion);
+      continue;
+    }
+    const profession = exactProfession(professionLibrary, book);
+    if (!profession || profession.id !== row.professionDefinitionId
+      || profession.definitionVersion !== row.professionDefinitionVersion) {
+      errors.push('PROFESSION_BOOK_ITEM_BINDING:PROFESSION_SNAPSHOT_NOT_FOUND:' + row.bookDefinitionId);
+      continue;
+    }
+    const definitionErrors = validateProfessionBookDefinitionV1(book, profession);
+    if (definitionErrors.length) errors.push('PROFESSION_BOOK_ITEM_BINDING:BOOK_DEFINITION_INVALID:' + definitionErrors.join('|'));
   }
   return [...new Set(errors)];
 }
