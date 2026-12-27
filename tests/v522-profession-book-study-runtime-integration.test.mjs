@@ -30,7 +30,7 @@ assert.match(player, /appendBoundProfessionBookStudyReceipt\(\{[\s\S]*?startedAt
 assert.match(player, /learningSource = abilityReadback\.learningSources\?\.find\(row =>\s*row\.kind === 'book' && row\.sourceId === bookId/);
 
 assert.match(player, /BOOK_STUDY_POST_COMMAND_READBACK_MISMATCH/);
-assert.match(player, /assertBoundProfessionBookStudyReceipt\\(/,
+assert.match(player, /assertBoundProfessionBookStudyReceipt\(/,
   'player command-cache replay must verify the receipt after the mutation boundary');
 
 const npcStart = ability.indexOf('export async function executeNpcBookStudyDuringWorldTick');
