@@ -724,6 +724,12 @@ export async function executeNpcBookStudyDuringWorldTick(input: {
   if (isTechniqueProgressionCategory(finalAbility.category)) {
     resolveAndValidateTechniqueAbilityReference(useWorldStore.getState().techniqueLibrary || [], finalAbility);
   }
+  assertBoundProfessionBookStudyReceipt({
+    characterId: contract.actorCharacterId,
+    bookItem: preflight.book,
+    learningSourceId: finalSource.id,
+    abilityId: finalAbility.id,
+  });
   return { ...result, ability: finalAbility };
 }
 
@@ -908,12 +914,6 @@ export async function executeNpcWorkShiftDuringWorldTick(input: {
   const entry = finalReadback.activityTimeline?.entries.find(row => row.sourceRef === `npc-work-shift:${contract.contractId}`);
   const memory = finalReadback.npcAgent?.memories?.find(row => row.id === `memory:npc-work-shift:${contract.contractId}`);
   if (!entry || entry.kind !== 'recorded_event' || !memory) throw new Error('NPC_WORK_SHIFT_POST_COMMAND_READBACK_MISMATCH');
-  assertBoundProfessionBookStudyReceipt({
-    characterId: contract.actorCharacterId,
-    bookItem: preflight.book,
-    learningSourceId: finalSource.id,
-    abilityId: finalAbility.id,
-  });
   return result;
 }
 
