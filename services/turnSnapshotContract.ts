@@ -152,7 +152,7 @@ export function validateTurnSnapshotShape(value: unknown): value is GameTurnSnap
         ).length > 0) return false;
     if (world.professionQualificationAssessmentLedger !== undefined) {
         if (world.professionQualificationIssuerRegistry === undefined) return false;
-        if (professionCatalogFieldsForAssessment.some(field => world[field] === undefined)) return false;
+        if (['professionDefinitionLibrary', 'professionQualificationLibrary', 'professionCourseLibrary', 'professionBookLibrary', 'professionToolLibrary', 'professionFacilityLibrary', 'professionJobProfileLibrary'].some(field => (world as Record<string, unknown>)[field] === undefined)) return false;
         const assessmentErrors = validateProfessionQualificationAssessmentLedgerV1(
             world.professionQualificationAssessmentLedger, {
                 countries: Array.isArray(world.countries) ? world.countries : [],
@@ -168,11 +168,6 @@ export function validateTurnSnapshotShape(value: unknown): value is GameTurnSnap
     // PRE-09 versioned catalogs form one dependency bundle. New snapshots carry
     // all seven together so a failed catalog command can roll back atomically.
     // Historical snapshots omit the whole bundle and remain readable.
-    const professionCatalogFieldsForAssessment = [
-        'professionDefinitionLibrary', 'professionQualificationLibrary', 'professionCourseLibrary',
-        'professionBookLibrary', 'professionToolLibrary', 'professionFacilityLibrary',
-        'professionJobProfileLibrary',
-    ] as const;
     const professionCatalogFields = [
         'professionDefinitionLibrary', 'professionQualificationLibrary', 'professionCourseLibrary',
         'professionBookLibrary', 'professionToolLibrary', 'professionFacilityLibrary',
