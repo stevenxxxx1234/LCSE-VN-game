@@ -5,6 +5,10 @@ import { validateWorldTickRuntimeState, type WorldTickRuntimeState } from '../do
 import { validateTechniqueDefinitionRecord, type TechniqueDefinitionRecord } from '../domain/techniqueLibraryRules';
 import { validateTechniqueTemplateExampleRecord, type TechniqueTemplateExampleRecord } from '../domain/techniqueTemplateExamples';
 import type { ProfessionCourseOfferingStateV1 } from '../domain/professionCourseOfferingRuntime';
+import {
+    validateProfessionBookItemBindingStateShapeV1,
+    type ProfessionBookItemBindingStateV1,
+} from '../domain/professionBookItemBindingRules';
 
 export type GameTurnMode = 'story' | 'interaction' | 'cruise';
 export type GameTurnSnapshotStatus = 'pending' | 'committed' | 'restoring';
@@ -33,7 +37,7 @@ export interface GameTurnSnapshot {
     characterInventories?: { inventories: Record<string, Item[]> };
     /** Added with the system-owned item pool; absent in older snapshots. */
     systemInventory?: { inventory: Item[] };
-    world: { worldEvents: WorldEvent[]; countries: Country[]; cultivationSystemMap: Record<string, number>; worldTickRuntime?: WorldTickRuntimeState; techniqueLibrary?: TechniqueDefinitionRecord[]; techniqueTemplateExamples?: TechniqueTemplateExampleRecord[]; professionCourseOfferingState?: ProfessionCourseOfferingStateV1 };
+    world: { worldEvents: WorldEvent[]; countries: Country[]; cultivationSystemMap: Record<string, number>; worldTickRuntime?: WorldTickRuntimeState; techniqueLibrary?: TechniqueDefinitionRecord[]; techniqueTemplateExamples?: TechniqueTemplateExampleRecord[]; professionCourseOfferingState?: ProfessionCourseOfferingStateV1; professionBookItemBindingState?: ProfessionBookItemBindingStateV1 };
     relations: { edges: Record<string, unknown> };
     journal: { goals: Goal[]; rumors: Rumor[]; trackedGoalId: string | null };
     eroticStatus: { cards: Record<string, EroticStatusCard> };
@@ -126,6 +130,9 @@ export function validateTurnSnapshotShape(value: unknown): value is GameTurnSnap
             || !Number.isSafeInteger(courseState.revision) || courseState.revision < 0
             || !Array.isArray(courseState.offerings) || courseState.offerings.length > 2_000) return false;
     }
+    // Added with PRE-09/RES-06; old snapshots omit the field and restore to an empty ledger.
+    if (world.professionBookItemBindingState !== undefined
+        && validateProfessionBookItemBindingStateShapeV1(world.professionBookItemBindingState).length > 0) return false;
 
     // Optional for snapshots created before PRE-03 introduced the canonical
     // technique library. When present, every immutable definition/version must
