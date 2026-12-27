@@ -1,6 +1,6 @@
-# PRE-09 resource engineering unit index — RES-01 through RES-05
+# PRE-09 resource engineering unit index — RES-01 through RES-06
 
-Checkpoint branch: `feature/pre-01-02-technique-progression`. This index identifies units, not a PRE-09 or pre-V20.72.0 acceptance certificate. The authoritative source and current CI must be checked at the actual branch HEAD.
+Checkpoint branch: `feature/pre-01-02-technique-progression`. This index identifies units, not a PRE-09 or pre-V20.72.0 acceptance certificate. The historical filename still says RES01_RES05; the content now includes RES-06. The authoritative source and current CI must be checked at the actual branch HEAD.
 
 | Unit | Commit introducing unit | Scope | Primary verification |
 |---|---|---|---|
@@ -9,6 +9,7 @@ Checkpoint branch: `feature/pre-01-02-technique-progression`. This index identif
 | PRE-09/RES-03 | 18dce2f3b8e7309384ac76cc774179c1f988d8ab028901baa458b6d8dbcf2d98 | Job Profile book/tool reference resolution | tests/pre09-res03-job-profile-book-tool-bindings.test.mjs |
 | PRE-09/RES-04 | 0ad77283059b420b90929412f4ba1a84ee9ba3570f6b0c9105158d5c0cf3500d | Shared metadata editor and profession library entry points | tests/pre09-res04-resource-library-ui.test.mjs |
 | PRE-09/RES-05 | 7297cede4d3b01dc3b9b156406987ab17218c5ec86cd1b12d52881ee804a49f6 | Course/facility/qualification resource reference inspection | tests/pre09-res05-resource-consumer-bindings.test.mjs |
+| PRE-09/RES-06 | da897b7f4772 (domain rules); 0e31779a6457 (ownership fail-closed); 40e36b183ac5 (fingerprint/chronology) | Append-only binding of existing physical Profession Book item IDs to exact active Book/Profession versions; enrollment evidence resolver | tests/pre09-res06-profession-book-item-binding.test.mjs (full workflow pending) |
 
 ## Corrections and verification
 - RES-01 test/factory/policy corrections: c86320d74b3a2fd253f9cd7e13790860f243e87eafd411bdb1df002a2ace5652, e3bfb90fa33783e8c4cc611c042dd82b6022eb66bb580c4ddfee541afb226d2d. CI run 51880522646 succeeded for the latter only.
@@ -17,3 +18,9 @@ Checkpoint branch: `feature/pre-01-02-technique-progression`. This index identif
 - RES-01 through RES-05 are metadata, reference, persistence and editor work. They do not instantiate physical items, grant skills, conduct study, hire staff, or establish employment. Existing book study and dual-mode rules remain authoritative.
 - RES-03 extends V488 rather than replacing it; RES-05 extends the same inspector. Do not recreate parallel resource catalogs or a second reference authority.
 - These unit IDs are distinct from older V484–V497 resource planning numbers. Do not infer completion from an old index or mark PRE-09 / PRE-01–12 / stage accepted without integrated acceptance.
+
+
+## RES-06 acceptance boundary
+- RES-06 is registered as a separate physical-item binding unit. The pure domain ledger and isolated test gate exist; its current status remains **pending full CI and authoritative integration**.
+- Do not mark RES-06 accepted until WorldState/SaveBundle persistence, inventory-authoritative WorldStore command, item-transfer/undo/readback safety and Course/Qualification evidence integration are verified.
+- RES-06 extends RES-01–05; it does not replace their metadata catalogs or the existing NPC book-study and technique-book progression systems.
