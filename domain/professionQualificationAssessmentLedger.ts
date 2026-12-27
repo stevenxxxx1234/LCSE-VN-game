@@ -166,8 +166,9 @@ function resolveReviewerAuthority(
     for (const row of assignments) {
       if (row?.characterId !== reviewerId || !REVIEWER_ROLES.has(row.roleKind)) continue;
       if (['manager', 'supervisor', 'executive'].includes(row.roleKind)
-        && normalizedFaction.positionPolicy?.enabled === true
-        && (typeof row.organizationPositionTier !== 'number' || !Number.isInteger(row.organizationPositionTier) || row.organizationPositionTier < 3)) {
+        && (normalizedFaction.positionPolicy?.enabled !== true
+          || typeof row.organizationPositionTier !== 'number'
+          || !Number.isInteger(row.organizationPositionTier) || row.organizationPositionTier < 3)) {
         continue;
       }
       roleKinds.add(row.roleKind);
@@ -349,7 +350,10 @@ export function validateProfessionQualificationAssessmentLedgerV1(
         || new Set(authority.roleKinds).size !== authority.roleKinds.length
         || authority.roleKinds.some(role => !REVIEWER_ROLES.has(role))
         || !Array.isArray(authority.positionTiers)
-        || authority.positionTiers.some(tier => !Number.isInteger(tier) || tier < 1 || tier > 5)) {
+        || authority.positionTiers.some(tier => !Number.isInteger(tier) || tier < 1 || tier > 5)
+        || authority.roleKinds.some(role => ['manager', 'supervisor', 'executive'].includes(role))
+          && !authority.roleKinds.some(role => role === 'controller' || role === 'owner')
+          && !authority.positionTiers.some(tier => tier >= 3)) {
         errors.push('PROFESSION_QUALIFICATION_ASSESSMENT_REVIEWER_AUTHORITY_INVALID:' + row.assessmentId);
         continue;
       }
