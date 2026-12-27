@@ -15,6 +15,7 @@ import { validateProfessionCourseLibraryStateV1 } from './professionCourseCatalo
 import { validateProfessionCourseOfferingStateV1 } from './professionCourseOfferingRuntime';
 import { PROFESSION_DEFINITION_CATALOG_V1 } from './professionDefinitionCatalog';
 import { validateProfessionBookLibraryStateV1 } from './professionBookCatalog';
+import { validateProfessionBookItemBindingStateV1 } from './professionBookItemBindingRules';
 import { validateProfessionToolLibraryStateV1 } from './professionToolCatalog';
 import { validateProfessionFacilityLibraryStateV1 } from './professionFacilityCatalog';
 import { validateProfessionJobProfileLibraryStateV1 } from './professionJobProfileLibrary';
@@ -321,6 +322,23 @@ function normalizePersistedStore(key: string, raw: string, allowLegacyState = fa
           || createEmptyProfessionDefinitionLibraryStateV1(),
       );
       if (errors.length) throw new Error('professionBookLibrary invalid: ' + errors.join('；'));
+    }
+    optionalShape('professionBookItemBindingState', value => validateProfessionBookItemBindingStateV1(
+      value as import('./professionBookItemBindingRules').ProfessionBookItemBindingStateV1,
+      state.professionBookLibrary as import('./professionBookCatalog').ProfessionBookLibraryStateV1
+        || { schemaVersion: 1, revision: 0, records: [] },
+      state.professionDefinitionLibrary as import('./professionDefinitionLibrary').ProfessionDefinitionLibraryStateV1
+        || createEmptyProfessionDefinitionLibraryStateV1(),
+    ).length === 0);
+    if (state.professionBookItemBindingState !== undefined) {
+      const bindingErrors = validateProfessionBookItemBindingStateV1(
+        state.professionBookItemBindingState as import('./professionBookItemBindingRules').ProfessionBookItemBindingStateV1,
+        state.professionBookLibrary as import('./professionBookCatalog').ProfessionBookLibraryStateV1
+          || { schemaVersion: 1, revision: 0, records: [] },
+        state.professionDefinitionLibrary as import('./professionDefinitionLibrary').ProfessionDefinitionLibraryStateV1
+          || createEmptyProfessionDefinitionLibraryStateV1(),
+      );
+      if (bindingErrors.length) throw new Error('professionBookItemBindingState invalid: ' + bindingErrors.join('；'));
     }
     optionalShape('professionToolLibrary', value => validateProfessionToolLibraryStateV1(
       value as import('./professionToolCatalog').ProfessionToolLibraryStateV1,
