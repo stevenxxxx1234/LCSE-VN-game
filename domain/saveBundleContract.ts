@@ -12,6 +12,7 @@ import {
 } from './professionDefinitionLibrary';
 import { validateProfessionQualificationLibraryStateV1 } from './professionQualificationLibrary';
 import { validateProfessionQualificationIssuerRegistryStateV1 } from './professionQualificationIssuerRegistry';
+import { validateProfessionQualificationAssessmentLedgerV1 } from './professionQualificationAssessmentLedger';
 import { validateProfessionCourseLibraryStateV1 } from './professionCourseCatalog';
 import { validateProfessionCourseOfferingStateV1 } from './professionCourseOfferingRuntime';
 import { PROFESSION_DEFINITION_CATALOG_V1 } from './professionDefinitionCatalog';
@@ -276,6 +277,33 @@ function normalizePersistedStore(key: string, raw: string, allowLegacyState = fa
         state.professionQualificationIssuerRegistry, Array.isArray(state.countries) ? state.countries : [],
       );
       if (issuerRegistryErrors.length) throw new Error('职业资格签发机构注册表存档无效：' + issuerRegistryErrors.join('；'));
+    }
+    optionalShape('professionQualificationAssessmentLedger', value => {
+      return validateProfessionQualificationAssessmentLedgerV1(value, {
+        countries: Array.isArray(state.countries) ? state.countries : [],
+        characters: [],
+        professionDefinitionLibrary: state.professionDefinitionLibrary
+          || createEmptyProfessionDefinitionLibraryStateV1(),
+        professionQualificationLibrary: state.professionQualificationLibrary
+          || createEmptyProfessionQualificationLibraryStateV1(),
+        professionQualificationIssuerRegistry: state.professionQualificationIssuerRegistry
+          || { schemaVersion: 1, revision: 0, records: [] },
+      }).length === 0;
+    });
+    if (state.professionQualificationAssessmentLedger !== undefined) {
+      const assessmentErrors = validateProfessionQualificationAssessmentLedgerV1(
+        state.professionQualificationAssessmentLedger, {
+          countries: Array.isArray(state.countries) ? state.countries : [],
+          characters: [],
+          professionDefinitionLibrary: state.professionDefinitionLibrary
+            || createEmptyProfessionDefinitionLibraryStateV1(),
+          professionQualificationLibrary: state.professionQualificationLibrary
+            || createEmptyProfessionQualificationLibraryStateV1(),
+          professionQualificationIssuerRegistry: state.professionQualificationIssuerRegistry
+            || { schemaVersion: 1, revision: 0, records: [] },
+        },
+      );
+      if (assessmentErrors.length) throw new Error('职业资格考核台账存档无效：' + assessmentErrors.join('；'));
     }
     optionalShape('professionCourseLibrary', value => {
       return validateProfessionCourseLibraryStateV1(
