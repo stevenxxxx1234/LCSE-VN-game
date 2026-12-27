@@ -6,6 +6,9 @@ const commands=[];let worldTime=1;
 const professionCatalog=require('../.test-build/domain/professionDefinitionCatalog.js');
 const professionLibrary=require('../.test-build/domain/professionDefinitionLibrary.js');
 const courseLibraryModule=require('../.test-build/domain/professionCourseCatalog.js');
+const bookCatalog=require('../.test-build/domain/professionBookCatalog.js');
+const bookBinding=require('../.test-build/domain/professionBookItemBindingRules.js');
+const types=require('../.test-build/types.js');
 const seed=professionCatalog.PROFESSION_DEFINITION_CATALOG_V1.find(row=>row.id==='profession.life.legal-services');
 assert.ok(seed);
 const professionId='profession.custom.v514-03',courseId='course.custom.v514-03',bookCourseId='course.custom.v514-03.book-required';
@@ -23,6 +26,26 @@ professionState={...professionState,records:professionState.records.map(row=>({.
 const profession=professionLibrary.resolveCurrentProfessionDefinitionCatalogV1(professionState)
   .find(row=>row.id===professionId);
 assert.ok(profession);
+const bookDefinitionId='book.required';
+const bookDefinition={schemaVersion:1,definitionVersion:1,id:bookDefinitionId,displayName:'专业课程教材',
+  description:'课程报名所需的实体教材。',lifecycle:'draft',professionDefinitionId:professionId,
+  professionDefinitionVersion:1,careerTrack:profession.careerTrack,minimumCareerGrade:1,
+  supportedSkillNodeIds:[],requiredQualificationIds:[],requiredCourseIds:[],tags:[],lockedFields:[],
+  bookKind:'textbook',contentSections:[{sectionId:'section.v514',title:'教材章节',summary:'专业基础。'}],
+  learningObjectives:['掌握课程所需知识'],readingWorldHours:10,
+  provenance:{sourceKind:'player-authored',sourceId:bookDefinitionId,catalogVersion:1}};
+const bookDraftState=bookCatalog.createProfessionBookDefinitionsBulkV1(
+  bookCatalog.createEmptyProfessionBookLibraryStateV1(),professionState,
+  {definitions:[bookDefinition],source:'manual',createdAtWorldHours:1});
+const bookState=bookCatalog.activateProfessionBookDefinitionV1({state:bookDraftState,
+  professions:professionState,definitionId:bookDefinitionId,expectedVersion:1,activatedAtWorldHours:2});
+const physicalBook={id:'item.physical.v514',name:'专业课程教材',description:'实体教材。',
+  category:types.ItemCategory.BOOK,type:types.ItemType.PROFESSION_BOOK,
+  grade:{name:'普通',tier:1,rarityTier:1},stats:{},value:100,effects:{professionBook:true}};
+const physicalBookBindingState=bookBinding.bindProfessionBookItemV1({
+  state:bookBinding.createEmptyProfessionBookItemBindingStateV1(),bookLibrary:bookState,
+  professionLibrary:professionState,item:physicalBook,itemId:physicalBook.id,
+  bookDefinitionId,bookDefinitionVersion:2,actorCharacterId:studentId,boundAtWorldHours:1});
 const makeCourse=(id,requiredBookIds=[])=>({schemaVersion:1,definitionVersion:1,id,displayName:id,
   description:'V514-03 offering service test',lifecycle:'draft',professionDefinitionId:professionId,
   professionDefinitionVersion:1,careerTrack:profession.careerTrack,courseKind:'foundation',minimumCareerGrade:1,
@@ -51,10 +74,17 @@ const student2={characterId:student2Id,lifeStatus:'alive',professionCareerProgre
 const characters=[student,student2,{characterId:instructorId,lifeStatus:'alive'},{characterId:reviewerId,lifeStatus:'alive'}];
 const offeringRules=require('../.test-build/domain/professionCourseOfferingRuntime.js');
 let worldState={professionDefinitionLibrary:professionState,professionCourseLibrary:courseState,
+  professionBookLibrary:bookState,professionBookItemBindingState:physicalBookBindingState,
   professionFacilityLibrary:require('../.test-build/domain/professionFacilityCatalog.js').createEmptyProfessionFacilityLibraryStateV1(),
   professionCourseOfferingState:offeringRules.createEmptyProfessionCourseOfferingStateV1()};
+let inventoryState={inventory:[]};
+let characterInventoryState={inventories:{[studentId]:[],[student2Id]:[]}};
+let systemInventoryState={inventory:[]};
+const useInventoryStore={getState:()=>inventoryState};
+const useCharacterInventoryStore={getState:()=>characterInventoryState};
+const useSystemInventoryStore={getState:()=>systemInventoryState};
 const useWorldStore={getState:()=>worldState,setState:patch=>{worldState={...worldState,...patch};}};
-const useCharacterStore={getState:()=>({getAllCharacters:()=>characters})};
+const useCharacterStore={getState:()=>({protagonistId:instructorId,getAllCharacters:()=>characters})};
 const useGameStore={getState:()=>({gameTimeInHours:worldTime})};
 const originalLoad=Module._load;
 Module._load=function(request,parent,isMain){
@@ -64,6 +94,9 @@ Module._load=function(request,parent,isMain){
   if(request==='../stores/useWorldStore')return {useWorldStore};
   if(request==='../stores/useCharacterStore')return {useCharacterStore};
   if(request==='../stores/useGameStore')return {useGameStore};
+  if(request==='../stores/useInventoryStore')return {useInventoryStore};
+  if(request==='../stores/useCharacterInventoryStore')return {useCharacterInventoryStore};
+  if(request==='../stores/useSystemInventoryStore')return {useSystemInventoryStore};
   return originalLoad.call(this,request,parent,isMain);
 };
 const service=require('../.test-build/services/professionCourseOfferingService.js');
@@ -116,4 +149,11 @@ const unknown=await service.enrollCharacterInProfessionCourseOfferingV1({
   requestId:'request.enroll.book.v514-03',characterId:studentId,offeringId:'offering.book.v514-03'});
 assert.equal(unknown.status,'UNKNOWN','Missing authoritative book ownership must remain UNKNOWN');
 assert.equal(commands.length,commandCount,'UNKNOWN eligibility must not execute a mutation command');
-console.log('V514-03 authoritative Offering mutation, assessment, completion and UNKNOWN resource boundary — PASS');
+characterInventoryState={inventories:{[studentId]:[physicalBook],[student2Id]:[]}};
+const enrolledWithBook=await service.enrollCharacterInProfessionCourseOfferingV1({
+  requestId:'request.enroll.book-owned.v514-03',characterId:studentId,offeringId:'offering.book.v514-03'});
+assert.equal(enrolledWithBook.status,'ENROLLED','exact bound physical book ownership must satisfy the course requirement');
+const bookEnrollment=worldState.professionCourseOfferingState.offerings
+  .find(row=>row.offeringId==='offering.book.v514-03').enrollments.find(row=>row.characterId===studentId);
+assert.deepEqual(bookEnrollment.eligibilityEvidence.ownedBookIds,[bookDefinitionId]);
+console.log('V514-03 authoritative Offering mutation, physical Book evidence, assessment and completion — PASS');
