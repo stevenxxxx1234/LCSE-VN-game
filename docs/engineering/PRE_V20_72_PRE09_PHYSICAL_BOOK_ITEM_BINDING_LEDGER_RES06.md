@@ -1,7 +1,7 @@
 # PRE-09/RES-06 — Physical Profession Book Item Binding Ledger
 
 ## Status
-**Domain ledger, inventory-authoritative transaction service, WorldState persistence, SaveBundle validation, Course enrollment evidence integration and Book Library UI binding controls implemented; full workflow acceptance pending.** This unit is deliberately narrower than physical-item acquisition, inventory transactions, course enrollment, book study, or qualification issuance.
+**Implemented and CI_VERIFIED.** Run #1159 / `52053306295` verified exact HEAD `07b4fb9644ca293ab2ef4683e1f932596b5f72da90fad2499c6ef8ad9ec85adb`; full workflow completed **153/153 success** with no failed or skipped steps. This unit is deliberately narrower than physical-item acquisition, inventory transactions, course enrollment, book study, or qualification issuance.
 
 ## Unit identity and non-duplication boundary
 - Extends PRE-09 resource work RES-01 through RES-05; it does not create a second Book catalog or alter Job Profile / Course / Facility / Qualification reference authorities.
@@ -37,12 +37,18 @@
 - .github/workflows/verify-pre-01-02-technique.yml
 
 ## Verification
-- npm run test:pre09-res06-profession-book-item-binding\n- npm run test:pre09-res06-profession-book-binding-service\n- npm run test:pre09-res06-book-binding-save-bundle\n- npm run test:pre09-res06-book-binding-ui\n- npm run test:v514-profession-course-offering-service\n- npm run test:v237-system-inventory
-- Full PRE workflow run after this unit's latest commit is required before marking this unit accepted.
-- Coverage includes active exact-version binding, duplicate bind rejection, unbind/rebind sequence, stale-version rejection, invalid item/book/actor/time rejection, missing-instance UNKNOWN, valid ownership readback, duplicate-instance CONFLICT, and fingerprint/ownership mismatch CONFLICT, and per-item chronology monotonicity.
+- `npm run test:pre09-res06-profession-book-item-binding`
+- `npm run test:pre09-res06-profession-book-binding-service`
+- `npm run test:pre09-res06-book-binding-save-bundle`
+- `npm run test:pre09-res06-book-binding-ui`
+- `npm run test:v514-profession-course-offering-service`
+- `npm run test:v237-system-inventory`
+- Run #1159 / `52053306295`: **153/153 success**, including full TypeScript check, production build, V514-03 course enrollment integration, RES-06-R2/R3/R4/R5, V372 real TurnTransaction rollback, V237 transfer/recycle/destructive-operation protection, existing NPC/dual-mode/persistence regression and verification artifact upload.
+- The R4 SaveBundle test first exposed a stale assertion regex (the contract correctly rejected malformed state with the standard persisted-field-format error). The test was aligned to the actual fail-closed contract; no production behavior was weakened.
+- V372 integration exercises a real TurnTransaction rollback and asserts the exact pre-transaction binding ledger is restored with no Undo entry. V237 asserts that transfer/recycle preserve the same physical identity while sale, permanent cleanup and crafting consumption reject bound items.
+- This establishes code/test/CI closure; it does not claim a manual browser/IndexedDB end-to-end session or Windows device acceptance.
 
-## Next closure work
-1. Add WorldState/SaveBundle persistence using the existing optional-field backward-compatibility conventions.
-2. Add one authoritative item-binding command/service that proves the actor's item ownership from the existing inventory authority, uses optimistic revision checks and authoritative readback, and never bypasses item transfer/equipment transaction invariants.
-3. Integrate resolved physical-book evidence into the existing course enrollment / qualification evidence evaluation without changing V475/V493/V515 authority or NPC book-study behavior.
-4. Add save/load, undo/recovery, duplicate ownership and item transfer regression coverage before accepting the integrated RES-06 unit.
+## Closure and remaining boundaries
+- RES-06 implementation scope is closed and indexed; do not recreate its ledger, service, persistence or UI as another unit.
+- The unit intentionally does not mint physical books, issue study receipts, grant skills, fabricate course completion or qualification credentials, create NPC learning automation, or introduce Facility instance/access behavior.
+- If future physical book acquisition, trade/market or NPC inventory automation is added, those systems must preserve the item ID and binding association through existing ownership transactions; any destructive path must use the same guard.
