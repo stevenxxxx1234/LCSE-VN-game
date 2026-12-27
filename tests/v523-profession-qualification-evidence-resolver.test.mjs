@@ -375,6 +375,25 @@ assert.equal(result.evidence.assessment.assessmentId, 'assessment:v523:passed');
 assert.equal(result.issuer.issuerId, issuerId);
 assert.equal(result.evaluation.ok, true);
 
+// Legacy records without explicit life-state evidence remain UNKNOWN.
+const noLifeStatus = { ...candidate };
+delete noLifeStatus.lifeStatus;
+const noLifeStatusCharacters = [noLifeStatus, controller, manager];
+const missingLifeStatus = resolver.resolveProfessionQualificationEvidenceV1({
+  ...input, character: noLifeStatus, characters: noLifeStatusCharacters,
+});
+assert.equal(missingLifeStatus.status, 'UNKNOWN');
+assert.ok(missingLifeStatus.errors.includes('PROFESSION_QUALIFICATION_CHARACTER_LIFE_STATUS_NOT_MATERIALIZED'));
+
+// Explicitly deceased characters cannot receive a current qualification.
+const deceased = { ...candidate, lifeStatus: 'deceased' };
+const deceasedCharacters = [deceased, controller, manager];
+const deceasedResult = resolver.resolveProfessionQualificationEvidenceV1({
+  ...input, character: deceased, characters: deceasedCharacters,
+});
+assert.equal(deceasedResult.status, 'BLOCKED');
+assert.ok(deceasedResult.errors.includes('PROFESSION_QUALIFICATION_CHARACTER_NOT_ALIVE'));
+
 // Career-tier requirements must come from the matching version-bound progression.
 const noCareerProgression = { ...candidate, professionCareerProgressions: [] };
 const noCareerCharacters = [noCareerProgression, controller, manager];
