@@ -282,7 +282,7 @@ function requiredSkillNodeClosure(profession: ProfessionDefinitionV1, requiredId
   return requiredIds.every(visit) ? [...found.values()].sort((a, b) => a.nodeId.localeCompare(b.nodeId)) : null;
 }
 
-function resolveSkillEvidence(
+export function resolveProfessionSkillNodeEvidenceV1(
   character: Character,
   node: ProfessionSkillNodeV1,
 ): { status: 'ok'; evidence: ProfessionCareerPromotionSkillEvidenceV1 } | { status: 'blocked' } | { status: 'unknown' } {
@@ -334,7 +334,7 @@ export function evaluateProfessionCareerPromotionEligibilityV1(input: {
     const nodes = requiredSkillNodeClosure(profession, rule.requiredSkillNodeIds);
     if (!nodes) unknown.push('PROFESSION_CAREER_SKILL_NODE_UNKNOWN');
     else for (const node of nodes) {
-      const resolved = resolveSkillEvidence(character, node);
+      const resolved = resolveProfessionSkillNodeEvidenceV1(character, node);
       if (resolved.status === 'blocked') blocked.push('PROFESSION_CAREER_SKILL_REQUIREMENT_NOT_MET:' + node.nodeId);
       else if (resolved.status === 'unknown') unknown.push('PROFESSION_CAREER_SKILL_EVIDENCE_AMBIGUOUS:' + node.nodeId);
       else skillEvidence.push(resolved.evidence);
