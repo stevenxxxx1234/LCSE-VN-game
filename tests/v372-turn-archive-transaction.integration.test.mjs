@@ -69,7 +69,7 @@ const emptyStore = (state = {}) => ({
 });
 const interaction = emptyStore({ interactionTargets: [], storyInteractionTargets: [], lastInteractionPrompt: '' });
 const emptyCatalog = () => ({ schemaVersion: 1, revision: 0, records: [] });
-const world = emptyStore({ worldEvents: [], countries: [], cultivationSystemMap: {}, worldTickRuntime: {}, professionBookItemBindingState: { schemaVersion: 1, revision: 0, records: [] }, professionDefinitionLibrary: emptyCatalog(), professionQualificationLibrary: emptyCatalog(), professionCourseLibrary: emptyCatalog(), professionBookLibrary: emptyCatalog(), professionToolLibrary: emptyCatalog(), professionFacilityLibrary: emptyCatalog(), professionJobProfileLibrary: emptyCatalog(), professionQualificationIssuerRegistry: { schemaVersion: 1, revision: 0, records: [] } }, professionQualificationAssessmentLedger: { schemaVersion: 1, revision: 0, records: [] } });
+const world = emptyStore({ worldEvents: [], countries: [], cultivationSystemMap: {}, worldTickRuntime: {}, professionBookItemBindingState: { schemaVersion: 1, revision: 0, records: [] }, professionDefinitionLibrary: emptyCatalog(), professionQualificationLibrary: emptyCatalog(), professionCourseLibrary: emptyCatalog(), professionBookLibrary: emptyCatalog(), professionToolLibrary: emptyCatalog(), professionFacilityLibrary: emptyCatalog(), professionJobProfileLibrary: emptyCatalog(), professionQualificationIssuerRegistry: { schemaVersion: 1, revision: 0, records: [] }, professionQualificationAssessmentLedger: { schemaVersion: 1, revision: 0, records: [] } });
 const journal = emptyStore({ goals: [], rumors: [], trackedGoalId: null });
 const relations = emptyStore({ edges: {} });
 const erotic = emptyStore({ cards: {} });
