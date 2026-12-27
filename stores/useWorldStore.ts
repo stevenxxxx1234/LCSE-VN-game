@@ -1592,6 +1592,7 @@ export const useWorldStore = create<WorldState>()(
                     setWorldState: patch => set(patch),
                     getCharacterState: () => useCharacterStore.getState(),
                     getWorldHours: () => useGameStore.getState().gameTimeInHours,
+                    getCommandActorCharacterId: () => useCharacterStore.getState().protagonistId,
                     commitWorldCommand,
                 }),
 
