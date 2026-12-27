@@ -11,6 +11,7 @@ import {
   validateProfessionDefinitionLibraryStateV1,
 } from './professionDefinitionLibrary';
 import { validateProfessionQualificationLibraryStateV1 } from './professionQualificationLibrary';
+import { validateProfessionQualificationIssuerRegistryStateV1 } from './professionQualificationIssuerRegistry';
 import { validateProfessionCourseLibraryStateV1 } from './professionCourseCatalog';
 import { validateProfessionCourseOfferingStateV1 } from './professionCourseOfferingRuntime';
 import { PROFESSION_DEFINITION_CATALOG_V1 } from './professionDefinitionCatalog';
@@ -264,6 +265,17 @@ function normalizePersistedStore(key: string, raw: string, allowLegacyState = fa
       if (qualificationErrors.length) {
         throw new Error(`职业资格定义库存档无效：${qualificationErrors.join('；')}`);
       }
+    }
+    optionalShape('professionQualificationIssuerRegistry', value => {
+      return validateProfessionQualificationIssuerRegistryStateV1(
+        value, Array.isArray(state.countries) ? state.countries : [],
+      ).length === 0;
+    });
+    if (state.professionQualificationIssuerRegistry !== undefined) {
+      const issuerRegistryErrors = validateProfessionQualificationIssuerRegistryStateV1(
+        state.professionQualificationIssuerRegistry, Array.isArray(state.countries) ? state.countries : [],
+      );
+      if (issuerRegistryErrors.length) throw new Error('职业资格签发机构注册表存档无效：' + issuerRegistryErrors.join('；'));
     }
     optionalShape('professionCourseLibrary', value => {
       return validateProfessionCourseLibraryStateV1(
