@@ -210,7 +210,7 @@ export function validateProfessionQualificationAssessmentLedgerV1(
 ): string[] {
   const errors: string[] = [];
   if (!isRecord(value) || value.schemaVersion !== 1
-    || !Number.isSafeInteger(value.revision) || value.revision < 0
+    || typeof value.revision !== 'number' || !Number.isSafeInteger(value.revision) || value.revision < 0
     || !Array.isArray(value.records) || value.records.length > 20_000) {
     return ['PROFESSION_QUALIFICATION_ASSESSMENT_LEDGER_STATE_INVALID'];
   }
