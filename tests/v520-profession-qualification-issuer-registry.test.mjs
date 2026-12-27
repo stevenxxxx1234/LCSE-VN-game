@@ -6,7 +6,7 @@ const require = createRequire(import.meta.url);
 const rules = require('../.test-build/domain/professionQualificationIssuerRegistry.js');
 
 const issuerId = 'faction:v520:school';
-const actorId = 'character:v520:admin';
+const actorId = 'char_v520admin0000';
 const countries = [{
   id: 'country:v520:one', name: 'Northland', description: '',
   factions: [{ id: issuerId, name: 'North Professional Institute', tier: 1, description: '', leader: '', members: [], roleAssignments: [], assets: { currency: 0 }, diplomacy: [] }],
