@@ -138,25 +138,25 @@ async function captureSnapshot(mode: GameTurnMode): Promise<GameTurnSnapshot> {
                 'profession-book-item-bindings',
             ),
             professionDefinitionLibrary: cloneSerializable(
-                world.professionDefinitionLibrary || createEmptyProfessionDefinitionLibraryStateV1(), 'profession-definitions',
+                world.professionDefinitionLibrary === undefined ? createEmptyProfessionDefinitionLibraryStateV1() : world.professionDefinitionLibrary, 'profession-definitions',
             ),
             professionQualificationLibrary: cloneSerializable(
-                world.professionQualificationLibrary || createEmptyProfessionQualificationLibraryStateV1(), 'profession-qualifications',
+                world.professionQualificationLibrary === undefined ? createEmptyProfessionQualificationLibraryStateV1() : world.professionQualificationLibrary, 'profession-qualifications',
             ),
             professionCourseLibrary: cloneSerializable(
-                world.professionCourseLibrary || createEmptyProfessionCourseLibraryStateV1(), 'profession-courses',
+                world.professionCourseLibrary === undefined ? createEmptyProfessionCourseLibraryStateV1() : world.professionCourseLibrary, 'profession-courses',
             ),
             professionBookLibrary: cloneSerializable(
-                world.professionBookLibrary || createEmptyProfessionBookLibraryStateV1(), 'profession-books',
+                world.professionBookLibrary === undefined ? createEmptyProfessionBookLibraryStateV1() : world.professionBookLibrary, 'profession-books',
             ),
             professionToolLibrary: cloneSerializable(
-                world.professionToolLibrary || createEmptyProfessionToolLibraryStateV1(), 'profession-tools',
+                world.professionToolLibrary === undefined ? createEmptyProfessionToolLibraryStateV1() : world.professionToolLibrary, 'profession-tools',
             ),
             professionFacilityLibrary: cloneSerializable(
-                world.professionFacilityLibrary || createEmptyProfessionFacilityLibraryStateV1(), 'profession-facilities',
+                world.professionFacilityLibrary === undefined ? createEmptyProfessionFacilityLibraryStateV1() : world.professionFacilityLibrary, 'profession-facilities',
             ),
             professionJobProfileLibrary: cloneSerializable(
-                world.professionJobProfileLibrary || createEmptyProfessionJobProfileLibraryStateV1(), 'profession-job-profiles',
+                world.professionJobProfileLibrary === undefined ? createEmptyProfessionJobProfileLibraryStateV1() : world.professionJobProfileLibrary, 'profession-job-profiles',
             ),
         },
         relations: { edges: relations.edges },
@@ -200,25 +200,25 @@ async function applySnapshot(snapshot: GameTurnSnapshot, reloadPortraits = true)
     // after the historical snapshot was written.
     const restoredProfessionDefinitionLibrary = snapshot.world.professionDefinitionLibrary
         ? cloneSerializable(snapshot.world.professionDefinitionLibrary, 'profession-definitions')
-        : liveWorldForCourseRestore.professionDefinitionLibrary || createEmptyProfessionDefinitionLibraryStateV1();
+        : liveWorldForCourseRestore.professionDefinitionLibrary === undefined ? createEmptyProfessionDefinitionLibraryStateV1() : liveWorldForCourseRestore.professionDefinitionLibrary;
     const restoredProfessionQualificationLibrary = snapshot.world.professionQualificationLibrary
         ? cloneSerializable(snapshot.world.professionQualificationLibrary, 'profession-qualifications')
-        : liveWorldForCourseRestore.professionQualificationLibrary || createEmptyProfessionQualificationLibraryStateV1();
+        : liveWorldForCourseRestore.professionQualificationLibrary === undefined ? createEmptyProfessionQualificationLibraryStateV1() : liveWorldForCourseRestore.professionQualificationLibrary;
     const restoredProfessionCourseLibrary = snapshot.world.professionCourseLibrary
         ? cloneSerializable(snapshot.world.professionCourseLibrary, 'profession-courses')
-        : liveWorldForCourseRestore.professionCourseLibrary || createEmptyProfessionCourseLibraryStateV1();
+        : liveWorldForCourseRestore.professionCourseLibrary === undefined ? createEmptyProfessionCourseLibraryStateV1() : liveWorldForCourseRestore.professionCourseLibrary;
     const restoredProfessionBookLibrary = snapshot.world.professionBookLibrary
         ? cloneSerializable(snapshot.world.professionBookLibrary, 'profession-books')
-        : liveWorldForCourseRestore.professionBookLibrary || createEmptyProfessionBookLibraryStateV1();
+        : liveWorldForCourseRestore.professionBookLibrary === undefined ? createEmptyProfessionBookLibraryStateV1() : liveWorldForCourseRestore.professionBookLibrary;
     const restoredProfessionToolLibrary = snapshot.world.professionToolLibrary
         ? cloneSerializable(snapshot.world.professionToolLibrary, 'profession-tools')
-        : liveWorldForCourseRestore.professionToolLibrary || createEmptyProfessionToolLibraryStateV1();
+        : liveWorldForCourseRestore.professionToolLibrary === undefined ? createEmptyProfessionToolLibraryStateV1() : liveWorldForCourseRestore.professionToolLibrary;
     const restoredProfessionFacilityLibrary = snapshot.world.professionFacilityLibrary
         ? cloneSerializable(snapshot.world.professionFacilityLibrary, 'profession-facilities')
-        : liveWorldForCourseRestore.professionFacilityLibrary || createEmptyProfessionFacilityLibraryStateV1();
+        : liveWorldForCourseRestore.professionFacilityLibrary === undefined ? createEmptyProfessionFacilityLibraryStateV1() : liveWorldForCourseRestore.professionFacilityLibrary;
     const restoredProfessionJobProfileLibrary = snapshot.world.professionJobProfileLibrary
         ? cloneSerializable(snapshot.world.professionJobProfileLibrary, 'profession-job-profiles')
-        : liveWorldForCourseRestore.professionJobProfileLibrary || createEmptyProfessionJobProfileLibraryStateV1();
+        : liveWorldForCourseRestore.professionJobProfileLibrary === undefined ? createEmptyProfessionJobProfileLibraryStateV1() : liveWorldForCourseRestore.professionJobProfileLibrary;
     const professionCatalogErrors = [
         ...validateProfessionDefinitionLibraryStateV1(restoredProfessionDefinitionLibrary),
         ...validateProfessionQualificationLibraryStateV1(
