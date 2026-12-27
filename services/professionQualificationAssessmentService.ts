@@ -25,6 +25,7 @@ interface ProfessionQualificationAssessmentMutationDependencies {
   setWorldState: (patch: Partial<AssessmentWorldState>) => void;
   getCharacterState: () => AssessmentCharacterState;
   getWorldHours: () => number;
+  getCommandActorCharacterId: () => string | null;
   commitWorldCommand: (
     commandType: GameCommandType,
     origin: string,
@@ -58,6 +59,10 @@ export async function recordProfessionQualificationAssessmentV1(
     const context = buildContext(world, dependencies.getCharacterState().getAllCharacters());
     return { world, state, context, nowWorldHours: dependencies.getWorldHours() };
   };
+  const commandActorCharacterId = dependencies.getCommandActorCharacterId();
+  if (!commandActorCharacterId || input.actorCharacterId !== commandActorCharacterId) {
+    throw new Error('PROFESSION_QUALIFICATION_ASSESSMENT_COMMAND_ACTOR_MISMATCH');
+  }
   const initial = getCurrent();
   const preview = appendProfessionQualificationAssessmentEventV1(
     initial.state, { ...input, nowWorldHours: initial.nowWorldHours }, initial.context,
@@ -85,6 +90,9 @@ export async function recordProfessionQualificationAssessmentV1(
     parameters,
     () => {
       const latest = getCurrent();
+      if (dependencies.getCommandActorCharacterId() !== commandActorCharacterId) {
+        throw new Error('PROFESSION_QUALIFICATION_ASSESSMENT_COMMAND_ACTOR_MISMATCH');
+      }
       if (latest.state.revision !== initial.state.revision
         || latest.world.professionDefinitionLibrary.revision !== initial.world.professionDefinitionLibrary.revision
         || latest.world.professionQualificationLibrary.revision !== initial.world.professionQualificationLibrary.revision
