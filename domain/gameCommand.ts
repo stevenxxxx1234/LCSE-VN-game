@@ -242,6 +242,7 @@ export const GAME_COMMAND_TYPES: readonly GameCommandType[] = [
   'world.countries.set',
   'world.profession-job-profile-library.activate',
   'world.profession-library.activate',
+  'world.profession-course-library.activate',
   'world.technique-library.create', 'world.technique-library.bulk-create', 'world.technique-library.snapshot-import', 'world.technique-library.update', 'world.technique-library.duplicate',
   'world.technique-library.retire', 'world.technique-library.delete',
   'world.technique-example.create', 'world.technique-example.update', 'world.technique-example.duplicate',
