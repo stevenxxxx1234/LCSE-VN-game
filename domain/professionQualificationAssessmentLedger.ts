@@ -1,5 +1,6 @@
 import type { Character, Country } from '../types';
 import { isValidCharacterId } from './characterIdentity';
+import { assertWorldTextAllowed } from './worldContentPolicy';
 import {
   deriveFactionRosterLayers,
   normalizeLegacyFactionLeadership,
@@ -310,6 +311,10 @@ export function validateProfessionQualificationAssessmentLedgerV1(
       errors.push('PROFESSION_QUALIFICATION_ASSESSMENT_RECORD_INVALID:' + index);
       continue;
     }
+    for (const referenceId of row.evidenceReferenceIds) {
+      try { assertWorldTextAllowed(referenceId, '职业资格考核材料引用 ID'); }
+      catch { errors.push('PROFESSION_QUALIFICATION_ASSESSMENT_EVIDENCE_CONTENT_POLICY:' + row.assessmentId); }
+    }
     previousTime = row.assessedAtWorldHours;
     if (ids.has(row.assessmentId)) errors.push('PROFESSION_QUALIFICATION_ASSESSMENT_ID_DUPLICATE:' + row.assessmentId);
     ids.add(row.assessmentId);
@@ -402,6 +407,9 @@ export function appendProfessionQualificationAssessmentEventV1(
   if (new Set(input.evidenceReferenceIds).size !== input.evidenceReferenceIds.length
     || input.evidenceReferenceIds.some(id => typeof id !== 'string' || !ID_PATTERN.test(id))) {
     throw new Error('PROFESSION_QUALIFICATION_ASSESSMENT_EVIDENCE_REFERENCES_INVALID');
+  }
+  for (const referenceId of input.evidenceReferenceIds) {
+    assertWorldTextAllowed(referenceId, '职业资格考核材料引用 ID');
   }
   const { definition, profession } = resolveQualificationContext(context, input.qualificationId);
   if (definition.definitionVersion !== input.expectedQualificationDefinitionVersion
