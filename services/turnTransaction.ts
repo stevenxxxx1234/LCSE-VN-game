@@ -31,6 +31,10 @@ import { createEmptyProfessionToolLibraryStateV1, validateProfessionToolLibraryS
 import { createEmptyProfessionFacilityLibraryStateV1, validateProfessionFacilityLibraryStateV1 } from '../domain/professionFacilityCatalog';
 import { createEmptyProfessionJobProfileLibraryStateV1, validateProfessionJobProfileLibraryStateV1 } from '../domain/professionJobProfileLibrary';
 import { validateProfessionJobProfileReferencesV1 } from '../domain/professionJobProfileReferenceBindings';
+import {
+    createEmptyProfessionQualificationIssuerRegistryStateV1,
+    validateProfessionQualificationIssuerRegistryStateV1,
+} from '../domain/professionQualificationIssuerRegistry';
 import { setDomainEventTransactionId, setDomainEventTransactionStatus, reconcileDomainEventTransactions, flushDomainEventJournal, getDomainEventJournalSnapshot } from './domainEventJournal';
 import { useCharacterInventoryStore } from '../stores/useCharacterInventoryStore';
 import { useSystemInventoryStore } from '../stores/useSystemInventoryStore';
@@ -158,6 +162,11 @@ async function captureSnapshot(mode: GameTurnMode): Promise<GameTurnSnapshot> {
             professionJobProfileLibrary: cloneSerializable(
                 world.professionJobProfileLibrary === undefined ? createEmptyProfessionJobProfileLibraryStateV1() : world.professionJobProfileLibrary, 'profession-job-profiles',
             ),
+            professionQualificationIssuerRegistry: cloneSerializable(
+                world.professionQualificationIssuerRegistry === undefined
+                    ? createEmptyProfessionQualificationIssuerRegistryStateV1() : world.professionQualificationIssuerRegistry,
+                'profession-qualification-issuer-registry',
+            ),
         },
         relations: { edges: relations.edges },
         journal: {
@@ -219,6 +228,17 @@ async function applySnapshot(snapshot: GameTurnSnapshot, reloadPortraits = true)
     const restoredProfessionJobProfileLibrary = snapshot.world.professionJobProfileLibrary
         ? cloneSerializable(snapshot.world.professionJobProfileLibrary, 'profession-job-profiles')
         : liveWorldForCourseRestore.professionJobProfileLibrary === undefined ? createEmptyProfessionJobProfileLibraryStateV1() : liveWorldForCourseRestore.professionJobProfileLibrary;
+    const restoredProfessionQualificationIssuerRegistry = snapshot.world.professionQualificationIssuerRegistry
+        ? cloneSerializable(snapshot.world.professionQualificationIssuerRegistry, 'profession-qualification-issuer-registry')
+        : liveWorldForCourseRestore.professionQualificationIssuerRegistry === undefined
+            ? createEmptyProfessionQualificationIssuerRegistryStateV1()
+            : liveWorldForCourseRestore.professionQualificationIssuerRegistry;
+    const issuerRegistryErrors = validateProfessionQualificationIssuerRegistryStateV1(
+        restoredProfessionQualificationIssuerRegistry, snapshot.world.countries || [],
+    );
+    if (issuerRegistryErrors.length) {
+        throw new Error('回退快照中的职业资格签发机构注册表校验失败：' + issuerRegistryErrors.join('|'));
+    }
     const professionCatalogErrors = [
         ...validateProfessionDefinitionLibraryStateV1(restoredProfessionDefinitionLibrary),
         ...validateProfessionQualificationLibraryStateV1(
@@ -238,6 +258,7 @@ async function applySnapshot(snapshot: GameTurnSnapshot, reloadPortraits = true)
             professionBookLibrary: restoredProfessionBookLibrary,
             professionToolLibrary: restoredProfessionToolLibrary,
             professionJobProfileLibrary: restoredProfessionJobProfileLibrary,
+        professionQualificationIssuerRegistry: restoredProfessionQualificationIssuerRegistry,
         }),
     ];
     if (professionCatalogErrors.length) {
