@@ -31,12 +31,29 @@ try {
   const managerId = 'char_v521persistManager000';
   const qualificationId = 'qualification.v521.persistence';
   const professionSeed = catalog.getProfessionDefinitionByIdV1('profession.life.legal-services');
-  const profession = { ...professionSeed, definitionVersion: 1, lifecycle: 'active',
-    qualificationIds: [qualificationId], courseIds: [], bookIds: [] };
-  const qualification = {
+  const professionId = 'profession.custom.v521-persistence';
+  const professionDraft = {
+    ...professionSeed, id: professionId, definitionVersion: 1, lifecycle: 'template',
+    qualificationIds: [qualificationId], courseIds: [], bookIds: [],
+    provenance: { sourceKind: 'player-authored', sourceId: professionId, createdUnderCatalogVersion: 1 },
+  };
+  let professionDefinitionLibrary = professionLibrary.createProfessionDefinitionV1(
+    professionLibrary.createEmptyProfessionDefinitionLibraryStateV1(),
+    { definition: professionDraft, source: 'manual', createdAtWorldHours: 0 },
+  );
+  professionDefinitionLibrary = {
+    ...professionDefinitionLibrary,
+    records: professionDefinitionLibrary.records.map(row => ({
+      ...row, definition: { ...row.definition, lifecycle: 'active' },
+    })),
+  };
+  const professions = professionLibrary.resolveCurrentProfessionDefinitionCatalogV1(professionDefinitionLibrary);
+  const profession = professions.find(row => row.id === professionId);
+  assert.ok(profession);
+  const qualificationDraft = {
     schemaVersion: 1, definitionVersion: 1, id: qualificationId,
     displayName: 'Persistence qualification', description: 'Qualification for persistence verification.',
-    lifecycle: 'active', professionDefinitionId: profession.id, kind: 'professional-license',
+    lifecycle: 'draft', professionDefinitionId: profession.id, kind: 'professional-license',
     minimumCareerTier: 1, skillRequirements: [], prerequisiteQualificationIds: [],
     requiredCourseIds: [], requiredBookIds: [], minimumPracticeHours: 0,
     assessmentPolicy: { allowedAssessmentKinds: ['written-exam'], minimumScore: 80, minimumReviewerCount: 2 },
@@ -45,14 +62,19 @@ try {
     renewalPolicy: { allowed: false, minimumAssessmentScore: 80, requiredCourseIds: [] },
     provenance: { sourceKind: 'player-authored', sourceId: qualificationId, createdUnderSchemaVersion: 1 },
   };
-  const professionDefinitionLibrary = { schemaVersion: 1, revision: 1, records: [{
-    schemaVersion: 1, recordId: profession.id + '@1', changeKind: 'baseline',
-    createdAtWorldHours: 0, definition: profession,
-  }] };
-  const professionQualificationLibrary = { schemaVersion: 1, revision: 1, records: [{
-    schemaVersion: 1, recordId: qualificationId + '@1', changeKind: 'baseline',
-    createdAtWorldHours: 0, definition: qualification,
-  }] };
+  let professionQualificationLibrary = qualificationLibrary.createProfessionQualificationDefinitionV1(
+    qualificationLibrary.createEmptyProfessionQualificationLibraryStateV1(),
+    professions,
+    { definition: qualificationDraft, source: 'manual', createdAtWorldHours: 0 },
+  );
+  professionQualificationLibrary = qualificationLibrary.activateProfessionQualificationDefinitionV1({
+    state: professionQualificationLibrary, professions, qualificationId, expectedVersion: 1,
+    actorCharacterId: controllerId, activatedAtWorldHours: 3,
+  });
+  const qualification = qualificationLibrary.resolveCurrentProfessionQualificationCatalogV1(
+    professionQualificationLibrary, professions,
+  ).find(row => row.id === qualificationId);
+  assert.ok(qualification);
   const faction = {
     id: issuerId, name: 'Persistence Institute', tier: 1, description: '', leader: '', members: [],
     controllerCharacterId: controllerId,
@@ -88,7 +110,7 @@ try {
   };
   const input = {
     assessmentId: 'assessment:v521:persistence001', candidateCharacterId: candidateId,
-    qualificationId, expectedQualificationDefinitionVersion: 1, expectedProfessionDefinitionVersion: 1,
+    qualificationId, expectedQualificationDefinitionVersion: 2, expectedProfessionDefinitionVersion: 1,
     issuerId, assessmentKind: 'written-exam', score: 91, assessedAtWorldHours: 10, nowWorldHours: 10,
     actorCharacterId: controllerId, reviewerCharacterIds: [controllerId, managerId],
     evidenceReferenceIds: ['paper:v521:persistence001'], expectedRevision: 0,
