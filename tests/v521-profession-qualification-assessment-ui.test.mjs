@@ -13,6 +13,7 @@ assert.match(panel, /recordProfessionQualificationAssessment/u,
   'the UI must use the authoritative WorldStore mutation, not write state directly');
 assert.match(panel, /当前主角必须是本次考核的有效评审人之一/u,
   'the player actor must be one of the authorized reviewers');
+assert.match(panel, /当前主角不是该机构本次考核的授权评审人/u);
 assert.match(panel, /resolveProfessionQualificationAssessmentReviewerOptionsV1/u,
   'reviewer choices must come from the same domain authority resolver as the command');
 assert.match(panel, /不声称已核验外部文件/u,
