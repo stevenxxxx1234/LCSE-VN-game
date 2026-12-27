@@ -21,6 +21,7 @@ Checkpoint branch: `feature/pre-01-02-technique-progression`. This index identif
 
 
 ## RES-06 acceptance boundary
-- RES-06 is registered as a separate physical-item binding unit. The domain ledger, inventory-authoritative transaction service, WorldState/SaveBundle persistence, Book Library UI and Course enrollment possession-evidence integration exist; its current status remains **pending full CI and rollback/transfer acceptance**.
-- Do not mark RES-06 accepted until full CI, browser-level bind/unbind, TurnTransaction rollback/readback and item-transfer/undo safety are verified. Qualification Book-study evidence remains a separate study-receipt requirement and is not satisfied by physical possession.
-- RES-06 extends RES-01–05; it does not replace their metadata catalogs or the existing NPC book-study and technique-book progression systems.
+- RES-06 is a separate physical-item binding unit. Its domain ledger, inventory-authoritative transaction service, WorldState/SaveBundle persistence, Book Library UI and Course enrollment possession-evidence integration are **implemented and CI_VERIFIED**.
+- Run #1159 / `52053306295` verified exact code HEAD `07b4fb9644ca293ab2ef4683e1f932596b5f72da90fad2499c6ef8ad9ec85adb`; full workflow **153/153 success**. This included RES-06-R2/R3/R4/R5, V372 real TurnTransaction rollback, V237 transfer/recycle/destructive-operation regression, V514 Course enrollment integration, full TypeScript, production build and all existing technique/NPC/dual-mode/persistence gates.
+- The code/test unit is closed. Manual browser/IndexedDB and Windows-device acceptance are not claimed. Qualification Book-study evidence remains a separate study-receipt requirement and is not satisfied by physical possession.
+- RES-06 extends RES-01–05; it does not replace their metadata catalogs or the existing NPC book-study and technique-book progression systems. Do not recreate its ledger/service/persistence/UI as another unit.
