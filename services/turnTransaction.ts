@@ -258,7 +258,6 @@ async function applySnapshot(snapshot: GameTurnSnapshot, reloadPortraits = true)
             professionBookLibrary: restoredProfessionBookLibrary,
             professionToolLibrary: restoredProfessionToolLibrary,
             professionJobProfileLibrary: restoredProfessionJobProfileLibrary,
-        professionQualificationIssuerRegistry: restoredProfessionQualificationIssuerRegistry,
         }),
     ];
     if (professionCatalogErrors.length) {
@@ -373,6 +372,7 @@ async function applySnapshot(snapshot: GameTurnSnapshot, reloadPortraits = true)
         professionToolLibrary: restoredProfessionToolLibrary,
         professionFacilityLibrary: restoredProfessionFacilityLibrary,
         professionJobProfileLibrary: restoredProfessionJobProfileLibrary,
+        professionQualificationIssuerRegistry: restoredProfessionQualificationIssuerRegistry,
     });
     useRelationStore.setState({ edges: cloneSerializable(persistentGraph.relationEdges, 'relations') });
     useJournalStore.setState({
