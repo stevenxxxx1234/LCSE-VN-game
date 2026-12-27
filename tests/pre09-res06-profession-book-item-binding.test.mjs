@@ -63,6 +63,8 @@ state=binding.bindProfessionBookItemV1({state,bookLibrary:bookActiveState,profes
 assert.equal(state.revision,1);
 assert.equal(state.records[0].changeKind,'bind');
 assert.equal(state.records[0].itemFingerprint,fingerprint);
+assert.equal(state.records[0].bookLifecycleAtBinding,'active');
+assert.equal(state.records[0].professionLifecycleAtBinding,'active');
 assert.deepEqual(binding.validateProfessionBookItemBindingStateV1(state,bookActiveState,professionActive),[]);
 assert.equal(binding.resolveCurrentProfessionBookItemBindingsV1(state).length,1);
 assert.throws(()=>binding.bindProfessionBookItemV1({state,bookLibrary:bookActiveState,professionLibrary:professionActive,
