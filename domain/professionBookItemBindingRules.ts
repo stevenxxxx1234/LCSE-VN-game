@@ -216,6 +216,14 @@ export function resolveProfessionBookEnrollmentEvidenceV1(input:{
 }):ProfessionBookEnrollmentEvidenceResolutionV1 {
   const errors=validateProfessionBookItemBindingStateV1(input.state,input.bookLibrary,input.professionLibrary);
   if(errors.length)return {status:'CONFLICT',ownedBookIds:[],reasons:errors};
+  if (!Array.isArray(input.requiredBookIds)
+    || input.requiredBookIds.some(id => typeof id !== 'string' || !ID.test(id))
+    || new Set(input.requiredBookIds).size !== input.requiredBookIds.length) {
+    return { status: 'CONFLICT', ownedBookIds: [], reasons: ['PROFESSION_BOOK_REQUIRED_IDS_INVALID'] };
+  }
+  if (!Array.isArray(input.ownedItems) || !Array.isArray(input.allItems)) {
+    return { status: 'CONFLICT', ownedBookIds: [], reasons: ['PROFESSION_BOOK_ITEM_INVENTORY_INVALID'] };
+  }
   const activeBooks=resolveCurrentProfessionBookCatalogV1(input.bookLibrary,input.professionLibrary)
     .filter(row=>row.lifecycle==='active');
   const owned=new Set<string>(),unknown:string[]=[],conflicts:string[]=[];
@@ -228,16 +236,34 @@ export function resolveProfessionBookEnrollmentEvidenceV1(input:{
     let validOwned=false,validExisting=false;
     for(const binding of bindings){
       const all=input.allItems.filter(item=>item.id===binding.itemId);
-      if(all.length!==1)continue;
+      const ownedMatches=input.ownedItems.filter(item=>item.id===binding.itemId);
+      if(all.length>1||ownedMatches.length>1){
+        conflicts.push('PROFESSION_BOOK_ITEM_IDENTITY_AMBIGUOUS:'+binding.itemId);
+        continue;
+      }
+      if(all.length===0){
+        if(ownedMatches.length>0) conflicts.push('PROFESSION_BOOK_ITEM_OWNERSHIP_SNAPSHOT_CONFLICT:'+binding.itemId);
+        else unknown.push('PROFESSION_BOOK_ITEM_INSTANCE_MISSING:'+bookId);
+        continue;
+      }
       const item=all[0];
       try{
-        if(fingerprintProfessionBookPhysicalItemV1(item)!==binding.itemFingerprint){conflicts.push('PROFESSION_BOOK_ITEM_FINGERPRINT_CONFLICT:'+binding.itemId);continue;}
+        if(fingerprintProfessionBookPhysicalItemV1(item)!==binding.itemFingerprint){
+          conflicts.push('PROFESSION_BOOK_ITEM_FINGERPRINT_CONFLICT:'+binding.itemId);
+          continue;
+        }
+        if(ownedMatches.length===1
+          && fingerprintProfessionBookPhysicalItemV1(ownedMatches[0])!==binding.itemFingerprint){
+          conflicts.push('PROFESSION_BOOK_OWNERSHIP_ITEM_FINGERPRINT_CONFLICT:'+binding.itemId);
+          continue;
+        }
       }catch{conflicts.push('PROFESSION_BOOK_ITEM_TYPE_CONFLICT:'+binding.itemId);continue;}
       validExisting=true;
-      if(input.ownedItems.some(row=>row.id===binding.itemId))validOwned=true;
+      if(ownedMatches.length===1)validOwned=true;
     }
     if(validOwned)owned.add(bookId);
-    else if(!validExisting)unknown.push('PROFESSION_BOOK_ITEM_INSTANCE_MISSING:'+bookId);
+    else if(!validExisting && !unknown.some(reason=>reason==='PROFESSION_BOOK_ITEM_INSTANCE_MISSING:'+bookId))
+      unknown.push('PROFESSION_BOOK_ITEM_INSTANCE_MISSING:'+bookId);
   }
   if(conflicts.length)return {status:'CONFLICT',ownedBookIds:[...owned].sort(),reasons:[...new Set(conflicts)]};
   if(unknown.length)return {status:'UNKNOWN',ownedBookIds:[...owned].sort(),reasons:[...new Set(unknown)]};
