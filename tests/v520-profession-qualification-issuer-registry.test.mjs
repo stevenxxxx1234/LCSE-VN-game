@@ -46,7 +46,8 @@ const suspended = rules.appendProfessionQualificationIssuerRegistryEventV1(accre
   actorCharacterId: actorId, atWorldHours: 102, reason: 'Temporary review hold',
   requestId: 'req:v520:suspend1',
 }, countries);
-assert.equal(rules.resolveProfessionQualificationIssuerSnapshotV1(suspended, countries, issuerId, 'school').accredited, false);
+assert.throws(() => rules.resolveProfessionQualificationIssuerSnapshotV1(suspended, countries, issuerId, 'school'), /ISSUER_SUSPENDED/u,
+  'suspended issuers cannot be used for new credential issuance even when a definition does not require accreditation');
 assert.throws(() => rules.appendProfessionQualificationIssuerRegistryEventV1(suspended, {
   action: 'accredit', issuerId, expectedRegistryRevision: 3, expectedIssuerVersion: 3,
   actorCharacterId: actorId, atWorldHours: 103, reason: 'Invalid direct re-accreditation',
@@ -65,7 +66,8 @@ const revoked = rules.appendProfessionQualificationIssuerRegistryEventV1(reinsta
   actorCharacterId: actorId, atWorldHours: 105, reason: 'Accreditation revoked',
   requestId: 'req:v520:revoke1',
 }, countries);
-assert.equal(rules.resolveProfessionQualificationIssuerSnapshotV1(revoked, countries, issuerId, 'school').accredited, false);
+assert.throws(() => rules.resolveProfessionQualificationIssuerSnapshotV1(revoked, countries, issuerId, 'school'), /ISSUER_REVOKED/u,
+  'revoked issuers cannot be used for new credential issuance');
 assert.throws(() => rules.appendProfessionQualificationIssuerRegistryEventV1(revoked, {
   action: 'reinstate', issuerId, expectedRegistryRevision: 5, expectedIssuerVersion: 5,
   actorCharacterId: actorId, atWorldHours: 106, reason: 'Cannot restore revoked issuer',
