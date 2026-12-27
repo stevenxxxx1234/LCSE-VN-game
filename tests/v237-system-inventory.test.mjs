@@ -108,4 +108,20 @@ assert.match(read('components/InventoryScreen.tsx'), /回收到系统池/);
 assert.match(read('components/InventoryScreen.tsx'), /永久清理/);
 assert.match(read('components/InventoryScreen.tsx'), /onRename=\{ownerCharacterId \|\| isSystemPool \? undefined/);
 
-console.log('V20.37 system inventory ownership, recycle, grant, permanent cleanup, duplicate prevention, save/undo wiring and UI source guards passed.');
+// RES-06 identity links follow transfers/recycling, but physical-book instances
+// cannot be silently destroyed while a binding still points at them.
+const itemTransactions=read('services/itemTransactionService.ts');
+const section=(start,end)=>itemTransactions.slice(itemTransactions.indexOf(start),itemTransactions.indexOf(end));
+const cleanup=section('export async function cleanupSystemItem','export async function sellItem');
+const sale=section('export async function sellItem','export async function craftItem');
+const crafting=section('export async function craftItem','export async function');
+const recycle=section('export async function recycleItem','export async function grantSystemItem');
+const transfer=section('export async function transferItem','export async function recycleItem');
+assert.equal((cleanup.match(/assertNoBoundProfessionBookItems/g)||[]).length,2);
+assert.equal((sale.match(/assertNoBoundProfessionBookItems/g)||[]).length,2);
+assert.ok(crafting.includes('assertNoBoundProfessionBookItems(plan.consumedMaterialIds)'));
+assert.ok(crafting.includes('assertNoBoundProfessionBookItems(latestPlan.consumedMaterialIds)'));
+assert.ok(!recycle.includes('assertNoBoundProfessionBookItems'),'recycling moves the same item into the system pool; it does not destroy it');
+assert.ok(!transfer.includes('assertNoBoundProfessionBookItems'),'transfer preserves the physical item and its binding');
+
+console.log('V20.37 system inventory ownership, RES-06 destructive-operation protection, recycle, grant, permanent cleanup, duplicate prevention, save/undo wiring and UI source guards passed.');
