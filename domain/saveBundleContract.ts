@@ -388,7 +388,7 @@ function normalizePersistedStore(key: string, raw: string, allowLegacyState = fa
     optionalShape('professionBookStudyReceiptLedger', value => {
       if (['professionBookItemBindingState', 'professionBookLibrary', 'professionDefinitionLibrary']
         .some(field => state[field] === undefined || state[field] === null)) return false;
-      return validateProfessionBookStudyReceiptLedgerV1(value, {
+      return validateProfessionBookStudyReceiptLedgerV1(value as import('./professionBookStudyReceiptLedger').ProfessionBookStudyReceiptLedgerStateV1, {
         bookItemBindingState: state.professionBookItemBindingState as import('./professionBookItemBindingRules').ProfessionBookItemBindingStateV1,
         bookLibrary: state.professionBookLibrary as import('./professionBookCatalog').ProfessionBookLibraryStateV1,
         professionLibrary: state.professionDefinitionLibrary as import('./professionDefinitionLibrary').ProfessionDefinitionLibraryStateV1,
