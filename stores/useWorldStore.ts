@@ -63,6 +63,10 @@ import {
     retireProfessionBookDefinitionV1, type ProfessionBookLibraryStateV1,
 } from '../domain/professionBookCatalog';
 import {
+    createEmptyProfessionBookItemBindingStateV1,
+    type ProfessionBookItemBindingStateV1,
+} from '../domain/professionBookItemBindingRules';
+import {
     createEmptyProfessionToolLibraryStateV1, validateProfessionToolLibraryStateV1,
     createProfessionToolDefinitionsBulkV1, updateProfessionToolDefinitionV1,
     duplicateProfessionToolDefinitionV1, activateProfessionToolDefinitionV1,
@@ -220,6 +224,8 @@ interface WorldState {
     activateProfessionToolDefinition: (input: Omit<Parameters<typeof activateProfessionToolDefinitionV1>[0], 'state' | 'professions'>) => Promise<ProfessionToolLibraryStateV1>;
     retireProfessionToolDefinition: (input: Omit<Parameters<typeof retireProfessionToolDefinitionV1>[0], 'state' | 'professions'>) => Promise<ProfessionToolLibraryStateV1>;
     professionBookLibrary: ProfessionBookLibraryStateV1;
+    /** PRE-09/RES-06 append-only bindings from existing physical Profession Book items to exact catalog versions. */
+    professionBookItemBindingState: ProfessionBookItemBindingStateV1;
     professionToolLibrary: ProfessionToolLibraryStateV1;
     professionFacilityLibrary: ProfessionFacilityLibraryStateV1;
     createProfessionFacilityDefinition: (input: ProfessionFacilityCreateInputV1) => Promise<ProfessionFacilityLibraryStateV1>;
@@ -280,6 +286,7 @@ const initialState = {
     professionCourseLibrary: createEmptyProfessionCourseLibraryStateV1(),
     professionCourseOfferingState: createEmptyProfessionCourseOfferingStateV1(),
     professionBookLibrary: createEmptyProfessionBookLibraryStateV1(),
+    professionBookItemBindingState: createEmptyProfessionBookItemBindingStateV1(),
     professionToolLibrary: createEmptyProfessionToolLibraryStateV1(),
     professionFacilityLibrary: createEmptyProfessionFacilityLibraryStateV1(),
     professionJobProfileLibrary: createEmptyProfessionJobProfileLibraryStateV1(),
