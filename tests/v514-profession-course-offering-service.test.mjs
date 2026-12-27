@@ -45,7 +45,7 @@ const physicalBook={id:'item.physical.v514',name:'专业课程教材',descriptio
 const physicalBookBindingState=bookBinding.bindProfessionBookItemV1({
   state:bookBinding.createEmptyProfessionBookItemBindingStateV1(),bookLibrary:bookState,
   professionLibrary:professionState,item:physicalBook,itemId:physicalBook.id,
-  bookDefinitionId,bookDefinitionVersion:2,actorCharacterId:'character.student.v514-03',boundAtWorldHours:1});
+  bookDefinitionId,bookDefinitionVersion:2,actorCharacterId:'character.student.v514-03',boundAtWorldHours:3});
 const makeCourse=(id,requiredBookIds=[])=>({schemaVersion:1,definitionVersion:1,id,displayName:id,
   description:'V514-03 offering service test',lifecycle:'draft',professionDefinitionId:professionId,
   professionDefinitionVersion:1,careerTrack:profession.careerTrack,courseKind:'foundation',minimumCareerGrade:1,
