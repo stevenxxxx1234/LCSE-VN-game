@@ -183,10 +183,13 @@ export async function issueProfessionCourseCompletionReceiptAuthoritativelyV1(in
   const initialWorld = useWorldStore.getState();
   const initialCharacters = useCharacterStore.getState().getAllCharacters();
   const initialStudent = findCharacter(initialCharacters, input.characterId);
-  const prior = resolvePriorRequest(initialWorld, initialStudent, input.offeringId, input.requestId, initialWorldHours);
-  if (prior) return prior;
   const initialContext = resolveContext(initialWorld, input.offeringId);
   requireAliveInstructor(initialCharacters, initialContext.offering, input.actorCharacterId);
+  const prior = resolvePriorRequest(initialWorld, initialStudent, input.offeringId, input.requestId, initialWorldHours);
+  if (prior) {
+    validateClosure(initialWorld, initialCharacters, currentOfferingState(initialWorld), initialWorldHours);
+    return prior;
+  }
   if (initialContext.offering.status !== 'completed') {
     throw new Error('PROFESSION_COURSE_COMPLETION_OFFERING_NOT_COMPLETED');
   }
