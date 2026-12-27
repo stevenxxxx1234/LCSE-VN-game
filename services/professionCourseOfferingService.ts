@@ -18,6 +18,14 @@ import { executeAuthoritativeMutation } from './authoritativeMutation';
 import { useCharacterStore } from '../stores/useCharacterStore';
 import { useGameStore } from '../stores/useGameStore';
 import { useWorldStore } from '../stores/useWorldStore';
+import { useInventoryStore } from '../stores/useInventoryStore';
+import { useCharacterInventoryStore } from '../stores/useCharacterInventoryStore';
+import { useSystemInventoryStore } from '../stores/useSystemInventoryStore';
+import { validateUniqueItemOwnership } from '../domain/itemOwnership';
+import {
+  createEmptyProfessionBookItemBindingStateV1,
+  resolveProfessionBookEnrollmentEvidenceV1,
+} from '../domain/professionBookItemBindingRules';
 import '../domain/v493ModelExtensions';
 import '../domain/v511ModelExtensions';
 import '../domain/v513ModelExtensions';
@@ -131,8 +139,8 @@ async function commitOfferingMutation<T>(input: {
   validatePostState(world, useCharacterStore.getState().getAllCharacters(), state, worldTime());
   return result;
 }
-function materializeEnrollmentEvidence(character: Character, course: CourseDefinition,
-  profession: NonNullable<ProfessionDefinition>, nowWorldHours: number):
+function materializeEnrollmentEvidence(world: WorldState, characters: Character[], character: Character,
+  course: CourseDefinition, profession: NonNullable<ProfessionDefinition>, nowWorldHours: number):
   { evidence: EnrollmentEvidence; currentCareerGrade?: number } | { unknown: string[] } {
   const rawLedger = character.professionCareerProgressions === undefined ? [] : character.professionCareerProgressions;
   const careerLedger = validateCharacterProfessionCareerProgressionLedgerV1({
@@ -152,14 +160,45 @@ function materializeEnrollmentEvidence(character: Character, course: CourseDefin
   if (course.requiredQualificationIds.length && Array.isArray(character.professionQualificationCredentials)) {
     evidence.qualificationCredentials = character.professionQualificationCredentials;
   }
-  // Book/tool possession and facility access are not inferred from participation or location.
+  if (course.requiredBookIds.length) {
+    try {
+      const protagonistId = useCharacterStore.getState().protagonistId;
+      const inventory = useInventoryStore.getState().inventory;
+      const characterInventories = useCharacterInventoryStore.getState().inventories;
+      const systemInventory = useSystemInventoryStore.getState().inventory;
+      const ownership = validateUniqueItemOwnership(inventory, characters, characterInventories, systemInventory);
+      if (!ownership.ok) return { unknown: ['PROFESSION_BOOK_OWNERSHIP_GRAPH_INVALID:' + (ownership.error || 'UNKNOWN')] };
+      const ownerBag = character.characterId === protagonistId
+        ? inventory : (characterInventories[character.characterId!] || []);
+      const ownerEquipment = Object.values(character.equipment || {}).filter((item): item is NonNullable<typeof item> => !!item);
+      const allItems = [
+        ...inventory, ...Object.values(characterInventories).flat(), ...systemInventory,
+        ...characters.flatMap(row => Object.values(row.equipment || {}).filter((item): item is NonNullable<typeof item> => !!item)),
+      ];
+      const resolution = resolveProfessionBookEnrollmentEvidenceV1({
+        state: world.professionBookItemBindingState || createEmptyProfessionBookItemBindingStateV1(),
+        bookLibrary: world.professionBookLibrary,
+        professionLibrary: world.professionDefinitionLibrary,
+        requiredBookIds: course.requiredBookIds,
+        ownedItems: [...ownerBag, ...ownerEquipment],
+        allItems,
+      });
+      if (resolution.status !== 'RESOLVED') {
+        return { unknown: ['PROFESSION_BOOK_EVIDENCE_' + resolution.status + ':' + resolution.reasons.join('|')] };
+      }
+      evidence.ownedBookIds = resolution.ownedBookIds;
+    } catch (error) {
+      return { unknown: ['PROFESSION_BOOK_EVIDENCE_UNAVAILABLE:' + (error instanceof Error ? error.message : String(error))] };
+    }
+  }
+  // Tool possession and facility access are still not inferred from participation or location.
   return { evidence, currentCareerGrade: progression?.currentCareerGrade };
 }
-function enrollmentEligibility(character: Character, course: CourseDefinition, profession: NonNullable<ProfessionDefinition>,
-  offering: Offering, nowWorldHours: number):
+function enrollmentEligibility(world: WorldState, characters: Character[], character: Character,
+  course: CourseDefinition, profession: NonNullable<ProfessionDefinition>, offering: Offering, nowWorldHours: number):
   { status: 'ELIGIBLE' | 'BLOCKED' | 'UNKNOWN'; reasons: string[]; evidence?: EnrollmentEvidence; currentCareerGrade?: number } {
   if (!character.characterId || !character.lifeStatus) return { status: 'UNKNOWN', reasons: ['CHARACTER_LIFE_STATUS_OR_ID_UNKNOWN'] };
-  const materialized = materializeEnrollmentEvidence(character, course, profession, nowWorldHours);
+  const materialized = materializeEnrollmentEvidence(world, characters, character, course, profession, nowWorldHours);
   if ('unknown' in materialized) return { status: 'UNKNOWN', reasons: materialized.unknown };
   const eligibility = evaluateProfessionCourseEnrollmentEligibilityV1({
     character: { characterId: character.characterId, lifeStatus: character.lifeStatus, currentCareerGrade: materialized.currentCareerGrade },
@@ -221,7 +260,7 @@ export async function enrollCharacterInProfessionCourseOfferingV1(input: {
   if (character.lifeStatus !== 'alive') return { status: character.lifeStatus ? 'BLOCKED' : 'UNKNOWN',
     offeringId: input.offeringId, characterId: input.characterId, reasons: ['CHARACTER_NOT_ALIVE_OR_LIFE_STATUS_UNKNOWN'] };
   const context = resolveOfferingContext(world, input.offeringId);
-  const initialEligibility = enrollmentEligibility(character, context.course, context.profession, context.offering, worldTime());
+  const initialEligibility = enrollmentEligibility(world, characters, character, context.course, context.profession, context.offering, worldTime());
   if (initialEligibility.status !== 'ELIGIBLE' || !initialEligibility.evidence) {
     return { status: initialEligibility.status === 'ELIGIBLE' ? 'UNKNOWN' : initialEligibility.status,
       offeringId: input.offeringId, characterId: input.characterId, reasons: initialEligibility.reasons };
@@ -232,7 +271,7 @@ export async function enrollCharacterInProfessionCourseOfferingV1(input: {
     prepare: (latestWorld, latestCharacters, now, state) => {
       const latestCharacter = requireAliveCharacter(latestCharacters, input.characterId);
       const latestContext = resolveOfferingContext(latestWorld, input.offeringId);
-      const eligibility = enrollmentEligibility(latestCharacter, latestContext.course, latestContext.profession, latestContext.offering, now);
+      const eligibility = enrollmentEligibility(latestWorld, latestCharacters, latestCharacter, latestContext.course, latestContext.profession, latestContext.offering, now);
       if (eligibility.status !== 'ELIGIBLE' || !eligibility.evidence) {
         throw new Error('PROFESSION_COURSE_ENROLLMENT_REVALIDATION_FAILED:' + eligibility.status + ':' + eligibility.reasons.join('|'));
       }
