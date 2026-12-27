@@ -1232,7 +1232,7 @@ export const useWorldStore = create<WorldState>()(
                 // Stable identity is assigned/validated before authoritative commit.
                 // Duplicate IDs fail closed; duplicate display names remain legal.
                 const normalizedCountries = normalizeWorldGraphIds(safeCountries);
-                const issuerRegistry = get().professionQualificationIssuerRegistry || createEmptyProfessionQualificationIssuerRegistryStateV1();
+                const issuerRegistry = get().professionQualificationIssuerRegistry === undefined ? createEmptyProfessionQualificationIssuerRegistryStateV1() : get().professionQualificationIssuerRegistry;
                 const issuerErrors = validateProfessionQualificationIssuerRegistryStateV1(issuerRegistry, normalizedCountries);
                 if (issuerErrors.length) throw new Error('PROFESSION_QUALIFICATION_ISSUER_FACTION_REFERENCE_CONFLICT:' + issuerErrors.join('|'));
                 await commitWorldCommand('world.countries.set', 'world-store:set-countries', {
@@ -1240,7 +1240,7 @@ export const useWorldStore = create<WorldState>()(
                     cityCount: normalizedCountries.reduce((sum, country) => sum + country.cities.length, 0),
                     factionCount: normalizedCountries.reduce((sum, country) => sum + (country.factions?.length || 0) + country.cities.reduce((citySum, city) => citySum + city.factions.length, 0), 0),
                 }, () => {
-                    const latestIssuerRegistry = get().professionQualificationIssuerRegistry || createEmptyProfessionQualificationIssuerRegistryStateV1();
+                    const latestIssuerRegistry = get().professionQualificationIssuerRegistry === undefined ? createEmptyProfessionQualificationIssuerRegistryStateV1() : get().professionQualificationIssuerRegistry;
                     const latestIssuerErrors = validateProfessionQualificationIssuerRegistryStateV1(latestIssuerRegistry, normalizedCountries);
                     if (latestIssuerErrors.length) throw new Error('PROFESSION_QUALIFICATION_ISSUER_FACTION_REFERENCE_CONFLICT:' + latestIssuerErrors.join('|'));
                     set({ countries: normalizedCountries });
