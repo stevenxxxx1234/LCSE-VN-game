@@ -14,9 +14,7 @@ import { useSystemInventoryStore } from '../stores/useSystemInventoryStore';
 import { useWorldStore } from '../stores/useWorldStore';
 
 interface BindingContext {
-  actor: Character;
   ownedItems: Item[];
-  allItems: Item[];
   bindingState: ProfessionBookItemBindingStateV1;
   bookLibrary: ReturnType<typeof useWorldStore.getState>['professionBookLibrary'];
   professionLibrary: ReturnType<typeof useWorldStore.getState>['professionDefinitionLibrary'];
@@ -37,12 +35,6 @@ function readContext(actorCharacterId: string): BindingContext {
   const ownedItems = actorCharacterId === characterState.protagonistId
     ? inventory
     : (characterInventories[actorCharacterId] || []);
-  const allItems = [
-    ...inventory,
-    ...Object.values(characterInventories).flat(),
-    ...systemInventory,
-    ...characters.flatMap(row => Object.values(row.equipment || {}).filter((item): item is Item => !!item)),
-  ];
   const world = useWorldStore.getState();
   const game = useGameStore.getState();
   const bindingState = world.professionBookItemBindingState || createEmptyProfessionBookItemBindingStateV1();
@@ -53,7 +45,7 @@ function readContext(actorCharacterId: string): BindingContext {
     throw new Error('PROFESSION_BOOK_ITEM_BINDING:WORLD_HOUR_INVALID');
   }
   return {
-    actor: actors[0], ownedItems: [...ownedItems], allItems,
+    ownedItems: [...ownedItems],
     bindingState: structuredClone(bindingState), bookLibrary, professionLibrary,
     expectedWorldVersion: game.worldVersion || 0, worldHour,
   };
