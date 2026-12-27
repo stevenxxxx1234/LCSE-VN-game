@@ -92,6 +92,7 @@ const dependencies = {
   setWorldState: patch => { world = { ...world, ...patch }; },
   getCharacterState: () => ({ getAllCharacters: () => characters }),
   getWorldHours: () => 20,
+  getCommandActorCharacterId: () => controllerId,
   commitWorldCommand: async (commandType, origin, parameters, mutation) => {
     commands.push({ commandType, origin, parameters });
     return mutation();
@@ -144,5 +145,11 @@ await assert.rejects(service.recordProfessionQualificationAssessmentV1({
     return mutation();
   },
 }), /CONTEXT_REVISION_CONFLICT/u);
+
+await assert.rejects(service.recordProfessionQualificationAssessmentV1({
+  ...input, assessmentId: 'assessment:v521:service-actor-mismatch',
+  requestId: 'request:v521:service-actor-mismatch', expectedRevision: 1, actorCharacterId: managerId,
+}, dependencies), /COMMAND_ACTOR_MISMATCH/u,
+'caller cannot impersonate another authorized reviewer through a direct store-service call');
 
 console.log('PRE-09/V521-02 assessment service tests passed');
