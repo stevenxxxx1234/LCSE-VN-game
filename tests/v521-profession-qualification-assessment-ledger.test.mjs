@@ -1,0 +1,255 @@
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+const catalog = require('../.test-build/domain/professionDefinitionCatalog.js');
+const position = require('../.test-build/domain/factionPositionRules.js');
+const issuerRules = require('../.test-build/domain/professionQualificationIssuerRegistry.js');
+const ledger = require('../.test-build/domain/professionQualificationAssessmentLedger.js');
+
+const issuerId = 'faction:v521:issuer';
+const candidateId = 'char_v521candidate000';
+const controllerId = 'char_v521controller000';
+const managerId = 'char_v521manager000';
+const otherId = 'char_v521otherreviewer00';
+const qualificationId = 'qualification.v521.professional';
+const professionSeed = catalog.getProfessionDefinitionByIdV1('profession.life.legal-services');
+assert.ok(professionSeed);
+
+const profession = {
+  ...professionSeed,
+  definitionVersion: 1,
+  lifecycle: 'active',
+  qualificationIds: [qualificationId],
+  courseIds: [],
+  bookIds: [],
+};
+const qualification = {
+  schemaVersion: 1,
+  definitionVersion: 1,
+  id: qualificationId,
+  displayName: 'V521 Professional Qualification',
+  description: 'An active qualification used to verify authoritative assessment provenance.',
+  lifecycle: 'active',
+  professionDefinitionId: profession.id,
+  kind: 'professional-license',
+  minimumCareerTier: 1,
+  skillRequirements: [],
+  prerequisiteQualificationIds: [],
+  requiredCourseIds: [],
+  requiredBookIds: [],
+  minimumPracticeHours: 0,
+  assessmentPolicy: {
+    allowedAssessmentKinds: ['written-exam', 'practical-exam'],
+    minimumScore: 80,
+    minimumReviewerCount: 2,
+  },
+  issuerPolicy: {
+    allowedIssuerKinds: ['school'],
+    authorizedIssuerIds: [issuerId],
+    requiresAccreditedIssuer: true,
+  },
+  validityPolicy: { kind: 'permanent' },
+  renewalPolicy: { allowed: false, minimumAssessmentScore: 80, requiredCourseIds: [] },
+  provenance: {
+    sourceKind: 'player-authored',
+    sourceId: qualificationId,
+    createdUnderSchemaVersion: 1,
+  },
+};
+const professionDefinitionLibrary = {
+  schemaVersion: 1,
+  revision: 1,
+  records: [{
+    schemaVersion: 1,
+    recordId: profession.id + '@1',
+    changeKind: 'baseline',
+    createdAtWorldHours: 0,
+    definition: profession,
+  }],
+};
+const professionQualificationLibrary = {
+  schemaVersion: 1,
+  revision: 1,
+  records: [{
+    schemaVersion: 1,
+    recordId: qualificationId + '@1',
+    changeKind: 'baseline',
+    createdAtWorldHours: 0,
+    definition: qualification,
+  }],
+};
+
+const faction = {
+  id: issuerId,
+  name: 'V521 Accredited Institute',
+  tier: 1,
+  description: '',
+  leader: '',
+  members: [],
+  controllerCharacterId: controllerId,
+  roleAssignments: [{
+    characterId: managerId,
+    characterName: 'V521 Manager',
+    roleKind: 'manager',
+    title: 'Assessment Director',
+    organizationPositionTier: 3,
+    highestOrganizationPositionTier: 3,
+    organizationPositionPolicyVersion: 1,
+    organizationPositionContributionPoints: 250,
+    organizationPositionServiceHours: 100,
+    organizationPositionAttendanceCount: 20,
+  }],
+  positionPolicy: position.createDefaultFactionPositionPolicy(),
+  assets: { currency: 0 },
+  diplomacy: [],
+};
+const countries = [{
+  id: 'country:v521',
+  name: 'V521 Region',
+  description: '',
+  factions: [faction],
+  cities: [],
+}];
+const characters = [
+  { characterId: candidateId, name: 'Candidate', lifeStatus: 'alive', professions: [] },
+  { characterId: controllerId, name: 'Controller', lifeStatus: 'alive', professions: [] },
+  { characterId: managerId, name: 'Manager', lifeStatus: 'alive', professions: [] },
+  { characterId: otherId, name: 'Unauthorized', lifeStatus: 'alive', professions: [] },
+];
+let issuerRegistry = issuerRules.createEmptyProfessionQualificationIssuerRegistryStateV1();
+issuerRegistry = issuerRules.appendProfessionQualificationIssuerRegistryEventV1(issuerRegistry, {
+  action: 'register',
+  issuerId,
+  issuerKind: 'school',
+  expectedRegistryRevision: 0,
+  actorCharacterId: controllerId,
+  atWorldHours: 1,
+  reason: 'Register assessment issuer',
+  requestId: 'req:v521:issuer-register',
+}, countries);
+issuerRegistry = issuerRules.appendProfessionQualificationIssuerRegistryEventV1(issuerRegistry, {
+  action: 'accredit',
+  issuerId,
+  expectedRegistryRevision: 1,
+  expectedIssuerVersion: 1,
+  actorCharacterId: controllerId,
+  atWorldHours: 2,
+  reason: 'Accredit assessment issuer',
+  requestId: 'req:v521:issuer-accredit',
+}, countries);
+
+const context = {
+  countries,
+  characters,
+  professionDefinitionLibrary,
+  professionQualificationLibrary,
+  professionQualificationIssuerRegistry: issuerRegistry,
+};
+const empty = ledger.createEmptyProfessionQualificationAssessmentLedgerV1();
+const input = {
+  assessmentId: 'assessment:v521:001',
+  candidateCharacterId: candidateId,
+  qualificationId,
+  expectedQualificationDefinitionVersion: 1,
+  expectedProfessionDefinitionVersion: 1,
+  issuerId,
+  assessmentKind: 'written-exam',
+  score: 91,
+  assessedAtWorldHours: 10,
+  nowWorldHours: 10,
+  actorCharacterId: controllerId,
+  reviewerCharacterIds: [controllerId, managerId],
+  evidenceReferenceIds: ['assessment-paper:v521:001'],
+  expectedRevision: 0,
+  requestId: 'request:v521:assessment001',
+};
+
+const passed = ledger.appendProfessionQualificationAssessmentEventV1(empty, input, context);
+assert.equal(passed.revision, 1);
+assert.equal(passed.records[0].outcome, 'passed',
+  'the result is derived from the immutable minimum-score policy, not accepted from the caller');
+assert.equal(passed.records[0].minimumScore, 80);
+assert.equal(passed.records[0].reviewerAuthority.length, 2);
+assert.ok(passed.records[0].reviewerAuthority.every(row => row.issuerFactionId === issuerId));
+assert.deepEqual(ledger.validateProfessionQualificationAssessmentLedgerV1(passed, context), []);
+assert.deepEqual(ledger.appendProfessionQualificationAssessmentEventV1(passed, input, context), passed,
+  'same request is idempotent');
+
+const evidence = ledger.toProfessionQualificationAssessmentEvidenceV1(passed.records[0]);
+assert.deepEqual(evidence, {
+  assessmentId: input.assessmentId,
+  kind: 'written-exam',
+  outcome: 'passed',
+  score: 91,
+  assessedAtWorldHours: 10,
+  reviewerIds: [controllerId, managerId],
+});
+
+const failed = ledger.appendProfessionQualificationAssessmentEventV1(empty, {
+  ...input,
+  assessmentId: 'assessment:v521:002',
+  score: 79,
+  requestId: 'request:v521:assessment002',
+}, context);
+assert.equal(failed.records[0].outcome, 'failed',
+  'below-threshold results are retained as failed evidence rather than silently discarded');
+
+assert.throws(() => ledger.appendProfessionQualificationAssessmentEventV1(empty, {
+  ...input,
+  actorCharacterId: otherId,
+}, context), /REVIEWERS_INVALID/u, 'the acting reviewer must be in the reviewer set');
+assert.throws(() => ledger.appendProfessionQualificationAssessmentEventV1(empty, {
+  ...input,
+  reviewerCharacterIds: [controllerId, candidateId],
+}, context), /CANDIDATE_CANNOT_REVIEW/u);
+assert.throws(() => ledger.appendProfessionQualificationAssessmentEventV1(empty, {
+  ...input,
+  reviewerCharacterIds: [controllerId, otherId],
+}, context), /REVIEWER_NOT_AUTHORIZED/u);
+assert.throws(() => ledger.appendProfessionQualificationAssessmentEventV1(empty, {
+  ...input,
+  reviewerCharacterIds: [controllerId],
+}, context), /REVIEWER_COUNT_INSUFFICIENT/u);
+assert.throws(() => ledger.appendProfessionQualificationAssessmentEventV1(empty, {
+  ...input,
+  assessmentKind: 'portfolio-review',
+}, context), /KIND_NOT_ALLOWED/u);
+assert.throws(() => ledger.appendProfessionQualificationAssessmentEventV1(empty, {
+  ...input,
+  expectedQualificationDefinitionVersion: 2,
+}, context), /DEFINITION_VERSION_CONFLICT/u);
+assert.throws(() => ledger.appendProfessionQualificationAssessmentEventV1(empty, {
+  ...input,
+  evidenceReferenceIds: [],
+}, context), /INPUT_INVALID/u);
+assert.throws(() => ledger.appendProfessionQualificationAssessmentEventV1(empty, {
+  ...input,
+  reviewerCharacterIds: [managerId, managerId],
+}, context), /REVIEWERS_INVALID/u);
+
+const tampered = structuredClone(passed);
+tampered.records[0].outcome = 'failed';
+assert.ok(ledger.validateProfessionQualificationAssessmentLedgerV1(tampered, context)
+  .some(error => error.includes('RECORD_INVALID')));
+
+const conflict = { ...input, score: 90 };
+assert.throws(() => ledger.appendProfessionQualificationAssessmentEventV1(passed, conflict, context),
+  /REQUEST_ID_CONFLICT/u);
+
+const suspended = issuerRules.appendProfessionQualificationIssuerRegistryEventV1(issuerRegistry, {
+  action: 'suspend',
+  issuerId,
+  expectedRegistryRevision: 2,
+  expectedIssuerVersion: 2,
+  actorCharacterId: controllerId,
+  atWorldHours: 11,
+  reason: 'Suspend issuer for review',
+  requestId: 'req:v521:issuer-suspend',
+}, countries);
+assert.throws(() => ledger.appendProfessionQualificationAssessmentEventV1(empty, input, {
+  ...context,
+  professionQualificationIssuerRegistry: suspended,
+}), /ISSUER_SUSPENDED/u);
+
+console.log('PRE-09/V521-01 assessment ledger tests passed');
