@@ -20,6 +20,7 @@ import '../domain/v427ModelExtensions';
 import { prepareFactionMembershipDeparture } from '../domain/factionMembershipLifecycleRules';
 import '../domain/v416ModelExtensions';
 import { assertWorldTextAllowed } from '../domain/worldContentPolicy';
+import { findProfessionQualificationIssuerFactionReferenceBlockers } from '../domain/professionQualificationIssuerRegistry';
 import { useCharacterStore } from '../stores/useCharacterStore';
 import { useGameStore } from '../stores/useGameStore';
 import { useWorldStore } from '../stores/useWorldStore';
@@ -967,6 +968,13 @@ export async function deleteFactionOrganization(factionId: string): Promise<void
         `${row.sourceFactionName || row.sourceFactionId}（${row.relationKind}）`,
       ).join('、');
       throw new Error(`其他组织仍引用该势力（${summary}），请先解除父级、控制权、股权或关系引用后再删除。`);
+    }
+    const issuerBlockers = findProfessionQualificationIssuerFactionReferenceBlockers(
+      useWorldStore.getState().professionQualificationIssuerRegistry,
+      factionId,
+    );
+    if (issuerBlockers.length) {
+      throw new Error('该势力仍是职业资格签发机构注册表中的历史主体（含已吊销记录），不能删除；请保留稳定 FactionId 以维护凭证签发来源。');
     }
     const currency = located.faction.assets?.currency;
     if (currency !== undefined && currency !== null && (!Number.isFinite(Number(currency)) || Number(currency) !== 0)) {
