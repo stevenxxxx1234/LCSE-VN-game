@@ -199,6 +199,10 @@ const stubs = {
   './turnSnapshotContract': { assertValidTurnSnapshot() {}, selectLatestCommittedSnapshot: rows => rows.findLast(row => row.status === 'committed') },
   '../stores/useInteractionStore': { useInteractionStore: interaction },
   '../domain/worldTickRuntime': { createEmptyWorldTickRuntimeState: () => ({}) },
+  '../domain/professionQualificationAssessmentLedger': {
+    createEmptyProfessionQualificationAssessmentLedgerV1: () => ({ schemaVersion: 1, revision: 0, records: [] }),
+    validateProfessionQualificationAssessmentLedgerV1: () => [],
+  },
 };
 const originalLoad = Module._load;
 Module._load = function(request, parent, isMain) {
