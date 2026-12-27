@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
@@ -146,6 +147,12 @@ const context = {
   professionQualificationLibrary,
   professionQualificationIssuerRegistry: issuerRegistry,
 };
+const reviewerOptions = ledger.resolveProfessionQualificationAssessmentReviewerOptionsV1(
+  countries, characters, issuerId, candidateId,
+);
+assert.deepEqual(reviewerOptions.map(row => row.reviewerCharacterId), [controllerId, managerId]);
+assert.ok(reviewerOptions.every(row => row.issuerFactionId === issuerId));
+
 const empty = ledger.createEmptyProfessionQualificationAssessmentLedgerV1();
 const input = {
   assessmentId: 'assessment:v521:001',
@@ -251,5 +258,12 @@ assert.throws(() => ledger.appendProfessionQualificationAssessmentEventV1(empty,
   ...context,
   professionQualificationIssuerRegistry: suspended,
 }), /ISSUER_SUSPENDED/u);
+
+const assessmentPanel = readFileSync('components/ProfessionQualificationAssessmentPanel.tsx', 'utf8');
+const qualificationPanel = readFileSync('components/ProfessionQualificationLibraryPanel.tsx', 'utf8');
+assert.match(assessmentPanel, /recordProfessionQualificationAssessment/u);
+assert.match(assessmentPanel, /当前主角必须是本次考核的有效评审人之一/u);
+assert.match(assessmentPanel, /来源引用，不替代后续材料真实性核验/u);
+assert.match(qualificationPanel, /ProfessionQualificationAssessmentPanel/u);
 
 console.log('PRE-09/V521-01 assessment ledger tests passed');
