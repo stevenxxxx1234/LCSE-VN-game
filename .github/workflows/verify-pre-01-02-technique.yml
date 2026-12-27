@@ -935,6 +935,9 @@ jobs:
       - name: Run V516-01 PRE-09 Profession Definition activation evidence gate
         run: npm run test:v516-profession-definition-activation
 
+      - name: Run V517-01 PRE-09 Profession Course Definition activation evidence gate
+        run: npm run test:v517-profession-course-activation
+
       - name: Run V510 PRE-03 faction snapshot technique definition bundle
         run: npm run test:v510-faction-snapshot-technique-definition-bundle
 
