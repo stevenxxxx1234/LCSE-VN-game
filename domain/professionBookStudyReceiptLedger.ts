@@ -13,6 +13,7 @@ import { assertWorldTextAllowed } from './worldContentPolicy';
 
 const ID_PATTERN = /^[a-zA-Z0-9][a-zA-Z0-9._:-]{2,159}$/u;
 const FINGERPRINT_PATTERN = /^[a-f0-9]{16}$/u;
+const LEARNING_SOURCE_ID_PATTERN = /^[a-zA-Z0-9][a-zA-Z0-9._:-]{2,511}$/u;
 const MAX_RECEIPTS = 100_000;
 
 export interface ProfessionBookStudyReceiptV1 {
@@ -155,7 +156,7 @@ export function validateProfessionBookStudyReceiptLedgerV1(
       || !Number.isSafeInteger(record.professionDefinitionVersion) || record.professionDefinitionVersion < 1
       || !Number.isSafeInteger(record.bindingVersion) || record.bindingVersion < 1
       || !FINGERPRINT_PATTERN.test(record.itemFingerprint)
-      || !ID_PATTERN.test(record.learningSourceId) || !ID_PATTERN.test(record.abilityId)
+      || !LEARNING_SOURCE_ID_PATTERN.test(record.learningSourceId) || !ID_PATTERN.test(record.abilityId)
       || !validWorldHour(record.startedAtWorldHours) || !validWorldHour(record.completedAtWorldHours)
       || !Number.isSafeInteger(record.studyHours) || record.studyHours < 1
       || record.completedAtWorldHours < record.startedAtWorldHours
@@ -218,7 +219,7 @@ export function appendProfessionBookStudyReceiptV1(
     || !ID_PATTERN.test(input.requestId) || !ID_PATTERN.test(input.sourceEventId)
     || !ID_PATTERN.test(input.characterId) || input.actorCharacterId !== input.characterId
     || !input.bookItem || input.bookItem.type !== ItemType.PROFESSION_BOOK
-    || !ID_PATTERN.test(input.learningSourceId) || !ID_PATTERN.test(input.abilityId)
+    || !LEARNING_SOURCE_ID_PATTERN.test(input.learningSourceId) || !ID_PATTERN.test(input.abilityId)
     || !validWorldHour(input.startedAtWorldHours) || !validWorldHour(input.completedAtWorldHours)
     || !Number.isSafeInteger(input.studyHours) || input.studyHours < 1
     || input.completedAtWorldHours < input.startedAtWorldHours
