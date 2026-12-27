@@ -15,6 +15,7 @@ import { useWorldStore } from '../stores/useWorldStore';
 import { useCharacterStore } from '../stores/useCharacterStore';
 import { useGameStore } from '../stores/useGameStore';
 import { ProfessionQualificationIssuerRegistryPanel } from './ProfessionQualificationIssuerRegistryPanel';
+import { ProfessionQualificationAssessmentPanel } from './ProfessionQualificationAssessmentPanel';
 
 interface Props { onClose: () => void; }
 
@@ -48,6 +49,7 @@ const ProfessionQualificationLibraryPanel: React.FC<Props> = ({ onClose }) => {
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [showIssuerRegistry, setShowIssuerRegistry] = useState(false);
+  const [showAssessmentPanel, setShowAssessmentPanel] = useState(false);
 
   const professions = useMemo(() => {
     try {
@@ -284,6 +286,10 @@ const ProfessionQualificationLibraryPanel: React.FC<Props> = ({ onClose }) => {
               className="rounded border border-emerald-700 px-3 py-1 text-[10px] text-emerald-200 hover:bg-emerald-950/60">
               签发机构认证
             </button>
+            <button type="button" onClick={() => setShowAssessmentPanel(true)}
+              className="rounded border border-cyan-700 px-3 py-1 text-[10px] text-cyan-200 hover:bg-cyan-950/60">
+              资格考核记录
+            </button>
             <button type="button" onClick={onClose} className="text-2xl leading-none hover:text-white">&times;</button>
           </div>
         </div>
@@ -450,6 +456,7 @@ const ProfessionQualificationLibraryPanel: React.FC<Props> = ({ onClose }) => {
       </div>
     </div>
     {showIssuerRegistry && <ProfessionQualificationIssuerRegistryPanel onClose={() => setShowIssuerRegistry(false)} />}
+    {showAssessmentPanel && <ProfessionQualificationAssessmentPanel onClose={() => setShowAssessmentPanel(false)} />}
     </>
   );
 };
