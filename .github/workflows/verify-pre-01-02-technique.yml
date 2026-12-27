@@ -9,6 +9,7 @@ on:
       - domain/professionBookItemBindingRules.ts
       - domain/professionBookStudyReceiptLedger.ts
       - tests/v522-profession-book-study-receipt-persistence.test.mjs
+      - tests/v522-profession-book-study-runtime-integration.test.mjs
       - tests/v522-profession-book-study-receipt-ledger.test.mjs
       - services/itemTransactionService.ts
       - tests/v237-system-inventory.test.mjs
@@ -970,6 +971,8 @@ jobs:
         run: npm run test:v522-profession-book-study-receipt-ledger
       - name: Run PRE-09/V522-02 SaveBundle and TurnSnapshot study receipt persistence
         run: npm run test:v522-profession-book-study-persistence
+      - name: Run PRE-09/V522-03 player and NPC Profession Book study receipt integration
+        run: npm run test:v522-profession-book-study-runtime-integration
 
       - name: Run RES-06-R2 PRE-09 physical Profession Book binding chronology and ownership regression
         run: npm run test:pre09-res06-profession-book-item-binding
