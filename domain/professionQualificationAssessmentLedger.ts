@@ -104,6 +104,8 @@ const ASSESSMENT_KINDS = new Set<ProfessionQualificationAssessmentKindV1>([
   'written-exam', 'practical-exam', 'portfolio-review', 'competency-review',
 ]);
 const REVIEWER_ROLES = new Set(['controller', 'owner', 'manager', 'supervisor', 'executive']);
+const MAX_ASSESSMENT_REVIEWERS = 8;
+const MAX_ASSESSMENT_EVIDENCE_REFERENCES = 32;
 
 function clone<T>(value: T): T {
   return structuredClone(value);
@@ -300,12 +302,14 @@ export function validateProfessionQualificationAssessmentLedgerV1(
       || row.assessedAtWorldHours < previousTime
       || !isValidCharacterId(row.actorCharacterId)
       || !Array.isArray(row.reviewerCharacterIds) || row.reviewerCharacterIds.length < 1
+      || row.reviewerCharacterIds.length > MAX_ASSESSMENT_REVIEWERS
       || new Set(row.reviewerCharacterIds).size !== row.reviewerCharacterIds.length
       || row.reviewerCharacterIds.some(id => !isValidCharacterId(id))
       || !row.reviewerCharacterIds.includes(row.actorCharacterId)
       || row.reviewerCharacterIds.includes(row.candidateCharacterId)
       || !Array.isArray(row.reviewerAuthority) || row.reviewerAuthority.length !== row.reviewerCharacterIds.length
       || !Array.isArray(row.evidenceReferenceIds) || row.evidenceReferenceIds.length < 1
+      || row.evidenceReferenceIds.length > MAX_ASSESSMENT_EVIDENCE_REFERENCES
       || new Set(row.evidenceReferenceIds).size !== row.evidenceReferenceIds.length
       || row.evidenceReferenceIds.some(id => typeof id !== 'string' || !ID_PATTERN.test(id))
       || typeof row.requestId !== 'string' || !REQUEST_ID_PATTERN.test(row.requestId)) {
@@ -382,7 +386,8 @@ export function appendProfessionQualificationAssessmentEventV1(
     || !Number.isFinite(input.assessedAtWorldHours) || input.assessedAtWorldHours < 0
     || !Number.isFinite(input.nowWorldHours) || input.nowWorldHours < input.assessedAtWorldHours
     || !Array.isArray(input.reviewerCharacterIds) || !Array.isArray(input.evidenceReferenceIds)
-    || input.evidenceReferenceIds.length < 1) {
+    || input.evidenceReferenceIds.length < 1
+    || input.evidenceReferenceIds.length > MAX_ASSESSMENT_EVIDENCE_REFERENCES) {
     throw new Error('PROFESSION_QUALIFICATION_ASSESSMENT_INPUT_INVALID');
   }
   const prior = state.records.find(row => row.requestId === input.requestId);
@@ -402,7 +407,8 @@ export function appendProfessionQualificationAssessmentEventV1(
   }
   const reviewers = input.reviewerCharacterIds;
   if (new Set(reviewers).size !== reviewers.length || reviewers.some(id => !isValidCharacterId(id))
-    || reviewers.length < 1 || !reviewers.includes(input.actorCharacterId)) {
+    || reviewers.length < 1 || reviewers.length > MAX_ASSESSMENT_REVIEWERS
+    || !reviewers.includes(input.actorCharacterId)) {
     throw new Error('PROFESSION_QUALIFICATION_ASSESSMENT_REVIEWERS_INVALID');
   }
   if (reviewers.some(id => id === input.candidateCharacterId)) {
