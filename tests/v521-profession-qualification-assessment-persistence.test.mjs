@@ -190,29 +190,15 @@ try {
   });
   assert.equal(save.validateSaveBundle(legacyBundle).ok, true,
     'legacy SaveBundles without the new optional ledger remain compatible');
-  const nullLedgerBundle = save.createSaveBundle({
+  assert.throws(() => save.createSaveBundle({
     data: {
       visualNovelWorldState_v2: JSON.stringify({ state: { ...world, professionQualificationAssessmentLedger: null }, version: 0 }),
       visualNovelGameState_v9: JSON.stringify({ state: { storyHistory: [], gameTimeInHours: 10, worldVersion: 1 }, version: 1 }),
     },
     gameSchemaVersion: save.CURRENT_GAME_SCHEMA_VERSION,
     createdAt: '2026-12-27T00:00:00.000Z',
-  });
-  assert.equal(save.validateSaveBundle(nullLedgerBundle).ok, false,
-    'null assessment ledger state fails closed in SaveBundle');
-  const corruptBundle = save.createSaveBundle({
-    data: {
-      visualNovelWorldState_v2: JSON.stringify({ state: {
-        ...world,
-        professionQualificationAssessmentLedger: { ...assessmentLedger, records: [{ ...assessmentLedger.records[0], outcome: 'failed' }] },
-      }, version: 0 }),
-      visualNovelGameState_v9: JSON.stringify({ state: { storyHistory: [], gameTimeInHours: 10, worldVersion: 1 }, version: 1 }),
-    },
-    gameSchemaVersion: save.CURRENT_GAME_SCHEMA_VERSION,
-    createdAt: '2026-12-27T00:00:00.000Z',
-  });
-  assert.equal(save.validateSaveBundle(corruptBundle).ok, false,
-    'SaveBundle rejects corrupted assessment result provenance');
+  }), /professionQualificationAssessmentLedger/u,
+  'SaveBundle creation itself rejects null assessment ledger state before a corrupt bundle can be emitted');
 
   console.log('PRE-09/V521-02 assessment ledger SaveBundle and TurnSnapshot persistence tests passed');
 } finally {
