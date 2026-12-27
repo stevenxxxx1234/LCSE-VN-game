@@ -46,8 +46,8 @@ export async function mutateProfessionQualificationIssuerRegistryV1(
   };
   assertAdministrator();
   const initialWorld = dependencies.getWorldState();
-  const current = initialWorld.professionQualificationIssuerRegistry
-    || createEmptyProfessionQualificationIssuerRegistryStateV1();
+  const current = initialWorld.professionQualificationIssuerRegistry === undefined
+    ? createEmptyProfessionQualificationIssuerRegistryStateV1() : initialWorld.professionQualificationIssuerRegistry;
   const normalizedReason = assertWorldTextAllowed(input.reason, '职业资格签发机构管理原因');
   const mutation = { ...input, reason: normalizedReason } as ProfessionQualificationIssuerRegistryMutationV1;
   const preview = appendProfessionQualificationIssuerRegistryEventV1(current, mutation, initialWorld.countries);
@@ -70,8 +70,8 @@ export async function mutateProfessionQualificationIssuerRegistryV1(
     () => {
       assertAdministrator();
       const latestWorld = dependencies.getWorldState();
-      const latest = latestWorld.professionQualificationIssuerRegistry
-        || createEmptyProfessionQualificationIssuerRegistryStateV1();
+      const latest = latestWorld.professionQualificationIssuerRegistry === undefined
+        ? createEmptyProfessionQualificationIssuerRegistryStateV1() : latestWorld.professionQualificationIssuerRegistry;
       if (latest.revision !== current.revision) {
         throw new Error('PROFESSION_QUALIFICATION_ISSUER_REGISTRY_REVISION_CONFLICT');
       }
@@ -83,8 +83,8 @@ export async function mutateProfessionQualificationIssuerRegistryV1(
     },
   );
   const savedWorld = dependencies.getWorldState();
-  const saved = savedWorld.professionQualificationIssuerRegistry
-    || createEmptyProfessionQualificationIssuerRegistryStateV1();
+  const saved = savedWorld.professionQualificationIssuerRegistry === undefined
+    ? createEmptyProfessionQualificationIssuerRegistryStateV1() : savedWorld.professionQualificationIssuerRegistry;
   const errors = validateProfessionQualificationIssuerRegistryStateV1(saved, savedWorld.countries);
   if (errors.length || saved.revision !== preview.revision || JSON.stringify(saved) !== JSON.stringify(preview)) {
     throw new Error('PROFESSION_QUALIFICATION_ISSUER_REGISTRY_READBACK_MISMATCH:' + errors.join('|'));
