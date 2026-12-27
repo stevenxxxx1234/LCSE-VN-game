@@ -1,6 +1,14 @@
 import React, { useState } from 'react';
 import { useWorldStore } from '../stores/useWorldStore';
 import { useGameStore } from '../stores/useGameStore';
+import { useCharacterStore } from '../stores/useCharacterStore';
+import { useInventoryStore } from '../stores/useInventoryStore';
+import { ItemCategory, ItemType } from '../types';
+import { bindProfessionBookItem, unbindProfessionBookItem } from '../services/professionBookItemBindingService';
+import {
+  createEmptyProfessionBookItemBindingStateV1, resolveCurrentProfessionBookItemBindingsV1,
+  validateProfessionBookItemBindingStateV1,
+} from '../domain/professionBookItemBindingRules';
 import { resolveCurrentProfessionDefinitionCatalogV1, createEmptyProfessionDefinitionLibraryStateV1, type ProfessionDefinitionLibraryStateV1 } from '../domain/professionDefinitionLibrary';
 import type { ProfessionDefinitionV1 } from '../domain/professionDefinitionCatalog';
 import type { ProfessionResourceDefinitionBaseV1, ProfessionResourceLibraryStateV1 } from '../domain/professionResourceCatalogCore';
@@ -31,6 +39,15 @@ function base(p: ProfessionDefinitionV1, id: string): ProfessionResourceDefiniti
 function ResourcePanel<D extends ProfessionResourceDefinitionBaseV1>(props: Config<D>) {
   const {kind,library,professions}=props;
   const hours=useGameStore(s=>s.gameTimeInHours || 0);
+  const protagonist=useCharacterStore(s=>s.getProtagonist());
+  const protagonistId=protagonist?.characterId || '';
+  const playerInventory=useInventoryStore(s=>s.inventory);
+  const worldBookLibrary=useWorldStore(s=>s.professionBookLibrary);
+  const worldBindingState=useWorldStore(s=>s.professionBookItemBindingState);
+  const bindingState=worldBindingState || createEmptyProfessionBookItemBindingStateV1();
+  const [bindingItemId,setBindingItemId]=useState('');
+  const [bindingBusy,setBindingBusy]=useState(false);
+  const [bindingMessage,setBindingMessage]=useState('');
   const [professionId,setProfessionId]=useState('');
   const [selectedId,setSelectedId]=useState('');
   const [newId,setNewId]=useState('');
@@ -47,6 +64,22 @@ function ResourcePanel<D extends ProfessionResourceDefinitionBaseV1>(props: Conf
   } catch (e) { invalid=e instanceof Error?e.message:String(e); }
   const visible=all.filter(x=>(showRetired||x.lifecycle!=='retired')&&(!professionId||x.professionDefinitionId===professionId));
   const selected=all.find(x=>x.id===selectedId);
+  const selectedBook=kind==='book'&&selected?selected as ProfessionBookDefinitionV1:null;
+  let bindingErrors:string[]=[];
+  let currentBookBindings:ReturnType<typeof resolveCurrentProfessionBookItemBindingsV1>=[];
+  let allCurrentBindings:ReturnType<typeof resolveCurrentProfessionBookItemBindingsV1>=[];
+  if(kind==='book'){
+    bindingErrors=validateProfessionBookItemBindingStateV1(bindingState,worldBookLibrary,professions);
+    if(bindingErrors.length===0){
+      allCurrentBindings=resolveCurrentProfessionBookItemBindingsV1(bindingState);
+      if(selectedBook)currentBookBindings=allCurrentBindings.filter(row=>
+        row.bookDefinitionId===selectedBook.id&&row.bookDefinitionVersion===selectedBook.definitionVersion
+        &&playerInventory.some(item=>item.id===row.itemId));
+    }
+  }
+  const boundItemIds=new Set(allCurrentBindings.map(row=>row.itemId));
+  const bindableItems=playerInventory.filter(item=>item.category===ItemCategory.BOOK
+    &&item.type===ItemType.PROFESSION_BOOK&&!boundItemIds.has(item.id));
   const owner=available.find(x=>x.id===professionId&&x.lifecycle!=='retired');
   const registered=(p:ProfessionDefinitionV1,id:string)=> (kind==='book'?p.bookIds:p.toolIds).includes(id);
   const run=async (fn:()=>Promise<unknown>,success:string)=>{
@@ -69,7 +102,29 @@ function ResourcePanel<D extends ProfessionResourceDefinitionBaseV1>(props: Conf
     if(!Array.isArray(rows)||rows.length<1||rows.length>100)throw Error('请输入 1–100 项完整定义数组。');
     await props.create(rows,hours);setSelectedId(rows[0].id);setBulk('[]');
   },'批量创建完成。');
-  const select=(d:D)=>{setSelectedId(d.id);setJson(JSON.stringify(d,null,2));setMessage('');};
+  const select=(d:D)=>{setSelectedId(d.id);setJson(JSON.stringify(d,null,2));setMessage('');setBindingMessage('');setBindingItemId('');};
+  const bindSelectedPhysicalBook=async()=>{
+    if(!selectedBook||selectedBook.lifecycle!=='active'||!protagonistId||!bindingItemId||bindingBusy||bindingErrors.length)return;
+    setBindingBusy(true);setBindingMessage('');
+    try{
+      await bindProfessionBookItem({actorCharacterId:protagonistId,itemId:bindingItemId,
+        bookDefinitionId:selectedBook.id,bookDefinitionVersion:selectedBook.definitionVersion,
+        expectedBindingRevision:bindingState.revision});
+      setBindingMessage('已将现有实体书绑定到当前职业书籍定义；未创建、复制或消耗物品。');
+      setBindingItemId('');
+    }catch(error){setBindingMessage(error instanceof Error?error.message:String(error));}
+    finally{setBindingBusy(false);}
+  };
+  const unbindPhysicalBook=async(row:ReturnType<typeof resolveCurrentProfessionBookItemBindingsV1>[number])=>{
+    if(!protagonistId||bindingBusy||bindingErrors.length)return;
+    setBindingBusy(true);setBindingMessage('');
+    try{
+      await unbindProfessionBookItem({actorCharacterId:protagonistId,itemId:row.itemId,
+        expectedBindingVersion:row.bindingVersion,expectedBindingRevision:bindingState.revision});
+      setBindingMessage('已解除实体书绑定；物品本身未被移动或删除。');
+    }catch(error){setBindingMessage(error instanceof Error?error.message:String(error));}
+    finally{setBindingBusy(false);}
+  };
   const update=()=>run(async()=>{
     if(!selected)throw Error('请选择定义。');
     const d=JSON.parse(json) as D;
@@ -97,7 +152,31 @@ function ResourcePanel<D extends ProfessionResourceDefinitionBaseV1>(props: Conf
       <label className="text-xs"><input type="checkbox" checked={showRetired} onChange={e=>setShowRetired(e.target.checked)}/> 显示退役定义</label>
       <div className="flex flex-wrap gap-2">{visible.map(d=><button key={d.id} className={button} onClick={()=>select(d)}>{d.displayName} · v{d.definitionVersion} · {d.lifecycle}</button>)}</div>
       <div className="flex gap-2"><input className={input} placeholder="新定义 ID" value={newId} onChange={e=>setNewId(e.target.value)}/><button className={button} onClick={prepare}>生成模板</button></div>
-      <textarea className={input} rows={12} value={json} onChange={e=>setJson(e.target.value)} placeholder="定义 JSON"/>
+      {kind==='book'&&selectedBook&&<section className="rounded border border-gray-700 bg-gray-950/60 p-3">
+        <h3 className="text-sm font-semibold">实体职业书籍绑定</h3>
+        <p className="mt-1 text-xs text-gray-400">只绑定主角当前背包中已存在的职业技能书实例。绑定不会创建、复制、移动或消耗物品；书籍定义必须先激活。</p>
+        {bindingErrors.length>0&&<p className="mt-2 text-xs text-amber-200">绑定账本无效，已停止操作：{bindingErrors.join('；')}</p>}
+        {selectedBook.lifecycle!=='active'&&<p className="mt-2 text-xs text-amber-200">当前定义尚未激活，不能绑定实体书。</p>}
+        <div className="mt-2 flex flex-wrap gap-2">
+          <select className={input} value={bindingItemId} onChange={e=>setBindingItemId(e.target.value)}>
+            <option value="">选择当前背包中的未绑定职业技能书</option>
+            {bindableItems.map(item=><option key={item.id} value={item.id}>{item.name} · {item.id}</option>)}
+          </select>
+          <button disabled={bindingBusy||!!invalid||bindingErrors.length>0||!protagonistId
+            ||selectedBook.lifecycle!=='active'||!bindingItemId} className={button} onClick={bindSelectedPhysicalBook}>
+            {bindingBusy?'处理中…':'绑定现有实体书'}
+          </button>
+        </div>
+        {currentBookBindings.length>0?<div className="mt-3 space-y-2">
+          <p className="text-xs text-gray-300">当前定义版本的已绑定实体书：</p>
+          {currentBookBindings.map(row=><div key={row.recordId} className="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span>{playerInventory.find(item=>item.id===row.itemId)?.name||row.itemId} · {row.itemId} · 绑定版本 {row.bindingVersion}</span>
+            <button disabled={bindingBusy||bindingErrors.length>0} className={button} onClick={()=>unbindPhysicalBook(row)}>解除绑定</button>
+          </div>)}
+        </div>:<p className="mt-2 text-xs text-gray-500">当前定义版本尚无主角持有的已绑定实体书。</p>}
+        {bindingMessage&&<p className="mt-2 text-xs text-amber-200">{bindingMessage}</p>}
+      </section>}
+            <textarea className={input} rows={12} value={json} onChange={e=>setJson(e.target.value)} placeholder="定义 JSON"/>
       <div className="flex flex-wrap gap-2">
         <button disabled={busy||!!invalid||!owner||!newId.trim()} className={button} onClick={create}>创建草稿</button>
         <button disabled={busy||!!invalid||!selected} className={button} onClick={update}>保存新版本</button>
