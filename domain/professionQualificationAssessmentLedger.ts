@@ -166,11 +166,11 @@ function resolveReviewerAuthority(
       if (row?.characterId !== reviewerId || !REVIEWER_ROLES.has(row.roleKind)) continue;
       if (['manager', 'supervisor', 'executive'].includes(row.roleKind)
         && normalizedFaction.positionPolicy?.enabled === true
-        && (!Number.isInteger(row.organizationPositionTier) || row.organizationPositionTier < 3)) {
+        && (typeof row.organizationPositionTier !== 'number' || !Number.isInteger(row.organizationPositionTier) || row.organizationPositionTier < 3)) {
         continue;
       }
       roleKinds.add(row.roleKind);
-      if (Number.isInteger(row.organizationPositionTier)) positionTiers.push(row.organizationPositionTier);
+      if (typeof row.organizationPositionTier === 'number' && Number.isInteger(row.organizationPositionTier)) positionTiers.push(row.organizationPositionTier);
     }
     if (normalizedFaction.controllerCharacterId === reviewerId) roleKinds.add('controller');
     if (normalizedFaction.ownerCharacterId === reviewerId) roleKinds.add('owner');
@@ -214,7 +214,7 @@ export function validateProfessionQualificationAssessmentLedgerV1(
     || !Array.isArray(value.records) || value.records.length > 20_000) {
     return ['PROFESSION_QUALIFICATION_ASSESSMENT_LEDGER_STATE_INVALID'];
   }
-  if (value.revision !== value.records.length) errors.push('PROFESSION_QUALIFICATION_ASSESSMENT_LEDGER_REVISION_MISMATCH');
+  if (Number(value.revision) !== value.records.length) errors.push('PROFESSION_QUALIFICATION_ASSESSMENT_LEDGER_REVISION_MISMATCH');
   const ids = new Set<string>();
   const requestIds = new Set<string>();
   let previousTime = -1;
@@ -283,7 +283,7 @@ export function validateProfessionQualificationAssessmentLedgerV1(
       .filter(item => item.issuerId === row.issuerId && item.registryRevision <= row.issuerRegistryRevision)
       .at(-1);
     if (!issuerEvent || issuerEvent.version !== row.issuerVersion || issuerEvent.status !== row.issuerStatus
-      || issuerEvent.issuerKind !== row.issuerKind || issuerEvent.status === 'suspended' || issuerEvent.status === 'revoked') {
+      || issuerEvent.issuerKind !== row.issuerKind) {
       errors.push('PROFESSION_QUALIFICATION_ASSESSMENT_ISSUER_REFERENCE_INVALID:' + row.assessmentId);
     }
     const authorityIds = new Set<string>();
@@ -383,6 +383,9 @@ export function appendProfessionQualificationAssessmentEventV1(
   resolveProfessionQualificationIssuerSnapshotV1(
     context.professionQualificationIssuerRegistry, context.countries, input.issuerId, projection.issuerKind,
   );
+  if (projection.status !== 'registered' && projection.status !== 'accredited') {
+    throw new Error('PROFESSION_QUALIFICATION_ASSESSMENT_ISSUER_NOT_ACTIVE');
+  }
   if (reviewers.length < definition.assessmentPolicy.minimumReviewerCount) {
     throw new Error('PROFESSION_QUALIFICATION_ASSESSMENT_REVIEWER_COUNT_INSUFFICIENT');
   }
