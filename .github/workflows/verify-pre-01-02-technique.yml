@@ -947,6 +947,9 @@ jobs:
       - name: Run RES-06-R3 PRE-09 inventory-authoritative physical Book binding transactions
         run: npm run test:pre09-res06-profession-book-binding-service
 
+      - name: Run RES-06-R4 PRE-09 WorldState and SaveBundle ledger persistence
+        run: npm run test:pre09-res06-book-binding-save-bundle
+
       - name: Run V510 PRE-03 faction snapshot technique definition bundle
         run: npm run test:v510-faction-snapshot-technique-definition-bundle
 
