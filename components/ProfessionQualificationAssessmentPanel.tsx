@@ -193,6 +193,8 @@ export const ProfessionQualificationAssessmentPanel: React.FC<Props> = ({ onClos
                 </label>
               ))}
               {!reviewerOptions.length && <p className="text-[10px] text-amber-300">该机构当前没有可用于本资格考核的存活授权评审职位。</p>}
+              {!!reviewerOptions.length && protagonistId && !reviewerOptions.some(row => row.reviewerCharacterId === protagonistId)
+                && <p className="text-[10px] text-amber-300">当前主角不是该机构本次考核的授权评审人，不能代替其他角色签署考核。</p>}
             </div>
             <label className="text-[10px] text-gray-400">考核材料引用 ID（逗号分隔）</label>
             <textarea rows={3} value={evidenceReferences} onChange={event => setEvidenceReferences(event.target.value)} placeholder="assessment-paper:exam-001, assessment-record:exam-001" className="rounded border border-gray-700 bg-gray-900 p-2 text-xs text-white" />
