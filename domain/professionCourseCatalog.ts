@@ -81,9 +81,10 @@ export interface ProfessionCourseDefinitionV1 {
 export interface ProfessionCourseLibraryVersionRecordV1 {
   schemaVersion: 1;
   recordId: string;
-  changeKind: 'create' | 'baseline' | 'duplicate' | 'update' | 'retire';
+  changeKind: 'create' | 'baseline' | 'duplicate' | 'update' | 'activate' | 'retire';
   createdAtWorldHours: number;
   definition: ProfessionCourseDefinitionV1;
+  activationEvidence?: { approvedByCharacterId: string; approvedAtWorldHours: number; sourceDefinitionVersion: number; };
 }
 
 export interface ProfessionCourseLibraryStateV1 {
@@ -376,10 +377,22 @@ export function validateProfessionCourseLibraryStateV1(
     addError(errors, row.schemaVersion !== 1, 'PROFESSION_COURSE_LIBRARY:RECORD_SCHEMA');
     addError(errors, row.recordId !== recordId(definition) || !RECORD_ID_PATTERN.test(row.recordId || ''),
       'PROFESSION_COURSE_LIBRARY:RECORD_ID');
-    addError(errors, !['create', 'baseline', 'duplicate', 'update', 'retire'].includes(row.changeKind),
+    addError(errors, !['create', 'baseline', 'duplicate', 'update', 'activate', 'retire'].includes(row.changeKind),
       'PROFESSION_COURSE_LIBRARY:CHANGE_KIND');
     addError(errors, !Number.isFinite(row.createdAtWorldHours) || row.createdAtWorldHours < 0,
       'PROFESSION_COURSE_LIBRARY:CREATED_AT');
+    if (row.changeKind === 'activate') {
+      const evidence = row.activationEvidence;
+      addError(errors, !evidence || typeof evidence !== 'object', 'PROFESSION_COURSE_LIBRARY:ACTIVATION_EVIDENCE_MISSING');
+      if (evidence && typeof evidence === 'object') {
+        addError(errors, !ID_PATTERN.test(evidence.approvedByCharacterId || ''), 'PROFESSION_COURSE_LIBRARY:ACTIVATION_APPROVER_INVALID');
+        addError(errors, !Number.isFinite(evidence.approvedAtWorldHours) || evidence.approvedAtWorldHours !== row.createdAtWorldHours,
+          'PROFESSION_COURSE_LIBRARY:ACTIVATION_TIME_INVALID');
+        addError(errors, !Number.isSafeInteger(evidence.sourceDefinitionVersion) || evidence.sourceDefinitionVersion < 1
+          || evidence.sourceDefinitionVersion !== definition.definitionVersion - 1,
+          'PROFESSION_COURSE_LIBRARY:ACTIVATION_SOURCE_VERSION_INVALID');
+      }
+    } else addError(errors, row.activationEvidence !== undefined, 'PROFESSION_COURSE_LIBRARY:UNEXPECTED_ACTIVATION_EVIDENCE');
     if (seen.has(row.recordId)) errors.push('PROFESSION_COURSE_LIBRARY:DUPLICATE_RECORD:' + row.recordId);
     seen.add(row.recordId);
     const profession = getProfessionSnapshot(professionLibrary, definition.professionDefinitionId, definition.professionDefinitionVersion);
@@ -403,8 +416,25 @@ export function validateProfessionCourseLibraryStateV1(
         'PROFESSION_COURSE_LIBRARY:HISTORY_GAP:' + courseId);
       if (index === 0) addError(errors, !['create', 'baseline', 'duplicate'].includes(row.changeKind),
         'PROFESSION_COURSE_LIBRARY:INITIAL_CHANGE:' + courseId);
-      else addError(errors, !['update', 'retire'].includes(row.changeKind),
-        'PROFESSION_COURSE_LIBRARY:FOLLOWUP_CHANGE:' + courseId);
+      else {
+        addError(errors, !['update', 'activate', 'retire'].includes(row.changeKind),
+          'PROFESSION_COURSE_LIBRARY:FOLLOWUP_CHANGE:' + courseId);
+        if (row.changeKind === 'activate') {
+          const previous = sorted[index - 1].definition;
+          const previousContent = clone(previous) as Partial<ProfessionCourseDefinitionV1>;
+          const activatedContent = clone(row.definition) as Partial<ProfessionCourseDefinitionV1>;
+          delete previousContent.definitionVersion; delete previousContent.lifecycle;
+          delete activatedContent.definitionVersion; delete activatedContent.lifecycle;
+          addError(errors, !['draft', 'proposed'].includes(previous.lifecycle),
+            'PROFESSION_COURSE_LIBRARY:ACTIVATION_SOURCE_LIFECYCLE:' + courseId);
+          addError(errors, row.definition.lifecycle !== 'active',
+            'PROFESSION_COURSE_LIBRARY:ACTIVATION_TARGET_LIFECYCLE:' + courseId);
+          addError(errors, JSON.stringify(previousContent) !== JSON.stringify(activatedContent),
+            'PROFESSION_COURSE_LIBRARY:ACTIVATION_MUTATES_CONTENT:' + courseId);
+          addError(errors, row.activationEvidence?.sourceDefinitionVersion !== previous.definitionVersion,
+            'PROFESSION_COURSE_LIBRARY:ACTIVATION_EVIDENCE_SOURCE:' + courseId);
+        }
+      }
     });
   }
 
@@ -440,8 +470,10 @@ function makeRecord(
   definition: ProfessionCourseDefinitionV1,
   changeKind: ProfessionCourseLibraryVersionRecordV1['changeKind'],
   worldHours: number,
+  activationEvidence?: ProfessionCourseLibraryVersionRecordV1['activationEvidence'],
 ): ProfessionCourseLibraryVersionRecordV1 {
-  return { schemaVersion: 1, recordId: recordId(definition), changeKind, createdAtWorldHours: worldHours, definition: clone(definition) };
+  return { schemaVersion: 1, recordId: recordId(definition), changeKind, createdAtWorldHours: worldHours,
+    definition: clone(definition), ...(activationEvidence ? { activationEvidence: clone(activationEvidence) } : {}) };
 }
 function appendRecords(
   state: ProfessionCourseLibraryStateV1,
@@ -551,6 +583,42 @@ export function updateProfessionCourseDefinitionV1(input: {
     if (proposalErrors.length) throw new Error('PROFESSION_COURSE_LIBRARY:PROPOSAL_REJECTED:' + proposalErrors.join('|'));
   }
   return appendRecords(input.state, [makeRecord(input.candidate, 'update', input.updatedAtWorldHours)], input.professions);
+}
+
+/** Append an explicitly approved active version; the pinned Profession snapshot must already be active. */
+export function activateProfessionCourseDefinitionV1(input: {
+  state: ProfessionCourseLibraryStateV1;
+  professions: import('./professionDefinitionLibrary').ProfessionDefinitionLibraryStateV1;
+  courseId: string;
+  expectedVersion: number;
+  actorCharacterId: string;
+  activatedAtWorldHours: number;
+}): ProfessionCourseLibraryStateV1 {
+  assertWorldHour(input.activatedAtWorldHours);
+  assertValidState(clone(input.state), input.professions);
+  if (!ID_PATTERN.test(input.actorCharacterId || '')) throw new Error('PROFESSION_COURSE_LIBRARY:ACTIVATION_APPROVER_INVALID');
+  const current = currentDefinitionsFromRows(input.state.records).find(row => row.id === input.courseId);
+  if (!current || current.definitionVersion !== input.expectedVersion) {
+    throw new Error('PROFESSION_COURSE_LIBRARY:VERSION_CONFLICT');
+  }
+  if (current.lifecycle === 'active') throw new Error('PROFESSION_COURSE_LIBRARY:ALREADY_ACTIVE');
+  if (current.lifecycle === 'retired') throw new Error('PROFESSION_COURSE_LIBRARY:CANNOT_ACTIVATE_RETIRED');
+  if (current.lifecycle !== 'draft' && current.lifecycle !== 'proposed') {
+    throw new Error('PROFESSION_COURSE_LIBRARY:ACTIVATION_LIFECYCLE_INVALID');
+  }
+  const profession = getProfessionSnapshot(input.professions, current.professionDefinitionId, current.professionDefinitionVersion);
+  if (!profession) throw new Error('PROFESSION_COURSE_LIBRARY:PROFESSION_NOT_FOUND');
+  if (profession.lifecycle !== 'active') throw new Error('PROFESSION_COURSE_LIBRARY:PINNED_PROFESSION_NOT_ACTIVE');
+  const candidate: ProfessionCourseDefinitionV1 = {
+    ...clone(current), definitionVersion: current.definitionVersion + 1, lifecycle: 'active',
+  };
+  const errors = validateProfessionCourseDefinitionV1(candidate, profession);
+  if (errors.length) throw new Error('PROFESSION_COURSE_LIBRARY:ACTIVATION_DEFINITION_INVALID:' + errors.join('|'));
+  return appendRecords(input.state, [makeRecord(candidate, 'activate', input.activatedAtWorldHours, {
+    approvedByCharacterId: input.actorCharacterId,
+    approvedAtWorldHours: input.activatedAtWorldHours,
+    sourceDefinitionVersion: current.definitionVersion,
+  })], input.professions);
 }
 
 export function duplicateProfessionCourseDefinitionV1(input: {
