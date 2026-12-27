@@ -1,7 +1,7 @@
 # PRE-09/V516-01 — Profession Definition Activation Evidence Gate
 
 ## Status
-Implementation, dedicated domain test and workflow gate committed; CI pending. Acceptance requires the dedicated test and the complete workflow.
+**Accepted — full CI verified.** Run #1093 / `52034619390`, commit `122b494508c2740eb703102f9bed64a03cd75e5a8f67218b4b21504fa5992af8`: 147/147 workflow steps passed, including V516-01, full TypeScript check, production build and existing mode/transaction/persistence regressions.
 
 ## Why this unit exists
 The Profession Definition editor intentionally creates `template` / `proposed` versions. Ordinary `updateProfessionDefinitionV1` rejects a direct transition to `active` with `ACTIVATION_REQUIRES_EVIDENCE_GATE`. No existing activation command or UI action existed. This unit adds the missing explicit approval path without weakening that guard.
