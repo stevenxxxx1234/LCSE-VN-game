@@ -57,6 +57,13 @@ import {
 } from '../domain/professionQualificationLibrary';
 import type { ProfessionQualificationDefinitionV1 } from '../domain/professionQualificationRules';
 import {
+    appendProfessionQualificationIssuerRegistryEventV1,
+    createEmptyProfessionQualificationIssuerRegistryStateV1,
+    validateProfessionQualificationIssuerRegistryStateV1,
+    type ProfessionQualificationIssuerRegistryMutationV1,
+    type ProfessionQualificationIssuerRegistryStateV1,
+} from '../domain/professionQualificationIssuerRegistry';
+import {
     createEmptyProfessionBookLibraryStateV1, validateProfessionBookLibraryStateV1,
     createProfessionBookDefinitionsBulkV1, updateProfessionBookDefinitionV1,
     duplicateProfessionBookDefinitionV1, activateProfessionBookDefinitionV1,
@@ -181,6 +188,8 @@ interface WorldState {
     activateProfessionQualificationDefinition: (input: {
         qualificationId: string; expectedVersion: number; actorCharacterId: string; activatedAtWorldHours: number;
     }) => Promise<ProfessionQualificationLibraryStateV1>;
+    professionQualificationIssuerRegistry: ProfessionQualificationIssuerRegistryStateV1;
+    mutateProfessionQualificationIssuerRegistry: (input: ProfessionQualificationIssuerRegistryMutationV1) => Promise<ProfessionQualificationIssuerRegistryStateV1>;
     professionCourseLibrary: ProfessionCourseLibraryStateV1;
     /** PRE-09/V514 authoritative course Offering/Session world state; absent legacy data hydrates empty. */
     professionCourseOfferingState: ProfessionCourseOfferingStateV1;
@@ -283,6 +292,7 @@ const initialState = {
     techniqueTemplateExamples: [] as TechniqueTemplateExampleRecord[],
     professionDefinitionLibrary: createEmptyProfessionDefinitionLibraryStateV1(),
     professionQualificationLibrary: createEmptyProfessionQualificationLibraryStateV1(),
+    professionQualificationIssuerRegistry: createEmptyProfessionQualificationIssuerRegistryStateV1(),
     professionCourseLibrary: createEmptyProfessionCourseLibraryStateV1(),
     professionCourseOfferingState: createEmptyProfessionCourseOfferingStateV1(),
     professionBookLibrary: createEmptyProfessionBookLibraryStateV1(),
@@ -1222,11 +1232,17 @@ export const useWorldStore = create<WorldState>()(
                 // Stable identity is assigned/validated before authoritative commit.
                 // Duplicate IDs fail closed; duplicate display names remain legal.
                 const normalizedCountries = normalizeWorldGraphIds(safeCountries);
+                const issuerRegistry = get().professionQualificationIssuerRegistry || createEmptyProfessionQualificationIssuerRegistryStateV1();
+                const issuerErrors = validateProfessionQualificationIssuerRegistryStateV1(issuerRegistry, normalizedCountries);
+                if (issuerErrors.length) throw new Error('PROFESSION_QUALIFICATION_ISSUER_FACTION_REFERENCE_CONFLICT:' + issuerErrors.join('|'));
                 await commitWorldCommand('world.countries.set', 'world-store:set-countries', {
                     countryIds: normalizedCountries.map(country => country.id),
                     cityCount: normalizedCountries.reduce((sum, country) => sum + country.cities.length, 0),
                     factionCount: normalizedCountries.reduce((sum, country) => sum + (country.factions?.length || 0) + country.cities.reduce((citySum, city) => citySum + city.factions.length, 0), 0),
                 }, () => {
+                    const latestIssuerRegistry = get().professionQualificationIssuerRegistry || createEmptyProfessionQualificationIssuerRegistryStateV1();
+                    const latestIssuerErrors = validateProfessionQualificationIssuerRegistryStateV1(latestIssuerRegistry, normalizedCountries);
+                    if (latestIssuerErrors.length) throw new Error('PROFESSION_QUALIFICATION_ISSUER_FACTION_REFERENCE_CONFLICT:' + latestIssuerErrors.join('|'));
                     set({ countries: normalizedCountries });
                 });
             },
@@ -1519,6 +1535,58 @@ export const useWorldStore = create<WorldState>()(
                         nextVersion: input.expectedVersion + 1 },
                     applyActivation,
                 );
+            },
+
+            mutateProfessionQualificationIssuerRegistry: async input => {
+                const assertAccreditationAdministrator = () => {
+                    const liveStore = useCharacterStore.getState();
+                    if (!isValidCharacterId(input.actorCharacterId) || liveStore.protagonistId !== input.actorCharacterId) {
+                        throw new Error('PROFESSION_QUALIFICATION_ISSUER_ADMIN_NOT_PROTAGONIST');
+                    }
+                    const actor = liveStore.getAllCharacters().find(row => row.characterId === input.actorCharacterId);
+                    if (!actor || actor.lifeStatus !== 'alive') {
+                        throw new Error('PROFESSION_QUALIFICATION_ISSUER_ADMIN_NOT_ALIVE');
+                    }
+                };
+                assertAccreditationAdministrator();
+                const current = get().professionQualificationIssuerRegistry || createEmptyProfessionQualificationIssuerRegistryStateV1();
+                const countries = get().countries;
+                const normalizedReason = assertWorldTextAllowed(input.reason, '职业资格签发机构管理原因');
+                const mutation = { ...input, reason: normalizedReason } as ProfessionQualificationIssuerRegistryMutationV1;
+                const preview = appendProfessionQualificationIssuerRegistryEventV1(current, mutation, countries);
+                const parameters = {
+                    action: input.action,
+                    issuerId: input.issuerId,
+                    ...(input.action === 'register' ? { issuerKind: input.issuerKind } : {}),
+                    expectedRegistryRevision: input.expectedRegistryRevision,
+                    ...(input.action === 'register' ? {} : { expectedIssuerVersion: input.expectedIssuerVersion }),
+                    actorCharacterId: input.actorCharacterId,
+                    atWorldHours: input.atWorldHours,
+                    reason: normalizedReason,
+                    requestId: input.requestId,
+                    nextRevision: preview.revision,
+                };
+                return commitWorldCommand(
+                    'world.profession-qualification-issuer-registry.mutate',
+                    'world-store:profession-qualification-issuer-registry',
+                    parameters,
+                    () => {
+                        assertAccreditationAdministrator();
+                        const latest = get().professionQualificationIssuerRegistry || createEmptyProfessionQualificationIssuerRegistryStateV1();
+                        if (latest.revision !== current.revision) throw new Error('PROFESSION_QUALIFICATION_ISSUER_REGISTRY_REVISION_CONFLICT');
+                        const latestCountries = get().countries;
+                        const next = appendProfessionQualificationIssuerRegistryEventV1(latest, mutation, latestCountries);
+                        set({ professionQualificationIssuerRegistry: next });
+                        return next;
+                    },
+                ).then(result => {
+                    const saved = get().professionQualificationIssuerRegistry || createEmptyProfessionQualificationIssuerRegistryStateV1();
+                    const errors = validateProfessionQualificationIssuerRegistryStateV1(saved, get().countries);
+                    if (errors.length || saved.revision !== preview.revision || JSON.stringify(saved) !== JSON.stringify(result)) {
+                        throw new Error('PROFESSION_QUALIFICATION_ISSUER_REGISTRY_READBACK_MISMATCH:' + errors.join('|'));
+                    }
+                    return structuredClone(saved);
+                });
             },
 
 
