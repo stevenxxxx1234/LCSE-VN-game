@@ -14,6 +14,11 @@ assert.ok(service.includes('createProfessionQualificationCredentialV1'));
 assert.ok(service.includes('appendCharacterProfessionQualificationCredentialV1'));
 assert.ok(service.includes('validateCharacterProfessionCredentialLedgerV1'));
 assert.ok(service.includes('executeAuthoritativeMutation'));
+assert.ok(service.includes('resolveCurrentEvidence(input.characterId, input.professionDefinitionId, input.qualificationId, input.issuerId)'),
+  'resolver identity must be request-local, never shared mutable module state');
+assert.ok(!service.includes('let currentProfessionId'));
+assert.ok(service.includes('credentials: committed.professionQualificationCredentials ?? []'),
+  'missing Character credential readback must fail closed');
 assert.ok(service.includes('beforeExecute: async'));
 assert.ok(service.includes('PROFESSION_QUALIFICATION_CREDENTIAL_EVIDENCE_REVALIDATION_FAILED'));
 assert.ok(service.includes('PROFESSION_QUALIFICATION_CREDENTIAL_ISSUE_READBACK_FAILED'));
