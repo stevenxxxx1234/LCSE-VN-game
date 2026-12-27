@@ -944,6 +944,9 @@ jobs:
       - name: Run RES-06-R2 PRE-09 physical Profession Book binding chronology and ownership regression
         run: npm run test:pre09-res06-profession-book-item-binding
 
+      - name: Run RES-06-R3 PRE-09 inventory-authoritative physical Book binding transactions
+        run: npm run test:pre09-res06-profession-book-binding-service
+
       - name: Run V510 PRE-03 faction snapshot technique definition bundle
         run: npm run test:v510-faction-snapshot-technique-definition-bundle
 
