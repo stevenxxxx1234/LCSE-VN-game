@@ -37,13 +37,13 @@ assert.throws(()=>library.activateProfessionDefinitionV1({state:activated,defini
 assert.throws(()=>library.activateProfessionDefinitionV1({state:created,definitionId:customId,expectedVersion:2,
   actorCharacterId:'character.player.v516-01',activatedAtWorldHours:15}),/VERSION_CONFLICT/);
 assert.throws(()=>library.activateProfessionDefinitionV1({state:created,definitionId:customId,expectedVersion:1,
-  actorCharacterId:'bad',activatedAtWorldHours:15}),/APPROVER_INVALID/);
+  actorCharacterId:'bad id',activatedAtWorldHours:15}),/APPROVER_INVALID/);
 assert.throws(()=>library.activateProfessionDefinitionV1({state:created,definitionId:customId,expectedVersion:1,
   actorCharacterId:'character.player.v516-01',activatedAtWorldHours:-1}),/WORLD_HOUR_INVALID/);
 const retired=library.retireProfessionDefinitionV1({state:created,definitionId:customId,expectedVersion:1,retiredAtWorldHours:14});
 assert.throws(()=>library.activateProfessionDefinitionV1({state:retired,definitionId:customId,expectedVersion:2,
   actorCharacterId:'character.player.v516-01',activatedAtWorldHours:15}),/CANNOT_ACTIVATE_RETIRED/);
-const badEvidence=structuredClone(activated);badEvidence.records[1].activationEvidence.approvedByCharacterId='bad';
+const badEvidence=structuredClone(activated);badEvidence.records[1].activationEvidence.approvedByCharacterId='bad id';
 assert.ok(library.validateProfessionDefinitionLibraryStateV1(badEvidence).some(error=>error.includes('ACTIVATION_APPROVER_INVALID')));
 const badContent=structuredClone(activated);badContent.records[1].definition.displayName='tampered after approval';
 assert.ok(library.validateProfessionDefinitionLibraryStateV1(badContent).some(error=>error.includes('ACTIVATION_MUTATES_DEFINITION_CONTENT')));
