@@ -5,6 +5,7 @@ import type { GameCommandType } from '../domain/gameCommand';
 import { idbStorage } from '../services/persistentStorage';
 import { getDomainEventJournalReadSnapshot } from '../services/domainEventJournal';
 import { ecsManager } from '../services/ecsManager';
+import { useCharacterStore } from './useCharacterStore';
 import { isValidCharacterId } from '../domain/characterIdentity';
 import { assertWorldTextAllowed, sanitizeNarrativeWorldText } from '../domain/worldContentPolicy';
 import { sanitizeFactionWorldContent } from '../domain/factionAcademyRules';
@@ -32,6 +33,7 @@ import {
     createProfessionDefinitionV1 as applyProfessionDefinitionCreateV1,
     createProfessionDefinitionsBulkV1 as applyProfessionDefinitionBulkCreateV1,
     updateProfessionDefinitionV1 as applyProfessionDefinitionUpdateV1,
+    activateProfessionDefinitionV1 as applyProfessionDefinitionActivationV1,
     duplicateProfessionDefinitionV1 as applyProfessionDefinitionDuplicateV1,
     retireProfessionDefinitionV1 as applyProfessionDefinitionRetireV1,
     validateProfessionDefinitionLibraryStateV1,
@@ -150,6 +152,7 @@ interface WorldState {
         definitionId: string; expectedVersion: number; candidate: import('../domain/professionDefinitionCatalog').ProfessionDefinitionV1;
         source: 'manual' | 'ai'; updatedAtWorldHours: number;
     }) => Promise<ProfessionDefinitionLibraryStateV1>;
+    activateProfessionDefinition: (input: { definitionId: string; expectedVersion: number; actorCharacterId: string; activatedAtWorldHours: number; }) => Promise<ProfessionDefinitionLibraryStateV1>;
     duplicateProfessionDefinition: (input: {
         sourceDefinitionId: string; newDefinitionId: string; newDisplayName: string; createdAtWorldHours: number;
     }) => Promise<ProfessionDefinitionLibraryStateV1>;
@@ -1326,6 +1329,47 @@ export const useWorldStore = create<WorldState>()(
                 if (errors.length || saved.revision !== preview.revision || JSON.stringify(saved) !== JSON.stringify(result)) {
                     throw new Error('PROFESSION_LIBRARY_UPDATE_READBACK_MISMATCH:' + errors.join('|'));
                 }
+                return structuredClone(saved);
+            },
+
+            activateProfessionDefinition: async input => {
+                const assertApprover = () => {
+                    const liveStore = useCharacterStore.getState();
+                    if (!input.actorCharacterId || liveStore.protagonistId !== input.actorCharacterId) throw new Error('PROFESSION_LIBRARY_ACTIVATION_APPROVER_NOT_PROTAGONIST');
+                    const actor = liveStore.getAllCharacters().find(row => row.characterId === input.actorCharacterId);
+                    if (!actor || actor.lifeStatus !== 'alive') throw new Error('PROFESSION_LIBRARY_ACTIVATION_APPROVER_NOT_ALIVE');
+                };
+                assertApprover();
+                const activatedAtWorldHours = input.activatedAtWorldHours;
+                if (!Number.isFinite(activatedAtWorldHours) || activatedAtWorldHours < 0) throw new Error('PROFESSION_LIBRARY_ACTIVATION_WORLD_TIME_INVALID');
+                const current = get().professionDefinitionLibrary || createEmptyProfessionDefinitionLibraryStateV1();
+                const preview = applyProfessionDefinitionActivationV1({ state: current, ...input, activatedAtWorldHours });
+                const dependencyRevisions = { qualification: get().professionQualificationLibrary.revision, course: get().professionCourseLibrary.revision,
+                    facility: get().professionFacilityLibrary.revision, book: get().professionBookLibrary.revision,
+                    tool: get().professionToolLibrary.revision, jobProfile: get().professionJobProfileLibrary.revision };
+                assertProfessionJobProfileReferences(get, { professionDefinitionLibrary: preview }, 'PREVIEW');
+                assertProfessionQualificationLibraryCompatible(get().professionQualificationLibrary, preview);
+                const result = await commitWorldCommand('world.profession-library.activate', 'world-store:profession-definition:activate', {
+                    definitionId: input.definitionId, expectedVersion: input.expectedVersion, nextVersion: input.expectedVersion + 1,
+                    actorCharacterId: input.actorCharacterId, activatedAtWorldHours, expectedRevision: current.revision, dependencyRevisions,
+                }, () => {
+                    assertApprover();
+                    const latest = get().professionDefinitionLibrary || createEmptyProfessionDefinitionLibraryStateV1();
+                    if (latest.revision !== current.revision) throw new Error('PROFESSION_LIBRARY_REVISION_CONFLICT');
+                    const latestDependencies = { qualification: get().professionQualificationLibrary.revision, course: get().professionCourseLibrary.revision,
+                        facility: get().professionFacilityLibrary.revision, book: get().professionBookLibrary.revision,
+                        tool: get().professionToolLibrary.revision, jobProfile: get().professionJobProfileLibrary.revision };
+                    if (JSON.stringify(latestDependencies) !== JSON.stringify(dependencyRevisions)) throw new Error('PROFESSION_LIBRARY_DEPENDENCY_REVISION_CONFLICT');
+                    const next = applyProfessionDefinitionActivationV1({ state: latest, ...input, activatedAtWorldHours });
+                    assertProfessionJobProfileReferences(get, { professionDefinitionLibrary: next }, 'COMMIT');
+                    assertProfessionQualificationLibraryCompatible(get().professionQualificationLibrary, next);
+                    set({ professionDefinitionLibrary: next });
+                    return next;
+                });
+                const saved = get().professionDefinitionLibrary || createEmptyProfessionDefinitionLibraryStateV1();
+                const errors = validateProfessionDefinitionLibraryStateV1(saved);
+                assertProfessionJobProfileReferences(get, {}, 'READBACK');
+                if (errors.length || saved.revision !== preview.revision || JSON.stringify(saved) !== JSON.stringify(result)) throw new Error('PROFESSION_LIBRARY_ACTIVATION_READBACK_MISMATCH:' + errors.join('|'));
                 return structuredClone(saved);
             },
 
