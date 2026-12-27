@@ -941,7 +941,7 @@ jobs:
       - name: Run V518-01 PRE-09 Profession Qualification Definition activation evidence gate
         run: npm run test:v518-profession-qualification-activation
 
-      - name: Run RES-06 PRE-09 physical Profession Book item binding ledger
+      - name: Run RES-06-R2 PRE-09 physical Profession Book binding chronology and ownership regression
         run: npm run test:pre09-res06-profession-book-item-binding
 
       - name: Run V510 PRE-03 faction snapshot technique definition bundle
