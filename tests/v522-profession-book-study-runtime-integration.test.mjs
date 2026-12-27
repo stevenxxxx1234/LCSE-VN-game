@@ -29,6 +29,10 @@ assert.match(player, /beforeCommit: \(\) => advanceWorldTime\(studyDays \* 24\)/
 assert.match(player, /appendBoundProfessionBookStudyReceipt\(\{[\s\S]*?startedAtWorldHours: studyStartedAtWorldHours[\s\S]*?completedAtWorldHours: useGameStore\.getState\(\)\.gameTimeInHours[\s\S]*?studyHours: studyDays \* 24/);
 assert.match(player, /learningSource = abilityReadback\.learningSources\?\.find\(row =>\s*row\.kind === 'book' && row\.sourceId === bookId/);
 
+assert.match(player, /BOOK_STUDY_POST_COMMAND_READBACK_MISMATCH/);
+assert.match(player, /assertBoundProfessionBookStudyReceipt\\(/,
+  'player command-cache replay must verify the receipt after the mutation boundary');
+
 const npcStart = ability.indexOf('export async function executeNpcBookStudyDuringWorldTick');
 const npcEnd = ability.indexOf('export async function executeNpcWorkShiftDuringWorldTick', npcStart);
 assert.ok(npcStart >= 0 && npcEnd > npcStart);
