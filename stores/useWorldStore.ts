@@ -85,6 +85,7 @@ import {
     createProfessionCourseDefinitionV1 as applyProfessionCourseCreateV1,
     createProfessionCourseDefinitionsBulkV1 as applyProfessionCourseBulkCreateV1,
     updateProfessionCourseDefinitionV1 as applyProfessionCourseUpdateV1,
+    activateProfessionCourseDefinitionV1 as applyProfessionCourseActivationV1,
     duplicateProfessionCourseDefinitionV1 as applyProfessionCourseDuplicateV1,
     retireProfessionCourseDefinitionV1 as applyProfessionCourseRetireV1,
     validateProfessionCourseLibraryStateV1,
@@ -186,6 +187,9 @@ interface WorldState {
     }) => Promise<ProfessionCourseLibraryStateV1>;
     retireProfessionCourseDefinition: (input: {
         courseId: string; expectedVersion: number; retiredAtWorldHours: number;
+    }) => Promise<ProfessionCourseLibraryStateV1>;
+    activateProfessionCourseDefinition: (input: {
+        courseId: string; expectedVersion: number; actorCharacterId: string; activatedAtWorldHours: number;
     }) => Promise<ProfessionCourseLibraryStateV1>;
     professionJobProfileLibrary: ProfessionJobProfileLibraryStateV1;
     createProfessionJobProfileDefinition: (input: ProfessionJobProfileCreateInputV1) => Promise<ProfessionJobProfileLibraryStateV1>;
@@ -1518,6 +1522,80 @@ export const useWorldStore = create<WorldState>()(
                 { courseId: input.courseId, expectedVersion: input.expectedVersion, retiredVersion: input.expectedVersion + 1 },
                 (state, professionState) => applyProfessionCourseRetireV1({ state, professions: professionState, ...input }),
             ),
+
+            activateProfessionCourseDefinition: async input => {
+                const assertApprover = () => {
+                    const liveStore = useCharacterStore.getState();
+                    if (!input.actorCharacterId || liveStore.protagonistId !== input.actorCharacterId) {
+                        throw new Error('PROFESSION_COURSE_LIBRARY_ACTIVATION_APPROVER_NOT_PROTAGONIST');
+                    }
+                    const actor = liveStore.getAllCharacters().find(row => row.characterId === input.actorCharacterId);
+                    if (!actor || actor.lifeStatus !== 'alive') {
+                        throw new Error('PROFESSION_COURSE_LIBRARY_ACTIVATION_APPROVER_NOT_ALIVE');
+                    }
+                };
+                assertApprover();
+                const activatedAtWorldHours = input.activatedAtWorldHours;
+                if (!Number.isFinite(activatedAtWorldHours) || activatedAtWorldHours < 0) {
+                    throw new Error('PROFESSION_COURSE_LIBRARY_ACTIVATION_WORLD_TIME_INVALID');
+                }
+                const current = get().professionCourseLibrary || createEmptyProfessionCourseLibraryStateV1();
+                const professions = get().professionDefinitionLibrary || createEmptyProfessionDefinitionLibraryStateV1();
+                const dependencyRevisions = {
+                    profession: professions.revision,
+                    qualification: get().professionQualificationLibrary.revision,
+                    facility: get().professionFacilityLibrary.revision,
+                    book: get().professionBookLibrary.revision,
+                    tool: get().professionToolLibrary.revision,
+                    jobProfile: get().professionJobProfileLibrary.revision,
+                };
+                const preview = applyProfessionCourseActivationV1({
+                    state: current, professions, ...input, activatedAtWorldHours,
+                });
+                assertProfessionJobProfileReferences(get, { professionCourseLibrary: preview }, 'PREVIEW');
+                const result = await commitWorldCommand(
+                    'world.profession-course-library.activate',
+                    'world-store:profession-course:activate',
+                    {
+                        courseId: input.courseId, expectedVersion: input.expectedVersion,
+                        nextVersion: input.expectedVersion + 1, actorCharacterId: input.actorCharacterId,
+                        activatedAtWorldHours, expectedRevision: current.revision, dependencyRevisions,
+                    },
+                    () => {
+                        assertApprover();
+                        const latest = get().professionCourseLibrary || createEmptyProfessionCourseLibraryStateV1();
+                        const latestProfessions = get().professionDefinitionLibrary || createEmptyProfessionDefinitionLibraryStateV1();
+                        const latestDependencies = {
+                            profession: latestProfessions.revision,
+                            qualification: get().professionQualificationLibrary.revision,
+                            facility: get().professionFacilityLibrary.revision,
+                            book: get().professionBookLibrary.revision,
+                            tool: get().professionToolLibrary.revision,
+                            jobProfile: get().professionJobProfileLibrary.revision,
+                        };
+                        if (latest.revision !== current.revision) {
+                            throw new Error('PROFESSION_COURSE_LIBRARY_REVISION_CONFLICT');
+                        }
+                        if (JSON.stringify(latestDependencies) !== JSON.stringify(dependencyRevisions)) {
+                            throw new Error('PROFESSION_COURSE_LIBRARY_DEPENDENCY_REVISION_CONFLICT');
+                        }
+                        const next = applyProfessionCourseActivationV1({
+                            state: latest, professions: latestProfessions, ...input, activatedAtWorldHours,
+                        });
+                        assertProfessionJobProfileReferences(get, { professionCourseLibrary: next }, 'COMMIT');
+                        set({ professionCourseLibrary: next });
+                        return next;
+                    },
+                );
+                const saved = get().professionCourseLibrary || createEmptyProfessionCourseLibraryStateV1();
+                const latestProfessions = get().professionDefinitionLibrary || createEmptyProfessionDefinitionLibraryStateV1();
+                const errors = validateProfessionCourseLibraryStateV1(saved, latestProfessions);
+                assertProfessionJobProfileReferences(get, {}, 'READBACK');
+                if (errors.length || saved.revision !== preview.revision || JSON.stringify(saved) !== JSON.stringify(result)) {
+                    throw new Error('PROFESSION_COURSE_LIBRARY_ACTIVATION_READBACK_MISMATCH:' + errors.join('|'));
+                }
+                return structuredClone(saved);
+            },
 
 
             createProfessionBookDefinitionsBulk: async input => commitProfessionBookLibraryMutation(
