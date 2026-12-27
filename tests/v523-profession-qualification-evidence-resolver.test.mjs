@@ -555,10 +555,11 @@ assert.ok(source.includes('resolveProfessionBookStudyEvidenceV1'));
 assert.ok(source.includes('validateProfessionCareerCourseReferenceClosureV1'));
 assert.ok(source.includes('resolveProfessionSkillNodeEvidenceV1'));
 assert.ok(!source.includes('useWorldStore'));
-const inputContract = source.match(
-  /export interface ResolveProfessionQualificationEvidenceInputV1 \\{([\\s\\S]*?)\\n\\}/,
-);
-assert.ok(inputContract, 'the resolver must expose its typed source-input contract');
-assert.ok(!/\\bevidence\\s*\\??\\s*:/.test(inputContract[1]),
+const inputStart = source.indexOf('export interface ResolveProfessionQualificationEvidenceInputV1 {');
+const inputEnd = source.indexOf('\\n}', inputStart);
+assert.ok(inputStart >= 0 && inputEnd > inputStart,
+  'the resolver must expose its typed source-input contract');
+const inputContract = source.slice(inputStart, inputEnd);
+assert.ok(!inputContract.split('\\n').some(line => line.trim().startsWith('evidence')),
   'the resolver input must not accept a caller-supplied evidence snapshot');
 console.log('PRE-09/V523-01 qualification evidence resolver: all assertions passed.');
