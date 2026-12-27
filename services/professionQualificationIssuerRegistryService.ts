@@ -16,7 +16,7 @@ interface IssuerRegistryWorldState {
 }
 
 interface IssuerRegistryActorState {
-  protagonistId: string;
+  protagonistId: string | null;
   getAllCharacters: () => Array<{ characterId: string; lifeStatus: string }>;
 }
 
