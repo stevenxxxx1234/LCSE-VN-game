@@ -414,7 +414,8 @@ export function appendProfessionQualificationAssessmentEventV1(
   if (reviewers.some(id => id === input.candidateCharacterId)) {
     throw new Error('PROFESSION_QUALIFICATION_ASSESSMENT_CANDIDATE_CANNOT_REVIEW');
   }
-  if (new Set(input.evidenceReferenceIds).size !== input.evidenceReferenceIds.length
+  if (input.evidenceReferenceIds.length > MAX_ASSESSMENT_EVIDENCE_REFERENCES
+    || new Set(input.evidenceReferenceIds).size !== input.evidenceReferenceIds.length
     || input.evidenceReferenceIds.some(id => typeof id !== 'string' || !ID_PATTERN.test(id))) {
     throw new Error('PROFESSION_QUALIFICATION_ASSESSMENT_EVIDENCE_REFERENCES_INVALID');
   }
