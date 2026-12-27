@@ -256,6 +256,7 @@ export function validateProfessionQualificationAssessmentLedgerV1(
       || new Set(row.reviewerCharacterIds).size !== row.reviewerCharacterIds.length
       || row.reviewerCharacterIds.some(id => !isValidCharacterId(id))
       || !row.reviewerCharacterIds.includes(row.actorCharacterId)
+      || row.reviewerCharacterIds.includes(row.candidateCharacterId)
       || !Array.isArray(row.reviewerAuthority) || row.reviewerAuthority.length !== row.reviewerCharacterIds.length
       || !Array.isArray(row.evidenceReferenceIds) || row.evidenceReferenceIds.length < 1
       || new Set(row.evidenceReferenceIds).size !== row.evidenceReferenceIds.length
@@ -279,10 +280,13 @@ export function validateProfessionQualificationAssessmentLedgerV1(
       || definition.assessmentPolicy.minimumReviewerCount > row.reviewerCharacterIds.length) {
       errors.push('PROFESSION_QUALIFICATION_ASSESSMENT_POLICY_REFERENCE_INVALID:' + row.assessmentId);
     }
+    const pinnedRegistryEvent = context.professionQualificationIssuerRegistry.records[row.issuerRegistryRevision - 1];
     const issuerEvent = context.professionQualificationIssuerRegistry.records
       .filter(item => item.issuerId === row.issuerId && item.registryRevision <= row.issuerRegistryRevision)
       .at(-1);
-    if (!issuerEvent || issuerEvent.version !== row.issuerVersion || issuerEvent.status !== row.issuerStatus
+    if (row.issuerRegistryRevision > context.professionQualificationIssuerRegistry.revision
+      || !pinnedRegistryEvent || pinnedRegistryEvent.registryRevision !== row.issuerRegistryRevision
+      || !issuerEvent || issuerEvent.version !== row.issuerVersion || issuerEvent.status !== row.issuerStatus
       || issuerEvent.issuerKind !== row.issuerKind) {
       errors.push('PROFESSION_QUALIFICATION_ASSESSMENT_ISSUER_REFERENCE_INVALID:' + row.assessmentId);
     }
@@ -292,6 +296,7 @@ export function validateProfessionQualificationAssessmentLedgerV1(
         || !row.reviewerCharacterIds.includes(authority.reviewerCharacterId)
         || authorityIds.has(authority.reviewerCharacterId) || authority.issuerFactionId !== row.issuerId
         || !Array.isArray(authority.roleKinds) || !authority.roleKinds.length
+        || new Set(authority.roleKinds).size !== authority.roleKinds.length
         || authority.roleKinds.some(role => !REVIEWER_ROLES.has(role))
         || !Array.isArray(authority.positionTiers)
         || authority.positionTiers.some(tier => !Number.isInteger(tier) || tier < 1 || tier > 5)) {
