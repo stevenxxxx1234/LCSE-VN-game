@@ -73,8 +73,7 @@ function ResourcePanel<D extends ProfessionResourceDefinitionBaseV1>(props: Conf
     if(bindingErrors.length===0){
       allCurrentBindings=resolveCurrentProfessionBookItemBindingsV1(bindingState);
       if(selectedBook)currentBookBindings=allCurrentBindings.filter(row=>
-        row.bookDefinitionId===selectedBook.id&&row.bookDefinitionVersion===selectedBook.definitionVersion
-        &&playerInventory.some(item=>item.id===row.itemId));
+        playerInventory.some(item=>item.id===row.itemId));
     }
   }
   const boundItemIds=new Set(allCurrentBindings.map(row=>row.itemId));
@@ -168,12 +167,12 @@ function ResourcePanel<D extends ProfessionResourceDefinitionBaseV1>(props: Conf
           </button>
         </div>
         {currentBookBindings.length>0?<div className="mt-3 space-y-2">
-          <p className="text-xs text-gray-300">当前定义版本的已绑定实体书：</p>
+          <p className="text-xs text-gray-300">当前背包中已绑定的实体职业书（包含历史定义版本）：</p>
           {currentBookBindings.map(row=><div key={row.recordId} className="flex flex-wrap items-center justify-between gap-2 text-xs">
-            <span>{playerInventory.find(item=>item.id===row.itemId)?.name||row.itemId} · {row.itemId} · 绑定版本 {row.bindingVersion}</span>
+            <span>{playerInventory.find(item=>item.id===row.itemId)?.name||row.itemId} · {row.itemId} · {row.bookDefinitionId} v{row.bookDefinitionVersion} · 绑定版本 {row.bindingVersion}</span>
             <button disabled={bindingBusy||bindingErrors.length>0} className={button} onClick={()=>unbindPhysicalBook(row)}>解除绑定</button>
           </div>)}
-        </div>:<p className="mt-2 text-xs text-gray-500">当前定义版本尚无主角持有的已绑定实体书。</p>}
+        </div>:<p className="mt-2 text-xs text-gray-500">当前背包中尚无已绑定实体职业书。</p>}
         {bindingMessage&&<p className="mt-2 text-xs text-amber-200">{bindingMessage}</p>}
       </section>}
             <textarea className={input} rows={12} value={json} onChange={e=>setJson(e.target.value)} placeholder="定义 JSON"/>
