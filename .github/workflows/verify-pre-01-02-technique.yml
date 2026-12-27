@@ -977,6 +977,8 @@ jobs:
         run: npm run test:v522-profession-book-study-runtime-integration
       - name: Run PRE-09/V523-01 authoritative qualification evidence resolver
         run: npm run test:v523-profession-qualification-evidence-resolver
+      - name: Run PRE-09/V523-02 authoritative qualification credential issuance transaction
+        run: npm run test:v523-profession-qualification-credential-issuance
 
       - name: Run RES-06-R2 PRE-09 physical Profession Book binding chronology and ownership regression
         run: npm run test:pre09-res06-profession-book-item-binding
