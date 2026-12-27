@@ -21,6 +21,6 @@
 - `.github/workflows/verify-pre-01-02-technique.yml`
 
 ## Remaining PRE-09 boundaries
-- Course/Profession/Qualification/Facility catalog activation gates are not implemented; this service only offers already-active exact versions.
+- Profession Definition activation is now implemented by PRE-09/V516-01 and Course Definition activation by PRE-09/V517-01; both preserve exact historical pins. Qualification and Facility activation/world-instance gates remain separate open boundaries. This service still offers only already-active exact Course/Profession versions.
 - Teacher qualification, institution authorization, book/tool possession, and facility-access evidence still require authoritative materialization.
 - Atomic V511 receipt issuance plus V512 Enrollment completion is now implemented by PRE-09/V515-01 and passed its dedicated step in Run #1081.
