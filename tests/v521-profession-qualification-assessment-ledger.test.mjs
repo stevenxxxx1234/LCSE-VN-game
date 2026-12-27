@@ -263,7 +263,7 @@ const assessmentPanel = readFileSync('components/ProfessionQualificationAssessme
 const qualificationPanel = readFileSync('components/ProfessionQualificationLibraryPanel.tsx', 'utf8');
 assert.match(assessmentPanel, /recordProfessionQualificationAssessment/u);
 assert.match(assessmentPanel, /当前主角必须是本次考核的有效评审人之一/u);
-assert.match(assessmentPanel, /来源引用，不替代后续材料真实性核验/u);
+assert.match(assessmentPanel, /不声称已核验外部文件/u);
 assert.match(qualificationPanel, /ProfessionQualificationAssessmentPanel/u);
 
 console.log('PRE-09/V521-01 assessment ledger tests passed');
