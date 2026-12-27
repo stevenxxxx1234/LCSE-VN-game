@@ -1,7 +1,7 @@
 # PRE-09/V514-03 — Authoritative Course Offering Mutation Service
 
 ## Status
-Code committed; full workflow CI pending.
+<b>Accepted — full CI verified.</b> Run #1081 / `52031886524`: 146/146 steps passed, including full TypeScript check, production build, V514-01/02/03, V515-01 and all existing technique/NPC/mode/persistence regression gates.
 
 ## Scope delivered
 - Adds one authoritative `world.profession-course.offering.mutate` command for Offering creation, candidate enrollment/withdrawal, session start/completion, attendance, assessment and Offering completion.
@@ -17,8 +17,10 @@ Code committed; full workflow CI pending.
 - `domain/professionCareerCourseReferenceClosure.ts`
 - `services/professionCourseOfferingService.ts`
 - `tests/v514-profession-course-offering-service.test.mjs`
+- `package.json` isolated service bundle test command
+- `.github/workflows/verify-pre-01-02-technique.yml`
 
 ## Remaining PRE-09 boundaries
 - Course/Profession/Qualification/Facility catalog activation gates are not implemented; this service only offers already-active exact versions.
 - Teacher qualification, institution authorization, book/tool possession, and facility-access evidence still require authoritative materialization.
-- Atomic V511 receipt issuance plus V512 Enrollment completion remains a separate unit.
+- Atomic V511 receipt issuance plus V512 Enrollment completion is now implemented by PRE-09/V515-01 and passed its dedicated step in Run #1081.
