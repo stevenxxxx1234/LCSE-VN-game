@@ -6,6 +6,13 @@ on:
       - feature/pre-01-02-technique-progression
     paths:
       - tests/v495-profession-private-service-target.test.mjs
+      - domain/professionBookItemBindingRules.ts
+      - services/professionBookItemBindingService.ts
+      - domain/saveBundleContract.ts
+      - tests/pre09-res06-profession-book-item-binding.test.mjs
+      - tests/pre09-res06-profession-book-binding-service.test.mjs
+      - tests/pre09-res06-book-binding-save-bundle.test.mjs
+      - docs/engineering/PRE_V20_72_PRE09_PHYSICAL_BOOK_ITEM_BINDING_LEDGER_RES06.md
       - domain/dualCultivationSceneRules.ts
       - domain/gameActionContract.ts
       - tests/v496-dual-cultivation-scene-rules.test.mjs
