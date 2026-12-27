@@ -11,6 +11,7 @@ import {
   validateProfessionDefinitionLibraryStateV1,
 } from '../domain/professionDefinitionLibrary';
 import { useWorldStore } from '../stores/useWorldStore';
+import { useCharacterStore } from '../stores/useCharacterStore';
 import { useGameStore } from '../stores/useGameStore';
 import { useSettingsStore } from '../stores/useSettingsStore';
 import { generateProfessionDefinitionSuggestionsV1 } from '../services/aiService';
@@ -88,6 +89,8 @@ const ProfessionDefinitionLibraryPanel: React.FC<ProfessionDefinitionLibraryPane
   const updateDefinition = useWorldStore(state => state.updateProfessionDefinition);
   const duplicateDefinition = useWorldStore(state => state.duplicateProfessionDefinition);
   const retireDefinition = useWorldStore(state => state.retireProfessionDefinition);
+  const activateDefinition = useWorldStore(state => state.activateProfessionDefinition);
+  const protagonistId = useCharacterStore(state => state.protagonistId);
   const worldHours = useGameStore(state => state.gameTimeInHours || 0);
 
   const [search, setSearch] = useState('');
@@ -428,6 +431,14 @@ const ProfessionDefinitionLibraryPanel: React.FC<ProfessionDefinitionLibraryPane
     }, '职业定义已保存为新的不可变版本。');
   };
 
+  const activate = async () => {
+    if (!selected || !['template', 'proposed'].includes(selected.lifecycle)) return;
+    if (!protagonistId) { setError('当前没有可用于职业定义审批的主角身份。'); return; }
+    if (!window.confirm('激活会追加一个新的不可变职业定义版本，不改写旧版本或既有合同。后续课程、资格、岗位与资源定义应绑定新的 active 版本。确认由主角批准激活？')) return;
+    await run(() => activateDefinition({ definitionId: selected.id, expectedVersion: selected.definitionVersion,
+      actorCharacterId: protagonistId, activatedAtWorldHours: worldHours }), '职业定义已由主角批准并激活为新的不可变版本。旧版本与既有引用保持不变。');
+  };
+
   const retire = async () => {
     if (!selected || selected.lifecycle === 'retired') return;
     if (!window.confirm('退役后该职业模板将从默认列表隐藏，但历史版本与既有引用仍保留。确定继续？')) return;
@@ -600,6 +611,8 @@ const ProfessionDefinitionLibraryPanel: React.FC<ProfessionDefinitionLibraryPane
                     <p className="text-[10px] text-gray-500">{selected.id} · v{selected.definitionVersion} · {selected.provenance.sourceKind}</p>
                   </div>
                   <div className="flex flex-wrap gap-2">
+                    {['template', 'proposed'].includes(selected.lifecycle) && <button type="button" disabled={busy || validationErrors.length > 0 || !protagonistId}
+                      onClick={() => void activate()} className="rounded border border-emerald-700 px-3 py-1.5 text-[10px] text-emerald-200 disabled:opacity-40">主角审批激活</button>}
                     <button type="button" disabled={busy || validationErrors.length > 0 || selected.lifecycle === 'retired'} onClick={() => void retire()} className="rounded border border-amber-800 px-3 py-1.5 text-[10px] text-amber-200 disabled:opacity-40">退役（保留历史）</button>
                     <button type="button" disabled={busy} onClick={() => { setTemplateId(selected.id); setNewId(''); setNewName(''); }} className="rounded border border-gray-600 px-3 py-1.5 text-[10px] text-gray-200">以此为模板</button>
                   </div>
