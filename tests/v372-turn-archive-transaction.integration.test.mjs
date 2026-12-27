@@ -68,7 +68,8 @@ const emptyStore = (state = {}) => ({
   setState(value) { this._state = { ...this._state, ...(typeof value === 'function' ? value(this._state) : value) }; },
 });
 const interaction = emptyStore({ interactionTargets: [], storyInteractionTargets: [], lastInteractionPrompt: '' });
-const world = emptyStore({ worldEvents: [], countries: [], cultivationSystemMap: {}, worldTickRuntime: {}, professionBookItemBindingState: { schemaVersion: 1, revision: 0, records: [] } });
+const emptyCatalog = () => ({ schemaVersion: 1, revision: 0, records: [] });
+const world = emptyStore({ worldEvents: [], countries: [], cultivationSystemMap: {}, worldTickRuntime: {}, professionBookItemBindingState: { schemaVersion: 1, revision: 0, records: [] }, professionDefinitionLibrary: emptyCatalog(), professionQualificationLibrary: emptyCatalog(), professionCourseLibrary: emptyCatalog(), professionBookLibrary: emptyCatalog(), professionToolLibrary: emptyCatalog(), professionFacilityLibrary: emptyCatalog(), professionJobProfileLibrary: emptyCatalog() });
 const journal = emptyStore({ goals: [], rumors: [], trackedGoalId: null });
 const relations = emptyStore({ edges: {} });
 const erotic = emptyStore({ cards: {} });
@@ -96,6 +97,36 @@ const stubs = {
   },
   '../domain/professionJobProfileRules': { resolveProfessionDefinitionSnapshotForJobProfileV1: () => null },
   '../domain/professionCareerCourseReferenceClosure': { validateProfessionCareerCourseReferenceClosureV1: () => ({ ok: true, errors: [] }) },
+  '../domain/professionDefinitionLibrary': {
+    createEmptyProfessionDefinitionLibraryStateV1: () => ({ schemaVersion: 1, revision: 0, records: [] }),
+    validateProfessionDefinitionLibraryStateV1: () => [],
+    resolveCurrentProfessionDefinitionCatalogV1: () => [],
+  },
+  '../domain/professionQualificationLibrary': {
+    createEmptyProfessionQualificationLibraryStateV1: () => ({ schemaVersion: 1, revision: 0, records: [] }),
+    validateProfessionQualificationLibraryStateV1: () => [],
+  },
+  '../domain/professionCourseCatalog': {
+    createEmptyProfessionCourseLibraryStateV1: () => ({ schemaVersion: 1, revision: 0, records: [] }),
+    validateProfessionCourseLibraryStateV1: () => [],
+  },
+  '../domain/professionBookCatalog': {
+    createEmptyProfessionBookLibraryStateV1: () => ({ schemaVersion: 1, revision: 0, records: [] }),
+    validateProfessionBookLibraryStateV1: () => [],
+  },
+  '../domain/professionToolCatalog': {
+    createEmptyProfessionToolLibraryStateV1: () => ({ schemaVersion: 1, revision: 0, records: [] }),
+    validateProfessionToolLibraryStateV1: () => [],
+  },
+  '../domain/professionFacilityCatalog': {
+    createEmptyProfessionFacilityLibraryStateV1: () => ({ schemaVersion: 1, revision: 0, records: [] }),
+    validateProfessionFacilityLibraryStateV1: () => [],
+  },
+  '../domain/professionJobProfileLibrary': {
+    createEmptyProfessionJobProfileLibraryStateV1: () => ({ schemaVersion: 1, revision: 0, records: [] }),
+    validateProfessionJobProfileLibraryStateV1: () => [],
+  },
+  '../domain/professionJobProfileReferenceBindings': { validateProfessionJobProfileReferencesV1: () => [] },
   '../domain/gameCommand': { gameCommandExecutor: { clearProcessCache() {} } },
   './ecsManager': {
     ecsManager: {
@@ -292,6 +323,27 @@ try {
     'failed item transaction restores the exact prior physical Book binding ledger');
   assert.equal(hasActiveTurnTransaction(), false, 'binding ledger rollback releases the transaction lock');
   assert.equal(turnHistory.snapshots.length, 3, 'rolled-back Book binding does not create an Undo entry');
+
+  // PRE-09/V519-01: all seven versioned Profession catalogs share the
+  // same rollback boundary. A failed mutation must restore every catalog,
+  // not leave a new active definition visible after the command is rolled back.
+  const professionCatalogFields = [
+    'professionDefinitionLibrary', 'professionQualificationLibrary', 'professionCourseLibrary',
+    'professionBookLibrary', 'professionToolLibrary', 'professionFacilityLibrary',
+    'professionJobProfileLibrary',
+  ];
+  const professionCatalogBaseline = Object.fromEntries(professionCatalogFields.map(field =>
+    [field, structuredClone(world.getState()[field])]));
+  const professionCatalogTransaction = await beginTurnTransaction('story');
+  world.setState(Object.fromEntries(professionCatalogFields.map(field =>
+    [field, { ...structuredClone(world.getState()[field]), revision: world.getState()[field].revision + 1 }])));
+  await rollbackTurnTransaction(professionCatalogTransaction);
+  for (const field of professionCatalogFields) {
+    assert.deepEqual(world.getState()[field], professionCatalogBaseline[field],
+      `failed Profession catalog command restores ${field} to its exact pre-transaction revision/history`);
+  }
+  assert.equal(hasActiveTurnTransaction(), false, 'Profession catalog rollback releases the transaction lock');
+  assert.equal(turnHistory.snapshots.length, 3, 'rolled-back Profession catalog mutation does not create an Undo entry');
 
   // PRE-04/V504: exercise the extracted production settlement service inside
   // the same real TurnTransaction boundary. The second Character write fails
