@@ -69,7 +69,7 @@ const emptyStore = (state = {}) => ({
 });
 const interaction = emptyStore({ interactionTargets: [], storyInteractionTargets: [], lastInteractionPrompt: '' });
 const emptyCatalog = () => ({ schemaVersion: 1, revision: 0, records: [] });
-const world = emptyStore({ worldEvents: [], countries: [], cultivationSystemMap: {}, worldTickRuntime: {}, professionBookItemBindingState: { schemaVersion: 1, revision: 0, records: [] }, professionDefinitionLibrary: emptyCatalog(), professionQualificationLibrary: emptyCatalog(), professionCourseLibrary: emptyCatalog(), professionBookLibrary: emptyCatalog(), professionToolLibrary: emptyCatalog(), professionFacilityLibrary: emptyCatalog(), professionJobProfileLibrary: emptyCatalog() });
+const world = emptyStore({ worldEvents: [], countries: [], cultivationSystemMap: {}, worldTickRuntime: {}, professionBookItemBindingState: { schemaVersion: 1, revision: 0, records: [] }, professionDefinitionLibrary: emptyCatalog(), professionQualificationLibrary: emptyCatalog(), professionCourseLibrary: emptyCatalog(), professionBookLibrary: emptyCatalog(), professionToolLibrary: emptyCatalog(), professionFacilityLibrary: emptyCatalog(), professionJobProfileLibrary: emptyCatalog(), professionQualificationIssuerRegistry: { schemaVersion: 1, revision: 0, records: [] } });
 const journal = emptyStore({ goals: [], rumors: [], trackedGoalId: null });
 const relations = emptyStore({ edges: {} });
 const erotic = emptyStore({ cards: {} });
@@ -127,6 +127,10 @@ const stubs = {
     validateProfessionJobProfileLibraryStateV1: () => [],
   },
   '../domain/professionJobProfileReferenceBindings': { validateProfessionJobProfileReferencesV1: () => [] },
+  '../domain/professionQualificationIssuerRegistry': {
+    createEmptyProfessionQualificationIssuerRegistryStateV1: () => ({ schemaVersion: 1, revision: 0, records: [] }),
+    validateProfessionQualificationIssuerRegistryStateV1: () => [],
+  },
   '../domain/gameCommand': { gameCommandExecutor: { clearProcessCache() {} } },
   './ecsManager': {
     ecsManager: {
@@ -344,6 +348,17 @@ try {
   }
   assert.equal(hasActiveTurnTransaction(), false, 'Profession catalog rollback releases the transaction lock');
   assert.equal(turnHistory.snapshots.length, 3, 'rolled-back Profession catalog mutation does not create an Undo entry');
+
+  const issuerRegistryBaseline = structuredClone(world.getState().professionQualificationIssuerRegistry);
+  const issuerRegistryTransaction = await beginTurnTransaction('story');
+  world.setState({ professionQualificationIssuerRegistry: {
+    schemaVersion: 1, revision: 1, records: [{ testOnlyMutation: true }],
+  } });
+  await rollbackTurnTransaction(issuerRegistryTransaction);
+  assert.deepEqual(world.getState().professionQualificationIssuerRegistry, issuerRegistryBaseline,
+    'failed issuer accreditation mutation restores the exact append-only registry history');
+  assert.equal(hasActiveTurnTransaction(), false, 'issuer registry rollback releases the transaction lock');
+  assert.equal(turnHistory.snapshots.length, 3, 'rolled-back issuer registry mutation does not create an Undo entry');
 
   // PRE-04/V504: exercise the extracted production settlement service inside
   // the same real TurnTransaction boundary. The second Character write fails
