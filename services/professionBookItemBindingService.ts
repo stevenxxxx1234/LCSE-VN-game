@@ -1,4 +1,4 @@
-import type { Character, Item } from '../types';
+import type { Item } from '../types';
 import { validateUniqueItemOwnership } from '../domain/itemOwnership';
 import {
   bindProfessionBookItemV1, unbindProfessionBookItemV1,
