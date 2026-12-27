@@ -1,7 +1,7 @@
 # PRE-09/V517-01 — Profession Course Definition Activation Evidence Gate
 
 ## Status
-Implementation, isolated domain test, WorldStore command wiring, explicit UI approval and blocking workflow gate committed. **CI acceptance pending**; do not mark accepted until the dedicated test and complete workflow pass.
+**Accepted — full CI verified.** Run #1102 / `52040095077`, commit `a495e7510262ba92040fc116b936b46b07fa1cd92441ec7dc44c6f3fd22e4c29`: 147/147 workflow steps passed, including V517-01, full TypeScript check, production build and existing mode/transaction/persistence regressions. The initial run exposed a missing runtime allowlist entry; that omission was fixed and the complete workflow rerun passed.
 
 ## Why this unit exists
 V479 deliberately created immutable Course Definitions as `draft` / `proposed` metadata, separate from actual Offerings, Sessions, attendance and completion receipts. The existing Course update path rejects direct lifecycle promotion with `ACTIVATION_REQUIRES_DELIVERY_GATE`. Yet V512/V514 Offering creation requires an exact active Course Definition and an exact active Profession Definition. Without an explicit activation command, a valid course could never enter the delivery pipeline through supported production paths.

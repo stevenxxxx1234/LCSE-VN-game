@@ -59,7 +59,7 @@
 
 1. **PRE-04/RUNTIME**：V504 已覆盖真实结算服务、第二位参与者写入失败后的跨角色 TurnTransaction 回滚及成功读回；下一步只补 actionHandler world.advance 父命令的真实运行时重放/浏览器场景和旧存档读回，不重做结算服务或泛化事务测试。
 2. **PRE-11/CRUISE**：24 小时切片、顺序执行、稳定子命令键、失败停止和外层事务回滚已通过 CI。剩余只做真实 1 年/10 年运行基准与业务守恒验收：NPC 日程、工作班次、求职、修炼/悟道/书籍学习、工资/收益、关系漂移、世界事件、年度/十年总结、归档时间戳及浏览器存档恢复；先固定各子系统频率与累计不变量，不改标准单次 Tick 语义。
-3. **PRE-09/V514-02**：完成 V513 Career Grade ledger 的精确 Profession Definition 交叉验证及其 SaveBundle/Undo/恢复边界；继续复用 V511/V512/V513，建立真实 Character/教师身份与可验证资格、书籍工具持有和设施访问状态物化证据的 issuer service，在同一 TurnTransaction 内原子写入 V511 Character 回执账本并关闭 Offering enrollment。V514-01 已先完成 Offering 状态的持久化与回退/导入边界，Run #1065 待 CI 验证。未完成前，普通调用方不得提交自声明 evidence，缺证据继续 UNKNOWN。
+3. **PRE-09/RESOURCE-EVIDENCE**：V514-01/02/03 与 V515-01 已闭合课程 Offering 持久化、Career Grade/Receipt 引用闭合、权威开课/报名/签到/考核和原子回执签发；V516-01/V517-01 已分别闭合 Profession 与 Course 定义激活。剩余只做真实教师/机构身份及资格授权、Book/Tool 持有和 Facility 实例/访问证据物化、NPC 自主选课/排程/出席/学习、资格签发与浏览器存档恢复联合验收。所有缺失证据继续 UNKNOWN；不得再建第二套 Course/Offering/Receipt/Career Grade 引擎。
 4. **PRE-05/ENTRY-MATRIX**：对女性专属能力与物品的所有权威读写入口逐项审计并补测试；保持历史无标记数据的既有兼容行为。
 5. **PRE-08/RESIDUAL**：V502/V506 的 FactionId 删除/引用闭合、V508 CharacterId 股权持有人闭合、V509 初始快照身份重绑定已在 Run #1038 steps 130—133 通过；不得重复建立相同引用守卫。除非后续审计发现新的具体引用边缺口，否则 PRE-08 不再新建平行闭合单元。组织财务/招聘/工资等跨域验收归 PRE-09/PRE-10/PRE-11。
 6. **PRE-01/03/02**：模板矩阵、20 个模板身份/22 个范例、编辑/AI 文本提案/批量/导入/引用扫描/SaveBundle、书籍/势力课程/商店/悟道路径已有对应源码和测试；剩余只核对初始世界生成及 NPC 自主获取/生成的所有生产入口是否统一引用该库，并评估长期数值平衡。禁止重复实现模板、编辑器、AI 提案、批量导入或进度计算器。
@@ -263,7 +263,7 @@
 - V514-02 closes V513 Career Grade records against exact Profession Definition versions and V511 Course Completion receipts against exact Course/Profession snapshots, completed V512 Offering/Enrollment/attendance, and actual Character identities. SaveBundle main preflight, TurnHistory import preflight and TurnTransaction applySnapshot all use the same read-only closure. Missing/corrupt evidence fails closed.
 - V514-03 adds a single authoritative `world.profession-course.offering.mutate` command boundary for create, enroll, withdraw, session start/completion, attendance, assessment and Offering completion. All writes join TurnTransaction; next-state reference closure is checked before mutation and readback is verified after.
 - Enrollment evidence is derived from the Character's exact V513 progression, V493 qualification credential ledger and V511 prerequisite receipts. Caller-supplied evidence is not accepted. Required book/tool ownership and facility access are not inferred; missing materialized evidence returns UNKNOWN without issuing a command.
-- Offering completion alone does not mint a Character completion receipt. `PRE-09/V515-01` now adds the separate trusted issuer service: one authoritative command appends the V511 Character receipt and marks the V512 enrollment completed with that exact receipt ID in the same TurnTransaction; deterministic retry, instructor authorization, dual-store readback and V514-02 closure are included. Its dedicated test and the complete Run #1081 / `52031886524` workflow both passed; full workflow result is 146/146 successful steps, including TypeScript, production build and existing technique/NPC/mode/persistence regression gates. Course/Profession activation gates, teacher/institution authorization and materialized Book/Tool/Facility evidence remain outstanding; only already-active exact versions can be offered.
+- Offering completion alone does not mint a Character completion receipt. `PRE-09/V515-01` now adds the separate trusted issuer service: one authoritative command appends the V511 Character receipt and marks the V512 enrollment completed with that exact receipt ID in the same TurnTransaction; deterministic retry, instructor authorization, dual-store readback and V514-02 closure are included. Its dedicated test and the complete Run #1081 / `52031886524` workflow both passed; full workflow result is 146/146 successful steps, including TypeScript, production build and existing technique/NPC/mode/persistence regression gates. Teacher/institution authorization and materialized Book/Tool/Facility evidence remain outstanding; V516-01/V517-01 now provide the separate Profession/Course activation paths, and Offering creation still requires exact active versions.
 
 
 ## 34. PRE-09/V515-01 Atomic Course Completion Receipt Issuance — current implementation checkpoint
@@ -274,7 +274,7 @@
 - Before commit, the service checks the Offering revision, compares the Character ledger preimage, constructs the next state, and runs the same V514-02 read-only cross-domain closure. During mutation it reads back both stores and runs closure again; any error must roll back the transaction.
 - Request and receipt IDs are deterministic. A repeated successful request returns the existing receipt only after checking that the caller is still an alive assigned instructor; replay does not execute another mutation.
 - Dedicated test `tests/v515-profession-course-completion-issuance.test.mjs` covers successful receipt issuance, enrollment linkage, cross-domain closure, injected second-store failure/rollback, idempotent retry and unauthorized replay rejection. Run #1081 passed this test and the complete 146/146 workflow.
-- V515-01 does not pretend that Book/Tool possession or Facility access has been materialized, and does not add a second course/receipt/career ledger. Required missing evidence remains UNKNOWN. Course/Profession activation evidence gate, institution/teacher qualification, and NPC learning automation remain distinct PRE-09 work.
+- V515-01 does not pretend that Book/Tool possession or Facility access has been materialized, and does not add a second course/receipt/career ledger. Required missing evidence remains UNKNOWN. Institution/teacher qualification, Facility world-instance/access evidence, and NPC learning automation remain distinct PRE-09 work; Profession/Course activation is subsequently closed by V516-01/V517-01.
 
 
 ## 35. PRE-09/V514-03 and V515-01 acceptance checkpoint
@@ -283,7 +283,7 @@
 - GitHub repository API `pushed_at` at that checkpoint: `2026-12-27T00:31:20Z`.
 - Run #1081 / `52031886524` verified that exact commit and completed successfully with **146/146 steps**. Full TypeScript check and production build passed; V514-01, V514-02, V514-03 and V515-01 dedicated tests passed; all existing technique, NPC, mode and persistence regression gates passed.
 - V514-03 and V515-01 are now individually closed and indexed. They must not be reimplemented or restarted. Follow-on PRE-09 work must reuse the same Course/Offering/Receipt/Career Grade authorities.
-- This does not close PRE-09 as a whole or the pre-V20.72.0 stage. Remaining boundaries include actual Course/Profession activation evidence gates, teacher/institution authorization, materialized Book/Tool possession and Facility access, learner/NPC course participation, full learning/qualification evidence, and SaveBundle/browser/long-run integration beyond the current unit tests.
+- This does not close PRE-09 as a whole or the pre-V20.72.0 stage. Remaining boundaries include teacher/institution authorization, materialized Book/Tool possession and Facility instances/access, learner/NPC course participation, trusted qualification issuance, and SaveBundle/browser/long-run integration beyond the current unit tests.
 
 
 ## 36. PRE-09/V516-01 Profession Definition Activation Evidence Gate — current checkpoint
@@ -292,5 +292,14 @@
 - Only the live protagonist can approve. The domain appends a new immutable active version and records approver ID, world hour and exact source version in the version record. For system seeds, the baseline is recorded before the active version.
 - Activation is lifecycle-only: all substantive Profession definition content must remain unchanged. WorldStore checks dependent catalog revisions and runs existing Job Profile/Qualification compatibility checks before commit and readback.
 - Existing historical references are not rewritten. New dependent Course/Qualification/Job Profile/Book/Tool/Facility definitions should bind the new active Profession version; any rebase of old definitions is a separate unit.
-- Dedicated test `tests/v516-profession-definition-activation.test.mjs` covers seed/custom activation, append-only history, evidence provenance, invalid/stale/retired cases, direct-update bypass rejection and source wiring. Full CI pending.
-- Course activation remains separate because its library explicitly requires delivery evidence; V516-01 does not bypass that gate.
+- Dedicated test `tests/v516-profession-definition-activation.test.mjs` covers seed/custom activation, append-only history, evidence provenance, invalid/stale/retired cases, direct-update bypass rejection and source wiring. Run #1093 / `52034619390` passed the full workflow 147/147.
+- Course activation remained separate and is now closed by PRE-09/V517-01.
+
+
+## 37. PRE-09/V517-01 Profession Course Definition Activation Evidence Gate — accepted checkpoint
+
+- V479 intentionally creates Course Definitions as `draft`/`proposed`; ordinary update rejects direct activation, while V512/V514 Offering creation requires exact active Course and Profession snapshots. V517-01 adds the missing explicit activation path without creating an Offering or changing course delivery semantics.
+- Only the live protagonist can approve. The Course's exact pinned Profession Definition version must already be active. Activation appends a new immutable Course version, changes only lifecycle/version, and records approver, world hour and source version.
+- WorldStore uses `world.profession-course-library.activate`; protagonist identity/liveness, Course/Profession revisions, Qualification/Facility/Book/Tool/Job Profile dependency revisions, cross-catalog references and readback are checked. The command is registered in both the GameCommand type and runtime allowlist.
+- The initial Run #1101 / `52039216622` exposed the missing runtime allowlist registration. This was corrected in commit `a495e7510262`; the final Run #1102 / `52040095077` passed **147/147** steps, including full TypeScript, production build, V516/V517 tests and existing technique/NPC/mode/persistence regressions.
+- V517-01 does not create a class, schedule NPCs, enroll learners, issue receipts/qualifications, grant abilities, or materialize Book/Tool/Facility evidence. Missing resource evidence remains UNKNOWN. It closes only the Course Definition activation boundary.
