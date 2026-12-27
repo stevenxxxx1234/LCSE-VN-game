@@ -240,7 +240,7 @@ assert.throws(() => ledger.appendProfessionQualificationAssessmentEventV1(empty,
 assert.throws(() => ledger.appendProfessionQualificationAssessmentEventV1(empty, {
   ...input,
   evidenceReferenceIds: ['Cthulhu-paper:v521'],
-}, context), /WORLD_CONTENT_POLICY_VIOLATION/u,
+}, context), error => error?.code === 'WORLD_CONTENT_POLICY_VIOLATION',
 'global content prohibitions also apply to assessment evidence reference strings');
 assert.throws(() => ledger.appendProfessionQualificationAssessmentEventV1(empty, {
   ...input,
