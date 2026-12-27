@@ -50,6 +50,16 @@ delete partial.world.professionToolLibrary;
 assert.equal(contract.validateTurnSnapshotShape(partial), false,
   'partial catalog bundles fail closed instead of restoring mixed revisions');
 
+const nullCatalog = structuredClone(complete);
+nullCatalog.world.professionQualificationLibrary = null;
+assert.equal(contract.validateTurnSnapshotShape(nullCatalog), false,
+  'null catalog payloads are corruption, not a legacy empty-library default');
+
+const nullOffering = fixture();
+nullOffering.world.professionCourseOfferingState = null;
+assert.equal(contract.validateTurnSnapshotShape(nullOffering), false,
+  'null Course Offering state is rejected rather than normalized to an empty schedule');
+
 const corruptDefinitionLibrary = structuredClone(complete);
 corruptDefinitionLibrary.world.professionDefinitionLibrary.revision = -1;
 assert.equal(contract.validateTurnSnapshotShape(corruptDefinitionLibrary), false,
