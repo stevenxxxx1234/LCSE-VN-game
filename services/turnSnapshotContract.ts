@@ -16,6 +16,7 @@ import { validateProfessionToolLibraryStateV1, type ProfessionToolLibraryStateV1
 import { validateProfessionFacilityLibraryStateV1, type ProfessionFacilityLibraryStateV1 } from '../domain/professionFacilityCatalog';
 import { validateProfessionJobProfileLibraryStateV1, type ProfessionJobProfileLibraryStateV1 } from '../domain/professionJobProfileLibrary';
 import { validateProfessionJobProfileReferencesV1 } from '../domain/professionJobProfileReferenceBindings';
+import { validateProfessionQualificationIssuerRegistryStateV1, type ProfessionQualificationIssuerRegistryStateV1 } from '../domain/professionQualificationIssuerRegistry';
 import {
     validateProfessionBookItemBindingStateShapeV1,
     type ProfessionBookItemBindingStateV1,
@@ -48,7 +49,7 @@ export interface GameTurnSnapshot {
     characterInventories?: { inventories: Record<string, Item[]> };
     /** Added with the system-owned item pool; absent in older snapshots. */
     systemInventory?: { inventory: Item[] };
-    world: { worldEvents: WorldEvent[]; countries: Country[]; cultivationSystemMap: Record<string, number>; worldTickRuntime?: WorldTickRuntimeState; techniqueLibrary?: TechniqueDefinitionRecord[]; techniqueTemplateExamples?: TechniqueTemplateExampleRecord[]; professionCourseOfferingState?: ProfessionCourseOfferingStateV1; professionBookItemBindingState?: ProfessionBookItemBindingStateV1; professionDefinitionLibrary?: ProfessionDefinitionLibraryStateV1; professionQualificationLibrary?: ProfessionQualificationLibraryStateV1; professionCourseLibrary?: ProfessionCourseLibraryStateV1; professionBookLibrary?: ProfessionBookLibraryStateV1; professionToolLibrary?: ProfessionToolLibraryStateV1; professionFacilityLibrary?: ProfessionFacilityLibraryStateV1; professionJobProfileLibrary?: ProfessionJobProfileLibraryStateV1 };
+    world: { worldEvents: WorldEvent[]; countries: Country[]; cultivationSystemMap: Record<string, number>; worldTickRuntime?: WorldTickRuntimeState; techniqueLibrary?: TechniqueDefinitionRecord[]; techniqueTemplateExamples?: TechniqueTemplateExampleRecord[]; professionCourseOfferingState?: ProfessionCourseOfferingStateV1; professionBookItemBindingState?: ProfessionBookItemBindingStateV1; professionDefinitionLibrary?: ProfessionDefinitionLibraryStateV1; professionQualificationLibrary?: ProfessionQualificationLibraryStateV1; professionCourseLibrary?: ProfessionCourseLibraryStateV1; professionBookLibrary?: ProfessionBookLibraryStateV1; professionToolLibrary?: ProfessionToolLibraryStateV1; professionFacilityLibrary?: ProfessionFacilityLibraryStateV1; professionJobProfileLibrary?: ProfessionJobProfileLibraryStateV1; professionQualificationIssuerRegistry?: ProfessionQualificationIssuerRegistryStateV1 };
     relations: { edges: Record<string, unknown> };
     journal: { goals: Goal[]; rumors: Rumor[]; trackedGoalId: string | null };
     eroticStatus: { cards: Record<string, EroticStatusCard> };
@@ -144,6 +145,10 @@ export function validateTurnSnapshotShape(value: unknown): value is GameTurnSnap
     // Added with PRE-09/RES-06; old snapshots omit the field and restore to an empty ledger.
     if (world.professionBookItemBindingState !== undefined
         && validateProfessionBookItemBindingStateShapeV1(world.professionBookItemBindingState).length > 0) return false;
+    if (world.professionQualificationIssuerRegistry !== undefined
+        && validateProfessionQualificationIssuerRegistryStateV1(
+            world.professionQualificationIssuerRegistry, Array.isArray(world.countries) ? world.countries : [],
+        ).length > 0) return false;
 
     // PRE-09 versioned catalogs form one dependency bundle. New snapshots carry
     // all seven together so a failed catalog command can roll back atomically.
