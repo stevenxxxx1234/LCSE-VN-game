@@ -279,8 +279,10 @@ function normalizePersistedStore(key: string, raw: string, allowLegacyState = fa
       if (issuerRegistryErrors.length) throw new Error('职业资格签发机构注册表存档无效：' + issuerRegistryErrors.join('；'));
     }
     optionalShape('professionQualificationAssessmentLedger', value => {
-      if (!state.professionDefinitionLibrary || !state.professionQualificationLibrary
-        || !state.professionQualificationIssuerRegistry) return false;
+      if (['professionDefinitionLibrary', 'professionQualificationLibrary', 'professionCourseLibrary',
+        'professionBookLibrary', 'professionToolLibrary', 'professionFacilityLibrary',
+        'professionJobProfileLibrary', 'professionQualificationIssuerRegistry']
+        .some(field => state[field] === undefined || state[field] === null)) return false;
       return validateProfessionQualificationAssessmentLedgerV1(value, {
         countries: Array.isArray(state.countries) ? state.countries : [],
         characters: [],
@@ -290,9 +292,11 @@ function normalizePersistedStore(key: string, raw: string, allowLegacyState = fa
       }).length === 0;
     });
     if (state.professionQualificationAssessmentLedger !== undefined) {
-      if (!state.professionDefinitionLibrary || !state.professionQualificationLibrary
-        || !state.professionQualificationIssuerRegistry) {
-        throw new Error('职业资格考核台账缺少必要的目录或签发机构依赖。');
+      if (['professionDefinitionLibrary', 'professionQualificationLibrary', 'professionCourseLibrary',
+        'professionBookLibrary', 'professionToolLibrary', 'professionFacilityLibrary',
+        'professionJobProfileLibrary', 'professionQualificationIssuerRegistry']
+        .some(field => state[field] === undefined || state[field] === null)) {
+        throw new Error('职业资格考核台账缺少完整 PRE-09 目录或可信签发机构依赖。');
       }
       const assessmentErrors = validateProfessionQualificationAssessmentLedgerV1(
         state.professionQualificationAssessmentLedger, {
