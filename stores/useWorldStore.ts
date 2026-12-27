@@ -64,6 +64,13 @@ import {
 } from '../domain/professionQualificationIssuerRegistry';
 import { mutateProfessionQualificationIssuerRegistryV1 } from '../services/professionQualificationIssuerRegistryService';
 import {
+    createEmptyProfessionQualificationAssessmentLedgerV1,
+    validateProfessionQualificationAssessmentLedgerV1,
+    type ProfessionQualificationAssessmentLedgerStateV1,
+    type AppendProfessionQualificationAssessmentInputV1,
+} from '../domain/professionQualificationAssessmentLedger';
+import { recordProfessionQualificationAssessmentV1 } from '../services/professionQualificationAssessmentService';
+import {
     createEmptyProfessionBookLibraryStateV1, validateProfessionBookLibraryStateV1,
     createProfessionBookDefinitionsBulkV1, updateProfessionBookDefinitionV1,
     duplicateProfessionBookDefinitionV1, activateProfessionBookDefinitionV1,
@@ -190,6 +197,9 @@ interface WorldState {
     }) => Promise<ProfessionQualificationLibraryStateV1>;
     professionQualificationIssuerRegistry: ProfessionQualificationIssuerRegistryStateV1;
     mutateProfessionQualificationIssuerRegistry: (input: ProfessionQualificationIssuerRegistryMutationV1) => Promise<ProfessionQualificationIssuerRegistryStateV1>;
+    /** PRE-09/V521 append-only assessment results and reviewer authority snapshots. */
+    professionQualificationAssessmentLedger: ProfessionQualificationAssessmentLedgerStateV1;
+    recordProfessionQualificationAssessment: (input: Omit<AppendProfessionQualificationAssessmentInputV1, 'nowWorldHours'>) => Promise<ProfessionQualificationAssessmentLedgerStateV1>;
     professionCourseLibrary: ProfessionCourseLibraryStateV1;
     /** PRE-09/V514 authoritative course Offering/Session world state; absent legacy data hydrates empty. */
     professionCourseOfferingState: ProfessionCourseOfferingStateV1;
@@ -293,6 +303,7 @@ const initialState = {
     professionDefinitionLibrary: createEmptyProfessionDefinitionLibraryStateV1(),
     professionQualificationLibrary: createEmptyProfessionQualificationLibraryStateV1(),
     professionQualificationIssuerRegistry: createEmptyProfessionQualificationIssuerRegistryStateV1(),
+    professionQualificationAssessmentLedger: createEmptyProfessionQualificationAssessmentLedgerV1(),
     professionCourseLibrary: createEmptyProfessionCourseLibraryStateV1(),
     professionCourseOfferingState: createEmptyProfessionCourseOfferingStateV1(),
     professionBookLibrary: createEmptyProfessionBookLibraryStateV1(),
@@ -1545,6 +1556,21 @@ export const useWorldStore = create<WorldState>()(
                     }),
                     setWorldState: patch => set(patch),
                     getCharacterState: () => useCharacterStore.getState(),
+                    commitWorldCommand,
+                }),
+
+            recordProfessionQualificationAssessment: async input =>
+                recordProfessionQualificationAssessmentV1(input, {
+                    getWorldState: () => ({
+                        countries: get().countries,
+                        professionDefinitionLibrary: get().professionDefinitionLibrary,
+                        professionQualificationLibrary: get().professionQualificationLibrary,
+                        professionQualificationIssuerRegistry: get().professionQualificationIssuerRegistry,
+                        professionQualificationAssessmentLedger: get().professionQualificationAssessmentLedger,
+                    }),
+                    setWorldState: patch => set(patch),
+                    getCharacterState: () => useCharacterStore.getState(),
+                    getWorldHours: () => useGameStore.getState().gameTimeInHours,
                     commitWorldCommand,
                 }),
 
