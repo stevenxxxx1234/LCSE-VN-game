@@ -6,6 +6,7 @@ import { idbStorage } from '../services/persistentStorage';
 import { getDomainEventJournalReadSnapshot } from '../services/domainEventJournal';
 import { ecsManager } from '../services/ecsManager';
 import { useCharacterStore } from './useCharacterStore';
+import { useGameStore } from './useGameStore';
 import { isValidCharacterId } from '../domain/characterIdentity';
 import { assertWorldTextAllowed, sanitizeNarrativeWorldText } from '../domain/worldContentPolicy';
 import { sanitizeFactionWorldContent } from '../domain/factionAcademyRules';
