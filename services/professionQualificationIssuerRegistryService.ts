@@ -1,5 +1,5 @@
 import type { Country } from '../types';
-import { isValidCharacterId } from '../domain/characterId';
+import { isValidCharacterId } from '../domain/characterIdentity';
 import { assertWorldTextAllowed } from '../domain/worldContentPolicy';
 import {
   appendProfessionQualificationIssuerRegistryEventV1,
