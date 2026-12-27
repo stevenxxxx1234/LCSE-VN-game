@@ -1,7 +1,7 @@
 # PRE-09/V514-03 — Authoritative Course Offering Mutation Service
 
 ## Status
-<b>Accepted — full CI verified.</b> Run #1081 / `52031886524`: 146/146 steps passed, including full TypeScript check, production build, V514-01/02/03, V515-01 and all existing technique/NPC/mode/persistence regression gates.
+**Accepted — full CI verified.** Run #1081 / `52031886524`: 146/146 steps passed, including full TypeScript check, production build, V514-01/02/03, V515-01 and all existing technique/NPC/mode/persistence regression gates.
 
 ## Scope delivered
 - Adds one authoritative `world.profession-course.offering.mutate` command for Offering creation, candidate enrollment/withdrawal, session start/completion, attendance, assessment and Offering completion.
