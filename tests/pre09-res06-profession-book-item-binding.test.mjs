@@ -125,6 +125,11 @@ const unboundAfterBookRevision=binding.unbindProfessionBookItemV1({state:rebound
   actorCharacterId:actorId,unboundAtWorldHours:11});
 assert.equal(unboundAfterBookRevision.records.at(-1).changeKind,'unbind');
 assert.deepEqual(binding.validateProfessionBookItemBindingStateV1(unboundAfterBookRevision,revisedBookLibrary,professionActive),[]);
+const retiredDefinitionEvidence=binding.resolveProfessionBookEnrollmentEvidenceV1({state:rebound,
+  bookLibrary:revisedBookLibrary,professionLibrary:professionActive,requiredBookIds:[bookId],
+  ownedItems:[physicalBook],allItems:[physicalBook]});
+assert.equal(retiredDefinitionEvidence.status,'CONFLICT',
+  'a retired current Book Definition cannot satisfy a course requirement even when an older bound instance still exists');
 const timeRegression=structuredClone(rebound);
 timeRegression.records[1].createdAtWorldHours=4;
 assert.ok(binding.validateProfessionBookItemBindingStateV1(timeRegression,bookActiveState,professionActive)
