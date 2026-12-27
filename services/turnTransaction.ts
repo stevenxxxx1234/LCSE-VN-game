@@ -281,7 +281,6 @@ async function applySnapshot(snapshot: GameTurnSnapshot, reloadPortraits = true)
             professionDefinitionLibrary: restoredProfessionDefinitionLibrary,
             professionQualificationLibrary: restoredProfessionQualificationLibrary,
             professionQualificationIssuerRegistry: restoredProfessionQualificationIssuerRegistry,
-        professionQualificationAssessmentLedger: restoredProfessionQualificationAssessmentLedger,
         },
     );
     if (assessmentLedgerErrors.length) {
@@ -397,6 +396,7 @@ async function applySnapshot(snapshot: GameTurnSnapshot, reloadPortraits = true)
         professionFacilityLibrary: restoredProfessionFacilityLibrary,
         professionJobProfileLibrary: restoredProfessionJobProfileLibrary,
         professionQualificationIssuerRegistry: restoredProfessionQualificationIssuerRegistry,
+        professionQualificationAssessmentLedger: restoredProfessionQualificationAssessmentLedger,
     });
     useRelationStore.setState({ edges: cloneSerializable(persistentGraph.relationEdges, 'relations') });
     useJournalStore.setState({
