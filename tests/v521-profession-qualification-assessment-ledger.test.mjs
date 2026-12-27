@@ -232,6 +232,14 @@ assert.throws(() => ledger.appendProfessionQualificationAssessmentEventV1(empty,
 }, context), /INPUT_INVALID/u);
 assert.throws(() => ledger.appendProfessionQualificationAssessmentEventV1(empty, {
   ...input,
+  evidenceReferenceIds: [123],
+}, context), /EVIDENCE_REFERENCES_INVALID/u, 'non-string references are not coerced into valid IDs');
+assert.throws(() => ledger.appendProfessionQualificationAssessmentEventV1(empty, {
+  ...input,
+  assessmentId: 123,
+}, context), /INPUT_INVALID/u, 'non-string assessment IDs fail closed');
+assert.throws(() => ledger.appendProfessionQualificationAssessmentEventV1(empty, {
+  ...input,
   reviewerCharacterIds: [managerId, managerId],
 }, context), /REVIEWERS_INVALID/u);
 
