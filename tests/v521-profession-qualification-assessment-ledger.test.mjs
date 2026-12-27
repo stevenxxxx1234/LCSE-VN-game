@@ -255,6 +255,11 @@ const tampered = structuredClone(passed);
 tampered.records[0].outcome = 'failed';
 assert.ok(ledger.validateProfessionQualificationAssessmentLedgerV1(tampered, context)
   .some(error => error.includes('RECORD_INVALID')));
+const tamperedReviewerAuthority = structuredClone(passed);
+tamperedReviewerAuthority.records[0].reviewerAuthority[1].positionTiers = [];
+assert.ok(ledger.validateProfessionQualificationAssessmentLedgerV1(tamperedReviewerAuthority, context)
+  .some(error => error.includes('REVIEWER_AUTHORITY_INVALID')),
+'persisted reviewer authority cannot claim managerial authority without a qualifying position tier');
 
 const conflict = { ...input, score: 90 };
 assert.throws(() => ledger.appendProfessionQualificationAssessmentEventV1(passed, conflict, context),
