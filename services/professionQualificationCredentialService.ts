@@ -16,7 +16,6 @@ import { useWorldStore } from '../stores/useWorldStore';
 import '../domain/v493ModelExtensions';
 import '../domain/v511ModelExtensions';
 import '../domain/v513ModelExtensions';
-import '../domain/v522ModelExtensions';
 
 export type ProfessionQualificationCredentialIssueResultV1 =
   | { status: 'ISSUED'; credential: ProfessionQualificationCredentialV1; idempotent: boolean }
@@ -49,7 +48,7 @@ function assertIssuingActor(): Character {
   return matches[0];
 }
 
-function resolveCurrentEvidence(characterId: string) {
+function resolveCurrentEvidence(characterId: string, professionDefinitionId: string, qualificationId: string, issuerId: string) {
   const characterStore = useCharacterStore.getState();
   const characters = characterStore.getAllCharacters();
   const matches = characters.filter(row => row.characterId === characterId);
@@ -73,21 +72,16 @@ function resolveCurrentEvidence(characterId: string) {
     professionBookStudyReceiptLedger: world.professionBookStudyReceiptLedger,
     professionQualificationIssuerRegistry: world.professionQualificationIssuerRegistry,
     professionQualificationAssessmentLedger: world.professionQualificationAssessmentLedger,
-    professionDefinitionId: currentProfessionId,
-    qualificationId: currentQualificationId,
-    issuerId: currentIssuerId,
+    professionDefinitionId,
+    qualificationId,
+    issuerId,
     nowWorldHours,
   });
   return { character: matches[0], world, nowWorldHours, resolution };
 }
 
-let currentProfessionId = '';
-let currentQualificationId = '';
-let currentIssuerId = '';
-
 function buildCredential(input: {
   character: Character;
-  professionId: string;
   credentialId: string;
   requestId: string;
   issuedByCharacterId: string;
@@ -169,15 +163,7 @@ export async function issueProfessionQualificationCredentialV1(input: {
     return { status: 'ISSUED', credential: structuredClone(priorRequest), idempotent: true };
   }
 
-  const currentIds = {
-    profession: input.professionDefinitionId,
-    qualification: input.qualificationId,
-    issuer: input.issuerId,
-  };
-  currentProfessionId = currentIds.profession;
-  currentQualificationId = currentIds.qualification;
-  currentIssuerId = currentIds.issuer;
-  const initial = resolveCurrentEvidence(input.characterId);
+  const initial = resolveCurrentEvidence(input.characterId, input.professionDefinitionId, input.qualificationId, input.issuerId);
   if (initial.resolution.status !== 'ELIGIBLE') {
     return { status: initial.resolution.status, reasons: initial.resolution.errors };
   }
@@ -209,7 +195,7 @@ export async function issueProfessionQualificationCredentialV1(input: {
       if (latestActor.characterId !== issuedByCharacterId) {
         throw new Error('PROFESSION_QUALIFICATION_CREDENTIAL_ISSUER_CHANGED');
       }
-      const latest = resolveCurrentEvidence(input.characterId);
+      const latest = resolveCurrentEvidence(input.characterId, input.professionDefinitionId, input.qualificationId, input.issuerId);
       if (latest.nowWorldHours !== initialNowWorldHours) {
         throw new Error('PROFESSION_QUALIFICATION_CREDENTIAL_WORLD_TIME_CHANGED');
       }
@@ -219,7 +205,6 @@ export async function issueProfessionQualificationCredentialV1(input: {
       }
       prepared = buildCredential({
         character: latest.character,
-        professionId: input.professionDefinitionId,
         credentialId: input.credentialId,
         requestId: input.requestId,
         issuedByCharacterId,
