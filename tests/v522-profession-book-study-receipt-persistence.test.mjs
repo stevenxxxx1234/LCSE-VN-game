@@ -31,7 +31,7 @@ try {
   const seed = professionCatalog.PROFESSION_DEFINITION_CATALOG_V1.find(row => row.id === 'profession.life.legal-services');
   assert.ok(seed);
   const professionDraft = {
-    ...structuredClone(seed), id: professionId, bookIds: [bookId],
+    ...structuredClone(seed), id: professionId, definitionVersion: 1, lifecycle: 'template', bookIds: [bookId],
     provenance: { sourceKind: 'player-authored', sourceId: professionId, createdUnderCatalogVersion: 1 },
   };
   const professionCreated = professions.createProfessionDefinitionV1(
