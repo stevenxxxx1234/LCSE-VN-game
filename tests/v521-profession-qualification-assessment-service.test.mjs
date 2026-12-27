@@ -14,6 +14,7 @@ const controllerId = 'char_v521svcController000';
 const managerId = 'char_v521svcManager000';
 const qualificationId = 'qualification.v521.service';
 const professionSeed = catalog.getProfessionDefinitionByIdV1('profession.life.legal-services');
+assert.ok(professionSeed);
 const professionId = 'profession.custom.v521-service';
 const professionDraft = {
   ...professionSeed, id: professionId, definitionVersion: 1, lifecycle: 'template',
@@ -32,6 +33,7 @@ professionDefinitionLibrary = {
 };
 const professions = professionLibraryModule.resolveCurrentProfessionDefinitionCatalogV1(professionDefinitionLibrary);
 const profession = professions.find(row => row.id === professionId);
+assert.ok(profession);
 const qualificationDraft = {
   schemaVersion: 1, definitionVersion: 1, id: qualificationId,
   displayName: 'Service qualification', description: 'Qualification for authoritative service test.',
