@@ -225,10 +225,10 @@ export function resolveProfessionBookEnrollmentEvidenceV1(input:{
     const bindings=resolveCurrentProfessionBookItemBindingsV1(input.state)
       .filter(row=>row.bookDefinitionId===bookId&&row.bookDefinitionVersion===book.definitionVersion);
     if(!bindings.length){unknown.push('PROFESSION_BOOK_ITEM_BINDING_NOT_MATERIALIZED:'+bookId);continue;}
-    let validOwned=false,validExisting=false,missingBindingItem=false;
+    let validOwned=false,validExisting=false;
     for(const binding of bindings){
       const all=input.allItems.filter(item=>item.id===binding.itemId);
-      if(all.length!==1){missingBindingItem=true;continue;}
+      if(all.length!==1)continue;
       const item=all[0];
       try{
         if(fingerprintProfessionBookPhysicalItemV1(item)!==binding.itemFingerprint){conflicts.push('PROFESSION_BOOK_ITEM_FINGERPRINT_CONFLICT:'+binding.itemId);continue;}
