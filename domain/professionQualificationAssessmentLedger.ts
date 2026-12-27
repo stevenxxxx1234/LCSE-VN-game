@@ -222,6 +222,8 @@ export function validateProfessionQualificationAssessmentLedgerV1(
     context.professionQualificationIssuerRegistry, context.countries,
   );
   if (issuerErrors.length) errors.push('PROFESSION_QUALIFICATION_ASSESSMENT_ISSUER_REGISTRY_INVALID');
+  const issuerRecords = Array.isArray(context.professionQualificationIssuerRegistry?.records)
+    ? context.professionQualificationIssuerRegistry.records : [];
   let professions: ReturnType<typeof resolveCurrentProfessionDefinitionCatalogV1> = [];
   let qualifications: ProfessionQualificationDefinitionV1[] = [];
   try {
@@ -280,11 +282,11 @@ export function validateProfessionQualificationAssessmentLedgerV1(
       || definition.assessmentPolicy.minimumReviewerCount > row.reviewerCharacterIds.length) {
       errors.push('PROFESSION_QUALIFICATION_ASSESSMENT_POLICY_REFERENCE_INVALID:' + row.assessmentId);
     }
-    const pinnedRegistryEvent = context.professionQualificationIssuerRegistry.records[row.issuerRegistryRevision - 1];
-    const issuerEvent = context.professionQualificationIssuerRegistry.records
+    const pinnedRegistryEvent = issuerRecords[row.issuerRegistryRevision - 1];
+    const issuerEvent = issuerRecords
       .filter(item => item.issuerId === row.issuerId && item.registryRevision <= row.issuerRegistryRevision)
       .at(-1);
-    if (row.issuerRegistryRevision > context.professionQualificationIssuerRegistry.revision
+    if (row.issuerRegistryRevision > (context.professionQualificationIssuerRegistry?.revision || 0)
       || !pinnedRegistryEvent || pinnedRegistryEvent.registryRevision !== row.issuerRegistryRevision
       || !issuerEvent || issuerEvent.version !== row.issuerVersion || issuerEvent.status !== row.issuerStatus
       || issuerEvent.issuerKind !== row.issuerKind) {
