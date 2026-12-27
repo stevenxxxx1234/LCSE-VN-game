@@ -264,6 +264,7 @@ const ProfessionQualificationLibraryPanel: React.FC<Props> = ({ onClose }) => {
   const validationFailed = validationErrors.length > 0;
 
   return (
+    <>
     <div
       className="fixed inset-0 z-[120] flex items-center justify-center bg-black/85 p-3"
       onClick={event => { event.stopPropagation(); onClose(); }}
@@ -449,6 +450,7 @@ const ProfessionQualificationLibraryPanel: React.FC<Props> = ({ onClose }) => {
       </div>
     </div>
     {showIssuerRegistry && <ProfessionQualificationIssuerRegistryPanel onClose={() => setShowIssuerRegistry(false)} />}
+    </>
   );
 };
 export default ProfessionQualificationLibraryPanel;
