@@ -959,6 +959,8 @@ jobs:
         run: npm run test:v520-profession-qualification-issuer-registry
       - name: Run PRE-09/V521-01 authoritative qualification assessment ledger and reviewer authority
         run: npm run test:v521-profession-qualification-assessment-ledger
+      - name: Run PRE-09/V521-02 transactional assessment service and SaveBundle/TurnSnapshot persistence
+        run: npm run test:v521-profession-qualification-assessment-service
 
       - name: Run RES-06-R2 PRE-09 physical Profession Book binding chronology and ownership regression
         run: npm run test:pre09-res06-profession-book-item-binding
