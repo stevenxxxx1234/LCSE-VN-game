@@ -80,7 +80,7 @@ export function ProfessionQualificationIssuerRegistryPanel({
   };
 
   return (
-    <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/60 p-4" role="dialog" aria-modal="true" aria-label="职业资格签发机构认证管理">
+    <div className="fixed inset-0 z-[130] flex items-center justify-center bg-black/60 p-4" onClick={event => event.stopPropagation()} role="dialog" aria-modal="true" aria-label="职业资格签发机构认证管理">
       <section className="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-xl border border-slate-600 bg-slate-950 p-5 text-slate-100 shadow-2xl">
         <header className="mb-4 flex items-start justify-between gap-4">
           <div>
