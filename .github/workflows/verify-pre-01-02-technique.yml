@@ -952,6 +952,9 @@ jobs:
       - name: Run V518-01 PRE-09 Profession Qualification Definition activation evidence gate
         run: npm run test:v518-profession-qualification-activation
 
+      - name: Run PRE-09/V519-01 Profession catalog TurnTransaction snapshot closure
+        run: npm run test:v519-profession-catalog-turn-snapshot
+
       - name: Run RES-06-R2 PRE-09 physical Profession Book binding chronology and ownership regression
         run: npm run test:pre09-res06-profession-book-item-binding
 
