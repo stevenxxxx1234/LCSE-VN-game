@@ -35,12 +35,12 @@ try {
 
   const accredited = registry.appendProfessionQualificationIssuerRegistryEventV1(empty, {
     action: 'register', issuerId, issuerKind: 'school', expectedRegistryRevision: 0,
-    actorCharacterId: 'character:v520:admin', atWorldHours: 1, reason: 'Save test issuer',
+    actorCharacterId: 'char_v520admin0000', atWorldHours: 1, reason: 'Save test issuer',
     requestId: 'req:v520:save1',
   }, countries);
   const withAccredited = registry.appendProfessionQualificationIssuerRegistryEventV1(accredited, {
     action: 'accredit', issuerId, expectedRegistryRevision: 1, expectedIssuerVersion: 1,
-    actorCharacterId: 'character:v520:admin', atWorldHours: 2, reason: 'Save test accreditation',
+    actorCharacterId: 'char_v520admin0000', atWorldHours: 2, reason: 'Save test accreditation',
     requestId: 'req:v520:save2',
   }, countries);
   const valid = save.validateSaveBundle(makeBundle({ professionQualificationIssuerRegistry: withAccredited }));
