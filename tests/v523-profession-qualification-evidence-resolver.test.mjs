@@ -459,6 +459,10 @@ const result = resolver.resolveProfessionQualificationEvidenceV1(input);
 assert.equal(result.status, 'ELIGIBLE', result.errors.join('|'));
 assert.equal(result.evidence.practiceHours, 10,
   'practice hours derive from instructor-verified practical attendance intervals, not caller input');
+assert.equal(result.evidence.skillEvidence[0].skillId, skill.id,
+  'skill evidence preserves the actual Character skill identity');
+assert.equal(result.evidence.skillEvidence[0].skillNodeId, node.nodeId,
+  'skill evidence separately pins the exact Profession skill-tree node');
 assert.deepEqual(result.evidence.completedCourses.map(row => row.courseId), [courseId]);
 assert.equal(result.evidence.completedCourses[0].completionReceiptId, courseReceipt.receiptId);
 assert.deepEqual(result.evidence.completedBooks.map(row => row.bookId), [bookId]);
