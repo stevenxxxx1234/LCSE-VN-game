@@ -518,6 +518,14 @@ const missingCourse = resolver.resolveProfessionQualificationEvidenceV1({
 assert.equal(missingCourse.status, 'UNKNOWN');
 assert.ok(missingCourse.errors.includes('PROFESSION_QUALIFICATION_COURSE_RECEIPTS_NOT_MATERIALIZED'));
 
+// Missing required Book-study evidence remains UNKNOWN; it is never inferred from a BookId.
+const emptyBookStudy = bookStudy.createEmptyProfessionBookStudyReceiptLedgerV1();
+const missingBookStudy = resolver.resolveProfessionQualificationEvidenceV1({
+  ...input, professionBookStudyReceiptLedger: emptyBookStudy,
+});
+assert.equal(missingBookStudy.status, 'UNKNOWN');
+assert.ok(missingBookStudy.errors.includes('PROFESSION_BOOK_STUDY_EVIDENCE_MISSING:' + bookId));
+
 // A materialized but insufficient skill is BLOCKED, not UNKNOWN.
 const lowSkill = { ...candidate, skills: [{ ...skill, tier: 0 }] };
 const lowSkillCharacters = [lowSkill, controller, manager];
