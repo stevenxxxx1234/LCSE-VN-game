@@ -27,6 +27,8 @@ on:
       - package.json
       - domain/professionQualificationEvidenceResolver.ts
       - tests/v523-profession-qualification-evidence-resolver.test.mjs
+      - services/professionQualificationCredentialService.ts
+      - tests/v523-profession-qualification-credential-issuance.test.mjs
       - docs/engineering/PRE_V20_72_PRE04_DUAL_CULTIVATION_SCENE_RULESET_V1_V496.md
       - services/actionHandler.ts
       - domain/generatedNpcTechniqueRules.ts
