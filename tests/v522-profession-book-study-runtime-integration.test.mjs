@@ -27,7 +27,7 @@ assert.match(player, /const studyStartedAtWorldHours = useGameStore\.getState\(\
 assert.match(player, /beforeCommit: \(\) => advanceWorldTime\(studyDays \* 24\)/,
   'player reading keeps the existing world-time and daily-tick pipeline');
 assert.match(player, /appendBoundProfessionBookStudyReceipt\(\{[\s\S]*?startedAtWorldHours: studyStartedAtWorldHours[\s\S]*?completedAtWorldHours: useGameStore\.getState\(\)\.gameTimeInHours[\s\S]*?studyHours: studyDays \* 24/);
-assert.match(player, /learningSource\.kind === 'book' && learningSource\.sourceId === bookId/);
+assert.match(player, /learningSource = abilityReadback\.learningSources\?\.find\(row =>\s*row\.kind === 'book' && row\.sourceId === bookId/);
 
 const npcStart = ability.indexOf('export async function executeNpcBookStudyDuringWorldTick');
 const npcEnd = ability.indexOf('function isTechniquePotentialReadbackValid', npcStart);
