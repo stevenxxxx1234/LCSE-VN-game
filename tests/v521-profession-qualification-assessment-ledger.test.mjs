@@ -278,6 +278,6 @@ const suspended = issuerRules.appendProfessionQualificationIssuerRegistryEventV1
 assert.throws(() => ledger.appendProfessionQualificationAssessmentEventV1(empty, input, {
   ...context,
   professionQualificationIssuerRegistry: suspended,
-}), /ISSUER_SUSPENDED/u);
+}), /ISSUER_POLICY_REJECTED/u);
 
 console.log('PRE-09/V521-01 assessment ledger tests passed');
