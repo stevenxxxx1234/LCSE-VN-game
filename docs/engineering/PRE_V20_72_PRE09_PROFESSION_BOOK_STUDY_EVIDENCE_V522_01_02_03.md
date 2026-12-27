@@ -5,7 +5,7 @@
 - Units: PRE-09/V522-01 (evidence ledger), PRE-09/V522-02 (persistence and rollback), PRE-09/V522-03 (player/NPC execution integration)
 - Branch: `feature/pre-01-02-technique-progression`
 - Verified code checkpoint: `cd409b0e8de64fe1fb7d6cf380fb8b43db26865743395e703ecd92c3e07d5169`
-- Verification: GitHub Actions Run #1238 / `52150344171`; full workflow **161/161 successful steps, 0 failures, 0 skipped**.
+- Verification: GitHub Actions Run #1250 / `52150344171`; full workflow **161/161 successful steps, 0 failures, 0 skipped**.
 
 ## Delivered
 
@@ -35,7 +35,7 @@
 - Package/CI wiring: `package.json` and the repository verification workflow include all three V522 test units.
 
 ## Acceptance and preserved boundaries
-- Run #1238 / `52150344171`, exact code checkpoint above: **161/161 successful workflow steps; 0 failures; 0 skipped**. The full TypeScript check, production build, all V522 ledger/persistence/player-NPC integration tests, existing PRE-09/RES-06 tests, and the existing technique, NPC, dual-mode, faction, and persistence regression gates passed.
+- Run #1250 / `52150344171`, exact code checkpoint above: **161/161 successful workflow steps; 0 failures; 0 skipped**. The full TypeScript check, production build, all V522 ledger/persistence/player-NPC integration tests, existing PRE-09/RES-06 tests, and the existing technique, NPC, dual-mode, faction, and persistence regression gates passed.
 - No parallel Book catalog, qualification ledger, or transaction path was introduced. Book learning remains distinct from qualification evidence: a Character may retain existing learning behavior, but only a valid receipt for a bound physical Profession Book can satisfy the corresponding qualification Book requirement.
 - This closes the Profession Book study evidence source only. It does **not** issue or revoke qualifications, materialize missing practice-hour evidence, or complete PRE-09 as a whole. Credential issuance must derive its evidence from the authoritative V520 issuer registry, V521 assessment ledger, V511 course receipts, V522 Book receipts, Character skill state and any future verified practice source. Missing/ambiguous evidence remains UNKNOWN.
 - Browser/IndexedDB manual end-to-end acceptance is not claimed.
