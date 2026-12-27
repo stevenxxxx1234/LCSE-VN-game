@@ -986,6 +986,7 @@ jobs:
             test:v213-domain
             test:v235-global-content-policy
             test:v236-single-relationship
+            test:v237-system-inventory
             test:v238-relationship-semantics
             test:v239-faction-admission
             test:v239-dual-mode-preservation
