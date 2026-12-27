@@ -278,8 +278,9 @@ export function validateProfessionQualificationAssessmentLedgerV1(
     qualifications = resolveCurrentProfessionQualificationCatalogV1(
       context.professionQualificationLibrary, professions, { includeRetired: true },
     );
-  } catch {
-    errors.push('PROFESSION_QUALIFICATION_ASSESSMENT_CATALOG_INVALID');
+  } catch (error) {
+    errors.push('PROFESSION_QUALIFICATION_ASSESSMENT_CATALOG_INVALID:'
+      + (error instanceof Error ? error.message : String(error)));
   }
   for (let index = 0; index < value.records.length; index += 1) {
     const row = value.records[index] as ProfessionQualificationAssessmentEventV1;
