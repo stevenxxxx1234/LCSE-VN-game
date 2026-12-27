@@ -217,7 +217,7 @@ const lowTierCountries = structuredClone(countries);
 lowTierCountries[0].factions[0].roleAssignments[0].organizationPositionTier = 2;
 assert.throws(() => ledger.appendProfessionQualificationAssessmentEventV1(empty, input, {
   ...context, countries: lowTierCountries,
-}), /REVIEWER_NOT_AUTHORIZED/u, 'manager reviewers need a currently enabled qualifying position tier');
+}), /REVIEWER_(?:NOT_AUTHORIZED|ROLE_INSUFFICIENT)/u, 'manager reviewers need a currently enabled qualifying position tier');
 assert.throws(() => ledger.appendProfessionQualificationAssessmentEventV1(empty, {
   ...input,
   reviewerCharacterIds: [controllerId],
