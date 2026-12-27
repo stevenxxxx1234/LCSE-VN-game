@@ -39,7 +39,8 @@ function assertNoBoundProfessionBookItems(itemIds: readonly string[]): void {
   const ids = [...new Set(itemIds.filter(id => typeof id === 'string' && id.length > 0))];
   if (!ids.length) return;
   const world = useWorldStore.getState();
-  const bindingState = world.professionBookItemBindingState || createEmptyProfessionBookItemBindingStateV1();
+  const bindingState = world.professionBookItemBindingState === undefined
+    ? createEmptyProfessionBookItemBindingStateV1() : world.professionBookItemBindingState;
   if (bindingState.revision === 0 && bindingState.records.length === 0) return;
   const errors = validateProfessionBookItemBindingStateV1(
     bindingState, world.professionBookLibrary, world.professionDefinitionLibrary,
