@@ -157,6 +157,15 @@ try {
   assert.equal(snapshotContract.validateTurnSnapshotShape(missingIssuerSnapshot), false,
     'assessment history cannot restore without its trusted issuer registry');
 
+  const nullLedgerSnapshot = makeSnapshot();
+  nullLedgerSnapshot.world.professionQualificationAssessmentLedger = null;
+  assert.equal(snapshotContract.validateTurnSnapshotShape(nullLedgerSnapshot), false,
+    'null assessment ledger state fails closed');
+  const legacySnapshot = makeSnapshot();
+  delete legacySnapshot.world.professionQualificationAssessmentLedger;
+  assert.equal(snapshotContract.validateTurnSnapshotShape(legacySnapshot), true,
+    'legacy snapshots without the new optional ledger remain compatible');
+
   const worldText = JSON.stringify({ state: world, version: 0 });
   const bundle = save.createSaveBundle({
     data: {
@@ -169,6 +178,28 @@ try {
   const validated = save.validateSaveBundle(bundle);
   assert.equal(validated.ok, true, validated.error || 'SaveBundle validates the assessment ledger and its catalog/issuer references');
 
+  const legacyWorld = { ...world };
+  delete legacyWorld.professionQualificationAssessmentLedger;
+  const legacyBundle = save.createSaveBundle({
+    data: {
+      visualNovelWorldState_v2: JSON.stringify({ state: legacyWorld, version: 0 }),
+      visualNovelGameState_v9: JSON.stringify({ state: { storyHistory: [], gameTimeInHours: 10, worldVersion: 1 }, version: 1 }),
+    },
+    gameSchemaVersion: save.CURRENT_GAME_SCHEMA_VERSION,
+    createdAt: '2026-12-27T00:00:00.000Z',
+  });
+  assert.equal(save.validateSaveBundle(legacyBundle).ok, true,
+    'legacy SaveBundles without the new optional ledger remain compatible');
+  const nullLedgerBundle = save.createSaveBundle({
+    data: {
+      visualNovelWorldState_v2: JSON.stringify({ state: { ...world, professionQualificationAssessmentLedger: null }, version: 0 }),
+      visualNovelGameState_v9: JSON.stringify({ state: { storyHistory: [], gameTimeInHours: 10, worldVersion: 1 }, version: 1 }),
+    },
+    gameSchemaVersion: save.CURRENT_GAME_SCHEMA_VERSION,
+    createdAt: '2026-12-27T00:00:00.000Z',
+  });
+  assert.equal(save.validateSaveBundle(nullLedgerBundle).ok, false,
+    'null assessment ledger state fails closed in SaveBundle');
   const corruptBundle = save.createSaveBundle({
     data: {
       visualNovelWorldState_v2: JSON.stringify({ state: {
