@@ -279,13 +279,13 @@ export function validateProfessionQualificationAssessmentLedgerV1(
   }
   for (let index = 0; index < value.records.length; index += 1) {
     const row = value.records[index] as ProfessionQualificationAssessmentEventV1;
-    if (!isRecord(row) || row.schemaVersion !== 1 || !ID_PATTERN.test(row.assessmentId || '')
+    if (!isRecord(row) || row.schemaVersion !== 1 || typeof row.assessmentId !== 'string' || !ID_PATTERN.test(row.assessmentId)
       || !Number.isSafeInteger(row.revision) || row.revision !== index + 1
-      || !isValidCharacterId(row.candidateCharacterId) || !ID_PATTERN.test(row.qualificationId || '')
+      || !isValidCharacterId(row.candidateCharacterId) || typeof row.qualificationId !== 'string' || !ID_PATTERN.test(row.qualificationId)
       || !Number.isSafeInteger(row.qualificationDefinitionVersion) || row.qualificationDefinitionVersion < 1
-      || !ID_PATTERN.test(row.professionDefinitionId || '')
+      || typeof row.professionDefinitionId !== 'string' || !ID_PATTERN.test(row.professionDefinitionId)
       || !Number.isSafeInteger(row.professionDefinitionVersion) || row.professionDefinitionVersion < 1
-      || !ID_PATTERN.test(row.issuerId || '')
+      || typeof row.issuerId !== 'string' || !ID_PATTERN.test(row.issuerId)
       || !['school', 'faction', 'government', 'independent-board'].includes(row.issuerKind)
       || !Number.isSafeInteger(row.issuerVersion) || row.issuerVersion < 1
       || !Number.isSafeInteger(row.issuerRegistryRevision) || row.issuerRegistryRevision < 1
@@ -305,8 +305,8 @@ export function validateProfessionQualificationAssessmentLedgerV1(
       || !Array.isArray(row.reviewerAuthority) || row.reviewerAuthority.length !== row.reviewerCharacterIds.length
       || !Array.isArray(row.evidenceReferenceIds) || row.evidenceReferenceIds.length < 1
       || new Set(row.evidenceReferenceIds).size !== row.evidenceReferenceIds.length
-      || row.evidenceReferenceIds.some(id => !ID_PATTERN.test(id))
-      || !REQUEST_ID_PATTERN.test(row.requestId || '')) {
+      || row.evidenceReferenceIds.some(id => typeof id !== 'string' || !ID_PATTERN.test(id))
+      || typeof row.requestId !== 'string' || !REQUEST_ID_PATTERN.test(row.requestId)) {
       errors.push('PROFESSION_QUALIFICATION_ASSESSMENT_RECORD_INVALID:' + index);
       continue;
     }
@@ -364,9 +364,10 @@ export function appendProfessionQualificationAssessmentEventV1(
 ): ProfessionQualificationAssessmentLedgerStateV1 {
   const currentErrors = validateProfessionQualificationAssessmentLedgerV1(state, context);
   if (currentErrors.length) throw new Error('PROFESSION_QUALIFICATION_ASSESSMENT_LEDGER_INVALID:' + currentErrors.join('|'));
-  if (!ID_PATTERN.test(input.assessmentId || '') || !isValidCharacterId(input.candidateCharacterId)
-    || !ID_PATTERN.test(input.qualificationId || '') || !ID_PATTERN.test(input.issuerId || '')
-    || !isValidCharacterId(input.actorCharacterId) || !REQUEST_ID_PATTERN.test(input.requestId || '')
+  if (typeof input.assessmentId !== 'string' || !ID_PATTERN.test(input.assessmentId) || !isValidCharacterId(input.candidateCharacterId)
+    || typeof input.qualificationId !== 'string' || !ID_PATTERN.test(input.qualificationId)
+    || typeof input.issuerId !== 'string' || !ID_PATTERN.test(input.issuerId)
+    || !isValidCharacterId(input.actorCharacterId) || typeof input.requestId !== 'string' || !REQUEST_ID_PATTERN.test(input.requestId)
     || !Number.isSafeInteger(input.expectedRevision) || input.expectedRevision < 0
     || !Number.isFinite(input.score) || input.score < 0 || input.score > 100
     || !Number.isFinite(input.assessedAtWorldHours) || input.assessedAtWorldHours < 0
@@ -399,7 +400,7 @@ export function appendProfessionQualificationAssessmentEventV1(
     throw new Error('PROFESSION_QUALIFICATION_ASSESSMENT_CANDIDATE_CANNOT_REVIEW');
   }
   if (new Set(input.evidenceReferenceIds).size !== input.evidenceReferenceIds.length
-    || input.evidenceReferenceIds.some(id => !ID_PATTERN.test(id))) {
+    || input.evidenceReferenceIds.some(id => typeof id !== 'string' || !ID_PATTERN.test(id))) {
     throw new Error('PROFESSION_QUALIFICATION_ASSESSMENT_EVIDENCE_REFERENCES_INVALID');
   }
   const { definition, profession } = resolveQualificationContext(context, input.qualificationId);
