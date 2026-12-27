@@ -27,6 +27,7 @@
 - The pure resolver consumes caller-supplied ownedItems and allItems; the Course enrollment service supplies snapshots from the existing inventory stores after the global ownership validator passes. Evidence resolution remains distinct from the authorization to bind.
 - Course enrollment now materializes ownedBookIds from the exact active Book Definition binding and the candidate's current authoritative inventory/equipment snapshot. Missing instance/binding or conflicting ownership remains UNKNOWN; a valid binding owned by another character does not satisfy the candidate's requirement.
 - The existing Book Library UI exposes bind controls only for an active selected Book Definition and physical Profession Book items already in the protagonist's bag; its unbind list includes bindings to superseded/retired historical versions so those instances cannot become permanently stuck. It does not create, duplicate, move or consume items.
+- Existing item transactions preserve binding identity through transfer and recycling-to-system-pool. They now reject sale, permanent system cleanup and crafting-material consumption while the physical book remains bound; the user must unbind it first. This prevents a destructive item path from leaving a dangling binding reference.
 - No NPC autonomous learning, teacher accreditation, issuer registry, or Facility instance/access behavior is introduced.
 
 ## Files
@@ -36,7 +37,7 @@
 - .github/workflows/verify-pre-01-02-technique.yml
 
 ## Verification
-- npm run test:pre09-res06-profession-book-item-binding\n- npm run test:pre09-res06-profession-book-binding-service\n- npm run test:pre09-res06-book-binding-save-bundle\n- npm run test:pre09-res06-book-binding-ui\n- npm run test:v514-profession-course-offering-service
+- npm run test:pre09-res06-profession-book-item-binding\n- npm run test:pre09-res06-profession-book-binding-service\n- npm run test:pre09-res06-book-binding-save-bundle\n- npm run test:pre09-res06-book-binding-ui\n- npm run test:v514-profession-course-offering-service\n- npm run test:v237-system-inventory
 - Full PRE workflow run after this unit's latest commit is required before marking this unit accepted.
 - Coverage includes active exact-version binding, duplicate bind rejection, unbind/rebind sequence, stale-version rejection, invalid item/book/actor/time rejection, missing-instance UNKNOWN, valid ownership readback, duplicate-instance CONFLICT, and fingerprint/ownership mismatch CONFLICT, and per-item chronology monotonicity.
 
