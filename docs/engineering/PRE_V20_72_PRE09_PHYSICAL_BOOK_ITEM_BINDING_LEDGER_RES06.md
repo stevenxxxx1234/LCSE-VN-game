@@ -1,7 +1,7 @@
 # PRE-09/RES-06 — Physical Profession Book Item Binding Ledger
 
 ## Status
-**Implementation and isolated regression gate added; full workflow acceptance pending.** This unit is deliberately narrower than physical-item acquisition, inventory transactions, course enrollment, book study, or qualification issuance.
+**Domain ledger, inventory-authoritative transaction service, WorldState persistence and SaveBundle validation implemented; full workflow acceptance and downstream evidence integration pending.** This unit is deliberately narrower than physical-item acquisition, inventory transactions, course enrollment, book study, or qualification issuance.
 
 ## Unit identity and non-duplication boundary
 - Extends PRE-09 resource work RES-01 through RES-05; it does not create a second Book catalog or alter Job Profile / Course / Facility / Qualification reference authorities.
@@ -20,10 +20,11 @@
 - Required Book IDs must be valid and unique.
 
 ## Explicit authority boundary / not yet claimed
-- The pure domain ledger does not establish that the actor owns or is authorized to bind the item. A later WorldStore/command integration must verify authoritative inventory ownership and actor authorization in the same transaction before exposing this mutation to gameplay.
-- It does not yet persist a binding state in WorldState / SaveBundle, support undo/recovery, or integrate its evidence into Course enrollment or Qualification issuance.
+- The service verifies that the actor is a unique current character, that the physical item is present exactly once in that actor's authoritative bag, and that the entire inventory/equipment/system ownership graph passes the existing unique-item ownership validator. Binding/unbinding is executed as an existing item.transaction command inside the cross-store authoritative transaction, with optimistic WorldVersion and binding revision checks plus authoritative readback.
+- Binding state is now an additive WorldState field and is validated during SaveBundle export/import. Existing saves that omit the field remain compatible and resolve to an empty ledger. Cross-store undo/recovery relies on the existing TurnTransaction snapshot boundary and still requires integrated regression acceptance.
+- It does not yet integrate resolved physical-book evidence into Course enrollment or Qualification issuance.
 - It does not create physical books, grant profession skills, fabricate study/completion receipts, or grant credentials.
-- The resolver consumes caller-supplied authoritative ownedItems and allItems; until a transaction-backed inventory snapshot is wired, its output is not an authorization decision.
+- The pure resolver consumes caller-supplied ownedItems and allItems; the service supplies snapshots from the existing inventory stores after the global ownership validator passes. Evidence resolution remains distinct from the authorization to bind.
 - No NPC autonomous learning, teacher accreditation, issuer registry, or Facility instance/access behavior is introduced.
 
 ## Files
@@ -33,7 +34,7 @@
 - .github/workflows/verify-pre-01-02-technique.yml
 
 ## Verification
-- npm run test:pre09-res06-profession-book-item-binding
+- npm run test:pre09-res06-profession-book-item-binding\n- npm run test:pre09-res06-profession-book-binding-service\n- npm run test:pre09-res06-book-binding-save-bundle
 - Full PRE workflow run after this unit's latest commit is required before marking this unit accepted.
 - Coverage includes active exact-version binding, duplicate bind rejection, unbind/rebind sequence, stale-version rejection, invalid item/book/actor/time rejection, missing-instance UNKNOWN, valid ownership readback, duplicate-instance CONFLICT, and fingerprint/ownership mismatch CONFLICT, and per-item chronology monotonicity.
 
