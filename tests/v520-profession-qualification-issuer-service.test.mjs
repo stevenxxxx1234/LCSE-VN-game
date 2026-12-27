@@ -5,7 +5,7 @@ const service = require('../.test-build/services/professionQualificationIssuerRe
 const rules = require('../.test-build/domain/professionQualificationIssuerRegistry.js');
 
 const issuerId = 'faction:v520:service';
-const actorId = 'character:v520:admin';
+const actorId = 'char_v520admin0000';
 const countries = [{
   id: 'country:v520:service', name: 'Northland', description: '',
   factions: [{ id: issuerId, name: 'North Professional Institute', tier: 1, description: '', leader: '', members: [], roleAssignments: [], assets: { currency: 0 }, diplomacy: [] }],
@@ -45,7 +45,7 @@ assert.equal(accredited.revision, 2);
 assert.equal(rules.resolveProfessionQualificationIssuerSnapshotV1(accredited, countries, issuerId, 'school').accredited, true);
 
 await assert.rejects(() => service.mutateProfessionQualificationIssuerRegistryV1({
-  ...register, actorCharacterId: 'character:v520:other', requestId: 'req:v520:other',
+  ...register, actorCharacterId: 'char_v520other0000', requestId: 'req:v520:other',
 }, dependencies), /ADMIN_NOT_PROTAGONIST/u);
 actor = { characterId: actorId, lifeStatus: 'dead' };
 await assert.rejects(() => service.mutateProfessionQualificationIssuerRegistryV1({
