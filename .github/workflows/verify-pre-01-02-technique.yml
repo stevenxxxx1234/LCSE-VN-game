@@ -929,6 +929,9 @@ jobs:
       - name: Run V514-03 PRE-09 authoritative Course Offering mutation service
         run: npm run test:v514-profession-course-offering-service
 
+      - name: Run V515-01 PRE-09 atomic course completion receipt issuance and enrollment closure
+        run: npm run test:v515-profession-course-completion-issuance
+
       - name: Run V510 PRE-03 faction snapshot technique definition bundle
         run: npm run test:v510-faction-snapshot-technique-definition-bundle
 
