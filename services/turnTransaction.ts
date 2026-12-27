@@ -15,6 +15,10 @@ import { postcheckWorld } from '../execution/postcheck';
 import { assertValidTurnSnapshot, selectLatestCommittedSnapshot } from './turnSnapshotContract';
 import { validateFactionOrganizationReferenceClosure } from '../domain/factionOrganizationStructureRules';
 import { createEmptyProfessionCourseOfferingStateV1 } from '../domain/professionCourseOfferingRuntime';
+import {
+    createEmptyProfessionBookItemBindingStateV1,
+    validateProfessionBookItemBindingStateV1,
+} from '../domain/professionBookItemBindingRules';
 import { validateProfessionCareerCourseReferenceClosureV1 } from '../domain/professionCareerCourseReferenceClosure';
 import { setDomainEventTransactionId, setDomainEventTransactionStatus, reconcileDomainEventTransactions, flushDomainEventJournal, getDomainEventJournalSnapshot } from './domainEventJournal';
 import { useCharacterInventoryStore } from '../stores/useCharacterInventoryStore';
@@ -117,6 +121,10 @@ async function captureSnapshot(mode: GameTurnMode): Promise<GameTurnSnapshot> {
             techniqueLibrary: cloneSerializable(world.techniqueLibrary || [], 'technique-library'),
             techniqueTemplateExamples: cloneSerializable(world.techniqueTemplateExamples || [], 'technique-template-examples'),
             professionCourseOfferingState: cloneSerializable(world.professionCourseOfferingState || createEmptyProfessionCourseOfferingStateV1(), 'profession-course-offerings'),
+            professionBookItemBindingState: cloneSerializable(
+                world.professionBookItemBindingState || createEmptyProfessionBookItemBindingStateV1(),
+                'profession-book-item-bindings',
+            ),
         },
         relations: { edges: relations.edges },
         journal: {
@@ -157,6 +165,17 @@ async function applySnapshot(snapshot: GameTurnSnapshot, reloadPortraits = true)
     const restoredCourseOfferingState = snapshot.world.professionCourseOfferingState
         ? cloneSerializable(snapshot.world.professionCourseOfferingState, 'profession-course-offerings')
         : createEmptyProfessionCourseOfferingStateV1();
+    const restoredBookItemBindingState = snapshot.world.professionBookItemBindingState
+        ? cloneSerializable(snapshot.world.professionBookItemBindingState, 'profession-book-item-bindings')
+        : createEmptyProfessionBookItemBindingStateV1();
+    const bookBindingErrors = validateProfessionBookItemBindingStateV1(
+        restoredBookItemBindingState,
+        liveWorldForCourseRestore.professionBookLibrary,
+        liveWorldForCourseRestore.professionDefinitionLibrary,
+    );
+    if (bookBindingErrors.length) {
+        throw new Error('回退快照中的职业实体书绑定账本与当前不可变目录不一致：' + bookBindingErrors.join('|'));
+    }
     const persistentGraph = normalizeSnapshotPersistentGraph(snapshot, `回退快照“${snapshot.id}”`);
     if (snapshot.storyArchiveGenerationId !== undefined && snapshot.storyArchiveCursor !== undefined) {
         const archiveRepository = await import('./storyArchiveRepository');
@@ -244,6 +263,7 @@ async function applySnapshot(snapshot: GameTurnSnapshot, reloadPortraits = true)
         techniqueLibrary: cloneSerializable(snapshot.world.techniqueLibrary || [], 'technique-library'),
         techniqueTemplateExamples: cloneSerializable(snapshot.world.techniqueTemplateExamples || [], 'technique-template-examples'),
         professionCourseOfferingState: restoredCourseOfferingState,
+        professionBookItemBindingState: restoredBookItemBindingState,
     });
     useRelationStore.setState({ edges: cloneSerializable(persistentGraph.relationEdges, 'relations') });
     useJournalStore.setState({
