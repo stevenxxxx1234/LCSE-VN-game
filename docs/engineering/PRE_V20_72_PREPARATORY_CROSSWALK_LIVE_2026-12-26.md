@@ -315,3 +315,14 @@
 - Dedicated test `tests/v518-profession-qualification-activation.test.mjs` covers active/inactive Profession gates, append-only history, invalid/stale/retired cases, direct-update bypass rejection, tampered evidence/content and UI/store/command wiring.
 - Run #1110 / `52041116638` passed **149/149** steps, including full TypeScript, production build, V516/V517/V518 activation tests and existing technique/NPC/dual-mode/persistence regressions.
 - V518-01 does not issue, renew or revoke Credentials and does not manufacture course completion, practice hours, Book/Tool ownership, Facility access, exam results, reviewers or issuer accreditation. Those evidence sources remain separate and missing evidence remains UNKNOWN.
+
+
+## 39. PRE-09/RES-06 Physical Profession Book Binding — closed code/test unit
+
+- The RES-06 code checkpoint `07b4fb9644ca293ab2ef4683e1f932596b5f72da90fad2499c6ef8ad9ec85adb` passed Run #1159 / `52053306295` with **153/153 successful steps**, no failures and no skipped steps.
+- The final run includes full TypeScript check, production build, RES-06-R2 chronology/ownership validation, RES-06-R3 inventory-authoritative bind/unbind service, RES-06-R4 WorldState/SaveBundle validation, RES-06-R5 UI authority guards, V514-03 course enrollment integration, V372 TurnTransaction rollback and V237 transfer/recycle/destructive-operation protection, plus the existing technique/NPC/dual-mode/persistence regression gates.
+- The R4 failure in Run #1158 was a stale assertion pattern, not a production validation defect: SaveBundle's shared optional-field validator correctly rejected malformed data with the persisted-field-format error. The assertions now match that fail-closed contract; no production check was relaxed.
+- RES-06 report and resource unit index now mark the unit **closed / CI_VERIFIED**. It must not be recreated. Manual browser/IndexedDB and Windows-device acceptance remain explicitly unclaimed.
+- Physical possession still does not satisfy V475 Book-study evidence. The existing NPC book-study and technique-book progression mechanisms remain separate; no study receipt, course receipt, skill or credential is fabricated.
+- Repository API after the documentation sync reports `pushed_at=2026-12-27T04:00:11Z`; current branch HEAD is `15a29bd884dfe608c258ae9619a894a14ce669496a913f2c7762bb3caa0f8863`. The verified code SHA is the prior code checkpoint above; the latest two commits only update engineering records.
+- Next distinct PRE-09 gap is the trusted qualification issuer/accreditation and actual credential-issuance authority left open by V475/V493. Before adding it, reuse the existing Qualification Definition/Character Credential ledgers, inspect existing territorial/organization authority boundaries, and keep missing Book-study/assessment evidence UNKNOWN. Do not let callers assert `issuer.accredited=true`, invent evidence, or create a parallel qualification/credential catalog.
