@@ -39,6 +39,12 @@ import { isRelationshipBlockedByProtagonistExclusive } from '../domain/character
 import { resolveAdministrativeLocationRef } from '../domain/spatialBindingRules';
 import { isFemaleGenderLabel } from '../domain/genderRules';
 import { useWorldStore } from '../stores/useWorldStore';
+import {
+  appendProfessionBookStudyReceiptV1,
+  createEmptyProfessionBookStudyReceiptLedgerV1,
+  validateProfessionBookStudyReceiptLedgerV1,
+} from '../domain/professionBookStudyReceiptLedger';
+import { resolveCurrentProfessionBookItemBindingsV1 } from '../domain/professionBookItemBindingRules';
 
 function findCharacter(identifier: string): Character {
   const matches = useCharacterStore.getState().getAllCharacters()
@@ -691,6 +697,15 @@ export async function executeNpcBookStudyDuringWorldTick(input: {
         || finalReadback.combatStats.enlightenmentEP !== epBefore.enlightenment) {
         throw new Error('NPC_BOOK_STUDY_FINAL_READBACK_MISMATCH');
       }
+      appendBoundProfessionBookStudyReceipt({
+        characterId: contract.actorCharacterId,
+        bookItem: currentBook,
+        learningSourceId: finalSource.id,
+        abilityId: finalAbility.id,
+        startedAtWorldHours: contract.createdAtWorldHours,
+        completedAtWorldHours: input.worldTimeHours,
+        studyHours: contract.durationHours,
+      });
       return { ability: finalAbility, bookId: contract.bookId, learningSourceId: finalSource.id,
         cultivationEP: epBefore.cultivation, spiritEP: epBefore.spirit, enlightenmentEP: epBefore.enlightenment, domainEventId };
     },
@@ -893,6 +908,12 @@ export async function executeNpcWorkShiftDuringWorldTick(input: {
   const entry = finalReadback.activityTimeline?.entries.find(row => row.sourceRef === `npc-work-shift:${contract.contractId}`);
   const memory = finalReadback.npcAgent?.memories?.find(row => row.id === `memory:npc-work-shift:${contract.contractId}`);
   if (!entry || entry.kind !== 'recorded_event' || !memory) throw new Error('NPC_WORK_SHIFT_POST_COMMAND_READBACK_MISMATCH');
+  assertBoundProfessionBookStudyReceipt({
+    characterId: contract.actorCharacterId,
+    bookItem: preflight.book,
+    learningSourceId: finalSource.id,
+    abilityId: finalAbility.id,
+  });
   return result;
 }
 
@@ -1025,6 +1046,100 @@ export async function executeNpcSocialEncounterDuringWorldTick(input: {
   return result;
 }
 
+function professionBookStudyReceiptIdentity(characterId: string, bookItemId: string, learningSourceId: string): {
+  requestId: string; sourceEventId: string;
+} {
+  const source = [characterId, bookItemId, learningSourceId].join('|');
+  let hash = 0xcbf29ce484222325n;
+  const mask = 0xffffffffffffffffn;
+  for (let index = 0; index < source.length; index += 1) {
+    hash = ((hash ^ BigInt(source.charCodeAt(index))) * 0x100000001b3n) & mask;
+  }
+  const token = hash.toString(16).padStart(16, '0');
+  return {
+    requestId: 'request.book-study.' + token,
+    sourceEventId: 'event.book-study.' + token,
+  };
+}
+
+/**
+ * A Profession Book study receipt is emitted only when the already-owned
+ * physical item has an authoritative RES-06 binding. Unbound legacy books
+ * retain their existing learning behavior but cannot satisfy qualification
+ * evidence; a bound book must keep the same exact binding for the whole study.
+ */
+function appendBoundProfessionBookStudyReceipt(input: {
+  characterId: string;
+  bookItem: Item;
+  learningSourceId: string;
+  abilityId: string;
+  startedAtWorldHours: number;
+  completedAtWorldHours: number;
+  studyHours: number;
+}): string | null {
+  if (input.bookItem.type !== ItemType.PROFESSION_BOOK) return null;
+  const world = useWorldStore.getState();
+  const bindingState = world.professionBookItemBindingState;
+  if (!bindingState) return null;
+  const currentBinding = resolveCurrentProfessionBookItemBindingsV1(bindingState)
+    .find(row => row.itemId === input.bookItem.id);
+  if (!currentBinding) return null;
+  const bookLibrary = world.professionBookLibrary;
+  const professionLibrary = world.professionDefinitionLibrary;
+  if (!bookLibrary || !professionLibrary) {
+    throw new Error('PROFESSION_BOOK_STUDY_RECEIPT_CATALOG_CONTEXT_MISSING');
+  }
+  const identity = professionBookStudyReceiptIdentity(
+    input.characterId, input.bookItem.id, input.learningSourceId,
+  );
+  const ledger = world.professionBookStudyReceiptLedger || createEmptyProfessionBookStudyReceiptLedgerV1();
+  const next = appendProfessionBookStudyReceiptV1(ledger, {
+    expectedRevision: ledger.revision,
+    requestId: identity.requestId,
+    sourceEventId: identity.sourceEventId,
+    characterId: input.characterId,
+    actorCharacterId: input.characterId,
+    bookItem: input.bookItem,
+    learningSourceId: input.learningSourceId,
+    abilityId: input.abilityId,
+    startedAtWorldHours: input.startedAtWorldHours,
+    completedAtWorldHours: input.completedAtWorldHours,
+    studyHours: input.studyHours,
+  }, {
+    bookItemBindingState: bindingState,
+    bookLibrary,
+    professionLibrary,
+  });
+  useWorldStore.setState({ professionBookStudyReceiptLedger: next });
+  const readback = useWorldStore.getState().professionBookStudyReceiptLedger;
+  const errors = validateProfessionBookStudyReceiptLedgerV1(readback, {
+    bookItemBindingState: bindingState, bookLibrary, professionLibrary,
+  });
+  if (errors.length || !readback.records.some(row =>
+    row.requestId === identity.requestId && row.learningSourceId === input.learningSourceId
+      && row.abilityId === input.abilityId && row.characterId === input.characterId)) {
+    throw new Error('PROFESSION_BOOK_STUDY_RECEIPT_AUTHORITATIVE_READBACK_MISMATCH:' + errors.join('|'));
+  }
+  return identity.requestId;
+}
+
+function assertBoundProfessionBookStudyReceipt(input: {
+  characterId: string; bookItem: Item; learningSourceId: string; abilityId: string;
+}): void {
+  if (input.bookItem.type !== ItemType.PROFESSION_BOOK) return;
+  const world = useWorldStore.getState();
+  const bindingState = world.professionBookItemBindingState;
+  if (!bindingState || !resolveCurrentProfessionBookItemBindingsV1(bindingState)
+    .some(row => row.itemId === input.bookItem.id)) return;
+  const identity = professionBookStudyReceiptIdentity(
+    input.characterId, input.bookItem.id, input.learningSourceId,
+  );
+  const receipt = world.professionBookStudyReceiptLedger?.records.find(row =>
+    row.requestId === identity.requestId && row.characterId === input.characterId
+      && row.learningSourceId === input.learningSourceId && row.abilityId === input.abilityId);
+  if (!receipt) throw new Error('PROFESSION_BOOK_STUDY_RECEIPT_FINAL_READBACK_MISSING');
+}
+
 export async function studyAbilityBook(characterIdentifier: string, bookId: string): Promise<AbilityRecord> {
   const character = findCharacter(characterIdentifier);
   const book = assertOwnedBook(bookId, character.characterId!);
@@ -1040,6 +1155,7 @@ export async function studyAbilityBook(characterIdentifier: string, bookId: stri
   if (!validation.ok) throw new Error(validation.error || '技能学习条件不满足。');
   const studyDays = calculateBookReadingTime(character, definition.bookTier, definition.qualityTier);
   assertAliveForTimedAction(character, studyDays * 24);
+  const studyStartedAtWorldHours = useGameStore.getState().gameTimeInHours;
   return runAbilityCommand({
     commandType: 'ability.skill.learn', actorId: character.characterId!, targetId: character.characterId,
     origin: 'ability:book-study',
@@ -1075,6 +1191,18 @@ export async function studyAbilityBook(characterIdentifier: string, bookId: stri
       if (isTechniqueProgressionCategory(abilityReadback.category)) {
         resolveAndValidateTechniqueAbilityReference(useWorldStore.getState().techniqueLibrary || [], abilityReadback);
       }
+      const learningSource = abilityReadback.learningSources?.find(row =>
+        row.kind === 'book' && row.sourceId === bookId);
+      if (!learningSource) throw new Error('BOOK_STUDY_LEARNING_SOURCE_READBACK_MISSING');
+      appendBoundProfessionBookStudyReceipt({
+        characterId: current.characterId!,
+        bookItem: currentBook,
+        learningSourceId: learningSource.id,
+        abilityId: abilityReadback.id,
+        startedAtWorldHours: studyStartedAtWorldHours,
+        completedAtWorldHours: useGameStore.getState().gameTimeInHours,
+        studyHours: studyDays * 24,
+      });
       return abilityReadback;
     },
   });
