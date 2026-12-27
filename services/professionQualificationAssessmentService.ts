@@ -94,6 +94,9 @@ export async function recordProfessionQualificationAssessmentV1(
       const next = appendProfessionQualificationAssessmentEventV1(
         latest.state, { ...input, nowWorldHours: latest.nowWorldHours }, latest.context,
       );
+      if (JSON.stringify(next) !== JSON.stringify(preview)) {
+        throw new Error('PROFESSION_QUALIFICATION_ASSESSMENT_CONTEXT_REVISION_CONFLICT');
+      }
       dependencies.setWorldState({ professionQualificationAssessmentLedger: next });
       return next;
     },
