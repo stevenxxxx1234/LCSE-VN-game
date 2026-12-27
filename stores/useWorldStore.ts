@@ -47,6 +47,7 @@ import {
     createProfessionQualificationDefinitionV1 as applyProfessionQualificationCreateV1,
     createProfessionQualificationDefinitionsBulkV1 as applyProfessionQualificationBulkCreateV1,
     updateProfessionQualificationDefinitionV1 as applyProfessionQualificationUpdateV1,
+    activateProfessionQualificationDefinitionV1 as applyProfessionQualificationActivationV1,
     duplicateProfessionQualificationDefinitionV1 as applyProfessionQualificationDuplicateV1,
     retireProfessionQualificationDefinitionV1 as applyProfessionQualificationRetireV1,
     validateProfessionQualificationLibraryStateV1,
@@ -172,6 +173,9 @@ interface WorldState {
     }) => Promise<ProfessionQualificationLibraryStateV1>;
     retireProfessionQualificationDefinition: (input: {
         qualificationId: string; expectedVersion: number; retiredAtWorldHours: number;
+    }) => Promise<ProfessionQualificationLibraryStateV1>;
+    activateProfessionQualificationDefinition: (input: {
+        qualificationId: string; expectedVersion: number; actorCharacterId: string; activatedAtWorldHours: number;
     }) => Promise<ProfessionQualificationLibraryStateV1>;
     professionCourseLibrary: ProfessionCourseLibraryStateV1;
     /** PRE-09/V514 authoritative course Offering/Session world state; absent legacy data hydrates empty. */
@@ -1486,6 +1490,29 @@ export const useWorldStore = create<WorldState>()(
                 { qualificationId: input.qualificationId, expectedVersion: input.expectedVersion, retiredVersion: input.expectedVersion + 1 },
                 (state, professions) => applyProfessionQualificationRetireV1({ state, professions, ...input }),
             ),
+
+            activateProfessionQualificationDefinition: async input => {
+                const applyActivation = (state: ProfessionQualificationLibraryStateV1,
+                    professions: ReturnType<typeof resolveCurrentProfessionDefinitionCatalogV1>) => {
+                    const liveStore = useCharacterStore.getState();
+                    if (!input.actorCharacterId || liveStore.protagonistId !== input.actorCharacterId) {
+                        throw new Error('PROFESSION_QUALIFICATION_LIBRARY_ACTIVATION_APPROVER_NOT_PROTAGONIST');
+                    }
+                    const actor = liveStore.getAllCharacters().find(row => row.characterId === input.actorCharacterId);
+                    if (!actor || actor.lifeStatus !== 'alive') {
+                        throw new Error('PROFESSION_QUALIFICATION_LIBRARY_ACTIVATION_APPROVER_NOT_ALIVE');
+                    }
+                    return applyProfessionQualificationActivationV1({ state, professions, ...input });
+                };
+                return commitProfessionQualificationLibraryMutation(
+                    get, set, 'world.profession-qualification-library.activate',
+                    'world-store:profession-qualification:activate',
+                    { qualificationId: input.qualificationId, expectedVersion: input.expectedVersion,
+                        actorCharacterId: input.actorCharacterId, activatedAtWorldHours: input.activatedAtWorldHours,
+                        nextVersion: input.expectedVersion + 1 },
+                    applyActivation,
+                );
+            },
 
 
             createProfessionCourseDefinition: async input => commitProfessionCourseLibraryMutation(
