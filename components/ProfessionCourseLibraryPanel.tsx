@@ -12,6 +12,7 @@ import {
 } from '../domain/professionCourseCatalog';
 import { resolveCurrentProfessionDefinitionCatalogV1 } from '../domain/professionDefinitionLibrary';
 import { useWorldStore } from '../stores/useWorldStore';
+import { useCharacterStore } from '../stores/useCharacterStore';
 import { useGameStore } from '../stores/useGameStore';
 
 interface Props { onClose: () => void; }
@@ -26,6 +27,8 @@ const ProfessionCourseLibraryPanel: React.FC<Props> = ({ onClose }) => {
   const updateCourse = useWorldStore(state => state.updateProfessionCourseDefinition);
   const duplicateCourse = useWorldStore(state => state.duplicateProfessionCourseDefinition);
   const retireCourse = useWorldStore(state => state.retireProfessionCourseDefinition);
+  const activateCourse = useWorldStore(state => state.activateProfessionCourseDefinition);
+  const protagonistId = useCharacterStore(state => state.protagonistId);
   const worldHours = useGameStore(state => state.gameTimeInHours || 0);
 
   const [professionFilter, setProfessionFilter] = useState('');
@@ -298,6 +301,17 @@ const ProfessionCourseLibraryPanel: React.FC<Props> = ({ onClose }) => {
     });
   }, '课程定义已退役；历史版本与既有完成凭证未被删除。');
 
+  const activateSelected = () => run(async () => {
+    if (!selected) throw new Error('请先选择一项职业课程定义。');
+    if (!protagonistId) throw new Error('当前主角身份不可用，无法审批激活。');
+    return activateCourse({
+      courseId: selected.id,
+      expectedVersion: selected.definitionVersion,
+      actorCharacterId: protagonistId,
+      activatedAtWorldHours: worldHours,
+    });
+  }, '职业课程定义已由主角审批激活；原版本与既有课程回执保持不变。');
+
   const validationFailed = validationErrors.length > 0;
 
   return (
@@ -440,11 +454,20 @@ const ProfessionCourseLibraryPanel: React.FC<Props> = ({ onClose }) => {
                     <h3 className="text-sm font-semibold text-white">{selected.displayName}</h3>
                     <p className="text-[9px] text-gray-500">{selected.id} · v{selected.definitionVersion} · {selected.lifecycle}</p>
                   </div>
-                  <button type="button" disabled={busy || validationFailed || selected.lifecycle === 'retired'}
-                    onClick={() => void retireSelected()}
-                    className="rounded border border-amber-800 px-3 py-1.5 text-[10px] text-amber-200 disabled:opacity-40">
-                    退役（保留历史）
-                  </button>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {(selected.lifecycle === 'draft' || selected.lifecycle === 'proposed') && (
+                      <button type="button" disabled={busy || validationFailed || !protagonistId}
+                        onClick={() => void activateSelected()}
+                        className="rounded border border-emerald-700 px-3 py-1.5 text-[10px] text-emerald-200 disabled:opacity-40">
+                        主角审批激活
+                      </button>
+                    )}
+                    <button type="button" disabled={busy || validationFailed || selected.lifecycle === 'retired'}
+                      onClick={() => void retireSelected()}
+                      className="rounded border border-amber-800 px-3 py-1.5 text-[10px] text-amber-200 disabled:opacity-40">
+                      退役（保留历史）
+                    </button>
+                  </div>
                 </div>
                 <textarea rows={18} value={editorJson} onChange={event => setEditorJson(event.target.value)}
                   spellCheck={false}
