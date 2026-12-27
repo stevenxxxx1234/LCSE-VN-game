@@ -188,7 +188,7 @@ export const ProfessionQualificationAssessmentPanel: React.FC<Props> = ({ onClos
                 <label key={row.reviewerCharacterId} className="flex items-center gap-2 text-xs text-gray-200">
                   <input type="checkbox" checked={reviewerIds.includes(row.reviewerCharacterId)} onChange={event => setReviewerIds(current => event.target.checked
                     ? [...new Set([...current, row.reviewerCharacterId])]
-                    : current.filter(id => id !== row.reviewerCharacterId)} />
+                    : current.filter(id => id !== row.reviewerCharacterId))} />
                   <span>{row.characterName} · {row.roleKinds.join('/')}{row.positionTiers.length ? ` · 职位阶 ${row.positionTiers.join('/')}` : ''}</span>
                 </label>
               ))}
