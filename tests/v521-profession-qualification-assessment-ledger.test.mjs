@@ -239,6 +239,11 @@ assert.throws(() => ledger.appendProfessionQualificationAssessmentEventV1(empty,
 }, context), /INPUT_INVALID/u, 'non-string assessment IDs fail closed');
 assert.throws(() => ledger.appendProfessionQualificationAssessmentEventV1(empty, {
   ...input,
+  evidenceReferenceIds: ['Cthulhu-paper:v521'],
+}, context), /WORLD_CONTENT_POLICY_VIOLATION/u,
+'global content prohibitions also apply to assessment evidence reference strings');
+assert.throws(() => ledger.appendProfessionQualificationAssessmentEventV1(empty, {
+  ...input,
   reviewerCharacterIds: [managerId, managerId],
 }, context), /REVIEWERS_INVALID/u);
 
