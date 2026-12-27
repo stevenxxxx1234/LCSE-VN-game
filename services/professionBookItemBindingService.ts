@@ -28,6 +28,7 @@ function readContext(actorCharacterId: string): BindingContext {
   const characters = characterState.getAllCharacters();
   const actors = characters.filter(row => row.characterId === actorCharacterId);
   if (actors.length !== 1) throw new Error('PROFESSION_BOOK_ITEM_BINDING:ACTOR_NOT_UNIQUE');
+  if (actors[0].lifeStatus !== 'alive') throw new Error('PROFESSION_BOOK_ITEM_BINDING:ACTOR_NOT_ALIVE');
   const inventory = useInventoryStore.getState().inventory;
   const characterInventories = useCharacterInventoryStore.getState().inventories;
   const systemInventory = useSystemInventoryStore.getState().inventory;
