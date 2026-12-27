@@ -1,9 +1,11 @@
 import type { Character, Country } from '../types';
+import '../domain/v493ModelExtensions';
+import '../domain/v511ModelExtensions';
 import {
   resolveCurrentProfessionDefinitionCatalogV1,
   type ProfessionDefinitionLibraryStateV1,
-  type ProfessionDefinitionV1,
 } from './professionDefinitionLibrary';
+import type { ProfessionDefinitionV1 } from './professionDefinitionCatalog';
 import {
   resolveCurrentProfessionQualificationCatalogV1,
   type ProfessionQualificationLibraryStateV1,
