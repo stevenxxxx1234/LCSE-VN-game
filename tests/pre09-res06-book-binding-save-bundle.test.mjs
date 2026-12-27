@@ -54,11 +54,11 @@ try{
   const legacy=save.validateSaveBundle(makeBundle({}));
   assert.equal(legacy.ok,true,legacy.error||'Legacy WorldState without RES-06 field remains backward compatible');
   assert.throws(()=>makeBundle({professionBookItemBindingState:{...bound,revision:bound.revision+1}}),
-    /professionBookItemBindingState invalid/);
+    /professionBookItemBindingState 字段格式无效/);
   const corrupted=structuredClone(bound);
   corrupted.records[0].itemFingerprint='not-a-fingerprint';
   assert.throws(()=>makeBundle({professionBookItemBindingState:corrupted}),
-    /professionBookItemBindingState invalid/);
+    /professionBookItemBindingState 字段格式无效/);
   const store=require('node:fs').readFileSync(new URL('../stores/useWorldStore.ts',import.meta.url),'utf8');
   assert.ok(store.includes('professionBookItemBindingState: createEmptyProfessionBookItemBindingStateV1()'),
     'WorldStore must initialize an empty ledger for new worlds and legacy hydration defaults');
