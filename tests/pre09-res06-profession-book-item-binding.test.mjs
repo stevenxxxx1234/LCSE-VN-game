@@ -114,6 +114,16 @@ const rebound=binding.bindProfessionBookItemV1({state:unbound,bookLibrary:bookAc
 assert.equal(rebound.records.at(-1).bindingVersion,3);
 assert.equal(binding.resolveCurrentProfessionBookItemBindingsV1(rebound).length,1);
 assert.deepEqual(binding.validateProfessionBookItemBindingStateV1(rebound,bookActiveState,professionActive),[]);
+const revisedBookLibrary=books.updateProfessionBookDefinitionV1({state:bookActiveState,professions:professionActive,
+  definitionId:bookId,expectedVersion:2,candidate:{...activeBook,definitionVersion:3,displayName:'更新后的职业教材',lifecycle:'draft'},
+  source:'manual',updatedAtWorldHours:10});
+assert.deepEqual(binding.validateProfessionBookItemBindingStateV1(rebound,revisedBookLibrary,professionActive),[],
+  'a later catalog revision must not invalidate the lifecycle facts captured when the physical book was bound');
+const unboundAfterBookRevision=binding.unbindProfessionBookItemV1({state:rebound,bookLibrary:revisedBookLibrary,
+  professionLibrary:professionActive,itemId:physicalBook.id,expectedBindingVersion:3,
+  actorCharacterId:actorId,unboundAtWorldHours:11});
+assert.equal(unboundAfterBookRevision.records.at(-1).changeKind,'unbind');
+assert.deepEqual(binding.validateProfessionBookItemBindingStateV1(unboundAfterBookRevision,revisedBookLibrary,professionActive),[]);
 const timeRegression=structuredClone(rebound);
 timeRegression.records[1].createdAtWorldHours=4;
 assert.ok(binding.validateProfessionBookItemBindingStateV1(timeRegression,bookActiveState,professionActive)
