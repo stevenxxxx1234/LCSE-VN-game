@@ -111,7 +111,7 @@ assert.match(read('components/InventoryScreen.tsx'), /onRename=\{ownerCharacterI
 // RES-06 identity links follow transfers/recycling, but physical-book instances
 // cannot be silently destroyed while a binding still points at them.
 const itemTransactions=read('services/itemTransactionService.ts');
-const section=(start,end)=>itemTransactions.slice(itemTransactions.indexOf(start),itemTransactions.indexOf(end));
+const section=(start,end)=>{const from=itemTransactions.indexOf(start);const to=itemTransactions.indexOf(end,from+start.length);return itemTransactions.slice(from,to<0?itemTransactions.length:to);};
 const cleanup=section('export async function cleanupSystemItem','export async function sellItem');
 const sale=section('export async function sellItem','export async function craftItem');
 const crafting=section('export async function craftItem','export async function');
