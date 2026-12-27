@@ -42,7 +42,7 @@ export interface ProfessionBookEnrollmentEvidenceResolutionV1 {
 
 const ID = /^[a-zA-Z0-9][a-zA-Z0-9._:-]{2,119}$/u;
 const ACTOR_ID = /^[a-zA-Z0-9][a-zA-Z0-9._:-]{2,159}$/u;
-const FINGERPRINT = /^[a-f0-9]{8}$/u;
+const FINGERPRINT = /^[a-f0-9]{16}$/u;
 function clone<T>(value:T):T { return structuredClone(value); }
 function stable(value: unknown): string {
   if (value === null || typeof value !== 'object') return JSON.stringify(value);
@@ -52,11 +52,14 @@ function stable(value: unknown): string {
     .map(key => JSON.stringify(key) + ':' + stable(row[key])).join(',') + '}';
 }
 function hash(value: string): string {
-  let result = 0x811c9dc5;
+  // 64-bit FNV-1a is a deterministic corruption/mutation fingerprint, not
+  // an authentication primitive. Authorization remains a WorldStore concern.
+  const mask = 0xffffffffffffffffn;
+  let result = 0xcbf29ce484222325n;
   for (let index = 0; index < value.length; index += 1) {
-    result = Math.imul(result ^ value.charCodeAt(index), 0x01000193) >>> 0;
+    result = ((result ^ BigInt(value.charCodeAt(index))) * 0x100000001b3n) & mask;
   }
-  return result.toString(16).padStart(8, '0');
+  return result.toString(16).padStart(16, '0');
 }
 export function fingerprintProfessionBookPhysicalItemV1(item: Item): string {
   if (!item || typeof item !== 'object' || typeof item.id !== 'string' || !ID.test(item.id)
@@ -137,6 +140,9 @@ export function validateProfessionBookItemBindingStateV1(
     rows.forEach((row,index)=>{
       if (row.bindingVersion !== index + 1) errors.push('PROFESSION_BOOK_ITEM_BINDING:VERSION_GAP:' + itemId);
       const previous = rows[index-1];
+      if (previous && row.createdAtWorldHours < previous.createdAtWorldHours) {
+        errors.push('PROFESSION_BOOK_ITEM_BINDING:WORLD_TIME_REGRESSION:' + itemId);
+      }
       if (row.changeKind === 'bind') {
         if (active) errors.push('PROFESSION_BOOK_ITEM_BINDING:ITEM_ALREADY_BOUND:' + itemId);
         const book = exactBook(bookLibrary,row.bookDefinitionId,row.bookDefinitionVersion);
