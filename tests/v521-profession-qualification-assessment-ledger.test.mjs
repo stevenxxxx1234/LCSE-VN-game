@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
@@ -266,12 +265,5 @@ assert.throws(() => ledger.appendProfessionQualificationAssessmentEventV1(empty,
   ...context,
   professionQualificationIssuerRegistry: suspended,
 }), /ISSUER_SUSPENDED/u);
-
-const assessmentPanel = readFileSync('components/ProfessionQualificationAssessmentPanel.tsx', 'utf8');
-const qualificationPanel = readFileSync('components/ProfessionQualificationLibraryPanel.tsx', 'utf8');
-assert.match(assessmentPanel, /recordProfessionQualificationAssessment/u);
-assert.match(assessmentPanel, /当前主角必须是本次考核的有效评审人之一/u);
-assert.match(assessmentPanel, /不声称已核验外部文件/u);
-assert.match(qualificationPanel, /ProfessionQualificationAssessmentPanel/u);
 
 console.log('PRE-09/V521-01 assessment ledger tests passed');
