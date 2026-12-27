@@ -98,6 +98,11 @@ export async function recordProfessionQualificationAssessmentV1(
         throw new Error('PROFESSION_QUALIFICATION_ASSESSMENT_CONTEXT_REVISION_CONFLICT');
       }
       dependencies.setWorldState({ professionQualificationAssessmentLedger: next });
+      const writeReadback = dependencies.getWorldState().professionQualificationAssessmentLedger
+        || createEmptyProfessionQualificationAssessmentLedgerV1();
+      if (JSON.stringify(writeReadback) !== JSON.stringify(next)) {
+        throw new Error('PROFESSION_QUALIFICATION_ASSESSMENT_WRITE_READBACK_MISMATCH');
+      }
       return next;
     },
   );
