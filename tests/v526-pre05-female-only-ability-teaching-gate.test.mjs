@@ -37,4 +37,14 @@ assert.match(characterScreen, /disabled=\{!!busyKey \|\| !teachingTargetId \|\| 
 assert.match(characterScreen, /disabled=\{!!busyKey \|\| !abilityAllowedByGender\}[\s\S]*?actionHandler\.trainAbility/,
   'the UI training action is blocked for ineligible characters');
 
+const combatPanelStart = characterScreen.indexOf('const CombatRoundPanel:');
+const combatPanelEnd = characterScreen.indexOf('const ProfessionPanel:', combatPanelStart);
+assert.ok(combatPanelStart >= 0 && combatPanelEnd > combatPanelStart, 'combat selection panel boundary must remain identifiable');
+const combatPanel = characterScreen.slice(combatPanelStart, combatPanelEnd);
+assert.match(combatPanel, /const femaleOnly = ability\.femaleOnly === true \|\| dualMarked[\s\S]*?const femaleNpcOnly = ability\.femaleNpcOnly === true \|\| dualMarked[\s\S]*?const genderEligible = \(!femaleOnly \|\| isFemaleSex\(character\.gender\)\)[\s\S]*?!isProtagonist && isFemaleSex\(character\.gender\)/,
+  'combat ability options must filter female-only and female-NPC-only skills by gender and protagonist identity before rendering');
+assert.match(combatPanel, /if \(selectedAbilityId && !combatAbilities\.some\(ability => ability\.id === selectedAbilityId\)\)[\s\S]*?setSelectedAbilityId\(''\)/,
+  'a previously selected female-only combat ability is cleared when the actor becomes ineligible');
+
+
 console.log('PRE-05/V526-01 female-only ability teaching actor gate — PASS');
