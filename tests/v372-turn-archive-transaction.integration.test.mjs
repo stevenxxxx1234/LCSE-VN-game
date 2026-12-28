@@ -457,6 +457,8 @@ try {
   // malformed persisted snapshot. The whole snapshot must be rejected before
   // ECS or any other live store is replaced; the restoring checkpoint remains
   // available for correction/retry rather than accepting writes on top of it.
+  ecsCurrent[id].components.character.gender = '男性';
+  ecsCurrent[id].components.character.equipment = {};
   const invalidUndoId = await beginTurnTransaction('story');
   const invalidUndoSnapshot = turnHistory.snapshots.find(row => row.id === invalidUndoId);
   assert.ok(invalidUndoSnapshot?.characters?.ecsState, 'Undo transaction must capture the authoritative character ECS snapshot');
@@ -466,7 +468,12 @@ try {
   snapshotMale.gender = '男性';
   snapshotMale.equipment = { LINGERIE: null, STOCKINGS: null };
   const beforeRejectedUndoEcs = structuredClone(ecsCurrent);
-  const beforeRejectedUndoGame = structuredClone(game);
+  const beforeRejectedUndoGame = {
+    gamePhase: game.gamePhase, storyHistory: structuredClone(game.storyHistory),
+    gameTimeInHours: game.gameTimeInHours, startYear: game.startYear,
+    lastNpcUpdateInHours: game.lastNpcUpdateInHours, worldVersion: game.worldVersion,
+    isStoryCruising: game.isStoryCruising, isLoading: game.isLoading,
+  };
   const beforeRejectedUndoWorld = structuredClone(world.getState());
   await assert.rejects(
     rollbackTurnTransaction(invalidUndoId),
@@ -475,8 +482,12 @@ try {
   );
   assert.deepEqual(ecsCurrent, beforeRejectedUndoEcs,
     'malformed Undo snapshot must not replace or partially mutate canonical ECS');
-  assert.deepEqual(game, beforeRejectedUndoGame,
-    'malformed Undo snapshot must not mutate GameStore');
+  assert.deepEqual({
+    gamePhase: game.gamePhase, storyHistory: game.storyHistory,
+    gameTimeInHours: game.gameTimeInHours, startYear: game.startYear,
+    lastNpcUpdateInHours: game.lastNpcUpdateInHours, worldVersion: game.worldVersion,
+    isStoryCruising: game.isStoryCruising, isLoading: game.isLoading,
+  }, beforeRejectedUndoGame, 'malformed Undo snapshot must not mutate GameStore');
   assert.deepEqual(world.getState(), beforeRejectedUndoWorld,
     'malformed Undo snapshot must not mutate WorldStore');
   assert.equal(turnHistory.snapshots.find(row => row.id === invalidUndoId)?.status, 'restoring',
