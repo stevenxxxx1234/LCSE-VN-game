@@ -397,7 +397,8 @@ const serviceModules = {
   './aiService': aiService,
   './storyArchiveRepository': storyArchiveRepository,
   './validatorService': {
-    async validateAndSanitize(text) {
+    // actionHandler validates cruise candidates synchronously before committing.
+    validateAndSanitize(text) {
       return { isValid: true, sanitizedText: String(text ?? ''), errors: [] };
     },
   },
