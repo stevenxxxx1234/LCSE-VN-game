@@ -418,7 +418,7 @@ const serviceModules = {
     executeNpcBookStudyDuringWorldTick: noop,
     executeNpcPracticeDuringWorldTick: noop,
   },
-  './npcJobSearchService': { discoverNpcJobOpenings: async () => [] },
+  './npcJobSearchService': { discoverNpcJobOpenings: () => ({ verdict: 'NO_MATCH', candidates: [], rejectedCount: 0, reason: 'PRE11_FIXTURE_NO_OPENINGS' }) },
   './npcJobApplicationService': { submitNpcJobApplication: noop },
   './npcJobEmployerReviewService': { reviewNpcJobApplicationDuringWorldTick: noop },
   './characterLifecycle': genericModule,
