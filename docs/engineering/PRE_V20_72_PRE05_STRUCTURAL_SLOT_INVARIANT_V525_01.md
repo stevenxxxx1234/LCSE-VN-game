@@ -43,12 +43,16 @@ This is a real structural gap, not a UI visibility issue.
 - V526 tests teaching actor preflight/mutate, recipient learning, insight-option exclusion, combat option filtering/stale-selection clearing, and female-only item Equip hiding for non-female owners. Transfer and sale remain available.
 - Existing V411 marker/use/equip/transfer and V336—V342 NPC learning/practice/book-study, V496—V498 dual-cultivation scene rules/UI remain in the acceptance matrix.
 
-## 5. Remaining acceptance work (PRE-05 stays OPEN)
+## 5. Acceptance closure
 
-- Run #1337 must execute the V367 actual CharacterStore hydration integration on the latest test HEAD and complete the full PRE workflow with no failures.
-- The SaveBundle path has actual canonicalization rejection plus a source-order assertion that import validation precedes all backup/barrier/replacement work; no standalone mocked importFullSave mutation harness was added because the production preflight boundary is explicit and the invalid bundle is rejected before the dynamic import/write path.
-- The Undo path has both direct contract rejection and real TurnTransaction rollback rejection/retry integration.
-- Preserve existing female-NPC/non-protagonist/charm >= 70 equipment policy, male protagonist role as the dedicated dual-cultivation scene counterpart, legacy femaleOnly missing-marker compatibility, and item transfer/sale semantics.
+All acceptance gates for the audited PRE-05 scope are complete:
+
+- CharacterStore IndexedDB hydration rejects the actual canonical LINGERIE enum key for a male character and preserves the pre-existing ECS map (V367 integration).
+- SaveBundle canonicalization rejects null-valued forbidden keys; importFullSave validation is pinned before save barrier, backup reads and replacement commit.
+- TurnSnapshot contract rejects both canonical female-only keys; real rollback rejects malformed snapshot before ECS/GameStore/WorldStore replacement, retains the restoring checkpoint/lock, and succeeds after the test repairs the snapshot (V372 integration).
+- Female-only item marker/use/equip/transfer compatibility, NPC learning/practice/book-study, dual-cultivation scene rules/UI, ability learning/use/equip/teach/combat and insight option gates all pass their existing and new regression tests.
+- No generic consumable execution service exists; no consumable mechanic was invented. This is a deliberate scope boundary, not an unclosed implementation gap.
+- Existing female-NPC/non-protagonist/charm >= 70 equipment policy, male protagonist role as dedicated dual-cultivation scene counterpart, legacy missing-marker compatibility, and item transfer/sale semantics are preserved.
 
 ## 6. Related ability-access and UI closure (V526-01)
 
@@ -56,7 +60,12 @@ The audit found a `teachAbility` bypass: recipient learning eligibility was chec
 
 ## 7. CI evidence, unit closure and deduplication
 
-- GitHub Actions Run #1336 (52345935748) completed successfully on HEAD 3151cd7203dbd05bef49447c103c7907ad4ef66cd603af0a9ae6460f4d6d459e: TypeScript check, production build, 168 steps, zero failures/cancellations. V525 structural, V372 Undo integration and V526 ability/item UI steps passed.
-- Run #1336 did not include the modified V367 hydration integration step; the workflow was corrected in commit e1310883a6750822c87766940541534486e7bdb4be4e04dcc041685505df532f and Run #1337 is pending. Therefore no PRE-05 closure is claimed yet.
+- GitHub Actions Run #1342 (52348719305) completed successfully on exact HEAD 034cc837694f8988a179e3aeb93138dcf78d6d5b1e5b2da9c171d40e24cdb459.
+- 169 workflow steps completed; zero failures and zero cancellations. Full TypeScript check and production build passed.
+- The same run passed V367 actual CharacterStore IndexedDB hydration, V525-01 structural slot invariant, V372 actual Undo rejection/recovery integration, V526-01 female-only ability/item UI gate, and all PRE-01—PRE-12 regression gates in this workflow.
 
-Closure registry (do not duplicate): V411 = femaleOnly item marker/use/equip/transfer rules; PRE-05/STRUCT-SLOT-01 (V525-01) = character equipment slot structure and persistence/restore boundaries; PRE-05/ABILITY-INTERACTION-01 (V526-01) = female-only ability actor/recipient and UI interaction gates. These units are distinct and must not be re-created in parallel.
+Closure registry (do not duplicate):
+- V411 = femaleOnly item marker/use/equip/transfer rules.
+- PRE-05/STRUCT-SLOT-01 (V525-01) = character equipment slot structure and persistence/restore boundaries.
+- PRE-05/ABILITY-INTERACTION-01 (V526-01) = female-only ability actor/recipient and UI interaction gates.
+All three are closed; PRE-05 is CLOSED. Do not recreate these units unless a new, separately evidenced bypass is found.
