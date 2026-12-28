@@ -3,6 +3,7 @@ import fs from 'node:fs';
 
 const source = fs.readFileSync(new URL('../services/abilityService.ts', import.meta.url), 'utf8');
 const characterScreen = fs.readFileSync(new URL('../components/CharacterScreen.tsx', import.meta.url), 'utf8');
+const inventoryScreen = fs.readFileSync(new URL('../components/InventoryScreen.tsx', import.meta.url), 'utf8');
 const start = source.indexOf('export async function teachAbility(');
 const end = source.indexOf('\n}', start);
 assert.ok(start >= 0 && end > start, 'teachAbility service entry point must remain identifiable');
@@ -45,6 +46,14 @@ assert.match(combatPanel, /const femaleOnly = ability\.femaleOnly === true \|\| 
   'combat ability options must filter female-only and female-NPC-only skills by gender and protagonist identity before rendering');
 assert.match(combatPanel, /if \(selectedAbilityId && !combatAbilities\.some\(ability => ability\.id === selectedAbilityId\)\)[\s\S]*?setSelectedAbilityId\(''\)/,
   'a previously selected female-only combat ability is cleared when the actor becomes ineligible');
+
+assert.match(inventoryScreen, /femaleOnlyEquipAllowed = item\.femaleOnly !== true \|\| isFemaleSex\(equipmentOwner\?\.gender\)/,
+  'female-only equipment action eligibility is derived from the actual equipment owner, including the protagonist');
+assert.match(inventoryScreen, /const canEquip = onEquip && femaleOnlyEquipAllowed && \(/,
+  'the Equip action is not rendered for a non-female owner of a female-only item');
+assert.match(inventoryScreen, /actionHandler\.transferItem\(item\.id, ownerCharacterId/,
+  'female-only ownership transfer remains independently available and is not coupled to use/equip eligibility');
+
 
 
 console.log('PRE-05/V526-01 female-only ability teaching actor gate — PASS');
