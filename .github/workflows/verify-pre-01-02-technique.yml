@@ -645,6 +645,9 @@ jobs:
       - name: Run PRE-05 V525-01 structural female-only equipment slot invariant
         run: npm run test:v525-pre05-female-only-slot-structural-invariant
 
+      - name: Run PRE-05 V525-01 actual TurnTransaction Undo rejection and recovery integration
+        run: npm run test:v372-turn-archive-transaction
+
       # V526 also covers the character-screen insight, training, teaching and combat option gates.
       - name: Run PRE-05 V526-01 female-only ability teaching actor gate
         run: npm run test:v526-pre05-female-only-ability-teaching-gate
