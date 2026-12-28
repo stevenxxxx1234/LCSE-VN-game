@@ -40,6 +40,7 @@ import { createGameCommand, gameCommandExecutor, type GameCommandType } from '..
 import { useGameStore } from './useGameStore';
 import { assertAuthoritativeWriteContext } from '../domain/authoritativeWriteContext';
 import { findCharacterOrganizationReferenceBlockers } from '../domain/factionOrganizationStructureRules';
+import { assertFemaleOnlyEquipmentSlotShape } from '../domain/characterEquipmentSlotRules';
 
 const SAVE_GAME_KEY = 'visualNovelCharacterState_v10'; // Version bump for new data structures
 
@@ -140,6 +141,7 @@ export const useCharacterStore = create<CharacterState>()(
                 characterInput = { ...characterInput, gender: genderCanon };
                 
                 let merged = { ...baseChar, ...characterInput, gender: genderCanon } as Partial<Character>;
+                assertFemaleOnlyEquipmentSlotShape(merged);
                 merged.affinities = normalizeAffinityRecords(merged.affinities);
                 // Scan every textual leaf, including nested generated profile fields,
                 // before any derived calculation or ECS write.
