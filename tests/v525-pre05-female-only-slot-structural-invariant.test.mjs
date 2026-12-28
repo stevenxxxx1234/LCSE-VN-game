@@ -7,6 +7,11 @@ const rules = require('../.test-build/domain/characterEquipmentSlotRules.js');
 const { ecsManager } = require('../.test-build/services/ecsManager.js');
 const { createSaveBundle } = require('../.test-build/domain/saveBundleContract.js');
 const { validateTurnSnapshotShape } = require('../.test-build/services/turnSnapshotContract.js');
+const fs = require('node:fs');
+
+const storeSource = fs.readFileSync(new URL('../stores/useCharacterStore.ts', import.meta.url), 'utf8');
+assert.ok(storeSource.includes('assertFemaleOnlyEquipmentSlotShape(merged)'),
+  'the authoritative CharacterStore sanitizer must reject invalid slot fields before ECS writes');
 
 const lingerie = EquipmentSlot.LINGERIE;
 const stockings = EquipmentSlot.STOCKINGS;
