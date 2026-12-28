@@ -23,15 +23,15 @@ This section records a non-negotiable existing-gameplay constraint supplied by t
 ### Required behavior
 
 1. Female-only scope includes all dual-cultivation techniques/skills and their scene-specific interaction abilities, plus female-only items/equipment. A non-female character must not learn/use/equip/interact with them and must not be offered the corresponding interaction option. A disabled option is not an adequate substitute where the option itself must not exist.
-2. `情爱内衣` and `情爱丝袜` are separate female-only equipment slots. The slots themselves—not merely the items placed in them—must be absent from every non-eligible character's equipment presentation and character-specific equipment state. In particular, male characters and a non-female protagonist must never receive either slot or its interaction entry.
-3. Preserve the repository's current narrower eligibility contract unless a separate, explicit game-design decision authorizes a change: the existing UI exposes these two slots only for female NPCs (never the protagonist); actual equip additionally requires charm >= 70. The slot is visible but the equip action is disabled below that charm threshold. Do not silently broaden this to a female protagonist or remove the charm threshold.
+2. `情爱内衣` and `情爱丝袜` are separate female-only equipment slots. **Slot existence is a character-schema/state invariant, not a visibility or button-enabled state.** Only a female character may have these two slot fields defined in that character's equipment state. For every non-female character—including a non-female protagonist—both keys must be structurally absent: they must not be created, initialized, persisted, restored, hydrated, imported, or injected by any write path. Hiding a rendered control, disabling a button, or storing a null-valued slot does not satisfy this invariant.
+3. Preserve all independently established eligibility rules and do not infer them from UI visibility. The current code has an additional protagonist exclusion and a charm >= 70 equip gate; these are separate checks from the fundamental female-only slot-existence invariant. In particular, the protagonist exclusion must never be used to justify creating either slot for a non-female protagonist. Do not silently broaden or remove any existing protagonist/charm restriction while repairing the schema/state invariant; first trace its original game-design intent.
 4. The restriction is about use/equip/interaction eligibility, not item ownership. Existing transfer, gifting, trade and sale semantics remain separate; moving an item must not erase or relax its `femaleOnly` marker.
 5. The same character identity and unified relationship system remain authoritative across the two game modes. This PRE-05 rule must not split characters or relationship records.
 
 ### Current source evidence checked against the live feature branch
 
-- `components/CharacterScreen.tsx`: `canWearEroticAttire = !isProtagonist && isFemaleSex(character.gender)`; both `LINGERIE` and `STOCKINGS` are conditionally rendered only under this predicate. The slot controls remain visible for an eligible female NPC below the charm threshold but are disabled, preserving the existing distinction between slot visibility and equip qualification.
-- `domain/equipmentRules.ts`: `canCharacterUseEroticAttireSlots` rejects these slots unless the target has a stable character ID, is not the protagonist, is female, and has finite charm >= 70. `validateEquipRequest` also applies the shared female-only item gate.
+- `components/CharacterScreen.tsx`: `canWearEroticAttire = !isProtagonist && isFemaleSex(character.gender)` currently gates rendering of the two controls. This proves only a presentation condition; it does not prove whether the underlying character equipment state has or lacks the two slot keys. The current extra protagonist exclusion is a separate existing rule requiring intent-aware preservation/review.
+- `domain/equipmentRules.ts`: `canCharacterUseEroticAttireSlots` rejects equip requests unless the target has a stable character ID, is not the protagonist, is female, and has finite charm >= 70. This is an equip-eligibility gate, not a slot-definition/schema gate. `validateEquipRequest` also applies the shared female-only item gate.
 - `domain/itemTransaction.ts`: `planEquipItem` applies the same slot eligibility check before locating/removing the item from the character's bag, then applies `validateFemaleOnlyItemUse` before changing equipment. Failed plans preserve the source state.
 - `domain/femaleOnlyRules.ts`: only the explicit boolean `femaleOnly === true` activates the item restriction; legacy records without the marker retain their previous semantics. Malformed explicit markers are rejected by inventory normalization.
 - `domain/abilityRules.ts` and `services/abilityService.ts`: learning and dual-cultivation access checks enforce female-only/female-NPC-only flags; dual-cultivation abilities are treated as female-only and female-NPC-only. Generic direct use of dual-cultivation abilities requires the dedicated dual-scene context.
@@ -43,10 +43,35 @@ The UI and normal equip planner enforce the existing eligibility contract, but t
 
 PRE-05 closure must add evidence (and only then code if a real bypass is confirmed) for:
 - female NPC with charm >= 70: both slots exist; eligible item can be equipped;
-- female NPC below 70: slots remain visible as designed, but equip is rejected without mutation;
-- male NPC and non-female protagonist: neither slot is rendered, offered, nor retained in canonical character equipment state;
+- female NPC below 70: preserve the established slot-definition rule; the existing equip request is rejected without mutation due to the charm gate;
+- every non-female character, including male NPCs and a non-female protagonist: both slot keys are structurally absent from canonical character equipment state (not merely hidden, disabled, or set to null), across initialization, writes, hydration, import, undo, snapshots, and save/restore;
 - a crafted/legacy SaveBundle, runtime snapshot, import, undo/readback, or direct character update cannot inject either forbidden slot into a non-eligible character;
 - female-only item/ability gates cover all actual learning/use/scene-option entry points, while transfer/trade/sale and legacy-marker compatibility remain unchanged;
 - existing dual-mode, character identity, unified relationship, equipment ownership, and content-policy regression suites remain green.
 
 Do not implement a broad equipment schema rewrite or delete any equipped item as a shortcut. If a forbidden persisted slot is found, first trace its source and define a lossless, transaction-safe rejection or migration that preserves item ownership and save compatibility. This requirement is now part of PRE-05 acceptance and must be carried into the live PRE crosswalk when the unit is closed.
+
+
+## PRE-05/R3 — Corrected terminology: slot existence, not UI visibility (2026-12-29)
+
+The project owner's correction is authoritative for PRE-05 acceptance. Earlier wording that described the rule as "the two slots are displayed only for female NPCs" was imprecise and must not be used as the engineering invariant.
+
+### Normative invariant
+
+- The two dedicated equipment slots `LINGERIE` (情爱内衣) and `STOCKINGS` (情爱丝袜) are female-only **slot definitions**.
+- Only female characters may have these slot fields defined in their character-specific equipment state.
+- For every non-female character, including a non-female protagonist, both slot keys must be structurally absent. They must never be initialized, created, persisted, restored, hydrated, imported, or injected through direct store writes, Undo, or runtime snapshots.
+- "Hidden in UI", "button disabled", and "key exists with null value" are all insufficient. The invariant concerns whether the slot exists in the character's state/schema instance at all.
+- Slot existence, item equip eligibility, charm qualification, and protagonist-specific restrictions are distinct predicates. Keep them separate in code and tests. Do not use a UI predicate as proof of canonical state validity.
+- The current UI and equip rule include an additional protagonist exclusion and a charm >= 70 equip condition. Preserve these existing rules while tracing their original intent; neither permits a non-female protagonist to possess the two slot fields.
+
+### Required acceptance proof
+
+Tests must inspect the canonical character state and serialized/restored representations, not merely query rendered controls:
+1. Female character: the two dedicated slot definitions are available according to the existing game rules; existing protagonist/charm-specific equip restrictions are separately preserved until their original intent is verified.
+2. Every non-female character, explicitly including the non-female protagonist: neither `LINGERIE` nor `STOCKINGS` is an own key in its equipment state; neither key is serialized or reintroduced by hydration, legacy migration, SaveBundle restore, import, Undo, runtime snapshot, or direct store mutation.
+3. A null-valued key is still a violation for a non-female character.
+4. The test must assert structural absence (for example, own-key/property-existence checks) and readback after every authoritative write boundary. UI tests are supplementary only.
+5. Existing item ownership/transfer semantics, female-only item-use gates, dual-mode behavior, unified character identity/relationship state, and charm/protagonist rules must remain unchanged.
+
+No code change is authorized by this documentation correction alone. First trace the complete equipment-state lifecycle and verify whether any existing path actually creates forbidden keys. Only then implement the smallest transaction-safe correction with regression tests.
