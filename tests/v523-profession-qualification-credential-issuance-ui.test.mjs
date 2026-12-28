@@ -9,6 +9,8 @@ assert.match(panel, /issueProfessionQualificationCredentialV1/u,
   'the existing qualification assessment workflow must call the authoritative issuance service');
 assert.match(panel, /row\.outcome === 'passed'/u,
   'only passed assessment records can expose the issuance action');
+assert.match(panel, /candidate\.qualificationId === row\.qualificationId[\\s\\S]*?\.slice\\(-1\\)\\[0\\]\\?\.assessmentId === row\.assessmentId/u,
+  'an older passed assessment cannot expose issuance after a newer matching assessment supersedes it');
 assert.match(panel, /characterId: record\.candidateCharacterId/u);
 assert.match(panel, /professionDefinitionId: record\.professionDefinitionId/u);
 assert.match(panel, /qualificationId: record\.qualificationId/u);
