@@ -123,5 +123,11 @@ assert.ok(crafting.includes('assertNoBoundProfessionBookItems(plan.consumedMater
 assert.ok(crafting.includes('assertNoBoundProfessionBookItems(latestPlan.consumedMaterialIds)'));
 assert.ok(!recycle.includes('assertNoBoundProfessionBookItems'),'recycling moves the same item into the system pool; it does not destroy it');
 assert.ok(!transfer.includes('assertNoBoundProfessionBookItems'),'transfer preserves the physical item and its binding');
+assert.equal((cleanup.match(/assertNoBoundProfessionToolItems/g)||[]).length,2);
+assert.equal((sale.match(/assertNoBoundProfessionToolItems/g)||[]).length,2);
+assert.ok(crafting.includes('assertNoBoundProfessionToolItems(plan.consumedMaterialIds)'));
+assert.ok(crafting.includes('assertNoBoundProfessionToolItems(latestPlan.consumedMaterialIds)'));
+assert.ok(!recycle.includes('assertNoBoundProfessionToolItems'),'recycling moves the same item into the system pool; it does not destroy it');
+assert.ok(!transfer.includes('assertNoBoundProfessionToolItems'),'transfer preserves the physical item and its binding');
 
 console.log('V20.37 system inventory ownership, RES-06 destructive-operation protection, recycle, grant, permanent cleanup, duplicate prevention, save/undo wiring and UI source guards passed.');
