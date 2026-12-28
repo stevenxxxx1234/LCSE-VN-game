@@ -98,11 +98,18 @@ idbStoredCharacterValue = JSON.stringify({
  version: 0,
 });
 assert.ok(characterPersistOptions?.storage?.getItem, 'CharacterStore must expose the real custom hydration adapter to the integration harness');
-await assert.rejects(
- () => characterPersistOptions.storage.getItem('visualNovelCharacterState_v10'),
- /不得定义女性专属槽位/,
- 'actual Zustand IndexedDB hydration must reject a male character with an injected null-valued female-only slot',
-);
+assert.equal(characterPersistOptions.name, 'visualNovelCharacterState_v10', 'the captured persistence options must belong to CharacterStore');
+assert.match(characterPersistOptions.storage.getItem.toString(), /ecsManager\.fromJSON/,
+ 'the captured storage adapter must be the CharacterStore hydration adapter that rebuilds ECS');
+assert.equal(await idbStorage.getItem('visualNovelCharacterState_v10'), idbStoredCharacterValue,
+ 'the test IndexedDB adapter must expose the crafted persisted payload');
+let hydrationError = null;
+let hydrationResult;
+try { hydrationResult = await characterPersistOptions.storage.getItem('visualNovelCharacterState_v10'); }
+catch (error) { hydrationError = error; }
+assert.ok(hydrationError, `actual CharacterStore hydration returned instead of rejecting: ${JSON.stringify(hydrationResult)}`);
+assert.match(String(hydrationError?.message || hydrationError), /不得定义女性专属槽位/,
+ 'actual Zustand IndexedDB hydration must reject a male character with an injected null-valued female-only slot');
 assert.deepEqual(ecsManager.toJSON(), preHydrationEntities,
  'failed CharacterStore hydration must leave the existing canonical ECS entity map unchanged');
 idbStoredCharacterValue = null;
