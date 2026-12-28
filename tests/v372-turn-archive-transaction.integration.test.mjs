@@ -69,7 +69,7 @@ const emptyStore = (state = {}) => ({
 });
 const interaction = emptyStore({ interactionTargets: [], storyInteractionTargets: [], lastInteractionPrompt: '' });
 const emptyCatalog = () => ({ schemaVersion: 1, revision: 0, records: [] });
-const world = emptyStore({ worldEvents: [], countries: [], cultivationSystemMap: {}, worldTickRuntime: {}, professionBookItemBindingState: { schemaVersion: 1, revision: 0, records: [] }, professionDefinitionLibrary: emptyCatalog(), professionQualificationLibrary: emptyCatalog(), professionCourseLibrary: emptyCatalog(), professionBookLibrary: emptyCatalog(), professionToolLibrary: emptyCatalog(), professionFacilityLibrary: emptyCatalog(), professionJobProfileLibrary: emptyCatalog(), professionQualificationIssuerRegistry: { schemaVersion: 1, revision: 0, records: [] }, professionQualificationAssessmentLedger: { schemaVersion: 1, revision: 0, records: [] }, professionBookStudyReceiptLedger: { schemaVersion: 1, revision: 0, records: [] } });
+const world = emptyStore({ worldEvents: [], countries: [], cultivationSystemMap: {}, worldTickRuntime: {}, professionBookItemBindingState: { schemaVersion: 1, revision: 0, records: [] }, professionToolItemBindingState: { schemaVersion: 1, revision: 0, records: [] }, professionDefinitionLibrary: emptyCatalog(), professionQualificationLibrary: emptyCatalog(), professionCourseLibrary: emptyCatalog(), professionBookLibrary: emptyCatalog(), professionToolLibrary: emptyCatalog(), professionFacilityLibrary: emptyCatalog(), professionJobProfileLibrary: emptyCatalog(), professionQualificationIssuerRegistry: { schemaVersion: 1, revision: 0, records: [] }, professionQualificationAssessmentLedger: { schemaVersion: 1, revision: 0, records: [] }, professionBookStudyReceiptLedger: { schemaVersion: 1, revision: 0, records: [] } });
 const journal = emptyStore({ goals: [], rumors: [], trackedGoalId: null });
 const relations = emptyStore({ edges: {} });
 const erotic = emptyStore({ cards: {} });
@@ -94,6 +94,10 @@ const stubs = {
     createEmptyProfessionBookItemBindingStateV1: () => ({ schemaVersion: 1, revision: 0, records: [] }),
     validateProfessionBookItemBindingStateShapeV1: () => [],
     validateProfessionBookItemBindingStateV1: () => [],
+  },
+  '../domain/professionToolItemBindingRules': {
+    createEmptyProfessionToolItemBindingStateV1: () => ({ schemaVersion: 1, revision: 0, records: [] }),
+    validateProfessionToolItemBindingStateV1: () => [],
   },
   '../domain/professionJobProfileRules': { resolveProfessionDefinitionSnapshotForJobProfileV1: () => null },
   '../domain/professionCareerCourseReferenceClosure': { validateProfessionCareerCourseReferenceClosureV1: () => ({ ok: true, errors: [] }) },
@@ -346,6 +350,18 @@ try {
     'failed item transaction restores the exact prior physical Book binding ledger');
   assert.equal(hasActiveTurnTransaction(), false, 'binding ledger rollback releases the transaction lock');
   assert.equal(turnHistory.snapshots.length, 3, 'rolled-back Book binding does not create an Undo entry');
+
+  // PRE-09/RES-07-B: physical Tool binding history shares the same Undo boundary.
+  const toolBindingLedgerBaseline = structuredClone(world.getState().professionToolItemBindingState);
+  const toolBindingRollbackTransaction = await beginTurnTransaction('story');
+  world.setState({ professionToolItemBindingState: {
+    schemaVersion: 1, revision: 1, records: [{ testOnlyMutation: true }],
+  } });
+  await rollbackTurnTransaction(toolBindingRollbackTransaction);
+  assert.deepEqual(world.getState().professionToolItemBindingState, toolBindingLedgerBaseline,
+    'failed physical Tool binding mutation restores the exact prior append-only ledger');
+  assert.equal(hasActiveTurnTransaction(), false, 'physical Tool binding rollback releases the transaction lock');
+  assert.equal(turnHistory.snapshots.length, 3, 'rolled-back Tool binding does not create an Undo entry');
 
   // PRE-09/V522-02: completed Book-study receipts share the exact same
   // rollback boundary as the binding and character ability mutation.
