@@ -35,7 +35,7 @@ This is a real structural gap, not a UI visibility issue.
 - Female character with both slot keys (including null-valued fields) is structurally valid; this deliberately does not change separate protagonist/charm equip rules.
 - Non-female character with no keys is valid.
 - Each non-female own key is rejected, including null.
-- ECS direct update rejects and leaves canonical state unchanged.
+- ECS direct creation rejects a non-female NPC payload; a non-female protagonist with no slot keys remains valid. ECS direct update rejects and leaves canonical state unchanged.
 - ECS restore rejects malformed payload while preserving the pre-existing live entity map.
 - Serialization fails closed if an out-of-band mutation bypasses Store/ECS write methods.
 - Female protagonist structural slot definition remains valid; existing equip prohibition remains owned by `equipmentRules`.
