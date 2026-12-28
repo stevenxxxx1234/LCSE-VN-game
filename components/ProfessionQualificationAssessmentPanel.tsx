@@ -245,6 +245,8 @@ export const ProfessionQualificationAssessmentPanel: React.FC<Props> = ({ onClos
               <div className="text-xs font-semibold text-cyan-100">追加式考核历史</div>
               <span className="text-[10px] text-gray-500">修订 {ledger.revision} · 最近 {records.length} 条</span>
             </div>
+            {credentialError && <p className="mb-2 rounded border border-red-900 bg-red-950/40 p-2 text-[10px] text-red-300">{credentialError}</p>}
+            {credentialMessage && <p className="mb-2 rounded border border-emerald-900 bg-emerald-950/30 p-2 text-[10px] text-emerald-300">{credentialMessage}</p>}
             <div className="max-h-full space-y-2 overflow-y-auto">
               {records.map(row => (
                 <div key={row.assessmentId} className="rounded border border-gray-800 bg-gray-900/70 p-3">
@@ -274,8 +276,7 @@ export const ProfessionQualificationAssessmentPanel: React.FC<Props> = ({ onClos
                       </div>
                     );
                   })()}
-                  {credentialError && issuingAssessmentId === null && <p className="mt-2 text-[10px] text-red-300">{credentialError}</p>}
-                  {credentialMessage && <p className="mt-2 text-[10px] text-emerald-300">{credentialMessage}</p>}
+
                 </div>
               ))}
               {!records.length && <p className="py-8 text-center text-xs text-gray-500">尚无考核记录。</p>}
