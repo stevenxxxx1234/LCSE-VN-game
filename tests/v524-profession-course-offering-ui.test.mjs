@@ -21,6 +21,8 @@ for (const operation of [
   'completeProfessionCourseOfferingAuthoritativelyV1',
 ]) assert.match(panel, new RegExp(operation, 'u'), 'UI must reuse existing authoritative operation ' + operation);
 
+assert.match(panel, /ALREADY_ISSUED/u, 'receipt replays must be reported as idempotent readback rather than a new write');
+assert.match(panel, /completionReceiptId/u, 'the UI must read back and display the enrollment receipt reference');
 assert.match(panel, /issueProfessionCourseCompletionReceiptAuthoritativelyV1/u,
   'course completion must use the existing atomic receipt and enrollment closure service');
 assert.match(panel, /courseLibrary\.records\.find\(row => row\.definition\.id === selectedOffering\.courseDefinitionId/u,
