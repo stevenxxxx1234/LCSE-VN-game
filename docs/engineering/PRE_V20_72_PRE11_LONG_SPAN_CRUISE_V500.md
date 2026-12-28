@@ -33,11 +33,19 @@ The full CI run #932 for the V500 code HEAD was still pending when this report w
 
 V501 adds `executeStoryCruiseTickPlan`, which executes the planned daily slices strictly in order, generates the same stable requestId+sliceIndex command IDs on replay, and stops immediately if any authoritative Tick rejects. The executor is invoked inside the existing outer cruise TurnTransaction. Unit tests cover ordering, key stability, malformed plans, and failure stop; they do not replace the required end-to-end transaction rollback/recovery fixture.
 
-## Remaining V500-R2 / PRE-11 integration evidence
-1. Run a realistic 1-year and 10-year world fixture through the actual WorldTick coordinator, not only the slice planner.
-2. Verify wages, employer debits, passive income, work shifts, NPC social, practice/insight/book-study task budgets, lifecycle, affinities, annual/decade profile summaries, and world events against the exact simulated time interval.
-3. Verify append-only scene archive timestamps and participant references remain consistent with the cruise span; the current narrative generator still creates the cruise's multi-segment story before the daily world slices run, so per-year narrative/world-state interleaving is not claimed.
-4. Inject a failure mid-cruise and verify the outer TurnTransaction restores world time, Characters, relationships, world tasks, event journal and archive cursor; then verify retry/replay cannot double-settle a daily slice.
-5. Verify browser interaction and save/reload while a long cruise is running or after interruption.
+## V529-01 — 1-year / 10-year production WorldTick integration
 
-PRE-11 remains **partially implemented** until the above runtime and recovery evidence is complete.
+The dedicated integration fixture now exercises the production `handleStoryCruiseAction`, `executeStoryCruiseTickPlan`, `advanceTimeAndWorld` and `advanceTimeAndWorldCore` paths for 360 and 3,600 daily slices. It passed as step 136 in Run #1357 (full workflow 172/172, 0 failures, 0 skipped).
+
+Observed deterministic results:
+- 360-day run: 360 `world.advance` entries, 360 relationship synchronization calls, one archive-adapter enqueue, one outer cruise lifecycle, wages/passive income reconciled, employer debit reconciled, cultivation EP increased, and the authoritative RelationEdge matched the Character affinity projection.
+- 3,600-day run: 3,600 `world.advance` entries with unique daily command IDs; wages/passive income and employer debits reconciled over 120 monthly payroll periods; cultivation EP increased; RelationEdge readback matched the Character projection. The female NPC affinity reached its existing cap of 100.
+- The fixture deliberately uses deterministic adapters for AI narrative generation, the outer transaction wrapper, archive repository and external NPC action services. This validates production orchestration and daily WorldTick core, not real AI generation, actual IndexedDB archive persistence, or the NPC work/social/practice/insight/book-study service effects. V503 separately validates the real TurnTransaction rollback path.
+
+### Remaining PRE-11 evidence (not closed)
+1. Long-span execution of actual NPC work shifts, job search/application/review, social encounters, practice, insight and book-study task executors with real domain services and durable readback; the V529-01 fixture has no due NPC tasks and intentionally does not claim this.
+2. Reconcile the existing 360-day cruise calendar with `CHARACTER_PROFILE_POLICY_V1.annualPeriodHours = 365 * 24`: the 360-day run produced 0 annual summaries; the 3,600-day run produced 9 annual summaries and 0 decade summaries. V332 separately verifies the existing 10 × 365-day decade-summary rule. No calendar/profile-policy change is made in V529-01; changing this requires an explicit design decision.
+3. Verify append-only archive timestamps, participant references and per-year narrative/world-state interleaving. Cruise narrative is still generated as a batch before daily world slices.
+4. Verify browser interaction, SaveBundle/IndexedDB persistence, interruption and recovery after a long cruise. V503 transaction rollback tests do not replace browser/restore acceptance.
+
+PRE-11 remains **OPEN / partially implemented**. V529-01 closes only the long-span production WorldTick orchestration and economic/relationship smoke-test unit.

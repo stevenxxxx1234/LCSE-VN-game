@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import Module from 'node:module';
-import { mkdirSync, readFileSync } from 'node:fs';
+import { mkdirSync } from 'node:fs';
 import esbuild from 'esbuild';
 
 mkdirSync('.test-build', { recursive: true });
@@ -34,10 +34,6 @@ await esbuild.build({
     './storyArchiveRepository',
   ],
 });
-
-const compiledCruiseLines = readFileSync('.test-build/pre11-actionHandler.cjs', 'utf8').split('\n');
-console.log('[PRE-11 compiled actionHandler diagnostic]', compiledCruiseLines.slice(16190, 16198)
-  .map((line, index) => String(index + 16191) + ': ' + line).join('\n'));
 
 let current = null;
 let activeTransactionId = null;
@@ -474,9 +470,9 @@ async function runCruiseScenario(days, label) {
   assert.equal(current.gameState.gameTimeInHours, hoursToAdvance,
     `${label} cruise must advance the authoritative world clock exactly once per planned slice`);
   assert.equal(current.worldAdvanceCount, days,
-    `${label} cruise must execute one real world.advance transaction per 24-hour slice`);
+    `${label} cruise must execute the production world.advance entry once per 24-hour slice`);
   assert.equal(new Set(current.worldAdvanceCommandIds).size, days,
-    `${label} cruise world.advance command IDs must be unique and replay-safe`);
+    `${label} cruise world.advance command IDs must be unique per daily slice`);
   assert.equal(current.aiCruiseCalls, 1,
     `${label} cruise narrative generation must occur once for the requested span`);
   assert.equal(current.beginCount, 1);
@@ -484,7 +480,7 @@ async function runCruiseScenario(days, label) {
   assert.equal(current.rollbackCount, 0);
   assert.equal(activeTransactionId, null);
   assert.equal(current.archiveSegments.length, 1,
-    `${label} cruise must queue its committed story segment into the append-only archive path`);
+    `${label} cruise must pass its committed story segment to the archive adapter`);
   assert.equal(current.gameState.storyHistory.length, 1);
 
   const protagonist = current.characters.find(row => row.characterId === current.protagonistId);
