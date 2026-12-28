@@ -28,6 +28,7 @@ on:
       - domain/characterEquipmentSlotRules.ts
       - services/ecsManager.ts
       - tests/v525-pre05-female-only-slot-structural-invariant.test.mjs
+      - tests/v367-character-store-roundtrip.integration.test.mjs
       - services/abilityService.ts
       - components/CharacterScreen.tsx
       - components/InventoryScreen.tsx
@@ -643,6 +644,9 @@ jobs:
         run: npm run test:v411-female-only-item-eligibility
 
       # V367 hydration integration is executed once earlier; V525 owns structural, SaveBundle and Undo contract assertions.
+      - name: Run PRE-05 V525-01 actual CharacterStore IndexedDB hydration rejection integration
+        run: npm run test:v367-character-store-roundtrip-integration
+
       - name: Run PRE-05 V525-01 structural female-only equipment slot invariant
         run: npm run test:v525-pre05-female-only-slot-structural-invariant
 
