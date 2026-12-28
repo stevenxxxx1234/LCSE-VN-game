@@ -635,8 +635,8 @@ jobs:
       - name: Run V411 female-only item eligibility
         run: npm run test:v411-female-only-item-eligibility
 
-      - name: Run PRE-05 V523-01 structural female-only equipment slot invariant
-        run: npm run test:v523-female-only-slot-structural-invariant
+      - name: Run PRE-05 V525-01 structural female-only equipment slot invariant
+        run: npm run test:v525-pre05-female-only-slot-structural-invariant
 
       - name: Run V412 independent faction profession admission
         run: npm run test:v412-faction-profession-admission
