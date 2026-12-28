@@ -30,7 +30,11 @@ assert.match(characterScreen, /sub === '双修'\) \|\| canCreateDualCultivation/
   'male protagonists and male NPCs do not receive the secret-art dual-cultivation insight branch');
 assert.match(characterScreen, /canCreateDualCultivation && <option value="dualCultivation">/,
   'the auxiliary-technique dual-cultivation branch is not rendered for ineligible characters');
-assert.match(characterScreen, /disabled=\{\?\}/,
-  'placeholder');
+assert.match(characterScreen, /const canCharacterUseAbility = \(ability: AbilityRecord\): boolean =>[\s\S]*?!techniqueIsFemaleOnly\(ability\) \|\| isFemaleSex\(character\.gender\)[\s\S]*?!techniqueIsFemaleNpcOnly\(ability\) \|\| \(!isProtagonist && isFemaleSex\(character\.gender\)\)/,
+  'the CharacterScreen derives female-only and female-NPC-only access from character gender and protagonist identity');
+assert.match(characterScreen, /disabled=\{!!busyKey \|\| !teachingTargetId \|\| !abilityAllowedByGender\}[\s\S]*?actionHandler\.teachAbility/,
+  'the UI teaching action is absent as an enabled interaction for ineligible characters');
+assert.match(characterScreen, /disabled=\{!!busyKey \|\| !abilityAllowedByGender\}[\s\S]*?actionHandler\.trainAbility/,
+  'the UI training action is blocked for ineligible characters');
 
 console.log('PRE-05/V526-01 female-only ability teaching actor gate — PASS');
