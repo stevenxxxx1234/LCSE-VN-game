@@ -5,10 +5,15 @@ import { useCharacterStore } from '../stores/useCharacterStore';
 import { useInventoryStore } from '../stores/useInventoryStore';
 import { ItemCategory, ItemType } from '../types';
 import { bindProfessionBookItem, unbindProfessionBookItem } from '../services/professionBookItemBindingService';
+import { bindProfessionToolItem, unbindProfessionToolItem } from '../services/professionToolItemBindingService';
 import {
   createEmptyProfessionBookItemBindingStateV1, resolveCurrentProfessionBookItemBindingsV1,
   validateProfessionBookItemBindingStateV1,
 } from '../domain/professionBookItemBindingRules';
+import {
+  createEmptyProfessionToolItemBindingStateV1, resolveCurrentProfessionToolItemBindingsV1,
+  validateProfessionToolItemBindingStateV1, isProfessionToolKindPortableV1,
+} from '../domain/professionToolItemBindingRules';
 import { resolveCurrentProfessionDefinitionCatalogV1, createEmptyProfessionDefinitionLibraryStateV1, type ProfessionDefinitionLibraryStateV1 } from '../domain/professionDefinitionLibrary';
 import type { ProfessionDefinitionV1 } from '../domain/professionDefinitionCatalog';
 import type { ProfessionResourceDefinitionBaseV1, ProfessionResourceLibraryStateV1 } from '../domain/professionResourceCatalogCore';
@@ -45,6 +50,9 @@ function ResourcePanel<D extends ProfessionResourceDefinitionBaseV1>(props: Conf
   const worldBookLibrary=useWorldStore(s=>s.professionBookLibrary);
   const worldBindingState=useWorldStore(s=>s.professionBookItemBindingState);
   const bindingState=worldBindingState===undefined?createEmptyProfessionBookItemBindingStateV1():worldBindingState;
+  const worldToolLibrary=useWorldStore(s=>s.professionToolLibrary);
+  const worldToolBindingState=useWorldStore(s=>s.professionToolItemBindingState);
+  const toolBindingState=worldToolBindingState===undefined?createEmptyProfessionToolItemBindingStateV1():worldToolBindingState;
   const [bindingItemId,setBindingItemId]=useState('');
   const [bindingBusy,setBindingBusy]=useState(false);
   const [bindingMessage,setBindingMessage]=useState('');
@@ -65,20 +73,29 @@ function ResourcePanel<D extends ProfessionResourceDefinitionBaseV1>(props: Conf
   const visible=all.filter(x=>(showRetired||x.lifecycle!=='retired')&&(!professionId||x.professionDefinitionId===professionId));
   const selected=all.find(x=>x.id===selectedId);
   const selectedBook=kind==='book'&&selected?selected as unknown as ProfessionBookDefinitionV1:null;
+  const selectedTool=kind==='tool'&&selected?selected as unknown as ProfessionToolDefinitionV1:null;
   let bindingErrors:string[]=[];
   let currentBookBindings:ReturnType<typeof resolveCurrentProfessionBookItemBindingsV1>=[];
   let allCurrentBindings:ReturnType<typeof resolveCurrentProfessionBookItemBindingsV1>=[];
+  let currentToolBindings:ReturnType<typeof resolveCurrentProfessionToolItemBindingsV1>=[];
+  let allCurrentToolBindings:ReturnType<typeof resolveCurrentProfessionToolItemBindingsV1>=[];
   if(kind==='book'){
     bindingErrors=validateProfessionBookItemBindingStateV1(bindingState,worldBookLibrary,professions);
     if(bindingErrors.length===0){
       allCurrentBindings=resolveCurrentProfessionBookItemBindingsV1(bindingState);
-      if(selectedBook)currentBookBindings=allCurrentBindings.filter(row=>
-        playerInventory.some(item=>item.id===row.itemId));
+      if(selectedBook)currentBookBindings=allCurrentBindings.filter(row=>playerInventory.some(item=>item.id===row.itemId));
+    }
+  }else{
+    bindingErrors=validateProfessionToolItemBindingStateV1(toolBindingState,worldToolLibrary,professions);
+    if(bindingErrors.length===0){
+      allCurrentToolBindings=resolveCurrentProfessionToolItemBindingsV1(toolBindingState);
+      if(selectedTool)currentToolBindings=allCurrentToolBindings.filter(row=>playerInventory.some(item=>item.id===row.itemId));
     }
   }
-  const boundItemIds=new Set(allCurrentBindings.map(row=>row.itemId));
-  const bindableItems=playerInventory.filter(item=>item.category===ItemCategory.BOOK
-    &&item.type===ItemType.PROFESSION_BOOK&&!boundItemIds.has(item.id));
+  const boundItemIds=new Set((kind==='book'?allCurrentBindings:allCurrentToolBindings).map(row=>row.itemId));
+  const bindableItems=playerInventory.filter(item=>(kind==='book'
+    ? item.category===ItemCategory.BOOK&&item.type===ItemType.PROFESSION_BOOK
+    : item.category===ItemCategory.SPECIAL&&item.type===ItemType.SPECIAL_EQUIPMENT)&&!boundItemIds.has(item.id));
   const owner=available.find(x=>x.id===professionId&&x.lifecycle!=='retired');
   const registered=(p:ProfessionDefinitionV1,id:string)=> (kind==='book'?p.bookIds:p.toolIds).includes(id);
   const run=async (fn:()=>Promise<unknown>,success:string)=>{
@@ -121,6 +138,29 @@ function ResourcePanel<D extends ProfessionResourceDefinitionBaseV1>(props: Conf
       await unbindProfessionBookItem({actorCharacterId:protagonistId,itemId:row.itemId,
         expectedBindingVersion:row.bindingVersion,expectedBindingRevision:bindingState.revision});
       setBindingMessage('已解除实体书绑定；物品本身未被移动或删除。');
+    }catch(error){setBindingMessage(error instanceof Error?error.message:String(error));}
+    finally{setBindingBusy(false);}
+  };
+  const bindSelectedPhysicalTool=async()=>{
+    if(!selectedTool||selectedTool.lifecycle!=='active'||!isProfessionToolKindPortableV1(selectedTool.toolKind)
+      ||!protagonistId||!bindingItemId||bindingBusy||bindingErrors.length)return;
+    setBindingBusy(true);setBindingMessage('');
+    try{
+      await bindProfessionToolItem({actorCharacterId:protagonistId,itemId:bindingItemId,
+        toolDefinitionId:selectedTool.id,toolDefinitionVersion:selectedTool.definitionVersion,
+        expectedBindingRevision:toolBindingState.revision});
+      setBindingMessage('已将现有实体工具绑定到当前职业工具定义；未创建、复制或消耗物品。');
+      setBindingItemId('');
+    }catch(error){setBindingMessage(error instanceof Error?error.message:String(error));}
+    finally{setBindingBusy(false);}
+  };
+  const unbindPhysicalTool=async(row:ReturnType<typeof resolveCurrentProfessionToolItemBindingsV1>[number])=>{
+    if(!protagonistId||bindingBusy||bindingErrors.length)return;
+    setBindingBusy(true);setBindingMessage('');
+    try{
+      await unbindProfessionToolItem({actorCharacterId:protagonistId,itemId:row.itemId,
+        expectedBindingVersion:row.bindingVersion,expectedBindingRevision:toolBindingState.revision});
+      setBindingMessage('已解除实体工具绑定；物品本身未被移动或删除。');
     }catch(error){setBindingMessage(error instanceof Error?error.message:String(error));}
     finally{setBindingBusy(false);}
   };
@@ -173,6 +213,32 @@ function ResourcePanel<D extends ProfessionResourceDefinitionBaseV1>(props: Conf
             <button disabled={bindingBusy||bindingErrors.length>0} className={button} onClick={()=>unbindPhysicalBook(row)}>解除绑定</button>
           </div>)}
         </div>:<p className="mt-2 text-xs text-gray-500">当前背包中尚无已绑定实体职业书。</p>}
+        {bindingMessage&&<p className="mt-2 text-xs text-amber-200">{bindingMessage}</p>}
+      </section>}
+      {kind==='tool'&&selectedTool&&<section className="rounded border border-gray-700 bg-gray-950/60 p-3">
+        <h3 className="text-sm font-semibold">实体职业工具绑定</h3>
+        <p className="mt-1 text-xs text-gray-400">只绑定主角当前背包中已存在的便携式职业工具实例。绑定不会创建、复制、移动或消耗物品；工具定义必须先激活。工作站和软件工具需独立设施/许可证据，不在此伪装成实体物品。</p>
+        {bindingErrors.length>0&&<p className="mt-2 text-xs text-amber-200">绑定账本无效，已停止操作：{bindingErrors.join('；')}</p>}
+        {selectedTool.lifecycle!=='active'&&<p className="mt-2 text-xs text-amber-200">当前定义尚未激活，不能绑定实体工具。</p>}
+        {!isProfessionToolKindPortableV1(selectedTool.toolKind)&&<p className="mt-2 text-xs text-amber-200">此工具类型不是可携带实物；应由设施/许可访问证据满足，不可绑定背包物品。</p>}
+        <div className="mt-2 flex flex-wrap gap-2">
+          <select className={input} value={bindingItemId} onChange={e=>setBindingItemId(e.target.value)}>
+            <option value="">选择当前背包中的未绑定实体工具</option>
+            {bindableItems.map(item=><option key={item.id} value={item.id}>{item.name} · {item.id}</option>)}
+          </select>
+          <button disabled={bindingBusy||!!invalid||bindingErrors.length>0||!protagonistId
+            ||selectedTool.lifecycle!=='active'||!isProfessionToolKindPortableV1(selectedTool.toolKind)||!bindingItemId}
+            className={button} onClick={bindSelectedPhysicalTool}>
+            {bindingBusy?'处理中…':'绑定现有实体工具'}
+          </button>
+        </div>
+        {currentToolBindings.length>0?<div className="mt-3 space-y-2">
+          <p className="text-xs text-gray-300">当前背包中已绑定的实体职业工具（包含历史定义版本）：</p>
+          {currentToolBindings.map(row=><div key={row.recordId} className="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span>{playerInventory.find(item=>item.id===row.itemId)?.name||row.itemId} · {row.itemId} · {row.toolDefinitionId} v{row.toolDefinitionVersion} · 绑定版本 {row.bindingVersion}</span>
+            <button disabled={bindingBusy||bindingErrors.length>0} className={button} onClick={()=>unbindPhysicalTool(row)}>解除绑定</button>
+          </div>)}
+        </div>:<p className="mt-2 text-xs text-gray-500">当前背包中尚无已绑定实体职业工具。</p>}
         {bindingMessage&&<p className="mt-2 text-xs text-amber-200">{bindingMessage}</p>}
       </section>}
             <textarea className={input} rows={12} value={json} onChange={e=>setJson(e.target.value)} placeholder="定义 JSON"/>
