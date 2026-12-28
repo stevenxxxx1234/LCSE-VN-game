@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
 const source = fs.readFileSync(new URL('../services/abilityService.ts', import.meta.url), 'utf8');
+const characterScreen = fs.readFileSync(new URL('../components/CharacterScreen.tsx', import.meta.url), 'utf8');
 const start = source.indexOf('export async function teachAbility(');
 const end = source.indexOf('\n}', start);
 assert.ok(start >= 0 && end > start, 'teachAbility service entry point must remain identifiable');
@@ -18,5 +19,18 @@ assert.ok(body.includes('validateAbilityLearning(latestAbility, buildAbilityLear
   'recipient learning eligibility remains independently validated at commit time');
 assert.ok(body.includes('origin: \'ability:teach\''),
   'the established teaching command identity and transaction boundary remain unchanged');
+
+
+// CharacterScreen must not expose female-NPC-only dual-cultivation insight
+// branches to a male protagonist or male NPC; service guards remain authoritative.
+
+assert.match(characterScreen, /canCreateDualCultivation = !isProtagonist && isFemaleSex\(character\.gender\)/,
+  'only a female NPC character may receive dual-cultivation insight options; female protagonists are also excluded by the established femaleNpcOnly design');
+assert.match(characterScreen, /sub === '双修'\) \|\| canCreateDualCultivation/,
+  'male protagonists and male NPCs do not receive the secret-art dual-cultivation insight branch');
+assert.match(characterScreen, /canCreateDualCultivation && <option value="dualCultivation">/,
+  'the auxiliary-technique dual-cultivation branch is not rendered for ineligible characters');
+assert.match(characterScreen, /disabled=\{\?\}/,
+  'placeholder');
 
 console.log('PRE-05/V526-01 female-only ability teaching actor gate — PASS');
