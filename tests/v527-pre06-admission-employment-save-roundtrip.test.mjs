@@ -147,4 +147,28 @@ assert.equal(restoredEmployee.professions[0].contractStatus, 'active');
 assert.equal(restoredEmployee.professions[0].factionId, factionId);
 assert.equal(restoredEmployee.professions[0].jobOpeningId, openingId);
 
+const legacyWorldEnvelope = JSON.parse(modernData.visualNovelWorldState_v2);
+const legacyFaction = legacyWorldEnvelope.state.countries[0].cities[0].factions[0];
+delete legacyFaction.factionAdmissionApplications;
+const legacyBundle = contract.createSaveBundle({
+  data: {
+    ...modernData,
+    visualNovelWorldState_v2: JSON.stringify(legacyWorldEnvelope),
+  },
+  gameSchemaVersion: contract.CURRENT_GAME_SCHEMA_VERSION,
+});
+const legacyValidated = contract.validateSaveBundle(legacyBundle);
+assert.equal(legacyValidated.ok, true,
+  legacyValidated.error || 'legacy faction save without the new admission application ledger must remain importable');
+const legacyReplacement = contract.createSaveReplacementData(legacyValidated.bundle);
+const legacyRestoredFaction = JSON.parse(legacyReplacement.visualNovelWorldState_v2)
+  .state.countries[0].cities[0].factions[0];
+const legacyRestoredCharacters = JSON.parse(legacyReplacement.visualNovelCharacterState_v10).state.ecsState;
+assert.equal(Object.prototype.hasOwnProperty.call(legacyRestoredFaction, 'factionAdmissionApplications'), false,
+  'legacy save without the newer application ledger must not receive fabricated application records');
+assert.deepEqual(legacyRestoredFaction.members, ['成员甲'],
+  'legacy membership roster remains intact');
+assert.equal(legacyRestoredCharacters[applicantEmployment].components.character.professions[0].factionId, factionId,
+  'legacy employment contract remains intact and separate from the membership roster');
+
 console.log('PRE-06/V527-01 admission vs employment legacy SaveBundle round-trip separation — PASS');
