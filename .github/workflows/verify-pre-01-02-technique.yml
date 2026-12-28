@@ -30,6 +30,8 @@ on:
       - tests/v525-pre05-female-only-slot-structural-invariant.test.mjs
       - tests/v367-character-store-roundtrip.integration.test.mjs
       - tests/v527-pre06-admission-employment-save-roundtrip.test.mjs
+      - domain/professionCourseInstructorAuthority.ts
+      - tests/v528-profession-course-instructor-authority.test.mjs
       - services/abilityService.ts
       - components/CharacterScreen.tsx
       - components/InventoryScreen.tsx
@@ -1016,6 +1018,9 @@ jobs:
       - name: Run PRE-09/V523-03 qualification credential issuance UI authority boundary
         run: npm run test:v523-profession-qualification-credential-issuance-ui
 
+      - name: Run PRE-09/V528-01 accredited institutional instructor authority
+        run: npm run test:v528-profession-course-instructor-authority
+
       - name: Run PRE-09/V524-01 Profession Course Offering UI authority boundary
         run: npm run test:v524-profession-course-offering-ui
       - name: Run RES-06-R2 PRE-09 physical Profession Book binding chronology and ownership regression
@@ -1072,6 +1077,7 @@ jobs:
             test:v383-persistent-storage-legacy-object-runtime
             test:v384-ability-service-store-api
             test:v523-profession-qualification-evidence-resolver
+            test:v528-profession-course-instructor-authority
           )
           for script in "${scripts[@]}"; do
             echo "===== $script ====="
