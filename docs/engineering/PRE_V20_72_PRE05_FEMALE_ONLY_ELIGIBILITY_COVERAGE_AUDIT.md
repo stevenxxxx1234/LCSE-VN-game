@@ -91,3 +91,12 @@ No code change is authorized by this documentation correction alone. First trace
 - 去重边界：V411 继续负责女性专属物品标记、装备/使用资格和所有权转移；V525-01 仅负责角色装备栏字段存在性与 ECS/存档/Undo 边界。不得为同一结构不变量另建平行工程单元。
 
 V525-01 实现提交链（均已推送至本分支）：`fd595dc`、`64e80f7`、`891486e`、`e393dbe`、`c2508ef`、`86fe97b`、`e255905`、`beff06c`、`29f727c`、`fedf3f0`、`8ca714e`、`2c46732`、`3bc1670`。其中 V523 临时测试路径已删除并统一为 V525-01，避免与 PRE-09 既有 V523 单元编号冲突。
+
+
+## PRE-05/R5 — 角色水合集成与能力传授者门禁（2026-12-29）
+
+- V525-01 新增真实 Zustand 自定义持久化适配器集成覆盖：从模拟 IndexedDB 返回包含男性角色 `LINGERIE: null` 的角色存档，实际调用 `storage.getItem` 水合入口；确认拒绝载荷且既有 ECS 实体映射保持不变。该用例并入 `test:v525-pre05-female-only-slot-structural-invariant`。
+- 新审计发现 `teachAbility` 先前只校验接收者是否满足学习资格，没有校验授课者自身是否有资格使用该女性专属能力；旧档/导入注入的男性能力记录可能被用于发起传授。V526-01 在授课前置检查及命令 mutate 内对授课者分别执行 `assertDualCultivationAccess`，接收者的 `validateAbilityLearning` 与既有关系/时间/命令语义保持不变。
+- V526-01 专项源契约测试 `tests/v526-pre05-female-only-ability-teaching-gate.test.mjs` 已接入 `npm test` 和 PRE CI。
+- V525-01 的真实水合集成和 V526-01 的授课者门禁均尚待最新 HEAD 对应的 GitHub Actions 运行完成；PRE-05 保持 OPEN。Undo 的实际事务恢复负例读回和 SaveBundle 导入前无存储变更的集成验证仍待补齐。
+- 单元去重：V411=物品女性专属标记/装备/使用/转移；V525-01=角色装备栏结构与持久化边界；V526-01=女性专属能力传授的授课者访问门禁。三者边界互斥，不再建立重复单元。
