@@ -75,3 +75,19 @@ Tests must inspect the canonical character state and serialized/restored represe
 5. Existing item ownership/transfer semantics, female-only item-use gates, dual-mode behavior, unified character identity/relationship state, and charm/protagonist rules must remain unchanged.
 
 No code change is authorized by this documentation correction alone. First trace the complete equipment-state lifecycle and verify whether any existing path actually creates forbidden keys. Only then implement the smallest transaction-safe correction with regression tests.
+
+
+## PRE-05/R4 — 结构性装备栏门禁落地（V525-01，2026-12-29）
+
+已完成第一项针对真实缺口的最小工程单元：`PRE-05/STRUCT-SLOT-01`（版本标识 V525-01）。详见 `PRE_V20_72_PRE05_STRUCTURAL_SLOT_INVARIANT_V525_01.md`。
+
+- 新增单一权威结构规则 `domain/characterEquipmentSlotRules.ts`：非女性角色的 `LINGERIE`、`STOCKINGS` own key 必须不存在，`null` 也拒绝；女性角色的结构定义不受魅力或主角资格门槛影响。
+- 角色归一化入口 `sanitizeAndCalculateStats` 现在拒绝非法键；ECS 的 `addEntity`、`updateComponent`、`toJSON`、`fromJSON` 同样执行规则。由此覆盖普通角色初始化/更新、直接 ECS 写入、角色存档水合、Undo 的 ECS 重建和序列化出口。
+- SaveBundle 的 `visualNovelCharacterState_v10.ecsState` 预检和 `GameTurnSnapshot.characters.ecsState` 结构验证已增加嵌套字段检查，非法数据在导入/恢复前被拒绝。
+- 不自动删除装备物品、不将槽位置为 null、不改写物品所有权；对已有非法旧档或恶意载荷 fail-closed，避免静默丢失物品或破坏所有权账本。
+- 原有女性 NPC、魅力 >= 70、非主角的装备执行门槛保持不变；本次仅把槽位结构存在性与装备资格分离，没有放宽女性主角或低魅力角色的装备权利。
+- 新增 V525-01 专项测试并接入 `npm test` 与 PRE 工程 CI 工作流。当前测试覆盖纯规则、ECS 写入/恢复/序列化负例和女性角色正例；**该单元状态为 IMPLEMENTED / CI_PENDING，尚未声称测试通过或闭合**。
+- 仍需补足生产 Store 水合、SaveBundle 在存储变更前拒绝、Undo 集成读回和所有导入入口的集成测试；女性专属能力/双修场景选项全入口验收亦未闭合。PRE-05 继续 OPEN。
+- 去重边界：V411 继续负责女性专属物品标记、装备/使用资格和所有权转移；V525-01 仅负责角色装备栏字段存在性与 ECS/存档/Undo 边界。不得为同一结构不变量另建平行工程单元。
+
+V525-01 实现提交链（均已推送至本分支）：`fd595dc`、`64e80f7`、`891486e`、`e393dbe`、`c2508ef`、`86fe97b`、`e255905`、`beff06c`、`29f727c`、`fedf3f0`、`8ca714e`、`2c46732`、`3bc1670`。其中 V523 临时测试路径已删除并统一为 V525-01，避免与 PRE-09 既有 V523 单元编号冲突。
