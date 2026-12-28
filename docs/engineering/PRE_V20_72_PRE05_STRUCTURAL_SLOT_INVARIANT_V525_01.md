@@ -1,0 +1,55 @@
+# PRE-05 / V525-01 — Female-only equipment slot structural invariant
+
+- Unit: `PRE-05/STRUCT-SLOT-01` (version label V525-01; unique after PRE-09 V523 and V524 units).
+- Scope: canonical character equipment-state shape and its persistence/restore boundaries.
+- Branch: `feature/pre-01-02-technique-progression`.
+- Baseline before unit: `00be4dae6e7c8cab98cbfa9a8542a62fa1b07eacaeb8b05678257da1e86ca95b`.
+- Current implementation commits: see branch history; this report is updated only after final readback.
+- Status: IMPLEMENTED / CI_PENDING; PRE-05 remains OPEN.
+
+## 1. Confirmed source gap
+
+The prior audit found that `sanitizeAndCalculateStats` merged arbitrary `Character.equipment` keys and sanitized item payloads without validating whether a character was allowed to define `LINGERIE` or `STOCKINGS`. The ECS boundary also accepted arbitrary equipment keys in `addEntity`, `updateComponent`, and `fromJSON`; `toJSON` serialized them. The character Zustand storage hydration calls `ecsManager.fromJSON`, while Undo restore in `turnTransaction.applySnapshot` also calls `ecsManager.fromJSON`. SaveBundle preflight and the turn-snapshot shape contract checked envelope/entity shape but not this gender-aware nested invariant.
+
+This is a real structural gap, not a UI visibility issue.
+
+## 2. Normative rule implemented
+
+- `LINGERIE` and `STOCKINGS` are two distinct female-only slot definitions.
+- A female character may structurally define either or both fields. This structural rule is independent of charm qualification and protagonist equip policy.
+- For a non-female character, neither key may be an own property of `equipment`. A key with `null` is invalid.
+- No automatic deletion or migration of an equipped item is performed. Invalid legacy/import/Undo payloads are rejected fail-closed before ECS replacement; this preserves item data and avoids silent ownership loss.
+- Existing equip policy (female NPC, non-protagonist, charm >= 70) and female-only item-use/transfer semantics are unchanged.
+
+## 3. Changes
+
+1. Added `domain/characterEquipmentSlotRules.ts` as the single structural rule, separate from equip eligibility.
+2. `stores/useCharacterStore.ts`: `sanitizeAndCalculateStats` now rejects invalid slot keys before derived calculations and ECS write.
+3. `services/ecsManager.ts`: `addEntity`, `updateComponent`, `toJSON`, and `fromJSON` all enforce the same invariant. `fromJSON` still builds a replacement map first; an invalid payload throws before the live ECS map is replaced.
+4. `domain/saveBundleContract.ts`: SaveBundle character ECS payload preflight checks the nested equipment invariant before import/commit.
+5. `services/turnSnapshotContract.ts`: Undo/runtime turn snapshots containing forbidden slot keys fail validation before restore.
+6. Added `tests/v525-pre05-female-only-slot-structural-invariant.test.mjs`, package script, and CI workflow step.
+
+## 4. Tests in the new focused suite
+
+- Female character with both slot keys (including null-valued fields) is structurally valid; this deliberately does not change separate protagonist/charm equip rules.
+- Non-female character with no keys is valid.
+- Each non-female own key is rejected, including null.
+- ECS direct update rejects and leaves canonical state unchanged.
+- ECS restore rejects malformed payload while preserving the pre-existing live entity map.
+- Serialization fails closed if an out-of-band mutation bypasses Store/ECS write methods.
+- Female protagonist structural slot definition remains valid; existing equip prohibition remains owned by `equipmentRules`.
+
+The suite is wired into both `npm test` and the PRE-01—PRE-12 verification workflow. CI execution is not yet available in this report revision; no test pass is claimed until a matching GitHub Actions run completes.
+
+## 5. Remaining acceptance work (PRE-05 stays OPEN)
+
+- Run the focused suite and complete CI; resolve any failures and read back the exact tested HEAD.
+- Add/verify production integration tests for character-store hydration, SaveBundle rejection before storage mutation, Undo snapshot rejection/readback, and the direct Store write boundary.
+- Audit every actual import/restore entry point beyond the known Zustand hydration and Undo `fromJSON` callers; do not infer coverage solely from the shared ECS guard.
+- Verify female-only dual-cultivation abilities/scene options across all live learning/use/interact entry points; preserve transfer/gifting/trade/sale behavior and missing legacy `femaleOnly` marker compatibility.
+- Run dual-mode, identity, relationship, ownership, content-policy and full-stage regressions.
+
+## 6. Unit closure and deduplication
+
+This is the only new PRE-05 structural-slot unit. It does not create a second female-only item-use system and does not replace V411. V411 remains the item marker/use/equip/transfer suite; V525-01 covers structural slot existence and persistence boundaries. Do not create another unit for the same invariant. Close V525-01 only after matching CI and integration evidence; close PRE-05 only after the remaining lifecycle and ability/scene acceptance matrix is complete.
