@@ -5,8 +5,8 @@ const require = createRequire(import.meta.url);
 const contract = require('../.test-build/domain/saveBundleContract.js');
 
 const factionId = 'faction_pre06_separation';
-const applicantMembership = 'character_pre06_membership_only';
-const applicantEmployment = 'character_pre06_employment_only';
+const applicantMembership = 'char_pre06_member01';
+const applicantEmployment = 'char_pre06_employee01';
 const openingId = 'opening_pre06_employment_only';
 
 const application = (applicantCharacterId, dimensionStatuses, selection, selectedDimensions) => ({
