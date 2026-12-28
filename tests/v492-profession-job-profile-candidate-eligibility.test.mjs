@@ -152,9 +152,9 @@ assert.match(search,/inspectProfessionJobProfileCandidateEligibilityV1/);assert.
 assert.match(searchSvc,/professionJobProfileLibrary: world\.professionJobProfileLibrary/);
 assert.match(appSvc,/NPC_JOB_APPLICATION_JOB_PROFILE_UNKNOWN/);
 assert.match(hireSvc,/PROFESSION_JOB_PROFILE_CANDIDATE_BLOCKED/);
-assert.match(hireSvc,/professionToolLibrary: world\\.professionToolLibrary/);
-assert.match(hireSvc,/professionToolItemBindingState: world\\.professionToolItemBindingState/);
-assert.match(hireSvc,/ownedItems: \\[\\.\\.\\.ownerBag, \\.\\.\\.ownerEquipment\\]/);
+assert.ok(hireSvc.includes('professionToolLibrary: world.professionToolLibrary'));
+assert.ok(hireSvc.includes('professionToolItemBindingState: world.professionToolItemBindingState'));
+assert.ok(hireSvc.includes('ownedItems: [...ownerBag, ...ownerEquipment]'));
 assert.match(hireSvc,/const latestProfileEligibility\s*=\s*latestOpening\s*\?\s*assertProfessionJobProfileCandidateEligible\(latestEmployee,\s*latestOpening\)\s*:\s*undefined/);
 assert.match(hireSvc,/professionJobProfileId:\s*latestProfileEligibility\.profileId/);
 assert.match(hireSvc,/professionDefinitionVersion:\s*latestProfileEligibility\.professionDefinitionVersion/);
