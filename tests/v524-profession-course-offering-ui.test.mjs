@@ -45,7 +45,7 @@ assert.match(panel, /selectedCourse\.requiredFacilityIds\.some/u,
   'all Course-required facilities must be included in the Offering');
 assert.match(panel, /const sessionInterval = Math\.max\(24, durationPerSession \+ 1\)/u,
   'generated sessions must not overlap when a session exceeds one day');
-assert.match(panel, /不自动推进世界时间/u);
+assert.match(panel, /不自动推进时间/u);
 assert.match(panel, /不自动授予技能/u);
 assert.match(panel, /不自动签发职业资格/u);
 
