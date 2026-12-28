@@ -9,6 +9,10 @@ import type { ProfessionJobProfileLibraryStateV1 } from './professionJobProfileL
 import { resolveProfessionDefinitionSnapshotForJobProfileV1 } from './professionJobProfileRules';
 import { inspectProfessionJobProfileVacancyBindingV1 } from './professionJobProfileVacancyBinding';
 import { validateProfessionRoleSkill } from './professionRules';
+import type { Item } from '../types';
+import type { ProfessionToolLibraryStateV1 } from './professionToolCatalog';
+import type { ProfessionToolItemBindingStateV1 } from './professionToolItemBindingRules';
+import { resolveProfessionToolEnrollmentEvidenceV1 } from './professionToolItemBindingRules';
 
 export type ProfessionJobProfileCandidateEligibilityStatusV1 = 'NOT_REQUIRED' | 'ELIGIBLE' | 'BLOCKED' | 'UNKNOWN';
 export interface ProfessionJobProfileCandidateEligibilityV1 {
@@ -31,6 +35,10 @@ export function inspectProfessionJobProfileCandidateEligibilityV1(input: {
   opening: FactionJobOpening | undefined;
   professionJobProfileLibrary?: ProfessionJobProfileLibraryStateV1;
   professionDefinitionLibrary?: ProfessionDefinitionLibraryStateV1;
+  professionToolLibrary?: ProfessionToolLibraryStateV1;
+  professionToolItemBindingState?: ProfessionToolItemBindingStateV1;
+  ownedItems?: readonly Item[];
+  allItems?: readonly Item[];
   nowWorldHours?: number;
 }): ProfessionJobProfileCandidateEligibilityV1 {
   const opening = input?.opening;
@@ -137,7 +145,34 @@ export function inspectProfessionJobProfileCandidateEligibilityV1(input: {
   }
   if (profile.requiredCourseIds.length) unknown.push('COURSE_COMPLETION_EVIDENCE_NOT_MATERIALIZED');
   if (profile.requiredBookIds.length) unknown.push('BOOK_STUDY_OR_POSSESSION_EVIDENCE_NOT_MATERIALIZED');
-  if (profile.requiredToolIds.length) unknown.push('TOOL_POSSESSION_EVIDENCE_NOT_MATERIALIZED');
+  if (profile.requiredToolIds.length) {
+    if (!input.professionToolLibrary || !input.professionToolItemBindingState
+      || !Array.isArray(input.ownedItems) || !Array.isArray(input.allItems)) {
+      unknown.push('TOOL_POSSESSION_EVIDENCE_NOT_MATERIALIZED');
+    } else {
+      try {
+        const toolEvidence = resolveProfessionToolEnrollmentEvidenceV1({
+          state: input.professionToolItemBindingState,
+          toolLibrary: input.professionToolLibrary,
+          professionLibrary: input.professionDefinitionLibrary!,
+          requiredToolIds: profile.requiredToolIds,
+          ownedItems: input.ownedItems,
+          allItems: input.allItems,
+        });
+        if (toolEvidence.status === 'UNKNOWN') {
+          unknown.push('TOOL_POSSESSION_EVIDENCE_UNKNOWN:' + toolEvidence.reasons.join('|'));
+        } else if (toolEvidence.status === 'CONFLICT') {
+          unknown.push('TOOL_POSSESSION_EVIDENCE_CONFLICT:' + toolEvidence.reasons.join('|'));
+        } else {
+          for (const toolId of profile.requiredToolIds) {
+            if (!toolEvidence.ownedToolIds.includes(toolId)) blocked.push('REQUIRED_TOOL_NOT_OWNED:' + toolId);
+          }
+        }
+      } catch (error) {
+        unknown.push('TOOL_POSSESSION_EVIDENCE_UNAVAILABLE:' + (error instanceof Error ? error.message : String(error)));
+      }
+    }
+  }
   if (profile.requiredFacilityIds.length) unknown.push('FACILITY_ACCESS_EVIDENCE_NOT_MATERIALIZED');
 
   // Include prerequisite skill nodes so a higher node cannot bypass its profession-tree dependency chain.
