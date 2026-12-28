@@ -25,6 +25,8 @@ assert.match(panel, /ALREADY_ISSUED/u, 'receipt replays must be reported as idem
 assert.match(panel, /completionReceiptId/u, 'the UI must read back and display the enrollment receipt reference');
 assert.match(panel, /issueProfessionCourseCompletionReceiptAuthoritativelyV1/u,
   'course completion must use the existing atomic receipt and enrollment closure service');
+assert.match(panel, /resolveProfessionDefinitionSnapshotForJobProfileV1/u,
+  'new Offerings must resolve the exact historical Profession Definition version pinned by the Course');
 assert.match(panel, /courseLibrary\.records\.find\(row => row\.definition\.id === selectedOffering\.courseDefinitionId/u,
   'an existing Offering must resolve the exact pinned Course Definition rather than the current editor selection');
 assert.match(panel, /row\.definition\.definitionVersion === selectedOffering\.courseDefinitionVersion/u,
