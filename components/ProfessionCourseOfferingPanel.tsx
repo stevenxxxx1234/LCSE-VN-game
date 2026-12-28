@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   resolveCurrentProfessionCourseCatalogV1,
   type ProfessionCourseDeliveryModeV1,
+  type ProfessionCourseDefinitionV1,
 } from '../domain/professionCourseCatalog';
 import { resolveCurrentProfessionDefinitionCatalogV1 } from '../domain/professionDefinitionLibrary';
 import type { ProfessionCourseOfferingV1 } from '../domain/professionCourseOfferingRuntime';
@@ -61,7 +62,7 @@ const ProfessionCourseOfferingPanel: React.FC<Props> = ({ onClose }) => {
   const [facilityIdsText, setFacilityIdsText] = useState('');
   const [selectedOfferingId, setSelectedOfferingId] = useState('');
   const [assessmentCharacterId, setAssessmentCharacterId] = useState('');
-  const [assessmentKind, setAssessmentKind] = useState('written-exam');
+  const [assessmentKind, setAssessmentKind] = useState<ProfessionCourseDefinitionV1['assessmentPolicy']['allowedAssessmentKinds'][number]>('written-exam');
   const [assessmentScore, setAssessmentScore] = useState('80');
   const [reviewerIdsText, setReviewerIdsText] = useState('');
   const [busyKey, setBusyKey] = useState('');
@@ -73,11 +74,15 @@ const ProfessionCourseOfferingPanel: React.FC<Props> = ({ onClose }) => {
     || offerings.slice().sort((a, b) => b.createdAtWorldHours - a.createdAtWorldHours)[0]
     || null;
   const protagonist = activeCharacters.find(row => row.characterId === protagonistId) || null;
+  const selectedOfferingCourse = selectedOffering
+    ? courseLibrary.records.find(row => row.definition.id === selectedOffering.courseDefinitionId
+      && row.definition.definitionVersion === selectedOffering.courseDefinitionVersion)?.definition || null
+    : null;
   const protagonistIsInstructor = !!selectedOffering && !!protagonistId
     && selectedOffering.instructorCharacterIds.includes(protagonistId);
   const protagonistEnrollment = selectedOffering?.enrollments.find(row => row.characterId === protagonistId);
   const canManage = protagonistIsInstructor && !!protagonist;
-  const allowedAssessmentKinds = selectedCourse?.assessmentPolicy.allowedAssessmentKinds || [];
+  const allowedAssessmentKinds = selectedOfferingCourse?.assessmentPolicy.allowedAssessmentKinds || [];
 
   useEffect(() => {
     if (!selectedCourse) return;
@@ -86,6 +91,12 @@ const ProfessionCourseOfferingPanel: React.FC<Props> = ({ onClose }) => {
     setSessionCount(String(Math.max(1, Math.min(100, Math.ceil(selectedCourse.durationWorldHours / 8)))));
     setFacilityIdsText(selectedCourse.requiredFacilityIds.join(', '));
   }, [selectedCourse?.id, selectedCourse?.definitionVersion]);
+
+  useEffect(() => {
+    if (selectedOfferingCourse?.assessmentPolicy.allowedAssessmentKinds.length) {
+      setAssessmentKind(selectedOfferingCourse.assessmentPolicy.allowedAssessmentKinds[0]);
+    }
+  }, [selectedOfferingCourse?.id, selectedOfferingCourse?.definitionVersion]);
 
   useEffect(() => {
     if (!protagonistId) return;
@@ -137,10 +148,11 @@ const ProfessionCourseOfferingPanel: React.FC<Props> = ({ onClose }) => {
       scheduledStartWorldHours: start + index * 24,
       scheduledEndWorldHours: start + index * 24 + durationPerSession,
     }));
-    await createProfessionCourseOfferingAuthoritativelyV1({
+    const offeringId = makeId('course-offering');
+    const result = await createProfessionCourseOfferingAuthoritativelyV1({
       requestId: makeId('course-offering-create'),
       actorCharacterId: protagonistId,
-      offeringId: makeId('course-offering'),
+      offeringId,
       courseId: selectedCourse.id,
       courseDefinitionVersion: selectedCourse.definitionVersion,
       professionDefinitionId: selectedCourse.professionDefinitionId,
@@ -152,7 +164,8 @@ const ProfessionCourseOfferingPanel: React.FC<Props> = ({ onClose }) => {
       facilityIds: facilities,
       sessions,
     });
-    setMessage('课程开设已通过权威服务创建；本操作没有推进世界时间。');
+    setSelectedOfferingId(offeringId);
+    return result;
   };
 
   const enrollSelf = async () => {
@@ -196,7 +209,7 @@ const ProfessionCourseOfferingPanel: React.FC<Props> = ({ onClose }) => {
     const score = Number(assessmentScore);
     if (!reviewers.includes(protagonistId)) throw new Error('当前主角必须是本次课程考核评审人之一。');
     if (!Number.isFinite(score) || score < 0 || score > 100) throw new Error('考核分数必须在 0–100 之间。');
-    if (!selectedCourse || !selectedCourse.assessmentPolicy.allowedAssessmentKinds.includes(assessmentKind as any)) {
+    if (!selectedOfferingCourse || !selectedOfferingCourse.assessmentPolicy.allowedAssessmentKinds.includes(assessmentKind)) {
       throw new Error('考核类型不属于课程允许范围。');
     }
     await recordProfessionCourseAssessmentAuthoritativelyV1({
@@ -358,7 +371,7 @@ const ProfessionCourseOfferingPanel: React.FC<Props> = ({ onClose }) => {
                     ))}
                   </div>
                 ))}
-                {selectedCourse?.assessmentPolicy.required && selectedOffering.status !== 'completed' && (
+                {selectedOfferingCourse?.assessmentPolicy.required && selectedOffering.status !== 'completed' && (
                   <div className="rounded border border-gray-800 bg-gray-900/60 p-3">
                     <div className="mb-2 text-xs font-semibold text-gray-200">课程考核</div>
                     <label className="block text-[10px] text-gray-400">学员
@@ -375,7 +388,7 @@ const ProfessionCourseOfferingPanel: React.FC<Props> = ({ onClose }) => {
                         {allowedAssessmentKinds.map(kind => <option key={kind} value={kind}>{kind}</option>)}
                       </select>
                     </label>
-                    <label className="mt-2 block text-[10px] text-gray-400">分数（0–100；最低 {selectedCourse.assessmentPolicy.minimumScore}）
+                    <label className="mt-2 block text-[10px] text-gray-400">分数（0–100；最低 {selectedOfferingCourse.assessmentPolicy.minimumScore}）
                       <input type="number" min="0" max="100" value={assessmentScore} onChange={event => setAssessmentScore(event.target.value)}
                         className="mt-1 w-full rounded border border-gray-700 bg-gray-950 p-2 text-xs text-white" />
                     </label>
@@ -384,7 +397,7 @@ const ProfessionCourseOfferingPanel: React.FC<Props> = ({ onClose }) => {
                         className="mt-1 w-full rounded border border-gray-700 bg-gray-950 p-2 text-xs text-white" />
                     </label>
                     <button type="button" disabled={!!busyKey || !assessmentCharacterId || assessmentExists(assessmentCharacterId)
-                      || splitIds(reviewerIdsText).length < selectedCourse.assessmentPolicy.minimumReviewerCount}
+                      || splitIds(reviewerIdsText).length < selectedOfferingCourse.assessmentPolicy.minimumReviewerCount}
                       onClick={() => void run('assessment', recordAssessment, '课程考核已写入权威开设记录。')}
                       className="mt-2 rounded border border-indigo-800 px-3 py-2 text-xs text-indigo-200 disabled:opacity-40">写入课程考核</button>
                   </div>
