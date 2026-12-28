@@ -196,7 +196,18 @@ const stubs = {
     flushDomainEventJournal: async () => {},
     getDomainEventJournalSnapshot: () => [],
   },
-  './turnSnapshotContract': { assertValidTurnSnapshot() {}, selectLatestCommittedSnapshot: rows => rows.findLast(row => row.status === 'committed') },
+  './turnSnapshotContract': {
+    assertValidTurnSnapshot(snapshot) {
+      for (const entity of Object.values(snapshot.characters?.ecsState || {})) {
+        const character = entity?.components?.character;
+        if (!character || character.gender === '女性' || character.gender === '女') continue;
+        const equipment = character.equipment || {};
+        const forbidden = ['LINGERIE', 'STOCKINGS'].filter(slot => Object.prototype.hasOwnProperty.call(equipment, slot));
+        if (forbidden.length) throw new Error(`非女性角色不得定义女性专属槽位：${forbidden.join('、')}`);
+      }
+    },
+    selectLatestCommittedSnapshot: rows => rows.findLast(row => row.status === 'committed'),
+  },
   '../stores/useInteractionStore': { useInteractionStore: interaction },
   '../domain/worldTickRuntime': { createEmptyWorldTickRuntimeState: () => ({}) },
   '../domain/professionQualificationAssessmentLedger': {
@@ -441,6 +452,44 @@ try {
     'authoritative writes are guarded by the captured Character entity versions');
   await commitTurnTransaction(successfulSettlementTransaction);
   assert.equal(hasActiveTurnTransaction(), false, 'successful settlement commits and releases the transaction lock');
+
+  // PRE-05/V525-01: exercise the production Undo transaction boundary with a
+  // malformed persisted snapshot. The whole snapshot must be rejected before
+  // ECS or any other live store is replaced; the restoring checkpoint remains
+  // available for correction/retry rather than accepting writes on top of it.
+  const invalidUndoId = await beginTurnTransaction('story');
+  const invalidUndoSnapshot = turnHistory.snapshots.find(row => row.id === invalidUndoId);
+  assert.ok(invalidUndoSnapshot?.characters?.ecsState, 'Undo transaction must capture the authoritative character ECS snapshot');
+  const snapshotMale = Object.values(invalidUndoSnapshot.characters.ecsState)
+    .map(entity => entity.components?.character).find(character => character?.characterId === id);
+  assert.ok(snapshotMale, 'snapshot must contain the non-female protagonist identity');
+  snapshotMale.gender = '男性';
+  snapshotMale.equipment = { LINGERIE: null, STOCKINGS: null };
+  const beforeRejectedUndoEcs = structuredClone(ecsCurrent);
+  const beforeRejectedUndoGame = structuredClone(game);
+  const beforeRejectedUndoWorld = structuredClone(world.getState());
+  await assert.rejects(
+    rollbackTurnTransaction(invalidUndoId),
+    /不得定义女性专属槽位/u,
+    'real rollback must reject an injected null-valued female-only slot before applying the snapshot',
+  );
+  assert.deepEqual(ecsCurrent, beforeRejectedUndoEcs,
+    'malformed Undo snapshot must not replace or partially mutate canonical ECS');
+  assert.deepEqual(game, beforeRejectedUndoGame,
+    'malformed Undo snapshot must not mutate GameStore');
+  assert.deepEqual(world.getState(), beforeRejectedUndoWorld,
+    'malformed Undo snapshot must not mutate WorldStore');
+  assert.equal(turnHistory.snapshots.find(row => row.id === invalidUndoId)?.status, 'restoring',
+    'failed restore retains the durable restoring checkpoint for recovery');
+  assert.equal(hasActiveTurnTransaction(), true,
+    'failed restore keeps the transaction write lock until the checkpoint is repaired/retried');
+  delete snapshotMale.equipment.LINGERIE;
+  delete snapshotMale.equipment.STOCKINGS;
+  await rollbackTurnTransaction(invalidUndoId);
+  assert.deepEqual(ecsCurrent, beforeRejectedUndoEcs,
+    'retrying the corrected checkpoint restores the exact canonical ECS image');
+  assert.equal(hasActiveTurnTransaction(), false,
+    'successful retry releases the retained Undo recovery lock');
 
   console.log('PRE-04/V504 dual-cultivation settlement: authoritative per-Character writes, stable child keys, EP readback and second-participant failure rollback — PASS.');
   console.log('PRE-11/V503 cruise transaction recovery: failed second daily Tick stops the plan and restores world time, Tick state, GameStore, archive cursor, pending scenes and transaction lock.');
