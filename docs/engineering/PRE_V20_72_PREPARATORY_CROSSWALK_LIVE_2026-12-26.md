@@ -397,3 +397,14 @@
 - Files: `components/ProfessionQualificationAssessmentPanel.tsx`; `tests/v523-profession-qualification-credential-issuance-ui.test.mjs`; report `PRE_V20_72_PRE09_QUALIFICATION_CREDENTIAL_ISSUANCE_UI_V523_03.md`; package/CI wiring. Runtime contract checks prevent stale-assessment issuance and direct Character-store writes from the panel.
 - Run #1278 / 52317675032, exact tested HEAD `2d605bf85fd3adbcd2618e26db60114892e54a129eae36af515b03c518f25052`: 164/164 steps passed, 0 failures, 0 skipped. Full TypeScript check, production build, and configured PRE-01—PRE-12, V523/V522/RES-06, dual-mode, NPC, transaction/archive/persistence regression gates passed.
 - Status: CLOSED / CI_VERIFIED for the UI integration only. Browser/IndexedDB manual E2E is not claimed; credential revocation/renewal lifecycle remains open; PRE-09 and the V20.72.0-preparatory stage remain open.
+
+## 4. PRE-05/R2 增补：女性专属装备槽位约束（2026-12-29）
+
+本节与 `PRE_V20_72_PRE05_FEMALE_ONLY_ELIGIBILITY_COVERAGE_AUDIT.md` 的 PRE-05/R2 对应，是既有 PRE-05 单元的验收约束补充，不另建重复工程单元。
+
+- **已由现有代码证明**：女性专属物品使用门禁、双修功法/技能的女性与女性 NPC 学习/访问门禁、专属双修场景上下文；情爱内衣/情爱丝袜在角色装备 UI 中仅对女性 NPC 显示，主角不显示；装备执行要求女性 NPC 且魅力值 >= 70；所有权转移与使用资格分离。
+- **不得改变的既有机制**：情爱内衣与情爱丝袜是两个独立装备栏；非女性人物（包括非女性主角）不应拥有、显示或获得这两个装备栏及其交互选项。女性 NPC 的槽位可见性不依赖魅力值，但低于 70 时装备按钮禁用且权威装备事务拒绝。不得把“隐藏槽位”误改为“仅禁用按钮”，也不得把“女性 NPC”放宽为“所有女性角色”。
+- **尚未闭合的明确缺口**：`Character.equipment` 的静态类型允许所有角色持有任意 `EquipmentSlot` 键；本轮已核对的 `sanitizeAndCalculateStats` 仅清洗装备数据，未见针对非女性角色拒绝/规范化 `LINGERIE`、`STOCKINGS` 键的身份感知校验。V411 测试也没有覆盖 SaveBundle、旧档水合、导入、Undo、runtime snapshot、直接角色写入后的槽位状态。因此不得宣称 PRE-05 已闭合。
+- **PRE-05/R2 下一验收动作**：先沿角色初始化/Store 写入/SaveBundle/restore/import/Undo/runtime snapshot 路径定位非法槽位进入点；以无数据丢失和物品所有权不变量为前提决定拒绝或迁移策略；增加女性 NPC（魅力达标/未达标）、男性 NPC、非女性主角，以及恶意/旧档载荷的端到端回归。确认没有非法槽位残留后再闭合 PRE-05。
+- **工程单元管理**：归入既有 PRE-05，不新建另一个“女性装备栏限制”PRE 单元；现有 V411 female-only item eligibility 测试继续作为物品资格测试，不将其误标为槽位持久化完整覆盖。
+
