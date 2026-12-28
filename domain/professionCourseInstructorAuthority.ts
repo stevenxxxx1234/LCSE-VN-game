@@ -42,7 +42,7 @@ function fail(status: 'BLOCKED' | 'UNKNOWN' | 'CONFLICT', ...reasons: string[]):
  * it does not create a parallel school, instructor or membership identity store.
  */
 export function resolveProfessionCourseInstructorAuthorityV1(input: {
-  character: Character & { professionQualificationCredentials?: ProfessionQualificationCredentialV1[] };
+  character: Character & { lifeStatus?: string; professionQualificationCredentials?: ProfessionQualificationCredentialV1[] };
   course: ProfessionCourseInstructorCourseReferenceV1;
   countries: readonly Country[];
   issuerRegistry?: ProfessionQualificationIssuerRegistryStateV1;
