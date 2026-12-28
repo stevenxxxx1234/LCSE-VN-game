@@ -202,7 +202,7 @@ const stubs = {
         const character = entity?.components?.character;
         if (!character || character.gender === '女性' || character.gender === '女') continue;
         const equipment = character.equipment || {};
-        const forbidden = ['LINGERIE', 'STOCKINGS'].filter(slot => Object.prototype.hasOwnProperty.call(equipment, slot));
+        const forbidden = ['情爱内衣', '情爱丝袜'].filter(slot => Object.prototype.hasOwnProperty.call(equipment, slot));
         if (forbidden.length) throw new Error(`非女性角色不得定义女性专属槽位：${forbidden.join('、')}`);
       }
     },
@@ -466,7 +466,7 @@ try {
     .map(entity => entity.components?.character).find(character => character?.characterId === id);
   assert.ok(snapshotMale, 'snapshot must contain the non-female protagonist identity');
   snapshotMale.gender = '男性';
-  snapshotMale.equipment = { LINGERIE: null, STOCKINGS: null };
+  snapshotMale.equipment = { '情爱内衣': null, '情爱丝袜': null };
   const beforeRejectedUndoEcs = structuredClone(ecsCurrent);
   const beforeRejectedUndoGame = {
     gamePhase: game.gamePhase, storyHistory: structuredClone(game.storyHistory),
@@ -494,8 +494,8 @@ try {
     'failed restore retains the durable restoring checkpoint for recovery');
   assert.equal(hasActiveTurnTransaction(), true,
     'failed restore keeps the transaction write lock until the checkpoint is repaired/retried');
-  delete snapshotMale.equipment.LINGERIE;
-  delete snapshotMale.equipment.STOCKINGS;
+  delete snapshotMale.equipment['情爱内衣'];
+  delete snapshotMale.equipment['情爱丝袜'];
   await rollbackTurnTransaction(invalidUndoId);
   assert.deepEqual(ecsCurrent, beforeRejectedUndoEcs,
     'retrying the corrected checkpoint restores the exact canonical ECS image');
