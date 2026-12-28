@@ -24,6 +24,7 @@ import {
     type ProfessionBookItemBindingStateV1,
 } from '../domain/professionBookItemBindingRules';
 import { validateProfessionBookStudyReceiptLedgerV1, type ProfessionBookStudyReceiptLedgerStateV1 } from '../domain/professionBookStudyReceiptLedger';
+import { validateProfessionToolItemBindingStateV1, type ProfessionToolItemBindingStateV1 } from '../domain/professionToolItemBindingRules';
 
 export type GameTurnMode = 'story' | 'interaction' | 'cruise';
 export type GameTurnSnapshotStatus = 'pending' | 'committed' | 'restoring';
@@ -52,7 +53,7 @@ export interface GameTurnSnapshot {
     characterInventories?: { inventories: Record<string, Item[]> };
     /** Added with the system-owned item pool; absent in older snapshots. */
     systemInventory?: { inventory: Item[] };
-    world: { worldEvents: WorldEvent[]; countries: Country[]; cultivationSystemMap: Record<string, number>; worldTickRuntime?: WorldTickRuntimeState; techniqueLibrary?: TechniqueDefinitionRecord[]; techniqueTemplateExamples?: TechniqueTemplateExampleRecord[]; professionCourseOfferingState?: ProfessionCourseOfferingStateV1; professionBookItemBindingState?: ProfessionBookItemBindingStateV1; professionBookStudyReceiptLedger?: ProfessionBookStudyReceiptLedgerStateV1; professionDefinitionLibrary?: ProfessionDefinitionLibraryStateV1; professionQualificationLibrary?: ProfessionQualificationLibraryStateV1; professionCourseLibrary?: ProfessionCourseLibraryStateV1; professionBookLibrary?: ProfessionBookLibraryStateV1; professionToolLibrary?: ProfessionToolLibraryStateV1; professionFacilityLibrary?: ProfessionFacilityLibraryStateV1; professionJobProfileLibrary?: ProfessionJobProfileLibraryStateV1; professionQualificationIssuerRegistry?: ProfessionQualificationIssuerRegistryStateV1; professionQualificationAssessmentLedger?: ProfessionQualificationAssessmentLedgerStateV1 };
+    world: { worldEvents: WorldEvent[]; countries: Country[]; cultivationSystemMap: Record<string, number>; worldTickRuntime?: WorldTickRuntimeState; techniqueLibrary?: TechniqueDefinitionRecord[]; techniqueTemplateExamples?: TechniqueTemplateExampleRecord[]; professionCourseOfferingState?: ProfessionCourseOfferingStateV1; professionBookItemBindingState?: ProfessionBookItemBindingStateV1; professionToolItemBindingState?: ProfessionToolItemBindingStateV1; professionBookStudyReceiptLedger?: ProfessionBookStudyReceiptLedgerStateV1; professionDefinitionLibrary?: ProfessionDefinitionLibraryStateV1; professionQualificationLibrary?: ProfessionQualificationLibraryStateV1; professionCourseLibrary?: ProfessionCourseLibraryStateV1; professionBookLibrary?: ProfessionBookLibraryStateV1; professionToolLibrary?: ProfessionToolLibraryStateV1; professionFacilityLibrary?: ProfessionFacilityLibraryStateV1; professionJobProfileLibrary?: ProfessionJobProfileLibraryStateV1; professionQualificationIssuerRegistry?: ProfessionQualificationIssuerRegistryStateV1; professionQualificationAssessmentLedger?: ProfessionQualificationAssessmentLedgerStateV1 };
     relations: { edges: Record<string, unknown> };
     journal: { goals: Goal[]; rumors: Rumor[]; trackedGoalId: string | null };
     eroticStatus: { cards: Record<string, EroticStatusCard> };
@@ -149,6 +150,16 @@ export function validateTurnSnapshotShape(value: unknown): value is GameTurnSnap
     // Added with PRE-09/RES-06; old snapshots omit the field and restore to an empty ledger.
     if (world.professionBookItemBindingState !== undefined
         && validateProfessionBookItemBindingStateShapeV1(world.professionBookItemBindingState).length > 0) return false;
+    // RES-07: Tool binding history must restore with its exact Tool and Profession snapshots.
+    // Legacy snapshots without this optional ledger remain readable.
+    if (world.professionToolItemBindingState !== undefined) {
+        if (world.professionToolLibrary === undefined || world.professionDefinitionLibrary === undefined) return false;
+        if (validateProfessionToolItemBindingStateV1(
+            world.professionToolItemBindingState as ProfessionToolItemBindingStateV1,
+            world.professionToolLibrary as ProfessionToolLibraryStateV1,
+            world.professionDefinitionLibrary as ProfessionDefinitionLibraryStateV1,
+        ).length > 0) return false;
+    }
     if (world.professionBookStudyReceiptLedger !== undefined) {
         if (world.professionBookItemBindingState === undefined
             || world.professionBookLibrary === undefined
