@@ -8,6 +8,7 @@ import { useCharacterStore } from '../stores/useCharacterStore';
 import { useRelationStore } from '../stores/useRelationStore';
 import { canQuickGiftBetween } from '../domain/itemTransferPolicy';
 import * as actionHandler from '../services/actionHandler';
+import { isFemaleSex } from '../services/genderUtils';
 
 interface InventoryScreenProps {
     onClose: () => void;
@@ -71,6 +72,9 @@ const ItemDetailView: React.FC<{
     const [craftMessage, setCraftMessage] = useState('');
     const rosterVersion = useCharacterStore(state => state.version);
     const protagonistId = useCharacterStore(state => state.protagonistId);
+    const equipmentOwner = useMemo(() => useCharacterStore.getState().getAllCharacters()
+        .find(character => character.characterId === (ownerCharacterId || protagonistId)) || null,
+        [ownerCharacterId, protagonistId, rosterVersion]);
     const relationEdges = useRelationStore(state => state.edges);
     const recipients = useMemo(() => {
         const all = useCharacterStore.getState().getAllCharacters();
@@ -100,7 +104,8 @@ const ItemDetailView: React.FC<{
     const [isTransferring, setIsTransferring] = useState(false);
     const [transferMessage, setTransferMessage] = useState('');
 
-    const canEquip = onEquip && (
+    const femaleOnlyEquipAllowed = item.femaleOnly !== true || isFemaleSex(equipmentOwner?.gender);
+    const canEquip = onEquip && femaleOnlyEquipAllowed && (
         item.category === ItemCategory.WEAPON ||
         item.category === ItemCategory.ARMOR ||
         item.category === ItemCategory.ACCESSORY ||
