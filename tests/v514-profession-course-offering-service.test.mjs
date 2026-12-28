@@ -12,9 +12,9 @@ const bookBinding=require('../.test-build/domain/professionBookItemBindingRules.
 const types=require('../.test-build/types.js');
 const seed=professionCatalog.PROFESSION_DEFINITION_CATALOG_V1.find(row=>row.id==='profession.life.legal-services');
 assert.ok(seed);
-const professionId='profession.custom.v514-03',courseId='course.custom.v514-03',bookCourseId='course.custom.v514-03.book-required';
+const professionId='profession.custom.v514-03',courseId='course.custom.v514-03',bookCourseId='course.custom.v514-03.book-required',toolCourseId='course.custom.v514-03.tool-required';
 const professionDefinition={...structuredClone(seed),id:professionId,lifecycle:'template',
-  courseIds:[courseId,bookCourseId],bookIds:['book.required'],
+  courseIds:[courseId,bookCourseId,toolCourseId],bookIds:['book.required'],toolIds:['tool.required'],
   skillTree:{nodes:seed.skillTree.nodes.map(row=>({...row}))},
   provenance:{sourceKind:'player-authored',sourceId:professionId,createdUnderCatalogVersion:1}};
 let professionState=professionLibrary.createProfessionDefinitionV1(
@@ -47,11 +47,32 @@ const physicalBookBindingState=bookBinding.bindProfessionBookItemV1({
   state:bookBinding.createEmptyProfessionBookItemBindingStateV1(),bookLibrary:bookState,
   professionLibrary:professionState,item:physicalBook,itemId:physicalBook.id,
   bookDefinitionId,bookDefinitionVersion:2,actorCharacterId:'character.student.v514-03',boundAtWorldHours:3});
-const makeCourse=(id,requiredBookIds=[])=>({schemaVersion:1,definitionVersion:1,id,displayName:id,
+const toolCatalog=require('../.test-build/domain/professionToolCatalog.js');
+const toolBinding=require('../.test-build/domain/professionToolItemBindingRules.js');
+const toolDefinitionId='tool.required';
+const toolDefinition={schemaVersion:1,definitionVersion:1,id:toolDefinitionId,displayName:'课程测量工具',
+  description:'课程报名所需的实体工具。',lifecycle:'draft',professionDefinitionId:professionId,
+  professionDefinitionVersion:1,careerTrack:profession.careerTrack,minimumCareerGrade:1,
+  supportedSkillNodeIds:[],requiredQualificationIds:[],requiredCourseIds:[],tags:[],lockedFields:[],
+  toolKind:'instrument',operatingModes:['manual'],capabilities:['精密测量'],useCases:['课程实作'],
+  safetyConstraints:['遵守专业规范'],provenance:{sourceKind:'player-authored',sourceId:toolDefinitionId,catalogVersion:1}};
+const toolDraftState=toolCatalog.createProfessionToolDefinitionsBulkV1(
+  toolCatalog.createEmptyProfessionToolLibraryStateV1(),professionState,
+  {definitions:[toolDefinition],source:'manual',createdAtWorldHours:1});
+const toolState=toolCatalog.activateProfessionToolDefinitionV1({state:toolDraftState,professions:professionState,
+  definitionId:toolDefinitionId,expectedVersion:1,activatedAtWorldHours:2});
+const physicalTool={id:'item.physical.v514.tool',name:'课程测量工具',description:'实体工具。',
+  category:types.ItemCategory.SPECIAL,type:types.ItemType.SPECIAL_EQUIPMENT,
+  grade:{name:'普通',tier:1,rarityTier:1},stats:{},value:100,effects:{professionTool:true}};
+const physicalToolBindingState=toolBinding.bindProfessionToolItemV1({
+  state:toolBinding.createEmptyProfessionToolItemBindingStateV1(),toolLibrary:toolState,
+  professionLibrary:professionState,item:physicalTool,itemId:physicalTool.id,
+  toolDefinitionId,toolDefinitionVersion:2,actorCharacterId:'character.student2.v514-03',boundAtWorldHours:3});
+const makeCourse=(id,requiredBookIds=[],requiredToolIds=[])=>({schemaVersion:1,definitionVersion:1,id,displayName:id,
   description:'V514-03 offering service test',lifecycle:'draft',professionDefinitionId:professionId,
   professionDefinitionVersion:1,careerTrack:profession.careerTrack,courseKind:'foundation',minimumCareerGrade:1,
   skillNodeIds:[profession.skillTree.nodes[0].nodeId],requiredQualificationIds:[],prerequisiteCourseIds:[],
-  requiredBookIds,requiredToolIds:[],requiredFacilityIds:[],durationWorldHours:10,enrollmentCapacity:10,
+  requiredBookIds,requiredToolIds,requiredFacilityIds:[],durationWorldHours:10,enrollmentCapacity:10,
   minimumInstructorCount:1,deliveryModes:['classroom','workshop'],
   assessmentPolicy:{required:true,allowedAssessmentKinds:['written-exam'],minimumScore:70,minimumReviewerCount:1},
   learningObjectives:['完成课程学习'],tags:['V514-03'],
@@ -62,6 +83,8 @@ courseState=courseLibraryModule.createProfessionCourseDefinitionV1(courseState,p
   {definition:makeCourse(courseId),source:'manual',createdAtWorldHours:1});
 courseState=courseLibraryModule.createProfessionCourseDefinitionV1(courseState,professionState,
   {definition:makeCourse(bookCourseId,['book.required']),source:'manual',createdAtWorldHours:1});
+courseState=courseLibraryModule.createProfessionCourseDefinitionV1(courseState,professionState,
+  {definition:makeCourse(toolCourseId,[],[toolDefinitionId]),source:'manual',createdAtWorldHours:1});
 courseState={...courseState,records:courseState.records.map(row=>({...row,definition:{...row.definition,lifecycle:'active'}}))};
 const career=require('../.test-build/domain/professionCareerProgressionRules.js');
 const studentId='character.student.v514-03',student2Id='character.student2.v514-03';
@@ -80,6 +103,7 @@ const offeringRules=require('../.test-build/domain/professionCourseOfferingRunti
 let worldState={countries:instructorFixture.countries,professionQualificationIssuerRegistry:instructorFixture.issuerRegistry,
   professionDefinitionLibrary:professionState,professionCourseLibrary:courseState,
   professionBookLibrary:bookState,professionBookItemBindingState:physicalBookBindingState,
+  professionToolLibrary:toolState,professionToolItemBindingState:physicalToolBindingState,
   professionFacilityLibrary:require('../.test-build/domain/professionFacilityCatalog.js').createEmptyProfessionFacilityLibraryStateV1(),
   professionCourseOfferingState:offeringRules.createEmptyProfessionCourseOfferingStateV1()};
 let inventoryState={inventory:[]};
@@ -170,4 +194,27 @@ assert.equal(enrolledWithBook.status,'ENROLLED','exact bound physical book owner
 const bookEnrollment=worldState.professionCourseOfferingState.offerings
   .find(row=>row.offeringId==='offering.book.v514-03').enrollments.find(row=>row.characterId===studentId);
 assert.deepEqual(bookEnrollment.eligibilityEvidence.ownedBookIds,[bookDefinitionId]);
-console.log('V514-03 authoritative Offering mutation, physical Book evidence, assessment and completion — PASS');
+
+worldTime=18;
+assert.equal((await service.createProfessionCourseOfferingAuthoritativelyV1({
+  ...createInput,requestId:'request.create.tool.v514-03',offeringId:'offering.tool.v514-03',
+  courseId:toolCourseId,enrollmentOpenAtWorldHours:18,enrollmentCloseAtWorldHours:19,
+  sessions:[{sessionId:'session.tool.v514-03',scheduledStartWorldHours:20,scheduledEndWorldHours:30}]})).status,'CREATED');
+const beforeToolAttempts=commands.length;
+const missingTool=await service.enrollCharacterInProfessionCourseOfferingV1({
+  requestId:'request.enroll.tool-missing.v514-03',characterId:studentId,offeringId:'offering.tool.v514-03'});
+assert.equal(missingTool.status,'UNKNOWN','missing physical Tool instance must remain UNKNOWN');
+assert.equal(commands.length,beforeToolAttempts,'UNKNOWN Tool evidence cannot commit enrollment');
+characterInventoryState={inventories:{[studentId]:[],[student2Id]:[physicalTool]}};
+const otherOwnerTool=await service.enrollCharacterInProfessionCourseOfferingV1({
+  requestId:'request.enroll.tool-other-owner.v514-03',characterId:studentId,offeringId:'offering.tool.v514-03'});
+assert.equal(otherOwnerTool.status,'BLOCKED','a bound Tool owned by another Character is not the applicant\'s possession');
+assert.equal(commands.length,beforeToolAttempts,'BLOCKED ownership cannot commit enrollment');
+characterInventoryState={inventories:{[studentId]:[physicalTool],[student2Id]:[]}};
+const enrolledWithTool=await service.enrollCharacterInProfessionCourseOfferingV1({
+  requestId:'request.enroll.tool-owned.v514-03',characterId:studentId,offeringId:'offering.tool.v514-03'});
+assert.equal(enrolledWithTool.status,'ENROLLED','exact bound physical Tool ownership satisfies the course requirement');
+const toolEnrollment=worldState.professionCourseOfferingState.offerings
+  .find(row=>row.offeringId==='offering.tool.v514-03').enrollments.find(row=>row.characterId===studentId);
+assert.deepEqual(toolEnrollment.eligibilityEvidence.ownedToolIds,[toolDefinitionId]);
+console.log('V514-03 authoritative Offering mutation, physical Book and Tool evidence, assessment and completion — PASS');
