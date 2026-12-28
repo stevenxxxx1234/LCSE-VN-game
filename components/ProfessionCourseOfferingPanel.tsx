@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
+  createEmptyProfessionCourseLibraryStateV1,
   resolveCurrentProfessionCourseCatalogV1,
   type ProfessionCourseDeliveryModeV1,
   type ProfessionCourseDefinitionV1,
@@ -22,6 +23,8 @@ import { useGameStore } from '../stores/useGameStore';
 
 interface Props { onClose: () => void; }
 
+const EMPTY_COURSES = createEmptyProfessionCourseLibraryStateV1();
+
 const makeId = (prefix: string) =>
   `${prefix}.v524.${Date.now().toString(36)}.${Math.random().toString(36).slice(2, 10)}`;
 const splitIds = (value: string) =>
@@ -29,7 +32,7 @@ const splitIds = (value: string) =>
 
 const ProfessionCourseOfferingPanel: React.FC<Props> = ({ onClose }) => {
   const professionLibrary = useWorldStore(state => state.professionDefinitionLibrary);
-  const courseLibrary = useWorldStore(state => state.professionCourseLibrary);
+  const courseLibrary = useWorldStore(state => state.professionCourseLibrary || EMPTY_COURSES);
   const offeringState = useWorldStore(state => state.professionCourseOfferingState);
   const characters = useCharacterStore(state => state.getAllCharacters());
   const protagonistId = useCharacterStore(state => state.protagonistId);
