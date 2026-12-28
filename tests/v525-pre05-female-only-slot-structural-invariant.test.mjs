@@ -39,12 +39,16 @@ for (const slot of [lingerie, stockings]) {
 // entity creation, direct component updates, serialization and all fromJSON
 // callers (startup hydration and Undo snapshot restore).
 const male = {
+  isProtagonist: true,
   characterId: 'char_v523_male_01',
   name: '结构守卫男性角色',
   gender: '男性',
   equipment: {},
 };
 ecsManager.clear();
+assert.throws(() => ecsManager.addEntity({ id: 'char_v525_male_bad', components: { character: {
+  characterId: 'char_v525_male_bad', name: '非法男性 NPC', gender: '男性', equipment: { [lingerie]: null },
+} } }), /不得定义女性专属槽位/, 'ECS creation must reject injected keys for non-female NPCs');
 ecsManager.addEntity({ id: male.characterId, components: { character: male } });
 assert.throws(() => ecsManager.updateComponent(male.characterId, 'character', {
   equipment: { [lingerie]: null },
