@@ -415,6 +415,7 @@ permissions:
 concurrency:
   group: verify-pre-01-02-technique
   cancel-in-progress: false
+      - tests/pre09-res07-tool-binding-ui.test.mjs
 
 jobs:
   verify:
@@ -938,6 +939,9 @@ jobs:
 
       - name: Run RES-07-C PRE-09 inventory-authoritative physical Tool binding and destructive-operation guards
         run: npm run test:pre09-res07-tool-binding-service
+
+      - name: Run RES-07-E PRE-09 physical Tool binding UI authority boundary
+        run: npm run test:pre09-res07-tool-binding-ui
 
       - name: Run V510 PRE-03 faction snapshot technique definition bundle
         run: npm run test:v510-faction-snapshot-technique-definition-bundle
