@@ -54,6 +54,15 @@ assert.doesNotMatch(panel, /_internal_updateCharacter|useWorldStore\.setState/u,
 assert.doesNotMatch(panel, /advanceWorldTime|advanceWorldHours|world\.advance|grantAbility|professionQualificationCredentials/u,
   'course UI must not advance time or directly grant skills/qualification credentials');
 assert.match(offeringService, /actorCharacterId: input\.actorCharacterId/u);
-assert.match(completionService, /requireAliveInstructor\(initialCharacters, initialContext\.offering, input\.actorCharacterId\)/u);
+assert.match(offeringService, /assertCourseInstructorAuthority\(world, instructor, course, now\)/u,
+  'new Offerings must require the assigned instructor to hold a current accredited institution appointment and same-Profession credential');
+assert.match(offeringService, /requireOfferingInstructor\(world, characters, context, input\.actorCharacterId, now\)/u,
+  'session, attendance and Offering completion writes must revalidate the assigned instructor authority');
+assert.match(offeringService, /PROFESSION_COURSE_REVIEWER_INSTITUTION_NOT_IN_TEACHING_TEAM/u,
+  'assessment reviewers must be qualified teachers from the Offering teaching institution set');
+assert.match(completionService, /requireAliveInstructor\(initialWorld, initialCharacters, initialContext, input\.actorCharacterId, initialWorldHours\)/u,
+  'completion receipt issuance must resolve instructor authority against the current world and pinned Course');
+assert.match(completionService, /PROFESSION_COURSE_COMPLETION_INSTRUCTOR_AUTHORITY_/u,
+  'completion receipt issuance must fail closed when institutional teacher authority is not established');
 
 console.log('PRE-09/V524-01 Profession Course Offering UI authority and preservation tests passed');
