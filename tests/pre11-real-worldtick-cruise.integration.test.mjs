@@ -1,0 +1,547 @@
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import Module from 'node:module';
+import { mkdirSync } from 'node:fs';
+import esbuild from 'esbuild';
+
+mkdirSync('.test-build', { recursive: true });
+await esbuild.build({
+  entryPoints: ['services/actionHandler.ts'],
+  bundle: true,
+  platform: 'node',
+  format: 'cjs',
+  outfile: '.test-build/pre11-actionHandler.cjs',
+  external: [
+    '../stores/*',
+    './dualCultivationSettlementService',
+    './turnTransaction',
+    './authoritativeMutation',
+    './persistentStorage',
+    './authoritativeCharacterService',
+    './characterLifecycle',
+    './aiService',
+    './validatorService',
+    './eventBus',
+    './abilityService',
+    './npcJobSearchService',
+    './npcJobApplicationService',
+    './npcJobEmployerReviewService',
+    './characterImageService',
+    './ttsService',
+    './speechGenerationStatus',
+    './templateApplier',
+    './blueprints',
+    './storyArchiveRepository',
+  ],
+});
+
+let current = null;
+let activeTransactionId = null;
+let transactionSequence = 0;
+
+function createCharacter({
+  characterId, name, gender, annualSalary, annualIncome = 0,
+  affinities = [], npcAgent, preferencesText = '', age = 20,
+}) {
+  return {
+    characterId, entityVersion: 1, name, gender, lifeStatus: 'alive',
+    age, ageInDays: age * 365, lifespanBonusDays: 0,
+    charm: gender === '男性' ? 100 : 35,
+    description: `${name}是一名持续生活与成长的世界角色。`,
+    personalityTraitsText: '稳重、谨慎、重视长期目标。',
+    preferences: { text: preferencesText },
+    affinities, relationships: [],
+    professions: annualSalary > 0 ? [{
+      professionId: 'profession_pre11_craft01',
+      professionName: '工匠',
+      annualSalary,
+      employerFactionId: 'faction_pre11_employer01',
+      employerName: '长风工坊',
+      contractStatus: 'active',
+      salaryLastSettledAtHours: 0,
+      salaryFractionalRemainder: 0,
+    }] : [],
+    assets: {
+      currency: 0,
+      realEstate: annualIncome > 0 ? [{
+        id: `property_${characterId}`,
+        name: '稳定收益物业',
+        annualIncome,
+      }] : [],
+      ledger: [],
+      incomeAccrualRemainder: 0,
+    },
+    combatStats: {
+      cultivationLevel: { tier: 1, subTier: 1, name: '练气一层' },
+      spirit: { tier: 1, subTier: 1, name: '灵识一层' },
+      cultivationAptitude: { tier: 5 },
+      spiritAptitude: { tier: 5 },
+      cultivationEP: 100,
+      spiritEP: 100,
+    },
+    combatResources: { currentSkillEnergy: 0, maxSkillEnergy: 1000 },
+    skills: [], abilities: [], activeTechniqueLoadout: [],
+    equipment: {}, inventory: [], npcAgent,
+  };
+}
+
+function createHarness(label) {
+  const protagonistId = 'char_pre11_protagonist01';
+  const femaleNpcId = 'char_pre11_female_npc01';
+  const employer = {
+    id: 'faction_pre11_employer01',
+    name: '长风工坊',
+    tier: 1,
+    description: '用于验证长期工资结算的普通雇主组织。',
+    leader: '工坊负责人',
+    members: [protagonistId, femaleNpcId],
+    assets: { currency: 1_000_000, ledger: [] },
+    diplomacy: {},
+  };
+  const country = {
+    id: 'country_pre11_01',
+    name: '测试国',
+    description: 'PRE-11 deterministic world-tick fixture',
+    cities: [],
+    factions: [employer],
+  };
+  const protagonist = createCharacter({
+    characterId: protagonistId, name: '主角甲', gender: '男性',
+    annualSalary: 1200, annualIncome: 3650, age: 20,
+  });
+  const femaleNpc = createCharacter({
+    characterId: femaleNpcId, name: '女NPC乙', gender: '女性',
+    annualSalary: 600,
+    affinities: [{ targetName: protagonist.name, affinityValue: 0, state: '中立' }],
+    preferencesText: '喜欢强大的男性',
+    age: 22,
+    npcAgent: {
+      schemaVersion: 1,
+      revision: 0,
+      goals: [{
+        id: 'goal_pre11_observe01',
+        type: 'explore',
+        description: '观察世界变化并保持日常生活。',
+        priority: 1,
+        createdAtHours: 0,
+        status: 'active',
+      }],
+      memories: [],
+      lastDecisionAtHours: 0,
+      currentIntent: 'wait',
+    },
+  });
+
+  const h = {
+    label, protagonistId, femaleNpcId, characters: [protagonist, femaleNpc],
+    archiveSegments: [], worldAdvanceCount: 0, worldAdvanceCommandIds: [],
+    relationshipSyncCount: 0, flushCount: 0, aiCruiseCalls: 0,
+    aiProfileCalls: 0, beginCount: 0, commitCount: 0, rollbackCount: 0,
+    events: [],
+  };
+
+  h.gameState = {
+    gameTimeInHours: 0, worldVersion: 0, startYear: 1000,
+    storyHistory: [], isStoryCruising: false, isLoading: false,
+    _advanceTime(hours) { this.gameTimeInHours += hours; },
+    _setLoading(value) { this.isLoading = Boolean(value); },
+    _setStoryCruising(value) { this.isStoryCruising = Boolean(value); },
+    _addStorySegment(segment) { this.storyHistory.push(segment); },
+    _setError(error) { this.lastError = error; },
+    clearError() { this.lastError = null; },
+    _setLastNpcUpdate(value) { this.lastNpcUpdate = value; },
+    _addWorldEvent(event) { this.worldEvents = [...(this.worldEvents || []), event]; },
+  };
+
+  h.characterState = {
+    get characters() { return h.characters; },
+    protagonistId,
+    getAllCharacters: () => h.characters.slice(),
+    getProtagonist: () => h.characters.find(row => row.characterId === protagonistId) || null,
+    getFollowedNPCs: () => [],
+    getCharacterById: id => h.characters.find(row => row.characterId === id) || null,
+    getCharacterByName: name => h.characters.find(row => row.name === name) || null,
+    sanitizeAndCalculateStats: character => character,
+    _internal_updateCharacter(idOrName, update) {
+      const index = h.characters.findIndex(row =>
+        row.characterId === idOrName || row.name === idOrName);
+      if (index < 0) throw new Error(`PRE-11 fixture cannot resolve character: ${idOrName}`);
+      const currentRow = h.characters[index];
+      const patch = typeof update === 'function' ? update(currentRow) : update;
+      const next = {
+        ...currentRow, ...(patch || {}),
+        entityVersion: (Number(currentRow.entityVersion) || 0) + 1,
+      };
+      h.characters[index] = next;
+      return next;
+    },
+  };
+
+  h.worldState = {
+    countries: [country],
+    worldEvents: [],
+    worldTickRuntime: {
+      schemaVersion: 1, revision: 0, nextEventSequence: 1,
+      droppedEventCount: 0, droppedThroughSequence: 0,
+      events: [], tasks: [], taskTombstones: [],
+      nextTaskArchiveSequence: 1, archivedTaskCount: 0, archivedThroughSequence: 0,
+    },
+    _internal_setCountries(countries) { this.countries = countries; },
+    _internal_processWorldTickRuntime(input) {
+      return {
+        tickId: input.tickId,
+        fromWorldHours: input.fromWorldHours,
+        toWorldHours: input.toWorldHours,
+        dueTaskIds: [], processedTaskIds: [], wokeTaskIds: [],
+        readyTaskIds: [], executedTaskIds: [], expiredTaskIds: [],
+        blockedTaskIds: [], deferredTaskIds: [], unhandledTaskIds: [],
+        eventIds: [],
+        eventSequence: this.worldTickRuntime.nextEventSequence - 1,
+        resultClass: 'NOOP',
+      };
+    },
+    scheduleWorldTask() { return { ok: true }; },
+  };
+
+  h.relationState = {
+    edges: [],
+    getEdge(a, b) {
+      return this.edges.find(edge =>
+        (edge.a === a && edge.b === b) || (edge.a === b && edge.b === a)) || null;
+    },
+    upsertEdge(a, b, patch = {}) {
+      const [left, right] = a.localeCompare(b) <= 0 ? [a, b] : [b, a];
+      let edge = this.edges.find(row => row.a === left && row.b === right);
+      if (!edge) {
+        edge = { a: left, b: right, aToB: 0, bToA: 0, tags: [], met: false, sources: [] };
+        this.edges.push(edge);
+      }
+      Object.assign(edge, patch);
+      return edge;
+    },
+    setAffinityProjection(from, to, value) {
+      const edge = this.getEdge(from, to);
+      if (!edge) throw new Error('PRE-11 relation edge must exist before affinity projection');
+      if (edge.a === from) edge.aToB = value;
+      else edge.bToA = value;
+      return edge;
+    },
+    setState(patch) { Object.assign(this, patch); },
+  };
+
+  h.settingsState = {
+    aiConfig: { platform: 'test', config: {} },
+    storyDirectives: '', isNsfw: false, webSearchEnabled: false,
+  };
+  h.journalState = { getTrackedGoal: () => null, setGoalsAndRumors: () => undefined };
+  h.interactionState = { interactionTargets: [], storyInteractionTargets: [] };
+  h.storyArchiveState = {
+    queuePendingSegment: async segment => { h.archiveSegments.push(segment); },
+  };
+  h.inventoryState = { inventory: [], items: [] };
+  h.characterInventoryState = { inventories: [], items: [] };
+  h.systemInventoryState = { inventory: [], items: [] };
+  h.worldEventState = { events: [] };
+  h.npcAgentState = { agents: [] };
+  h.eroticState = { cards: [] };
+  return h;
+}
+
+const useGameStore = { getState: () => current.gameState };
+const useCharacterStore = { getState: () => current.characterState };
+const useWorldStore = { getState: () => current.worldState };
+const useRelationStore = { getState: () => current.relationState };
+const useSettingsStore = { getState: () => current.settingsState };
+const useJournalStore = { getState: () => current.journalState };
+const useInteractionStore = { getState: () => current.interactionState };
+const useStoryArchiveStore = { getState: () => current.storyArchiveState };
+const useInventoryStore = { getState: () => current.inventoryState };
+const useCharacterInventoryStore = { getState: () => current.characterInventoryState };
+const useSystemInventoryStore = { getState: () => current.systemInventoryState };
+const useWorldEventStore = { getState: () => current.worldEventState };
+const useNpcAgentStore = { getState: () => current.npcAgentState };
+const useEroticStatusStore = { getState: () => current.eroticState };
+
+const storeModules = {
+  useGameStore: { useGameStore },
+  useCharacterStore: { useCharacterStore },
+  useWorldStore: { useWorldStore },
+  useRelationStore: { useRelationStore },
+  useSettingsStore: { useSettingsStore },
+  useJournalStore: { useJournalStore },
+  useInteractionStore: { useInteractionStore },
+  useStoryArchiveStore: { useStoryArchiveStore },
+  useInventoryStore: { useInventoryStore },
+  useCharacterInventoryStore: { useCharacterInventoryStore },
+  useSystemInventoryStore: { useSystemInventoryStore },
+  useWorldEventStore: { useWorldEventStore },
+  useNpcAgentStore: { useNpcAgentStore },
+  useEroticStatusStore: {
+    useEroticStatusStore,
+    createEmptyEroticCard: () => ({}),
+    buildCardFromCharacter: () => ({}),
+    mergeCardFromSceneText: () => ({}),
+  },
+};
+
+const noop = async () => ({ success: true });
+const genericModule = new Proxy({}, {
+  get(_target, property) {
+    if (property === '__esModule') return true;
+    return noop;
+  },
+});
+
+const aiService = {
+  async generateStoryCruiseGameData() {
+    current.aiCruiseCalls += 1;
+    const protagonist = current.characters.find(row => row.characterId === current.protagonistId);
+    return {
+      protagonist: {
+        characterId: protagonist.characterId,
+        name: protagonist.name,
+        gender: protagonist.gender,
+        description: protagonist.description,
+        personalityTraitsText: protagonist.personalityTraitsText,
+        preferencesText: protagonist.preferences?.text || '',
+      },
+      storySegments: [{
+        story: `${current.label}模拟期间，主角持续修行并与世界保持联系。`,
+        choices: ['继续'],
+        interactionChoices: [],
+        charactersInScene: [],
+        itemsInScene: [],
+        affinityChanges: [],
+        relationshipChanges: [],
+      }],
+    };
+  },
+  async fetchUpdatedCharacterInfo(character) {
+    current.aiProfileCalls += 1;
+    return {
+      description: character.description || '',
+      personalityTraitsText: character.personalityTraitsText || '',
+      preferencesText: character.preferences?.text || '',
+      relationshipStatusText: character.relationshipStatusText || '',
+    };
+  },
+  async generateGoalsAndRumors() { return { goals: [], rumors: [] }; },
+  async generateWorldEvents() { return []; },
+};
+
+const storyArchiveRepository = {
+  async getActiveStoryArchiveManifest() { return { activeGenerationId: 'pre11-test-generation' }; },
+  async getStoryArchiveEntriesByCharacter() { return []; },
+};
+
+const serviceModules = {
+  './turnTransaction': {
+    async beginTurnTransaction() {
+      if (activeTransactionId) throw new Error('PRE-11 test transaction already active');
+      activeTransactionId = `pre11-turn-${++transactionSequence}`;
+      current.beginCount += 1;
+      return activeTransactionId;
+    },
+    async commitTurnTransaction(id) {
+      if (id !== activeTransactionId) throw new Error('PRE-11 transaction commit identity mismatch');
+      activeTransactionId = null;
+      current.commitCount += 1;
+      return { success: true };
+    },
+    async rollbackTurnTransaction(id) {
+      if (id === activeTransactionId) activeTransactionId = null;
+      current.rollbackCount += 1;
+      return { success: true };
+    },
+    hasActiveTurnTransaction() { return activeTransactionId !== null; },
+  },
+  './authoritativeMutation': {
+    async executeAuthoritativeMutation(input) {
+      const preview = typeof input.beforeExecute === 'function'
+        ? await input.beforeExecute()
+        : undefined;
+      const result = typeof input.mutate === 'function'
+        ? await input.mutate(preview)
+        : preview;
+      if (input.commandType === 'world.advance') {
+        current.worldAdvanceCount += 1;
+        current.worldAdvanceCommandIds.push(input.commandId);
+      } else if (String(input.commandType || '').includes('relationship')) {
+        current.relationshipSyncCount += 1;
+      }
+      current.gameState.worldVersion += 1;
+      if (typeof input.readback === 'function') await input.readback(result);
+      return result && typeof result === 'object' && 'success' in result
+        ? result
+        : { success: true, result };
+    },
+  },
+  './persistentStorage': {
+    async flushPendingStorageWrites() { current.flushCount += 1; },
+  },
+  './authoritativeCharacterService': {
+    async updateCharacterAuthoritatively(characterId, updates, options = {}) {
+      const character = current.characters.find(row => row.characterId === characterId);
+      if (!character) throw new Error(`PRE-11 missing character ${characterId}`);
+      if (Number.isFinite(options.expectedEntityVersion)
+        && character.entityVersion !== options.expectedEntityVersion) {
+        throw new Error('PRE-11 character entityVersion conflict');
+      }
+      return current.characterState._internal_updateCharacter(characterId, updates);
+    },
+  },
+  './aiService': { aiService },
+  './storyArchiveRepository': storyArchiveRepository,
+  './validatorService': {
+    async validateAndSanitize(text) {
+      return { isValid: true, sanitizedText: String(text ?? ''), errors: [] };
+    },
+  },
+  './eventBus': {
+    eventBus: {
+      emit(type, payload) { current.events.push({ type, payload }); },
+    },
+  },
+  './abilityService': {
+    executeNpcWorkShiftDuringWorldTick: noop,
+    executeNpcSocialEncounterDuringWorldTick: noop,
+    executeNpcInsightDuringWorldTick: noop,
+    executeNpcBookStudyDuringWorldTick: noop,
+    executeNpcPracticeDuringWorldTick: noop,
+  },
+  './npcJobSearchService': { discoverNpcJobOpenings: async () => [] },
+  './npcJobApplicationService': { submitNpcJobApplication: noop },
+  './npcJobEmployerReviewService': { reviewNpcJobApplicationDuringWorldTick: noop },
+  './characterLifecycle': genericModule,
+  './dualCultivationSettlementService': { settleCommittedDualCultivationScene: noop },
+  './characterImageService': genericModule,
+  './ttsService': genericModule,
+  './speechGenerationStatus': genericModule,
+  './templateApplier': genericModule,
+  './blueprints': genericModule,
+};
+
+const originalLoad = Module._load;
+Module._load = function patchedLoad(request, parent, isMain) {
+  if (request.startsWith('../stores/')) {
+    const moduleName = request.split('/').pop().replace(/\.(?:mjs|cjs|js|tsx?)$/u, '');
+    if (storeModules[moduleName]) return storeModules[moduleName];
+  }
+  if (serviceModules[request]) return serviceModules[request];
+  if (request === './storyArchiveRepository') return storyArchiveRepository;
+  return originalLoad.call(this, request, parent, isMain);
+};
+
+const require = createRequire(import.meta.url);
+const { handleStoryCruiseAction } = require('../.test-build/pre11-actionHandler.cjs');
+
+const originalSetTimeout = globalThis.setTimeout;
+globalThis.setTimeout = (callback) => {
+  if (typeof callback === 'function') callback();
+  return 0;
+};
+
+async function runCruiseScenario(days, label) {
+  current = createHarness(label);
+  activeTransactionId = null;
+  const hoursToAdvance = days * 24;
+  const request = {
+    schemaVersion: 2,
+    actionKind: 'story-cruise',
+    requestId: `pre11-${days}-days`,
+    mode: 'story',
+    source: 'story-cruise',
+    prompt: `${label} deterministic acceptance run`,
+    generateText: true,
+    hoursToAdvance,
+    trackedGoal: null,
+    targetNames: [],
+    targetCharacterIds: [],
+    createdAt: 1,
+  };
+
+  const ok = await handleStoryCruiseAction(request.prompt, { request, targetCharacterIds: [] });
+  assert.equal(ok, true, `${label} cruise must complete successfully`);
+  assert.equal(current.gameState.gameTimeInHours, hoursToAdvance,
+    `${label} cruise must advance the authoritative world clock exactly once per planned slice`);
+  assert.equal(current.worldAdvanceCount, days,
+    `${label} cruise must execute one real world.advance transaction per 24-hour slice`);
+  assert.equal(new Set(current.worldAdvanceCommandIds).size, days,
+    `${label} cruise world.advance command IDs must be unique and replay-safe`);
+  assert.equal(current.aiCruiseCalls, 1,
+    `${label} cruise narrative generation must occur once for the requested span`);
+  assert.equal(current.beginCount, 1);
+  assert.equal(current.commitCount, 1);
+  assert.equal(current.rollbackCount, 0);
+  assert.equal(activeTransactionId, null);
+  assert.equal(current.archiveSegments.length, 1,
+    `${label} cruise must queue its committed story segment into the append-only archive path`);
+  assert.equal(current.gameState.storyHistory.length, 1);
+
+  const protagonist = current.characters.find(row => row.characterId === current.protagonistId);
+  const femaleNpc = current.characters.find(row => row.characterId === current.femaleNpcId);
+  const employer = current.worldState.countries[0].factions[0];
+  const salaryPeriods = Math.floor(days / 30);
+  const protagonistSalary = salaryPeriods * 100;
+  const npcSalary = salaryPeriods * 50;
+  const expectedPassiveIncome = Math.floor((3650 * hoursToAdvance) / (365 * 24));
+
+  assert.equal(protagonist.professions[0].salaryLastSettledAtHours, salaryPeriods * 30 * 24);
+  assert.equal(femaleNpc.professions[0].salaryLastSettledAtHours, salaryPeriods * 30 * 24);
+  assert.equal(protagonist.assets.currency, protagonistSalary + expectedPassiveIncome,
+    `${label} protagonist salary and passive income must reconcile`);
+  assert.equal(femaleNpc.assets.currency, npcSalary,
+    `${label} NPC salary must reconcile`);
+  assert.equal(employer.assets.currency, 1_000_000 - protagonistSalary - npcSalary,
+    `${label} employer payroll debits must reconcile with both character wage credits`);
+  assert.ok(protagonist.combatStats.cultivationEP > 100,
+    `${label} real world ticks must accumulate passive cultivation progress`);
+
+  const femaleAffinity = femaleNpc.affinities.find(row => row.targetName === protagonist.name)?.affinityValue ?? 0;
+  const edge = current.relationState.getEdge(femaleNpc.name, protagonist.name);
+  assert.ok(edge,
+    `${label} character affinity projection must be synchronized into the authoritative RelationEdge store`);
+  const edgeAffinity = edge.a === femaleNpc.name ? edge.aToB : edge.bToA;
+  assert.equal(edgeAffinity, femaleAffinity,
+    `${label} authoritative RelationEdge affinity must match the character compatibility projection`);
+
+  const annualSummaries = protagonist.activityTimeline?.summaries
+    || protagonist.activityTimeline?.periodSummaries
+    || [];
+  const decadeSummaries = annualSummaries.filter(row =>
+    row.kind === 'decade' || row.periodKind === 'decade');
+  console.log(JSON.stringify({
+    label, days, hoursToAdvance,
+    worldAdvanceCount: current.worldAdvanceCount,
+    relationshipSyncCount: current.relationshipSyncCount,
+    protagonistCurrency: protagonist.assets.currency,
+    femaleNpcCurrency: femaleNpc.assets.currency,
+    employerCurrency: employer.assets.currency,
+    protagonistCultivationEP: protagonist.combatStats.cultivationEP,
+    femaleAffinity, edgeAffinity,
+    annualSummaryCount: annualSummaries.length,
+    decadeSummaryCount: decadeSummaries.length,
+    aiProfileCalls: current.aiProfileCalls,
+    archiveSegments: current.archiveSegments.length,
+    transactionCommits: current.commitCount,
+  }));
+  return {
+    femaleAffinity,
+    annualSummaryCount: annualSummaries.length,
+    decadeSummaryCount: decadeSummaries.length,
+  };
+}
+
+const oneYear = await runCruiseScenario(360, 'PRE-11 one-calendar-year');
+const tenYears = await runCruiseScenario(3600, 'PRE-11 ten-calendar-year');
+
+assert.ok(oneYear.femaleAffinity > 0,
+  'one calendar year of daily world ticks must produce persistent female-NPC passive relationship evolution');
+assert.ok(tenYears.femaleAffinity > oneYear.femaleAffinity,
+  'ten calendar years must accumulate more passive relationship evolution than one year');
+assert.ok(tenYears.annualSummaryCount >= oneYear.annualSummaryCount,
+  'longer world simulation must not lose already-produced character period summaries');
+
+globalThis.setTimeout = originalSetTimeout;
+Module._load = originalLoad;
+console.log('PRE-11/V529-01 real 1-year/10-year cruise world-tick integration — PASS');
