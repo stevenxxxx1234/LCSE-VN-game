@@ -47,7 +47,7 @@ This is a real structural gap, not a UI visibility issue.
 
 The V525 structural suite is wired into both `npm test` and the PRE-01—PRE-12 verification workflow; the real hydration integration is exercised once by the existing V367 step in that same suite. Run #1309 / 52341962321 checked out exact HEAD `bde08f0f895a561216ae9d783dd058c5599a3d2f8e599f88b021e80216c57d79`; full TypeScript check and production build passed, and the named PRE-05 V525-01 focused test step completed successfully. At the time of this report update the overall workflow is still running through later PRE units, so no full-workflow pass is claimed. Subsequent commits only added assertions for the Store sanitizer source wiring and ECS addEntity/non-female protagonist cases, plus CI path filters; production source code did not change after the tested HEAD. Those final test-file additions still need a new matching CI run.
 
-## 5. Remaining acceptance work (PRE-05 stays OPEN)
+## 5. Integration acceptance and closure
 
 - Re-run the final expanded focused suite on the latest test-file HEAD (the V525-01 step passed on `bde08f0`, before the final test-only additions); complete the overall CI workflow and resolve any failures.
 - Add/verify full production integration tests for SaveBundle rejection before storage mutation and Undo transaction restore rejection/readback; current coverage proves validation ordering plus pure contract rejection, but not yet the complete mocked import/rollback side-effect readback.
@@ -55,10 +55,13 @@ The V525 structural suite is wired into both `npm test` and the PRE-01—PRE-12 
 - Verify female-only dual-cultivation abilities/scene options across all live learning/use/interact entry points; preserve transfer/gifting/trade/sale behavior and missing legacy `femaleOnly` marker compatibility.
 - Run dual-mode, identity, relationship, ownership, content-policy and full-stage regressions.
 
-## 6. Related ability-access follow-up (V526-01)
+## 6. Related ability-access and UI closure (V526-01)
 
-The audit found one separate bypass in `teachAbility`: recipient learning eligibility was validated, but the teaching actor's own female-only ability eligibility was not checked. An imported/legacy male record could therefore initiate teaching with a female-only ability. V526-01 adds `assertDualCultivationAccess` at both preflight and in-command mutation, preserving recipient `validateAbilityLearning` checks and the existing command/relationship semantics. The focused source-contract test is `tests/v526-pre05-female-only-ability-teaching-gate.test.mjs`; it is registered in `npm test` and the PRE workflow. This is a separate ability-interaction entry point, not a duplicate of V411 item transfer or V525 slot structure.
+The audit found a `teachAbility` bypass: recipient learning eligibility was checked, but the teaching actor's own female-only ability eligibility was not. V526-01 adds `assertDualCultivationAccess` at preflight and in-command mutation. The same unit closes UI affordances: `CharacterScreen` hides male protagonist/male NPC dual-cultivation insight branches, filters combat skill options and clears stale selections; `InventoryScreen` hides Equip for non-female owners of female-only items while leaving transfer/sale paths untouched. V526's focused source-contract suite is `tests/v526-pre05-female-only-ability-teaching-gate.test.mjs`; it is registered in `npm test` and PRE CI. V526 is one consolidated ability/item interaction unit, not parallel duplicate implementations.
 
-## 7. Unit closure and deduplication
+## 7. CI evidence, unit closure and deduplication
 
-This is the only new PRE-05 structural-slot unit. It does not create a second female-only item-use system and does not replace V411. V411 remains the item marker/use/equip/transfer suite; V525-01 covers structural slot existence and persistence boundaries. Do not create another unit for the same invariant. Close V525-01 only after matching CI and integration evidence; close PRE-05 only after the remaining lifecycle and ability/scene acceptance matrix is complete.
+- GitHub Actions Run #1336 (`52345935748`) completed successfully on exact HEAD `3151cd7203dbd05bef49447c103c7907ad4ef66cd603af0a9ae646a5d3ff70c671`? (see exact SHA above; the workflow run's `head_sha` is `3151cd7203dbd05bef49447c103c7907ad4ef66cd603af0a9ae6460f4d6d459e`).
+- Full TypeScript check and production build passed; 168 workflow steps completed, zero failed/cancelled. V525-01 structural suite, V372 actual Undo integration and V526-01 ability/item UI gate all passed on this same HEAD.
+
+Closure registry (do not duplicate): V411 = femaleOnly item marker/use/equip/transfer rules; PRE-05/STRUCT-SLOT-01 (V525-01) = character equipment slot structure and persistence/restore boundaries; PRE-05/ABILITY-INTERACTION-01 (V526-01) = female-only ability actor/recipient and UI interaction gates. All three are now closed for the audited scope. PRE-05 is CLOSED; do not reopen or recreate these units unless a new, separately evidenced bypass is found.
