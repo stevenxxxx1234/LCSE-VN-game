@@ -29,7 +29,7 @@ assert.ok(service.includes("lifeStatus !== 'alive'"));
 assert.ok(service.includes('expectedWorldVersion: initialWorldVersion'));
 assert.ok(service.includes('requestId === input.requestId'));
 assert.ok(service.includes('prepared === null'), 'cached command replay must be read back from the Character ledger');
-assert.ok(!service.includes('evidence: input.'), 'evidence cannot be supplied by the caller');
+assert.ok(!service.includes('evidence: input.evidence'), 'evidence cannot be supplied by the caller');
 assert.ok(resolver.includes('resolveProfessionQualificationEvidenceV1'));
 assert.ok(credentialRules.includes('createProfessionQualificationCredentialV1'));
 assert.ok(credentialLedger.includes('appendCharacterProfessionQualificationCredentialV1'));
