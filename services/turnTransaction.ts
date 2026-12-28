@@ -319,9 +319,7 @@ async function applySnapshot(snapshot: GameTurnSnapshot, reloadPortraits = true)
             : liveWorldForCourseRestore.professionBookStudyReceiptLedger;
     const restoredToolItemBindingState = snapshot.world.professionToolItemBindingState
         ? cloneSerializable(snapshot.world.professionToolItemBindingState, 'profession-tool-item-bindings')
-        : liveWorldForCourseRestore.professionToolItemBindingState === undefined
-            ? createEmptyProfessionToolItemBindingStateV1()
-            : liveWorldForCourseRestore.professionToolItemBindingState;
+        : createEmptyProfessionToolItemBindingStateV1();
     const toolBindingErrors = validateProfessionToolItemBindingStateV1(
         restoredToolItemBindingState, restoredProfessionToolLibrary, restoredProfessionDefinitionLibrary,
     );
