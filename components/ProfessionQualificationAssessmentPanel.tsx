@@ -2,7 +2,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   resolveProfessionQualificationAssessmentReviewerOptionsV1,
 } from '../domain/professionQualificationAssessmentLedger';
-import type { ProfessionQualificationAssessmentKindV1 } from '../domain/professionQualificationRules';
+import { resolveProfessionQualificationCredentialStatusV1, type ProfessionQualificationAssessmentKindV1 } from '../domain/professionQualificationRules';
+import { issueProfessionQualificationCredentialV1 } from '../services/professionQualificationCredentialService';
 import { resolveCurrentProfessionDefinitionCatalogV1 } from '../domain/professionDefinitionLibrary';
 import { resolveCurrentProfessionQualificationCatalogV1 } from '../domain/professionQualificationLibrary';
 import { resolveCurrentProfessionQualificationIssuerRegistryV1 } from '../domain/professionQualificationIssuerRegistry';
@@ -14,6 +15,8 @@ interface Props { onClose: () => void; }
 
 const makeId = (prefix: string) =>
   `${prefix}:v521:${Date.now().toString(36)}:${Math.random().toString(36).slice(2, 10)}`;
+const makeCredentialId = (prefix: string) =>
+  `${prefix}:v523:${Date.now().toString(36)}:${Math.random().toString(36).slice(2, 10)}`;
 
 export const ProfessionQualificationAssessmentPanel: React.FC<Props> = ({ onClose }) => {
   const countries = useWorldStore(state => state.countries);
@@ -36,6 +39,9 @@ export const ProfessionQualificationAssessmentPanel: React.FC<Props> = ({ onClos
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
+  const [issuingAssessmentId, setIssuingAssessmentId] = useState<string | null>(null);
+  const [credentialError, setCredentialError] = useState('');
+  const [credentialMessage, setCredentialMessage] = useState('');
 
   const professions = useMemo(() => {
     try { return resolveCurrentProfessionDefinitionCatalogV1(professionLibrary); }
@@ -143,6 +149,34 @@ export const ProfessionQualificationAssessmentPanel: React.FC<Props> = ({ onClos
     }
   };
 
+  const issueCredentialForAssessment = async (record: NonNullable<typeof ledger>['records'][number]) => {
+    if (issuingAssessmentId) return;
+    setIssuingAssessmentId(record.assessmentId);
+    setCredentialError('');
+    setCredentialMessage('');
+    try {
+      if (!protagonistId) throw new Error('当前主角不可用，不能签发职业资格。');
+      const result = await issueProfessionQualificationCredentialV1({
+        characterId: record.candidateCharacterId,
+        professionDefinitionId: record.professionDefinitionId,
+        qualificationId: record.qualificationId,
+        issuerId: record.issuerId,
+        credentialId: makeCredentialId('credential'),
+        requestId: makeCredentialId('request'),
+      });
+      if (result.status !== 'ISSUED') {
+        throw new Error(result.status + '：' + result.reasons.join('；'));
+      }
+      setCredentialMessage(result.idempotent
+        ? '该签发请求已由权威台账确认，未重复写入。'
+        : '资格已通过当前证据复核并写入角色权威资格台账。');
+    } catch (reason) {
+      setCredentialError(reason instanceof Error ? reason.message : String(reason));
+    } finally {
+      setIssuingAssessmentId(null);
+    }
+  };
+
   const records = [...(ledger?.records || [])].slice().reverse().slice(0, 40);
 
   return (
@@ -151,7 +185,7 @@ export const ProfessionQualificationAssessmentPanel: React.FC<Props> = ({ onClos
         <div className="flex items-center justify-between border-b border-gray-700 px-5 py-3">
           <div>
             <h2 className="text-lg font-bold text-cyan-200">职业资格考核 · 权威记录</h2>
-            <p className="text-[10px] text-gray-500">PRE-09/V521 · 结果由版本化策略推导，评审权限来自签发机构现有组织职位</p>
+            <p className="text-[10px] text-gray-500">PRE-09/V521–V523 · 评审结果与资格签发分别受权威台账及实时证据复核约束</p>
           </div>
           <button type="button" onClick={onClose} className="text-2xl leading-none text-gray-300 hover:text-white">&times;</button>
         </div>
@@ -223,6 +257,25 @@ export const ProfessionQualificationAssessmentPanel: React.FC<Props> = ({ onClos
                   <p className="mt-1 text-[10px] text-gray-400">考核对象 {row.candidateCharacterId} · 签发机构 {row.issuerId}</p>
                   <p className="mt-1 text-[10px] text-gray-500">资格 v{row.qualificationDefinitionVersion} / 职业 v{row.professionDefinitionVersion} · 评审 {row.reviewerCharacterIds.length} 人 · 世界时刻 {row.assessedAtWorldHours}</p>
                   <p className="mt-1 break-all text-[10px] text-gray-600">{row.assessmentId} · {row.evidenceReferenceIds.join(', ')}</p>
+                  {row.outcome === 'passed' && (() => {
+                    const candidate = characters.find(character => character.characterId === row.candidateCharacterId);
+                    const hasActiveCredential = (candidate?.professionQualificationCredentials || []).some(credential =>
+                      credential.qualificationId === row.qualificationId
+                      && resolveProfessionQualificationCredentialStatusV1(credential, worldHours) === 'active');
+                    return (
+                      <div className="mt-2 flex flex-wrap items-center gap-2">
+                        <button type="button"
+                          disabled={!protagonistId || !!issuingAssessmentId || hasActiveCredential}
+                          onClick={() => void issueCredentialForAssessment(row)}
+                          className="rounded border border-cyan-800 bg-cyan-950/50 px-2 py-1 text-[10px] text-cyan-200 disabled:opacity-40">
+                          {issuingAssessmentId === row.assessmentId ? '正在复核并签发…' : hasActiveCredential ? '已有有效资格' : '重新核验并签发资格'}
+                        </button>
+                        <span className="text-[10px] text-gray-500">签发时重新核验课程、实体教材学习、技能、考核与机构证据；此处考核引用 ID 不会被当作资格证明。</span>
+                      </div>
+                    );
+                  })()}
+                  {credentialError && issuingAssessmentId === null && <p className="mt-2 text-[10px] text-red-300">{credentialError}</p>}
+                  {credentialMessage && <p className="mt-2 text-[10px] text-emerald-300">{credentialMessage}</p>}
                 </div>
               ))}
               {!records.length && <p className="py-8 text-center text-xs text-gray-500">尚无考核记录。</p>}
