@@ -61,7 +61,7 @@ The audit found a `teachAbility` bypass: recipient learning eligibility was chec
 
 ## 7. CI evidence, unit closure and deduplication
 
-- GitHub Actions Run #1336 (`52345935748`) completed successfully on exact HEAD `3151cd7203dbd05bef49447c103c7907ad4ef66cd603af0a9ae646a5d3ff70c671`? (see exact SHA above; the workflow run's `head_sha` is `3151cd7203dbd05bef49447c103c7907ad4ef66cd603af0a9ae6460f4d6d459e`).
+- GitHub Actions Run #1336 (`52345935748`) completed successfully on exact HEAD `3151cd7203dbd05bef49447c103c7907ad4ef66cd603af0a9ae6460f4d6d459e`.
 - Full TypeScript check and production build passed; 168 workflow steps completed, zero failed/cancelled. V525-01 structural suite, V372 actual Undo integration and V526-01 ability/item UI gate all passed on this same HEAD.
 
 Closure registry (do not duplicate): V411 = femaleOnly item marker/use/equip/transfer rules; PRE-05/STRUCT-SLOT-01 (V525-01) = character equipment slot structure and persistence/restore boundaries; PRE-05/ABILITY-INTERACTION-01 (V526-01) = female-only ability actor/recipient and UI interaction gates. All three are now closed for the audited scope. PRE-05 is CLOSED; do not reopen or recreate these units unless a new, separately evidenced bypass is found.
