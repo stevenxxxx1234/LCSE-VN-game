@@ -1,0 +1,23 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+const panel=readFileSync(new URL('../components/ProfessionResourceLibraryPanel.tsx',import.meta.url),'utf8');
+const service=readFileSync(new URL('../services/professionToolItemBindingService.ts',import.meta.url),'utf8');
+assert.ok(panel.includes("bindProfessionToolItem, unbindProfessionToolItem"));
+assert.ok(panel.includes("useWorldStore(s=>s.professionToolItemBindingState)"));
+assert.ok(panel.includes("item.category===ItemCategory.SPECIAL"));
+assert.ok(panel.includes("item.type===ItemType.SPECIAL_EQUIPMENT"));
+assert.ok(panel.includes("selectedTool.lifecycle!=='active'"),'draft Tool definitions cannot bind physical instances');
+assert.ok(panel.includes("isProfessionToolKindPortableV1(selectedTool.toolKind)"),
+ 'workstation/software definitions must not be represented as portable inventory items');
+assert.ok(panel.includes("toolDefinitionId:selectedTool.id"));
+assert.ok(panel.includes("toolDefinitionVersion:selectedTool.definitionVersion"));
+assert.ok(panel.includes("expectedBindingRevision:toolBindingState.revision"));
+assert.ok(panel.includes("expectedBindingVersion:row.bindingVersion"));
+assert.ok(panel.includes("当前背包中已绑定的实体职业工具"),'historical Tool definition pins remain visible for unbinding');
+assert.ok(panel.includes("绑定不会创建、复制、移动或消耗物品"));
+assert.ok(service.includes("ACTOR_NOT_ALIVE"));
+assert.ok(service.includes("ACTOR_MUST_OWN_EXACTLY_ONE_ITEM"));
+assert.ok(service.includes("validateUniqueItemOwnership"));
+assert.ok(service.includes("item-transaction:profession-tool-bind"));
+assert.ok(service.includes("item-transaction:profession-tool-unbind"));
+console.log('PRE-09/RES-07-E physical Tool binding UI authority boundary — PASS');
