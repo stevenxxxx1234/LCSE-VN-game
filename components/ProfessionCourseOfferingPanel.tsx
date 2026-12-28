@@ -5,7 +5,6 @@ import {
   type ProfessionCourseDefinitionV1,
 } from '../domain/professionCourseCatalog';
 import { resolveCurrentProfessionDefinitionCatalogV1 } from '../domain/professionDefinitionLibrary';
-import type { ProfessionCourseOfferingV1 } from '../domain/professionCourseOfferingRuntime';
 import {
   completeProfessionCourseOfferingAuthoritativelyV1,
   completeProfessionCourseSessionAuthoritativelyV1,
