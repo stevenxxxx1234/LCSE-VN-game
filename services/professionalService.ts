@@ -11,6 +11,9 @@ import { executeAuthoritativeMutation } from './authoritativeMutation';
 import { useCharacterStore } from '../stores/useCharacterStore';
 import { useGameStore } from '../stores/useGameStore';
 import { useWorldStore } from '../stores/useWorldStore';
+import { useInventoryStore } from '../stores/useInventoryStore';
+import { useCharacterInventoryStore } from '../stores/useCharacterInventoryStore';
+import { useSystemInventoryStore } from '../stores/useSystemInventoryStore';
 import { allWorldFactions, mapWorldFactions } from '../domain/worldTerritory';
 import type { FactionPositionRoleKind, FactionPositionTier } from '../domain/factionPositionRules';
 import { validateFactionPositionPolicy } from '../domain/factionPositionRules';
@@ -40,10 +43,25 @@ function locateFaction(countries: readonly Country[], factionId: string) {
 
 function assertProfessionJobProfileCandidateEligible(character: Character, opening: FactionJobOpening): ProfessionJobProfileCandidateEligibilityV1 {
   const world = useWorldStore.getState();
+  const characterState = useCharacterStore.getState();
+  const characters = characterState.getAllCharacters();
+  const inventory = useInventoryStore.getState().inventory;
+  const characterInventories = useCharacterInventoryStore.getState().inventories;
+  const systemInventory = useSystemInventoryStore.getState().inventory;
+  const ownerBag = character.characterId === characterState.protagonistId
+    ? inventory : (characterInventories[character.characterId!] || []);
+  const ownerEquipment = Object.values(character.equipment || {}).filter((item): item is NonNullable<typeof item> => !!item);
+  const allItems = [
+    ...inventory, ...Object.values(characterInventories).flat(), ...systemInventory,
+    ...characters.flatMap(row => Object.values(row.equipment || {}).filter((item): item is NonNullable<typeof item> => !!item)),
+  ];
   const result = inspectProfessionJobProfileCandidateEligibilityV1({
     character, opening,
     professionJobProfileLibrary: world.professionJobProfileLibrary,
     professionDefinitionLibrary: world.professionDefinitionLibrary,
+    professionToolLibrary: world.professionToolLibrary,
+    professionToolItemBindingState: world.professionToolItemBindingState,
+    ownedItems: [...ownerBag, ...ownerEquipment], allItems,
     nowWorldHours: useGameStore.getState().gameTimeInHours,
   });
   if (result.status === 'BLOCKED') throw new Error('PROFESSION_JOB_PROFILE_CANDIDATE_BLOCKED:' + result.reasons.join('|'));
