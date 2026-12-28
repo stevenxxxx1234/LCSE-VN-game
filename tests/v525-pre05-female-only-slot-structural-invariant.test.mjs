@@ -27,7 +27,7 @@ assert.ok(applySnapshotStart >= 0 && applySnapshotEnd > applySnapshotStart, 'Und
 const applySnapshotBody = transactionSource.slice(applySnapshotStart, applySnapshotEnd);
 assert.ok(applySnapshotBody.indexOf('assertValidTurnSnapshot(snapshot)')
   >= 0 && applySnapshotBody.indexOf('assertValidTurnSnapshot(snapshot)')
-  < applySnapshotBody.indexOf('ecsManager.fromJSON(snapshot.characters.ecsState)'),
+  < applySnapshotBody.indexOf('ecsManager.fromJSON('),
   'Undo validates the entire snapshot, including female-only slot keys, before replacing canonical ECS state');
 
 const storeSource = fs.readFileSync(new URL('../stores/useCharacterStore.ts', import.meta.url), 'utf8');
