@@ -141,7 +141,7 @@ assert.equal(otherOwnerTool.status,'BLOCKED');
 assert.ok(otherOwnerTool.reasons.includes('REQUIRED_TOOL_NOT_OWNED:'+toolId));
 assert.equal(toolCandidate([physicalTool],[physicalTool]).status,'ELIGIBLE',
  'only an exact bound physical Tool owned by the applicant satisfies the Job Profile');
-const mutatedTool={...physicalTool,value:999};
+const mutatedTool={...physicalTool,effects:{professionTool:false}};
 assert.equal(toolCandidate([mutatedTool],[mutatedTool]).status,'UNKNOWN',
  'a physical Tool fingerprint conflict cannot satisfy the Job Profile');
 const search=readFileSync('domain/npcJobSearchRules.ts','utf8');
