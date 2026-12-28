@@ -143,14 +143,16 @@ function createHarness(label) {
   h.gameState = {
     gameTimeInHours: 0, worldVersion: 0, startYear: 1000,
     storyHistory: [], isStoryCruising: false, isLoading: false,
-    _advanceTime(hours) { this.gameTimeInHours += hours; },
-    _setLoading(value) { this.isLoading = Boolean(value); },
-    _setStoryCruising(value) { this.isStoryCruising = Boolean(value); },
-    _addStorySegment(segment) { this.storyHistory.push(segment); },
-    _setError(error) { this.lastError = error; },
-    clearError() { this.lastError = null; },
-    _setLastNpcUpdate(value) { this.lastNpcUpdate = value; },
-    _addWorldEvent(event) { this.worldEvents = [...(this.worldEvents || []), event]; },
+    _advanceTime(hours) { h.gameState.gameTimeInHours += hours; },
+    // handleStoryCruiseAction destructures these actions from getState(); keep
+    // them receiver-independent just like Zustand action closures.
+    _setLoading(value) { h.gameState.isLoading = Boolean(value); },
+    _setStoryCruising(value) { h.gameState.isStoryCruising = Boolean(value); },
+    _addStorySegment(segment) { h.gameState.storyHistory.push(segment); },
+    _setError(error) { h.gameState.lastError = error; },
+    clearError() { h.gameState.lastError = null; },
+    _setLastNpcUpdate(value) { h.gameState.lastNpcUpdate = value; },
+    _addWorldEvent(event) { h.gameState.worldEvents = [...(h.gameState.worldEvents || []), event]; },
   };
 
   h.characterState = {
