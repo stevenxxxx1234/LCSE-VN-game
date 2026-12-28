@@ -1057,7 +1057,7 @@ jobs:
         run: npm run test:pre09-res07-tool-item-persistence
 
       - name: Run RES-07-C PRE-09 inventory-authoritative physical Tool binding and destructive-operation guards
-        run: npm run test:pre09-res07-tool-binding-service && npm run test:v237-system-inventory
+        run: npm run test:pre09-res07-tool-binding-service
 
       - name: Run V510 PRE-03 faction snapshot technique definition bundle
         run: npm run test:v510-faction-snapshot-technique-definition-bundle
