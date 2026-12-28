@@ -28,6 +28,8 @@ on:
       - domain/characterEquipmentSlotRules.ts
       - services/ecsManager.ts
       - tests/v525-pre05-female-only-slot-structural-invariant.test.mjs
+      - services/abilityService.ts
+      - tests/v526-pre05-female-only-ability-teaching-gate.test.mjs
       - domain/professionQualificationEvidenceResolver.ts
       - tests/v523-profession-qualification-evidence-resolver.test.mjs
       - services/professionQualificationCredentialService.ts
@@ -640,6 +642,9 @@ jobs:
 
       - name: Run PRE-05 V525-01 structural female-only equipment slot invariant
         run: npm run test:v525-pre05-female-only-slot-structural-invariant
+
+      - name: Run PRE-05 V526-01 female-only ability teaching actor gate
+        run: npm run test:v526-pre05-female-only-ability-teaching-gate
 
       - name: Run V412 independent faction profession admission
         run: npm run test:v412-faction-profession-admission
