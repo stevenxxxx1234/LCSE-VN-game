@@ -13,7 +13,6 @@ assert.match(panel, /candidate\.qualificationId === row\.qualificationId/u,
   'the supersession check must compare candidate and qualification identity');
 assert.match(panel, /\.slice\(-1\)\[0\]\?\.assessmentId === row\.assessmentId/u,
   'an older passed assessment cannot expose issuance after a newer matching assessment supersedes it');
-  'an older passed assessment cannot expose issuance after a newer matching assessment supersedes it');
 assert.match(panel, /characterId: record\.candidateCharacterId/u);
 assert.match(panel, /professionDefinitionId: record\.professionDefinitionId/u);
 assert.match(panel, /qualificationId: record\.qualificationId/u);
