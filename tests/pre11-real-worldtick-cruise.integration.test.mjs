@@ -35,9 +35,9 @@ await esbuild.build({
   ],
 });
 
-const compiledCruiseLines = readFileSync('.test-build/pre11-actionHandler.cjs', 'utf8').split('\\n');
+const compiledCruiseLines = readFileSync('.test-build/pre11-actionHandler.cjs', 'utf8').split('\n');
 console.log('[PRE-11 compiled actionHandler diagnostic]', compiledCruiseLines.slice(16190, 16198)
-  .map((line, index) => String(index + 16191) + ': ' + line).join('\\n'));
+  .map((line, index) => String(index + 16191) + ': ' + line).join('\n'));
 
 let current = null;
 let activeTransactionId = null;
