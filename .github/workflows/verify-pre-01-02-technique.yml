@@ -640,6 +640,7 @@ jobs:
       - name: Run V411 female-only item eligibility
         run: npm run test:v411-female-only-item-eligibility
 
+      # V367 hydration integration is executed once earlier; V525 owns structural, SaveBundle and Undo contract assertions.
       - name: Run PRE-05 V525-01 structural female-only equipment slot invariant
         run: npm run test:v525-pre05-female-only-slot-structural-invariant
 
