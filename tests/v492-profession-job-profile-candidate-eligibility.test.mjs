@@ -7,8 +7,10 @@ const vacancyBinding=require('../.test-build/domain/professionJobProfileVacancyB
 const catalog=require('../.test-build/domain/professionDefinitionCatalog.js');
 const dl=require('../.test-build/domain/professionDefinitionLibrary.js');
 const pl=require('../.test-build/domain/professionJobProfileLibrary.js');
+const toolCatalog=require('../.test-build/domain/professionToolCatalog.js');
+const toolBinding=require('../.test-build/domain/professionToolItemBindingRules.js');
 const careerRules=require('../.test-build/domain/professionCareerProgressionRules.js');
-const {SkillType}=require('../.test-build/types.js');
+const {SkillType,ItemCategory,ItemType}=require('../.test-build/types.js');
 const seed=catalog.PROFESSION_DEFINITION_CATALOG_V1.find(x=>x.id==='profession.life.legal-services');
 assert.ok(seed);
 const pid='profession.custom.v492', jid='job-profile.custom.v492';
@@ -16,7 +18,7 @@ const node=seed.skillTree.nodes.find(x=>x.skillCategory==='life_profession'&&x.m
 assert.ok(node);
 function owner(options={}) {
  const definition={...structuredClone(seed),id:pid,definitionVersion:1,lifecycle:'template',jobProfileIds:[jid],
-  qualificationIds:options.qualificationIds||[],courseIds:options.courseIds||[],bookIds:[],toolIds:[],facilityIds:[],
+  qualificationIds:options.qualificationIds||[],courseIds:options.courseIds||[],bookIds:[],toolIds:options.toolIds||[],facilityIds:[],
   femaleOnly:options.femaleOnly??false,templateClass:options.femaleOnly?'female-exclusive':'standard',
   entryRequirements:{...structuredClone(seed.entryRequirements),genderEligibility:options.femaleOnly?'female-only':'any',
    requiredSkillNodeIds:[],requiredQualificationIds:options.entryQualifications||[],prerequisiteProfessionDefinitionIds:[],
@@ -33,7 +35,7 @@ function draft(professions,options={}) {
   skillRequirements:options.skillRequirements===undefined?[{skillNodeId:node.nodeId,
    minimumSkillTier:Math.max(2,node.minimumSkillTier),required:true}]:options.skillRequirements,
   requiredQualificationIds:options.requiredQualificationIds||[],requiredCourseIds:options.requiredCourseIds||[],
-  requiredBookIds:[],requiredToolIds:[],requiredFacilityIds:[],responsibilities:['执行专业岗位职责'],tags:['法律服务'],
+  requiredBookIds:[],requiredToolIds:options.requiredToolIds||[],requiredFacilityIds:[],responsibilities:['执行专业岗位职责'],tags:['法律服务'],
   lockedFields:['professionDefinitionId','professionDefinitionVersion','careerTrack','minimumCareerGrade','skillRequirements',
    'requiredQualificationIds','requiredCourseIds','requiredBookIds','requiredToolIds','requiredFacilityIds'],
   provenance:{sourceKind:'player-authored',sourceId:jid,catalogVersion:1}};
@@ -103,6 +105,45 @@ const courseDefs=owner({courseIds:['course.v492']}),courseProfiles=activate(cour
  requiredCourseIds:['course.v492'],skillRequirements:[]}));
 assert.equal(evaluator.inspectProfessionJobProfileCandidateEligibilityV1({character:actor,opening,
  professionJobProfileLibrary:courseProfiles,professionDefinitionLibrary:courseDefs}).status,'UNKNOWN');
+const toolId='tool.required.v492';
+const toolDefsDraft=owner({toolIds:[toolId]});
+const toolDefs={...toolDefsDraft,records:toolDefsDraft.records.map(row=>({...row,definition:{...row.definition,lifecycle:'active'}}))};
+const toolProfession=dl.resolveCurrentProfessionDefinitionCatalogV1(toolDefs).find(row=>row.id===pid);
+assert.ok(toolProfession);
+const toolDefinition={schemaVersion:1,definitionVersion:1,id:toolId,displayName:'岗位测量工具',
+ description:'岗位要求的可携带实物工具。',lifecycle:'draft',professionDefinitionId:pid,
+ professionDefinitionVersion:1,careerTrack:toolProfession.careerTrack,minimumCareerGrade:1,
+ supportedSkillNodeIds:[],requiredQualificationIds:[],requiredCourseIds:[],tags:[],lockedFields:[],
+ toolKind:'instrument',operatingModes:['manual'],capabilities:['精密测量'],useCases:['岗位实务'],
+ safetyConstraints:['遵守岗位安全规范'],
+ provenance:{sourceKind:'player-authored',sourceId:toolId,catalogVersion:1}};
+const toolDraftLibrary=toolCatalog.createProfessionToolDefinitionsBulkV1(
+ toolCatalog.createEmptyProfessionToolLibraryStateV1(),toolDefs,
+ {definitions:[toolDefinition],source:'manual',createdAtWorldHours:1});
+const toolLibrary=toolCatalog.activateProfessionToolDefinitionV1({state:toolDraftLibrary,professions:toolDefs,
+ definitionId:toolId,expectedVersion:1,activatedAtWorldHours:2});
+const toolProfiles=activate(toolDefs,draft(toolDefs,{requiredToolIds:[toolId],skillRequirements:[]}));
+const physicalTool={id:'item.physical.v492.tool',name:'岗位测量工具',description:'实体岗位工具。',
+ category:ItemCategory.SPECIAL,type:ItemType.SPECIAL_EQUIPMENT,
+ grade:{name:'普通',tier:1,rarityTier:1},stats:{},value:100,effects:{professionTool:true}};
+const toolBindingState=toolBinding.bindProfessionToolItemV1({
+ state:toolBinding.createEmptyProfessionToolItemBindingStateV1(),toolLibrary,professionLibrary:toolDefs,
+ item:physicalTool,itemId:physicalTool.id,toolDefinitionId:toolId,toolDefinitionVersion:2,
+ actorCharacterId:'character.other.v492',boundAtWorldHours:3});
+const toolCandidate=(ownedItems,allItems,bindingState=toolBindingState)=>evaluator.inspectProfessionJobProfileCandidateEligibilityV1({
+ character:actor,opening,professionJobProfileLibrary:toolProfiles,professionDefinitionLibrary:toolDefs,
+ professionToolLibrary:toolLibrary,professionToolItemBindingState:bindingState,
+ ownedItems,allItems,nowWorldHours:3});
+assert.equal(toolCandidate([],[],toolBinding.createEmptyProfessionToolItemBindingStateV1()).status,'UNKNOWN',
+ 'a Tool definition without a bound physical item cannot satisfy a Job Profile');
+const otherOwnerTool=toolCandidate([],[physicalTool]);
+assert.equal(otherOwnerTool.status,'BLOCKED');
+assert.ok(otherOwnerTool.reasons.includes('REQUIRED_TOOL_NOT_OWNED:'+toolId));
+assert.equal(toolCandidate([physicalTool],[physicalTool]).status,'ELIGIBLE',
+ 'only an exact bound physical Tool owned by the applicant satisfies the Job Profile');
+const mutatedTool={...physicalTool,value:999};
+assert.equal(toolCandidate([mutatedTool],[mutatedTool]).status,'UNKNOWN',
+ 'a physical Tool fingerprint conflict cannot satisfy the Job Profile');
 const search=readFileSync('domain/npcJobSearchRules.ts','utf8');
 const searchSvc=readFileSync('services/npcJobSearchService.ts','utf8');
 const appSvc=readFileSync('services/npcJobApplicationService.ts','utf8');
@@ -111,6 +152,9 @@ assert.match(search,/inspectProfessionJobProfileCandidateEligibilityV1/);assert.
 assert.match(searchSvc,/professionJobProfileLibrary: world\.professionJobProfileLibrary/);
 assert.match(appSvc,/NPC_JOB_APPLICATION_JOB_PROFILE_UNKNOWN/);
 assert.match(hireSvc,/PROFESSION_JOB_PROFILE_CANDIDATE_BLOCKED/);
+assert.match(hireSvc,/professionToolLibrary: world\\.professionToolLibrary/);
+assert.match(hireSvc,/professionToolItemBindingState: world\\.professionToolItemBindingState/);
+assert.match(hireSvc,/ownedItems: \\[\\.\\.\\.ownerBag, \\.\\.\\.ownerEquipment\\]/);
 assert.match(hireSvc,/const latestProfileEligibility\s*=\s*latestOpening\s*\?\s*assertProfessionJobProfileCandidateEligible\(latestEmployee,\s*latestOpening\)\s*:\s*undefined/);
 assert.match(hireSvc,/professionJobProfileId:\s*latestProfileEligibility\.profileId/);
 assert.match(hireSvc,/professionDefinitionVersion:\s*latestProfileEligibility\.professionDefinitionVersion/);
