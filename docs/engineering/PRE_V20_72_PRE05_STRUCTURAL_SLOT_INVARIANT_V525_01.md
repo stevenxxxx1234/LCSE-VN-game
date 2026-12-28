@@ -5,7 +5,7 @@
 - Branch: `feature/pre-01-02-technique-progression`.
 - Baseline before unit: `00be4dae6e7c8cab98cbfa9a8542a62fa1b07eacaeb8b05678257da1e86ca95b`.
 - Current implementation commits: see branch history; this report is updated only after final readback.
-- Status: IMPLEMENTED / CI_PENDING; PRE-05 remains OPEN.
+- Status: IMPLEMENTED / CI_VERIFIED_CORE; latest test-only assertions remain pending a run on the newest test-file HEAD; PRE-05 remains OPEN.
 
 ## 1. Confirmed source gap
 
@@ -42,11 +42,11 @@ This is a real structural gap, not a UI visibility issue.
 - Store source guard confirms `sanitizeAndCalculateStats` invokes the structural rule before ECS writes.
 - Crafted SaveBundle character ECS data with a null-valued forbidden key is rejected during canonicalization; Undo TurnSnapshot validation rejects the same malformed shape and accepts the female-character positive case.
 
-The suite is wired into both `npm test` and the PRE-01—PRE-12 verification workflow. CI execution is not yet available in this report revision; no test pass is claimed until a matching GitHub Actions run completes.
+The suite is wired into both `npm test` and the PRE-01—PRE-12 verification workflow. Run #1309 / 52341962321 checked out exact HEAD `bde08f0f895a561216ae9d783dd058c5599a3d2f8e599f88b021e80216c57d79`; full TypeScript check and production build passed, and the named PRE-05 V525-01 focused test step completed successfully. At the time of this report update the overall workflow is still running through later PRE units, so no full-workflow pass is claimed. Subsequent commits only added assertions for the Store sanitizer source wiring and ECS addEntity/non-female protagonist cases, plus CI path filters; production source code did not change after the tested HEAD. Those final test-file additions still need a new matching CI run.
 
 ## 5. Remaining acceptance work (PRE-05 stays OPEN)
 
-- Run the focused suite and complete CI; resolve any failures and read back the exact tested HEAD.
+- Re-run the final expanded focused suite on the latest test-file HEAD (the V525-01 step passed on `bde08f0`, before the final test-only additions); complete the overall CI workflow and resolve any failures.
 - Add/verify production integration tests for character-store hydration, SaveBundle rejection before storage mutation, Undo snapshot rejection/readback, and the direct Store write boundary.
 - Audit every actual import/restore entry point beyond the known Zustand hydration and Undo `fromJSON` callers; do not infer coverage solely from the shared ECS guard.
 - Verify female-only dual-cultivation abilities/scene options across all live learning/use/interact entry points; preserve transfer/gifting/trade/sale behavior and missing legacy `femaleOnly` marker compatibility.
