@@ -392,7 +392,9 @@ const serviceModules = {
       return current.characterState._internal_updateCharacter(characterId, updates);
     },
   },
-  './aiService': { aiService },
+  // actionHandler imports this module as a namespace (`import * as aiService`),
+  // so the intercepted CommonJS module must expose the methods at its root.
+  './aiService': aiService,
   './storyArchiveRepository': storyArchiveRepository,
   './validatorService': {
     async validateAndSanitize(text) {
