@@ -5,6 +5,8 @@ const require = createRequire(import.meta.url);
 const { EquipmentSlot } = require('../.test-build/types.js');
 const rules = require('../.test-build/domain/characterEquipmentSlotRules.js');
 const { ecsManager } = require('../.test-build/services/ecsManager.js');
+const { createSaveBundle } = require('../.test-build/domain/saveBundleContract.js');
+const { validateTurnSnapshotShape } = require('../.test-build/services/turnSnapshotContract.js');
 
 const lingerie = EquipmentSlot.LINGERIE;
 const stockings = EquipmentSlot.STOCKINGS;
@@ -72,4 +74,46 @@ ecsManager.addEntity({ id: femaleProtagonist.characterId, components: { characte
 assert.equal(ecsManager.toJSON()['女性主角槽位定义测试'].components.character.equipment[lingerie], null,
   'slot existence is gender-based; existing protagonist equip restrictions remain a separate rule');
 
-console.log('PRE-05/V523-01 structural female-only equipment slot invariant — PASS');
+
+const invalidCharacterStore = JSON.stringify({
+  state: {
+    protagonistId: 'char_v525_male_03',
+    version: 0,
+    ecsState: {
+      '恶意男性角色': { id: '恶意男性角色', components: { character: {
+        characterId: 'char_v525_male_03', name: '恶意男性角色', gender: '男性',
+        equipment: { [lingerie]: null },
+      } } },
+    },
+  },
+  version: 0,
+});
+assert.throws(() => createSaveBundle({
+  data: { visualNovelCharacterState_v10: invalidCharacterStore },
+  createdAt: '2026-12-29T00:00:00.000Z',
+}), /visualNovelCharacterState_v10|女性专属槽位/,
+  'SaveBundle canonicalization must reject forbidden slot keys before import can mutate persistent stores');
+
+function turnSnapshot(equipment, gender = '男性') {
+  return {
+    id: 'v525-slot-snapshot', mode: 'story', createdAt: 123, status: 'pending',
+    game: { gamePhase: 'PLAYING', storyHistory: [], gameTimeInHours: 10, startYear: 1, lastNpcUpdateInHours: 0, isStoryCruising: false },
+    characters: {
+      protagonistId: 'char_v525_male_04',
+      ecsState: { hero: { id: 'hero', components: { character: {
+        characterId: 'char_v525_male_04', name: '快照角色', gender, equipment,
+      } } } },
+    },
+    inventory: { inventory: [] },
+    world: { worldEvents: [], countries: [], cultivationSystemMap: { '入门': 1 } },
+    relations: { edges: {} }, journal: { goals: [], rumors: [], trackedGoalId: null },
+    eroticStatus: { cards: {} },
+    interaction: { interactionTargets: [], storyInteractionTargets: [], lastInteractionPrompt: '' },
+  };
+}
+assert.equal(validateTurnSnapshotShape(turnSnapshot({ [stockings]: null })), false,
+  'Undo snapshot contract must reject a null-valued forbidden slot key');
+assert.equal(validateTurnSnapshotShape(turnSnapshot({ [lingerie]: null, [stockings]: null }, '女性')), true,
+  'female character snapshots may retain both slot definitions');
+
+console.log('PRE-05/V525-01 structural female-only equipment slot invariant — PASS');
