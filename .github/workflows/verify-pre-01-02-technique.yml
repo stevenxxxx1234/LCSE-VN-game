@@ -25,6 +25,9 @@ on:
       - domain/gameActionContract.ts
       - tests/v496-dual-cultivation-scene-rules.test.mjs
       - package.json
+      - domain/characterEquipmentSlotRules.ts
+      - services/ecsManager.ts
+      - tests/v525-pre05-female-only-slot-structural-invariant.test.mjs
       - domain/professionQualificationEvidenceResolver.ts
       - tests/v523-profession-qualification-evidence-resolver.test.mjs
       - services/professionQualificationCredentialService.ts
