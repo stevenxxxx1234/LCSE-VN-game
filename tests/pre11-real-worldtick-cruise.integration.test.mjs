@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import Module from 'node:module';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import esbuild from 'esbuild';
 
 mkdirSync('.test-build', { recursive: true });
@@ -34,6 +34,10 @@ await esbuild.build({
     './storyArchiveRepository',
   ],
 });
+
+const compiledCruiseLines = readFileSync('.test-build/pre11-actionHandler.cjs', 'utf8').split('\\n');
+console.log('[PRE-11 compiled actionHandler diagnostic]', compiledCruiseLines.slice(16190, 16198)
+  .map((line, index) => String(index + 16191) + ': ' + line).join('\\n'));
 
 let current = null;
 let activeTransactionId = null;
