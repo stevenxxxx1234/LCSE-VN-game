@@ -21,6 +21,10 @@ on:
       - tests/pre09-res06-book-binding-ui.test.mjs
       - domain/professionToolItemBindingRules.ts
       - tests/pre09-res07-profession-tool-item-binding.test.mjs
+      - tests/pre09-res07-tool-item-persistence.test.mjs
+      - services/turnSnapshotContract.ts
+      - services/turnTransaction.ts
+      - stores/useWorldStore.ts
       - components/ProfessionResourceLibraryPanel.tsx
       - docs/engineering/PRE_V20_72_PRE09_PHYSICAL_BOOK_ITEM_BINDING_LEDGER_RES06.md
       - domain/dualCultivationSceneRules.ts
@@ -1044,6 +1048,9 @@ jobs:
 
       - name: Run RES-07-A PRE-09 physical Profession Tool binding ledger rules
         run: npm run test:pre09-res07-tool-item-binding
+
+      - name: Run RES-07-B PRE-09 physical Profession Tool binding persistence and rollback
+        run: npm run test:pre09-res07-tool-item-persistence
 
       - name: Run V510 PRE-03 faction snapshot technique definition bundle
         run: npm run test:v510-faction-snapshot-technique-definition-bundle
