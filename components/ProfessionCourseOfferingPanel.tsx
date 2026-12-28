@@ -143,9 +143,10 @@ const ProfessionCourseOfferingPanel: React.FC<Props> = ({ onClose }) => {
       throw new Error('开课时间必须晚于当前世界时刻，课次必须为 1–100 的整数。');
     }
     const durationPerSession = Math.ceil(selectedCourse.durationWorldHours / count);
+    const sessionInterval = Math.max(24, durationPerSession + 1);
     const sessions = Array.from({ length: count }, (_, index) => ({
       sessionId: makeId('course-session'),
-      scheduledStartWorldHours: start + index * 24,
+      scheduledStartWorldHours: start + index * sessionInterval,
       scheduledEndWorldHours: start + index * 24 + durationPerSession,
     }));
     const offeringId = makeId('course-offering');
