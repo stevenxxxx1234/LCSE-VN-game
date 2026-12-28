@@ -579,9 +579,24 @@ const CombatRoundPanel: React.FC<{ character: Character; allCharacters: Characte
     const [defenderAction, setDefenderAction] = useState<'none' | 'guard' | 'counter'>('guard');
     const [encounterIntent, setEncounterIntent] = useState<'standard' | 'sparring'>('standard');
     const [selectedAbilityId, setSelectedAbilityId] = useState('');
+    const protagonistId = useCharacterStore(state => state.protagonistId);
+    const isProtagonist = character.characterId === protagonistId;
     const combatAbilities = useMemo(() => normalizeAbilityList(character.skills as unknown[], useGameStore.getState().gameTimeInHours)
-        .filter(ability => Number.isInteger(ability.slotIndex) && (ability.slotIndex || 0) >= 1 && (ability.slotIndex || 0) <= 5
-            && resolveCombatAbilityProfile(ability).isAttack), [character.skills]);
+        .filter(ability => {
+            const dualMarked = ability.dualCultivation === true || ability.subCategory === '双修'
+                || ability.effectProfile?.techniqueEffectKind === 'dualCultivation';
+            const femaleOnly = ability.femaleOnly === true || dualMarked;
+            const femaleNpcOnly = ability.femaleNpcOnly === true || dualMarked;
+            const genderEligible = (!femaleOnly || isFemaleSex(character.gender))
+                && (!femaleNpcOnly || (!isProtagonist && isFemaleSex(character.gender)));
+            return genderEligible && Number.isInteger(ability.slotIndex) && (ability.slotIndex || 0) >= 1 && (ability.slotIndex || 0) <= 5
+                && resolveCombatAbilityProfile(ability).isAttack;
+        }), [character.skills, character.gender, character.characterId, isProtagonist]);
+    useEffect(() => {
+        if (selectedAbilityId && !combatAbilities.some(ability => ability.id === selectedAbilityId)) {
+            setSelectedAbilityId('');
+        }
+    }, [selectedAbilityId, combatAbilities]);
     const [busy, setBusy] = useState(false);
     const [resultText, setResultText] = useState('');
     const [dispositionTargetId, setDispositionTargetId] = useState('');
