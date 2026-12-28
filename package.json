@@ -354,7 +354,8 @@
     "test:v526-pre05-female-only-ability-teaching-gate": "node tests/v526-pre05-female-only-ability-teaching-gate.test.mjs",
     "test:v528-profession-course-instructor-authority": "node tests/prepare-test-build.mjs && npx tsc --target ES2022 --module commonjs --moduleResolution node --lib ES2022,DOM --strict --skipLibCheck --noEmitOnError --pretty false --rootDir . --outDir .test-build domain/professionCourseInstructorAuthority.ts && node tests/v528-profession-course-instructor-authority.test.mjs",
     "test:v527-pre06-admission-employment-save-roundtrip": "node tests/prepare-test-build.mjs && npx tsc --target ES2022 --module commonjs --moduleResolution node --lib ES2022,DOM --strict --skipLibCheck --noEmitOnError --pretty false --rootDir . --outDir .test-build types.ts domain/characterIdentity.ts domain/worldContentPolicy.ts domain/affinityRules.ts services/genderUtils.ts domain/characterEquipmentSlotRules.ts domain/saveBundleContract.ts && node tests/v527-pre06-admission-employment-save-roundtrip.test.mjs",
-    "test:pre11-real-worldtick-cruise": "node tests/pre11-real-worldtick-cruise.integration.test.mjs"
+    "test:pre11-real-worldtick-cruise": "node tests/pre11-real-worldtick-cruise.integration.test.mjs",
+    "test:pre09-res07-tool-item-binding": "node tests/prepare-test-build.mjs && npx tsc --target ES2022 --module commonjs --moduleResolution node --lib ES2022,DOM --strict --skipLibCheck --rootDir . --outDir .test-build types.ts domain/professionDefinitionCatalog.ts domain/professionDefinitionLibrary.ts domain/professionResourceCatalogCore.ts domain/professionToolCatalog.ts domain/professionToolItemBindingRules.ts && node tests/pre09-res07-profession-tool-item-binding.test.mjs"
   },
   "dependencies": {
     "@google/genai": "^1.16.0",
