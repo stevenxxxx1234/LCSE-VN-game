@@ -30,6 +30,7 @@ on:
       - tests/v525-pre05-female-only-slot-structural-invariant.test.mjs
       - services/abilityService.ts
       - components/CharacterScreen.tsx
+      - components/InventoryScreen.tsx
       - tests/v526-pre05-female-only-ability-teaching-gate.test.mjs
       - domain/professionQualificationEvidenceResolver.ts
       - tests/v523-profession-qualification-evidence-resolver.test.mjs
