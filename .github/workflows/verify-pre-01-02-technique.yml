@@ -85,6 +85,7 @@ on:
       - tests/v499-dual-cultivation-passive-offset.test.mjs
       - tests/v500-story-cruise-simulation.test.mjs
       - tests/v501-story-cruise-executor.test.mjs
+      - tests/pre11-real-worldtick-cruise.integration.test.mjs
       - tests/v502-faction-delete-reference-guard.test.mjs
       - domain/storyCruiseRules.ts
       - docs/engineering/PRE_V20_72_PRE04_DUAL_CULTIVATION_AUTHORITATIVE_SETTLEMENT_V497.md
@@ -962,6 +963,9 @@ jobs:
 
       - name: Run V503/V504 PRE-11 and PRE-04 TurnTransaction recovery integration
         run: npm run test:pre-04-pre-11-transaction-integration
+
+      - name: Run PRE-11/V529-01 real 1-year and 10-year cruise world-tick integration
+        run: npm run test:pre11-real-worldtick-cruise
 
       - name: Run V502 PRE-08 faction delete reference guard
         run: npm run test:v502-faction-delete-reference-guard
