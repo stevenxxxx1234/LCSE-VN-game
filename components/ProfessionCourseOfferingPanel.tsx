@@ -230,11 +230,10 @@ const ProfessionCourseOfferingPanel: React.FC<Props> = ({ onClose }) => {
 
   const issueReceipt = async (characterId: string) => {
     if (!protagonistId || !selectedOffering) throw new Error('教师身份或课程开设不可用。');
-    const result = await issueProfessionCourseCompletionReceiptAuthoritativelyV1({
+    await issueProfessionCourseCompletionReceiptAuthoritativelyV1({
       requestId: makeId('course-receipt'), actorCharacterId: protagonistId,
       characterId, offeringId: selectedOffering.offeringId,
     });
-    if (result.status !== 'ISSUED') throw new Error(result.status + '：' + result.reasons.join('；'));
   };
 
   const attendanceExists = (sessionId: string, characterId: string) =>
@@ -384,7 +383,7 @@ const ProfessionCourseOfferingPanel: React.FC<Props> = ({ onClose }) => {
                       </select>
                     </label>
                     <label className="mt-2 block text-[10px] text-gray-400">考核类型
-                      <select value={assessmentKind} onChange={event => setAssessmentKind(event.target.value)}
+                      <select value={assessmentKind} onChange={event => setAssessmentKind(event.target.value as ProfessionCourseDefinitionV1['assessmentPolicy']['allowedAssessmentKinds'][number])}
                         className="mt-1 w-full rounded border border-gray-700 bg-gray-950 p-2 text-xs text-white">
                         {allowedAssessmentKinds.map(kind => <option key={kind} value={kind}>{kind}</option>)}
                       </select>
