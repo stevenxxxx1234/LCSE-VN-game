@@ -29,6 +29,7 @@ on:
       - services/ecsManager.ts
       - tests/v525-pre05-female-only-slot-structural-invariant.test.mjs
       - tests/v367-character-store-roundtrip.integration.test.mjs
+      - tests/v527-pre06-admission-employment-save-roundtrip.test.mjs
       - services/abilityService.ts
       - components/CharacterScreen.tsx
       - components/InventoryScreen.tsx
@@ -656,6 +657,9 @@ jobs:
       # V526 also covers the character-screen insight, training, teaching and combat option gates.
       - name: Run PRE-05 V526-01 female-only ability teaching actor gate
         run: npm run test:v526-pre05-female-only-ability-teaching-gate
+
+      - name: Run PRE-06 V527-01 admission and employment SaveBundle separation round-trip
+        run: npm run test:v527-pre06-admission-employment-save-roundtrip
 
       - name: Run V412 independent faction profession admission
         run: npm run test:v412-faction-profession-admission
