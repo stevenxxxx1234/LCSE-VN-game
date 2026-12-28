@@ -14,6 +14,7 @@ import { resolveCurrentProfessionDefinitionCatalogV1 } from '../domain/professio
 import { useWorldStore } from '../stores/useWorldStore';
 import { useCharacterStore } from '../stores/useCharacterStore';
 import { useGameStore } from '../stores/useGameStore';
+import ProfessionCourseOfferingPanel from './ProfessionCourseOfferingPanel';
 
 interface Props { onClose: () => void; }
 
@@ -48,6 +49,7 @@ const ProfessionCourseLibraryPanel: React.FC<Props> = ({ onClose }) => {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
+  const [offeringPanelVisible, setOfferingPanelVisible] = useState(false);
 
   const professions = useMemo(() => {
     try {
@@ -330,6 +332,8 @@ const ProfessionCourseLibraryPanel: React.FC<Props> = ({ onClose }) => {
           </div>
           <div className="flex items-center gap-3 text-xs text-gray-400">
             <span>课程定义 {visible.length} · 历史版本 {historyRecordCount}</span>
+            <button type="button" onClick={() => setOfferingPanelVisible(true)}
+              className="rounded border border-cyan-800 px-2 py-1 text-[10px] text-cyan-200 hover:bg-cyan-950/50">开课与学习运行</button>
             <button type="button" onClick={onClose} className="text-2xl leading-none hover:text-white">&times;</button>
           </div>
         </div>
@@ -507,6 +511,7 @@ const ProfessionCourseLibraryPanel: React.FC<Props> = ({ onClose }) => {
           <span>课程定义 / 学习 Offer / 实际开课 / 完成凭证分别管理</span>
         </div>
       </div>
+      {offeringPanelVisible && <ProfessionCourseOfferingPanel onClose={() => setOfferingPanelVisible(false)} />}
     </div>
   );
 };
