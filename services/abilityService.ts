@@ -1603,6 +1603,9 @@ export async function teachAbility(teacherIdentifier: string, recipientIdentifie
   const teacherSkills = normalizedSkills(teacher);
   const ability = teacherSkills.find(skill => skill.id === abilityId);
   if (!ability) throw new Error('传授者尚未掌握该技能。');
+  // Reject use of a female-only ability by an ineligible teaching actor,
+  // including legacy/imported records that bypassed the learning boundary.
+  assertDualCultivationAccess(teacher, ability);
   const relationStore = useRelationStore.getState();
   const relationship = relationStore.getEdge(teacher.name, recipient.name);
   const spouseOrPartner = !!relationship?.tags.some(tag => /夫妻|配偶|伴侣|情人|男友|女友/u.test(tag));
@@ -1628,6 +1631,7 @@ export async function teachAbility(teacherIdentifier: string, recipientIdentifie
       const latestTeacherSkills = normalizedSkills(currentTeacher);
       const latestAbility = latestTeacherSkills.find(skill => skill.id === abilityId);
       if (!latestAbility) throw new Error('传授期间授课者已不再掌握该能力。');
+      assertDualCultivationAccess(currentTeacher, latestAbility);
       const currentRelationship = useRelationStore.getState().getEdge(currentTeacher.name, target.name);
       const currentSpouseOrPartner = !!currentRelationship?.tags.some(tag => /夫妻|配偶|伴侣|情人|男友|女友/u.test(tag));
       const currentAffinity = getDirectedAffinity(currentTeacher.name, target.name);
