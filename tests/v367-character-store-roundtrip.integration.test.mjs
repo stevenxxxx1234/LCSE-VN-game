@@ -91,7 +91,7 @@ idbStoredCharacterValue = JSON.stringify({
   ecsState: {
    '恶意水合男性角色': { id: 'char_v525_hydration_male', components: { character: {
     characterId: 'char_v525_hydration_male', name: '恶意水合男性角色', gender: '男性',
-    equipment: { LINGERIE: null },
+    equipment: { '情爱内衣': null },
    } } },
   },
  },
