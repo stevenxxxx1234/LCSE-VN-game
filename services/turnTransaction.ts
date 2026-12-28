@@ -37,6 +37,7 @@ import {
 } from '../domain/professionQualificationIssuerRegistry';
 import { createEmptyProfessionQualificationAssessmentLedgerV1, validateProfessionQualificationAssessmentLedgerV1 } from '../domain/professionQualificationAssessmentLedger';
 import { createEmptyProfessionBookStudyReceiptLedgerV1, validateProfessionBookStudyReceiptLedgerV1 } from '../domain/professionBookStudyReceiptLedger';
+import { createEmptyProfessionToolItemBindingStateV1, validateProfessionToolItemBindingStateV1 } from '../domain/professionToolItemBindingRules';
 import { setDomainEventTransactionId, setDomainEventTransactionStatus, reconcileDomainEventTransactions, flushDomainEventJournal, getDomainEventJournalSnapshot } from './domainEventJournal';
 import { useCharacterInventoryStore } from '../stores/useCharacterInventoryStore';
 import { useSystemInventoryStore } from '../stores/useSystemInventoryStore';
@@ -147,6 +148,11 @@ async function captureSnapshot(mode: GameTurnMode): Promise<GameTurnSnapshot> {
                 world.professionBookStudyReceiptLedger === undefined
                     ? createEmptyProfessionBookStudyReceiptLedgerV1() : world.professionBookStudyReceiptLedger,
                 'profession-book-study-receipts',
+            ),
+            professionToolItemBindingState: cloneSerializable(
+                world.professionToolItemBindingState === undefined
+                    ? createEmptyProfessionToolItemBindingStateV1() : world.professionToolItemBindingState,
+                'profession-tool-item-bindings',
             ),
             professionDefinitionLibrary: cloneSerializable(
                 world.professionDefinitionLibrary === undefined ? createEmptyProfessionDefinitionLibraryStateV1() : world.professionDefinitionLibrary, 'profession-definitions',
@@ -311,6 +317,17 @@ async function applySnapshot(snapshot: GameTurnSnapshot, reloadPortraits = true)
         : liveWorldForCourseRestore.professionBookStudyReceiptLedger === undefined
             ? createEmptyProfessionBookStudyReceiptLedgerV1()
             : liveWorldForCourseRestore.professionBookStudyReceiptLedger;
+    const restoredToolItemBindingState = snapshot.world.professionToolItemBindingState
+        ? cloneSerializable(snapshot.world.professionToolItemBindingState, 'profession-tool-item-bindings')
+        : liveWorldForCourseRestore.professionToolItemBindingState === undefined
+            ? createEmptyProfessionToolItemBindingStateV1()
+            : liveWorldForCourseRestore.professionToolItemBindingState;
+    const toolBindingErrors = validateProfessionToolItemBindingStateV1(
+        restoredToolItemBindingState, restoredProfessionToolLibrary, restoredProfessionDefinitionLibrary,
+    );
+    if (toolBindingErrors.length) {
+        throw new Error('回退快照中的职业实体工具绑定账本与当前不可变目录不一致：' + toolBindingErrors.join('|'));
+    }
     const bookStudyReceiptErrors = validateProfessionBookStudyReceiptLedgerV1(
         restoredBookStudyReceiptLedger, {
             bookItemBindingState: restoredBookItemBindingState,
@@ -409,6 +426,7 @@ async function applySnapshot(snapshot: GameTurnSnapshot, reloadPortraits = true)
         techniqueTemplateExamples: cloneSerializable(snapshot.world.techniqueTemplateExamples || [], 'technique-template-examples'),
         professionCourseOfferingState: restoredCourseOfferingState,
         professionBookItemBindingState: restoredBookItemBindingState,
+        professionToolItemBindingState: restoredToolItemBindingState,
         professionBookStudyReceiptLedger: restoredBookStudyReceiptLedger,
         professionDefinitionLibrary: restoredProfessionDefinitionLibrary,
         professionQualificationLibrary: restoredProfessionQualificationLibrary,
