@@ -42,14 +42,15 @@ This is a real structural gap, not a UI visibility issue.
 - Female protagonist structural slot definition remains valid; existing equip prohibition remains owned by `equipmentRules`.
 - Store source guard confirms `sanitizeAndCalculateStats` invokes the structural rule before ECS writes.
 - Crafted SaveBundle character ECS data with a null-valued forbidden key is rejected during canonicalization; Undo TurnSnapshot validation rejects the same malformed shape and accepts the female-character positive case.
-- The real CharacterStore persistence adapter's IndexedDB hydration path rejects a malformed male character and preserves the prior ECS map unchanged.
+- The real CharacterStore persistence adapter's IndexedDB hydration path rejects a malformed male character and preserves the prior ECS map unchanged (covered by the existing V367 integration test, avoiding duplicate execution).
+- Source-order regression assertions pin `importFullSave` SaveBundle validation before save barrier/backup reads/replacement commit, and pin Undo `applySnapshot` full-snapshot validation before ECS replacement.
 
 The V525 structural suite is wired into both `npm test` and the PRE-01—PRE-12 verification workflow; the real hydration integration is exercised once by the existing V367 step in that same suite. Run #1309 / 52341962321 checked out exact HEAD `bde08f0f895a561216ae9d783dd058c5599a3d2f8e599f88b021e80216c57d79`; full TypeScript check and production build passed, and the named PRE-05 V525-01 focused test step completed successfully. At the time of this report update the overall workflow is still running through later PRE units, so no full-workflow pass is claimed. Subsequent commits only added assertions for the Store sanitizer source wiring and ECS addEntity/non-female protagonist cases, plus CI path filters; production source code did not change after the tested HEAD. Those final test-file additions still need a new matching CI run.
 
 ## 5. Remaining acceptance work (PRE-05 stays OPEN)
 
 - Re-run the final expanded focused suite on the latest test-file HEAD (the V525-01 step passed on `bde08f0`, before the final test-only additions); complete the overall CI workflow and resolve any failures.
-- Add/verify production integration tests for SaveBundle rejection before storage mutation and Undo transaction restore rejection/readback; the actual CharacterStore hydration adapter is now exercised by the V525 command.
+- Add/verify full production integration tests for SaveBundle rejection before storage mutation and Undo transaction restore rejection/readback; current coverage proves validation ordering plus pure contract rejection, but not yet the complete mocked import/rollback side-effect readback.
 - Audit every actual import/restore entry point beyond the known Zustand hydration and Undo `fromJSON` callers; do not infer coverage solely from the shared ECS guard.
 - Verify female-only dual-cultivation abilities/scene options across all live learning/use/interact entry points; preserve transfer/gifting/trade/sale behavior and missing legacy `femaleOnly` marker compatibility.
 - Run dual-mode, identity, relationship, ownership, content-policy and full-stage regressions.
