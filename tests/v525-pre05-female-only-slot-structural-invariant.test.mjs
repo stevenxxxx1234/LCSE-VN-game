@@ -22,7 +22,7 @@ assert.ok(importBody.indexOf('validateSaveBundle(parsed)') >= 0
 
 const transactionSource = fs.readFileSync(new URL('../services/turnTransaction.ts', import.meta.url), 'utf8');
 const applySnapshotStart = transactionSource.indexOf('async function applySnapshot(');
-const applySnapshotEnd = transactionSource.indexOf('\nasync function ', applySnapshotStart + 1);
+const applySnapshotEnd = transactionSource.indexOf('\nexport async function ', applySnapshotStart + 1);
 assert.ok(applySnapshotStart >= 0 && applySnapshotEnd > applySnapshotStart, 'Undo snapshot application boundary must remain identifiable');
 const applySnapshotBody = transactionSource.slice(applySnapshotStart, applySnapshotEnd);
 assert.ok(applySnapshotBody.indexOf('assertValidTurnSnapshot(snapshot)')
