@@ -17,6 +17,10 @@ import {
   createEmptyProfessionBookItemBindingStateV1, resolveCurrentProfessionBookItemBindingsV1,
   validateProfessionBookItemBindingStateV1,
 } from '../domain/professionBookItemBindingRules';
+import {
+  createEmptyProfessionToolItemBindingStateV1, resolveCurrentProfessionToolItemBindingsV1,
+  validateProfessionToolItemBindingStateV1,
+} from '../domain/professionToolItemBindingRules';
 import { useRelationStore } from '../stores/useRelationStore';
 import { canQuickGiftBetween, calculateQuickGiftAffinityBonus } from '../domain/itemTransferPolicy';
 import { mapAffinityValueToState } from './systemCalculator';
@@ -51,6 +55,25 @@ function assertNoBoundProfessionBookItems(itemIds: readonly string[]): void {
   const conflicts = ids.filter(id => boundIds.has(id));
   if (conflicts.length) {
     throw new Error('职业实体书仍绑定到职业书籍定义，必须先解除绑定才能出售、永久清理或作为制造材料消耗：' + conflicts.join(','));
+  }
+}
+
+function assertNoBoundProfessionToolItems(itemIds: readonly string[]): void {
+  const ids = [...new Set(itemIds.filter(id => typeof id === 'string' && id.length > 0))];
+  if (!ids.length) return;
+  const world = useWorldStore.getState();
+  const bindingState = world.professionToolItemBindingState === undefined
+    ? createEmptyProfessionToolItemBindingStateV1() : world.professionToolItemBindingState;
+  const errors = validateProfessionToolItemBindingStateV1(
+    bindingState, world.professionToolLibrary, world.professionDefinitionLibrary,
+  );
+  if (errors.length) {
+    throw new Error('物品操作已停止：职业实体工具绑定账本无效，不能安全删除或消耗物品。' + errors.join('|'));
+  }
+  const boundIds = new Set(resolveCurrentProfessionToolItemBindingsV1(bindingState).map(row => row.itemId));
+  const conflicts = ids.filter(id => boundIds.has(id));
+  if (conflicts.length) {
+    throw new Error('职业实体工具仍绑定到职业工具定义，必须先解除绑定才能出售、永久清理或作为制造材料消耗：' + conflicts.join(','));
   }
 }
 
@@ -370,6 +393,7 @@ export async function cleanupSystemItem(itemId: string): Promise<boolean> {
   const plan = planCleanupSystemItem({ state, characters, itemId });
   if (!plan.ok || !plan.item) throw new Error(plan.error || '永久清理未生成有效计划。');
   assertNoBoundProfessionBookItems([itemId]);
+  assertNoBoundProfessionToolItems([itemId]);
   const actor = useCharacterStore.getState().getProtagonist();
   await runCompoundItemCommand({
     commandType: 'item.transaction', actorId: actor?.characterId || 'system',
@@ -380,6 +404,7 @@ export async function cleanupSystemItem(itemId: string): Promise<boolean> {
       const latestPlan = planCleanupSystemItem({ state: latest.state, characters: latest.characters, itemId });
       if (!latestPlan.ok || !latestPlan.item) throw new Error(latestPlan.error || '提交前系统物品池已变化，拒绝永久清理。');
       assertNoBoundProfessionBookItems([itemId]);
+      assertNoBoundProfessionToolItems([itemId]);
       applyPlan(latestPlan);
       return true;
     },
@@ -398,6 +423,7 @@ export async function sellItem(itemId: string): Promise<boolean> {
   if (matches.length !== 1) throw new Error('出售物品必须且只能存在于主角背包中。');
   const item = matches[0];
   assertNoBoundProfessionBookItems([itemId]);
+  assertNoBoundProfessionToolItems([itemId]);
   const settlement = calculateItemSaleSettlement(item.value, protagonist.assets.currency ?? 0);
   await runCompoundItemCommand({
     commandType: 'item.transaction', actorId: protagonistId,
@@ -417,6 +443,7 @@ export async function sellItem(itemId: string): Promise<boolean> {
       const latestMatches = latest.state.inventory.filter(candidate => candidate.id === itemId);
       if (latestMatches.length !== 1) throw new Error('提交时出售物品已不再由主角唯一持有。');
       assertNoBoundProfessionBookItems([itemId]);
+      assertNoBoundProfessionToolItems([itemId]);
       const current = ecsManager.getComponent<Character>(protagonistId, 'character');
       if (!current || current.lifeStatus === 'deceased') throw new Error('出售结算时主角实体已不存在或已失效。');
       const latestSettlement = calculateItemSaleSettlement(latestMatches[0].value, current.assets.currency ?? 0);
@@ -476,6 +503,7 @@ export async function craftItem(characterIdentifier: string, recipeItemId: strin
   if (outputIdAlreadyOwned) throw new Error('制造产物 ID 已在世界物品容器或装备栏中使用');
   const plan = planCrafting({ inventory: crafterBag, allCharacters: characters, assets: crafter.assets, recipe, outputItemId });
   assertNoBoundProfessionBookItems(plan.consumedMaterialIds);
+  assertNoBoundProfessionToolItems(plan.consumedMaterialIds);
   const actor = useCharacterStore.getState().getProtagonist();
   const committedOutput = await runCompoundItemCommand<Item>({
     commandType: 'crafting.execute', actorId: actor?.characterId || crafterId,
@@ -510,6 +538,7 @@ export async function craftItem(characterIdentifier: string, recipeItemId: strin
       const latestPlan = planCrafting({ inventory: latestBag, allCharacters: latest.characters,
         assets: current.assets, recipe: latestRecipe, outputItemId });
       assertNoBoundProfessionBookItems(latestPlan.consumedMaterialIds);
+      assertNoBoundProfessionToolItems(latestPlan.consumedMaterialIds);
       const latestLedger = {
         id: `crafting:${current.characterId}:${outputItemId}`, kind: 'crafting' as const,
         occurredAtHours: useGameStore.getState().gameTimeInHours,
