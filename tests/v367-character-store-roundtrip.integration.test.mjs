@@ -12,8 +12,10 @@ require.extensions['.ts'] = (mod, filename) => {
  mod._compile(compiled,filename);
 };
 function create(){return init=>{let state;const listeners=new Set();const api=selector=>selector?selector(state):state;api.getState=()=>state;api.setState=(partial,replace=false)=>{const patch=typeof partial==='function'?partial(state):partial;state=replace?patch:{...state,...patch};for(const l of listeners)l(state)};api.subscribe=l=>{listeners.add(l);return()=>listeners.delete(l)};state=init(api.setState,api.getState,api);api.persist={hasHydrated:()=>true,rehydrate:async()=>undefined};return api;};}
-const middleware={persist:init=>init,createJSONStorage:factory=>factory()};
-const idbStorage={async getItem(){return null},async setItem(){},async removeItem(){}};
+let characterPersistOptions;
+const middleware={persist:(init,options)=>{characterPersistOptions=options;return init;},createJSONStorage:factory=>factory()};
+let idbStoredCharacterValue=null;
+const idbStorage={async getItem(){return idbStoredCharacterValue},async setItem(){},async removeItem(){}};
 const originalLoad=Module._load;
 Module._load=function(request,parent,isMain){
  if(request==='zustand') return {create};
@@ -80,5 +82,30 @@ assert.equal(afterUnrelated.activityTimeline.entries.some(e=>e.id===result.entry
 assert.equal(afterUnrelated.activityTimeline.entries.some(e=>e.id===secondResult.entryId),true,'unrelated updates must retain second scene evidence');
 useGameStore.getState()._addStorySegment({ id:'second-scene',story:'这是连续推进的第二段剧情。',choices:[],charactersInScene:[{name:afterUnrelated.name}] });
 assert.deepEqual(useGameStore.getState().storyHistory.map(s=>s.id),['first-scene','second-scene']);
+
+const preHydrationEntities = ecsManager.toJSON();
+idbStoredCharacterValue = JSON.stringify({
+ state: {
+  protagonistId: 'char_v525_hydration_male',
+  version: 1,
+  ecsState: {
+   '恶意水合男性角色': { id: 'char_v525_hydration_male', components: { character: {
+    characterId: 'char_v525_hydration_male', name: '恶意水合男性角色', gender: '男性',
+    equipment: { LINGERIE: null },
+   } } },
+  },
+ },
+ version: 0,
+});
+assert.ok(characterPersistOptions?.storage?.getItem, 'CharacterStore must expose the real custom hydration adapter to the integration harness');
+await assert.rejects(
+ () => characterPersistOptions.storage.getItem('visualNovelCharacterState_v10'),
+ /不得定义女性专属槽位/,
+ 'actual Zustand IndexedDB hydration must reject a male character with an injected null-valued female-only slot',
+);
+assert.deepEqual(ecsManager.toJSON(), preHydrationEntities,
+ 'failed CharacterStore hydration must leave the existing canonical ECS entity map unchanged');
+idbStoredCharacterValue = null;
+
 console.log('V367 consecutive story path: actual CharacterStore sanitize → authoritative updates → ECS Map write → memory readback → retained checks → two StoryHistory appends → unrelated character update preserved both scenes.');
 Module._load=originalLoad;
