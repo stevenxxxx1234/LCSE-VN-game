@@ -30,7 +30,10 @@ on:
       - services/professionQualificationCredentialService.ts
       - tests/v523-profession-qualification-credential-issuance.test.mjs
       - components/ProfessionQualificationAssessmentPanel.tsx
+      - components/ProfessionCourseOfferingPanel.tsx
+      - components/ProfessionCourseLibraryPanel.tsx
       - tests/v523-profession-qualification-credential-issuance-ui.test.mjs
+      - tests/v524-profession-course-offering-ui.test.mjs
       - .github/workflows/verify-pre-01-02-technique.yml
       - docs/engineering/PRE_V20_72_PRE04_DUAL_CULTIVATION_SCENE_RULESET_V1_V496.md
       - services/actionHandler.ts
@@ -987,6 +990,8 @@ jobs:
       - name: Run PRE-09/V523-03 qualification credential issuance UI authority boundary
         run: npm run test:v523-profession-qualification-credential-issuance-ui
 
+      - name: Run PRE-09/V524-01 Profession Course Offering UI authority boundary
+        run: npm run test:v524-profession-course-offering-ui
       - name: Run RES-06-R2 PRE-09 physical Profession Book binding chronology and ownership regression
         run: npm run test:pre09-res06-profession-book-item-binding
 
