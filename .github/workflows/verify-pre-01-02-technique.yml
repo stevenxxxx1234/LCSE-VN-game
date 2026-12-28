@@ -407,6 +407,7 @@ on:
       - domain/itemTransaction.ts
       - domain/itemOwnership.ts
       - domain/combatAbilityRules.ts
+      - tests/pre09-res07-tool-binding-ui.test.mjs
   workflow_dispatch:
 
 permissions:
@@ -415,7 +416,6 @@ permissions:
 concurrency:
   group: verify-pre-01-02-technique
   cancel-in-progress: false
-      - tests/pre09-res07-tool-binding-ui.test.mjs
 
 jobs:
   verify:
