@@ -79,6 +79,8 @@ No code change is authorized by this documentation correction alone. First trace
 
 ## PRE-05/R4 — 结构性装备栏门禁落地（V525-01，2026-12-29）
 
+**历史阶段记录：** 本节编写时 V525-01 仍处于 CI_PENDING；该状态已由后续 PRE-05/R6 的全生命周期验收闭合取代。当前状态以 R6 为准。
+
 已完成第一项针对真实缺口的最小工程单元：`PRE-05/STRUCT-SLOT-01`（版本标识 V525-01）。详见 `PRE_V20_72_PRE05_STRUCTURAL_SLOT_INVARIANT_V525_01.md`。
 
 - 新增单一权威结构规则 `domain/characterEquipmentSlotRules.ts`：非女性角色的 `LINGERIE`、`STOCKINGS` own key 必须不存在，`null` 也拒绝；女性角色的结构定义不受魅力或主角资格门槛影响。
@@ -95,16 +97,18 @@ V525-01 实现提交链（均已推送至本分支）：`fd595dc`、`64e80f7`、
 
 ## PRE-05/R5 — 角色水合集成与能力传授者门禁（2026-12-29）
 
+**历史阶段记录：** 本节编写时 V525-01/V526-01 最新 HEAD 尚待 CI；后续 Run #1342 已在闭合 HEAD 完成全部相关验证，R6 是当前权威状态。
+
 - V525-01 新增真实 Zustand 自定义持久化适配器集成覆盖：从模拟 IndexedDB 返回包含男性角色 `LINGERIE: null` 的角色存档，实际调用 `storage.getItem` 水合入口；确认拒绝载荷且既有 ECS 实体映射保持不变。该用例并入 `test:v525-pre05-female-only-slot-structural-invariant`。
 - 新审计发现 `teachAbility` 先前只校验接收者是否满足学习资格，没有校验授课者自身是否有资格使用该女性专属能力；旧档/导入注入的男性能力记录可能被用于发起传授。V526-01 在授课前置检查及命令 mutate 内对授课者分别执行 `assertDualCultivationAccess`，接收者的 `validateAbilityLearning` 与既有关系/时间/命令语义保持不变。
 - V526-01 专项源契约测试 `tests/v526-pre05-female-only-ability-teaching-gate.test.mjs` 已接入 `npm test` 和 PRE CI。
-- V525-01 的真实水合集成和 V526-01 的授课者门禁均尚待最新 HEAD 对应的 GitHub Actions 运行完成；PRE-05 保持 OPEN。Undo 的实际事务恢复负例读回和 SaveBundle 导入前无存储变更的集成验证仍待补齐。
+- 历史时点状态：V525-01 的真实水合集成和 V526-01 的授课者门禁当时尚待最新 HEAD 对应的 GitHub Actions 运行；Undo 与 SaveBundle 集成缺口随后由 Run #1342 闭合。不得将此旧状态视为当前开放项。
 - 单元去重：V411=物品女性专属标记/装备/使用/转移；V525-01=角色装备栏结构与持久化边界；V526-01=女性专属能力传授的授课者访问门禁。三者边界互斥，不再建立重复单元。
 
 
 ## PRE-05/R6 — 全生命周期验收闭合（2026-12-29）
 
-**状态：CLOSED（本轮完整审计范围内）。** 最新源代码/测试 HEAD 为 `034cc837694f8988a179e3aeb93138dcf78d6d5b1e5b2da9c171d40e24cdb459`；GitHub Actions Run #1342（52348719305）在该 HEAD 上 169/169 步骤完成，零失败、零取消，完整 TypeScript 检查和生产构建通过。
+**状态：CLOSED（R6 闭合时审计范围内）。** 闭合时源代码/测试 HEAD 为 `034cc837694f8988a179e3aeb93138dcf78d6d5b1e5b2da9c171d40e24cdb459`；该 SHA 是闭合时历史检查点，不代表当前分支 HEAD。GitHub Actions Run #1342（52348719305）在该 HEAD 上 169/169 步骤完成，零失败、零取消，完整 TypeScript 检查和生产构建通过。
 
 闭合证据：
 - V525-01：规范规则对女性角色允许两槽字段；非女性角色（含非女性主角）任何一个 own key 即拒绝，null 亦拒绝。ECS add/update/fromJSON/toJSON、Store 归一化、SaveBundle 预检、TurnSnapshot 校验均接入。
