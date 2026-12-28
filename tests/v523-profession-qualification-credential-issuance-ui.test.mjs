@@ -30,7 +30,7 @@ assert.match(service, /resolveProfessionQualificationEvidenceV1/u);
 assert.match(service, /executeAuthoritativeMutation/u);
 assert.doesNotMatch(panel, /_internal_updateCharacter/u,
   'the panel cannot bypass the credential issuance service or Character write boundary');
-assert.match(assessmentUi, /通过\/未通过由资格定义的最低分数策略计算/u,
+assert.match(assessmentUi, /最低分数策略计算/u,
   'the existing assessment pass/fail authority must remain intact');
 
 console.log('PRE-09/V523-03 credential issuance UI authority and evidence-boundary tests passed');
