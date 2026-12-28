@@ -242,7 +242,7 @@ const ProfessionCourseOfferingPanel: React.FC<Props> = ({ onClose }) => {
     !!selectedOffering?.assessments.some(row => row.characterId === characterId);
 
   return (
-    <div className="fixed inset-0 z-[112] flex items-center justify-center bg-black/85 p-3" onClick={onClose}>
+    <div className="fixed inset-0 z-[130] flex items-center justify-center bg-black/85 p-3" onClick={event => { event.stopPropagation(); onClose(); }}>
       <div className="flex h-[94vh] w-full max-w-7xl flex-col overflow-hidden rounded-xl border border-cyan-800 bg-gray-900 shadow-2xl"
         onClick={event => event.stopPropagation()}>
         <div className="flex items-center justify-between gap-3 border-b border-gray-700 px-5 py-3">
