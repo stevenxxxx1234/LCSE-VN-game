@@ -5,7 +5,7 @@ import {
   type ProfessionCourseDeliveryModeV1,
   type ProfessionCourseDefinitionV1,
 } from '../domain/professionCourseCatalog';
-import { resolveCurrentProfessionDefinitionCatalogV1 } from '../domain/professionDefinitionLibrary';
+import { resolveProfessionDefinitionSnapshotForJobProfileV1 } from '../domain/professionJobProfileRules';
 import {
   completeProfessionCourseOfferingAuthoritativelyV1,
   completeProfessionCourseSessionAuthoritativelyV1,
@@ -38,10 +38,6 @@ const ProfessionCourseOfferingPanel: React.FC<Props> = ({ onClose }) => {
   const protagonistId = useCharacterStore(state => state.protagonistId);
   const worldHours = useGameStore(state => state.gameTimeInHours || 0);
 
-  const professions = useMemo(() => {
-    try { return resolveCurrentProfessionDefinitionCatalogV1(professionLibrary); }
-    catch { return []; }
-  }, [professionLibrary]);
   const courses = useMemo(() => {
     try {
       return resolveCurrentProfessionCourseCatalogV1(courseLibrary, professionLibrary)
@@ -53,10 +49,14 @@ const ProfessionCourseOfferingPanel: React.FC<Props> = ({ onClose }) => {
     .slice().sort((a, b) => a.name.localeCompare(b.name, 'zh-Hans')), [characters]);
   const [courseId, setCourseId] = useState('');
   const selectedCourse = courses.find(row => row.id === courseId) || courses[0] || null;
-  const selectedProfession = selectedCourse
-    ? professions.find(row => row.id === selectedCourse.professionDefinitionId
-      && row.definitionVersion === selectedCourse.professionDefinitionVersion) || null
-    : null;
+  const selectedProfession = useMemo(() => {
+    if (!selectedCourse) return null;
+    try {
+      return resolveProfessionDefinitionSnapshotForJobProfileV1(
+        professionLibrary, selectedCourse.professionDefinitionId, selectedCourse.professionDefinitionVersion,
+      );
+    } catch { return null; }
+  }, [professionLibrary, selectedCourse?.id, selectedCourse?.definitionVersion]);
   const [deliveryMode, setDeliveryMode] = useState<ProfessionCourseDeliveryModeV1>('classroom');
   const [startAt, setStartAt] = useState(String(Math.ceil(worldHours) + 24));
   const [sessionCount, setSessionCount] = useState('1');
