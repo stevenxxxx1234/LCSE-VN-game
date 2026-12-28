@@ -29,7 +29,7 @@ This is a real structural gap, not a UI visibility issue.
 4. `domain/saveBundleContract.ts`: SaveBundle character ECS payload preflight checks the nested equipment invariant before import/commit.
 5. `services/turnSnapshotContract.ts`: Undo/runtime turn snapshots containing forbidden slot keys fail validation before restore.
 6. Added `tests/v525-pre05-female-only-slot-structural-invariant.test.mjs`, package script, and CI workflow step.
-7. Extended the existing V367 CharacterStore round-trip integration harness to execute the actual custom Zustand hydration adapter against a crafted IndexedDB payload. A male character with `LINGERIE: null` is rejected, and the pre-existing ECS map is read back unchanged. V525-01 runs this integration harness as part of its focused command.
+7. Extended the existing V367 CharacterStore round-trip integration harness to execute the actual custom Zustand hydration adapter against a crafted IndexedDB payload. A male character with `LINGERIE: null` is rejected, and the pre-existing ECS map is read back unchanged. The integration harness remains the existing V367 test (not duplicated inside V525); it is already part of `npm test` and the PRE workflow.
 
 ## 4. Tests in the new focused suite
 
@@ -44,7 +44,7 @@ This is a real structural gap, not a UI visibility issue.
 - Crafted SaveBundle character ECS data with a null-valued forbidden key is rejected during canonicalization; Undo TurnSnapshot validation rejects the same malformed shape and accepts the female-character positive case.
 - The real CharacterStore persistence adapter's IndexedDB hydration path rejects a malformed male character and preserves the prior ECS map unchanged.
 
-The suite is wired into both `npm test` and the PRE-01—PRE-12 verification workflow. Run #1309 / 52341962321 checked out exact HEAD `bde08f0f895a561216ae9d783dd058c5599a3d2f8e599f88b021e80216c57d79`; full TypeScript check and production build passed, and the named PRE-05 V525-01 focused test step completed successfully. At the time of this report update the overall workflow is still running through later PRE units, so no full-workflow pass is claimed. Subsequent commits only added assertions for the Store sanitizer source wiring and ECS addEntity/non-female protagonist cases, plus CI path filters; production source code did not change after the tested HEAD. Those final test-file additions still need a new matching CI run.
+The V525 structural suite is wired into both `npm test` and the PRE-01—PRE-12 verification workflow; the real hydration integration is exercised once by the existing V367 step in that same suite. Run #1309 / 52341962321 checked out exact HEAD `bde08f0f895a561216ae9d783dd058c5599a3d2f8e599f88b021e80216c57d79`; full TypeScript check and production build passed, and the named PRE-05 V525-01 focused test step completed successfully. At the time of this report update the overall workflow is still running through later PRE units, so no full-workflow pass is claimed. Subsequent commits only added assertions for the Store sanitizer source wiring and ECS addEntity/non-female protagonist cases, plus CI path filters; production source code did not change after the tested HEAD. Those final test-file additions still need a new matching CI run.
 
 ## 5. Remaining acceptance work (PRE-05 stays OPEN)
 
