@@ -23,6 +23,7 @@ import { validateProfessionToolLibraryStateV1 } from './professionToolCatalog';
 import { validateProfessionFacilityLibraryStateV1 } from './professionFacilityCatalog';
 import { validateProfessionJobProfileLibraryStateV1 } from './professionJobProfileLibrary';
 import { validateProfessionJobProfileReferencesV1 } from './professionJobProfileReferenceBindings';
+import { validateFemaleOnlyEquipmentSlotShape } from './characterEquipmentSlotRules';
 import { isValidStoryArchiveSegments, MAX_STORY_ARCHIVE_SEGMENTS, isValidStoryArchiveManifest, isValidStoryArchiveEmbeddedPayload, isValidStoryArchiveLocalReference, type StoryArchiveSavePayload } from './storyArchiveRules';
 
 /** Contract for complete game-state backups. API credentials and media blobs are excluded. */
@@ -208,7 +209,10 @@ function normalizePersistedStore(key: string, raw: string, allowLegacyState = fa
   };
   if (key === 'visualNovelCharacterState_v10') {
     optionalShape('protagonistId', value => value === null || typeof value === 'string');
-    optionalShape('ecsState', isRecord);
+    optionalShape('ecsState', value => isRecord(value) && Object.values(value).every(entity => {
+      if (!isRecord(entity) || !isRecord(entity.components) || !isRecord(entity.components.character)) return true;
+      return validateFemaleOnlyEquipmentSlotShape(entity.components.character).ok;
+    }));
   } else if (key === 'visualNovelInventoryState_v1') {
     optionalShape('inventory', Array.isArray);
   } else if (key === 'visualNovelCharacterInventories_v1') {
