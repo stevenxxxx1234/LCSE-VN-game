@@ -39,6 +39,8 @@ This is a real structural gap, not a UI visibility issue.
 - ECS restore rejects malformed payload while preserving the pre-existing live entity map.
 - Serialization fails closed if an out-of-band mutation bypasses Store/ECS write methods.
 - Female protagonist structural slot definition remains valid; existing equip prohibition remains owned by `equipmentRules`.
+- Store source guard confirms `sanitizeAndCalculateStats` invokes the structural rule before ECS writes.
+- Crafted SaveBundle character ECS data with a null-valued forbidden key is rejected during canonicalization; Undo TurnSnapshot validation rejects the same malformed shape and accepts the female-character positive case.
 
 The suite is wired into both `npm test` and the PRE-01—PRE-12 verification workflow. CI execution is not yet available in this report revision; no test pass is claimed until a matching GitHub Actions run completes.
 
