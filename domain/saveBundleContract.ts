@@ -20,6 +20,7 @@ import { validateProfessionBookLibraryStateV1 } from './professionBookCatalog';
 import { validateProfessionBookItemBindingStateV1 } from './professionBookItemBindingRules';
 import { validateProfessionBookStudyReceiptLedgerV1 } from './professionBookStudyReceiptLedger';
 import { validateProfessionToolLibraryStateV1 } from './professionToolCatalog';
+import { validateProfessionToolItemBindingStateV1 } from './professionToolItemBindingRules';
 import { validateProfessionFacilityLibraryStateV1 } from './professionFacilityCatalog';
 import { validateProfessionJobProfileLibraryStateV1 } from './professionJobProfileLibrary';
 import { validateProfessionJobProfileReferencesV1 } from './professionJobProfileReferenceBindings';
@@ -425,6 +426,27 @@ function normalizePersistedStore(key: string, raw: string, allowLegacyState = fa
           || createEmptyProfessionDefinitionLibraryStateV1(),
       );
       if (errors.length) throw new Error('professionToolLibrary invalid: ' + errors.join('；'));
+    }
+    optionalShape('professionToolItemBindingState', value => {
+      if (state.professionToolLibrary === undefined || state.professionToolLibrary === null
+        || state.professionDefinitionLibrary === undefined || state.professionDefinitionLibrary === null) return false;
+      return validateProfessionToolItemBindingStateV1(
+        value as import('./professionToolItemBindingRules').ProfessionToolItemBindingStateV1,
+        state.professionToolLibrary as import('./professionToolCatalog').ProfessionToolLibraryStateV1,
+        state.professionDefinitionLibrary as import('./professionDefinitionLibrary').ProfessionDefinitionLibraryStateV1,
+      ).length === 0;
+    });
+    if (state.professionToolItemBindingState !== undefined) {
+      if (state.professionToolLibrary === undefined || state.professionToolLibrary === null
+        || state.professionDefinitionLibrary === undefined || state.professionDefinitionLibrary === null) {
+        throw new Error('职业实体工具绑定台账缺少职业工具目录或职业定义目录依赖。');
+      }
+      const bindingErrors = validateProfessionToolItemBindingStateV1(
+        state.professionToolItemBindingState as import('./professionToolItemBindingRules').ProfessionToolItemBindingStateV1,
+        state.professionToolLibrary as import('./professionToolCatalog').ProfessionToolLibraryStateV1,
+        state.professionDefinitionLibrary as import('./professionDefinitionLibrary').ProfessionDefinitionLibraryStateV1,
+      );
+      if (bindingErrors.length) throw new Error('professionToolItemBindingState invalid: ' + bindingErrors.join('；'));
     }
     optionalShape('professionFacilityLibrary', value => {
       return validateProfessionFacilityLibraryStateV1(
