@@ -13,7 +13,7 @@ require.extensions['.ts'] = (mod, filename) => {
 };
 function create(){return init=>{let state;const listeners=new Set();const api=selector=>selector?selector(state):state;api.getState=()=>state;api.setState=(partial,replace=false)=>{const patch=typeof partial==='function'?partial(state):partial;state=replace?patch:{...state,...patch};for(const l of listeners)l(state)};api.subscribe=l=>{listeners.add(l);return()=>listeners.delete(l)};state=init(api.setState,api.getState,api);api.persist={hasHydrated:()=>true,rehydrate:async()=>undefined};return api;};}
 let characterPersistOptions;
-const middleware={persist:(init,options)=>{characterPersistOptions=options;return init;},createJSONStorage:factory=>factory()};
+const middleware={persist:(init,options)=>{if(options?.name==='visualNovelCharacterState_v10')characterPersistOptions=options;return init;},createJSONStorage:factory=>factory()};
 let idbStoredCharacterValue=null;
 const idbStorage={async getItem(){return idbStoredCharacterValue},async setItem(){},async removeItem(){}};
 const originalLoad=Module._load;
