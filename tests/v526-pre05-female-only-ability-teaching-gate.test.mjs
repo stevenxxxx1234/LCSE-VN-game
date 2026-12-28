@@ -53,6 +53,8 @@ assert.match(inventoryScreen, /const canEquip = onEquip && femaleOnlyEquipAllowe
   'the Equip action is not rendered for a non-female owner of a female-only item');
 assert.match(inventoryScreen, /actionHandler\.transferItem\(item\.id, ownerCharacterId/,
   'female-only ownership transfer remains independently available and is not coupled to use/equip eligibility');
+assert.match(inventoryScreen, /!ownerCharacterId && <button type="button" onClick=\{handleSell\}/,
+  'the protagonist inventory sale action remains independent of female-only use/equip eligibility');
 
 
 
