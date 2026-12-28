@@ -2,6 +2,7 @@ import { Character } from '../types';
 import { createCharacterId, createLegacyCharacterId } from '../domain/characterIdentity';
 import { assertWorldTextAllowed, assertGeneratedWorldPayload, assertFemaleDescriptionPayload, sanitizeLegacyWorldPayload } from '../domain/worldContentPolicy';
 import { normalizeAffinityRecords } from '../domain/affinityRules';
+import { assertFemaleOnlyEquipmentSlotShape } from '../domain/characterEquipmentSlotRules';
 
 // Runtime entities are keyed by stable characterId. Legacy name-based callers are
 // resolved through a secondary index while old save/snapshot keys remain names.
@@ -49,6 +50,7 @@ class ECSManager {
 
     addEntity(entity: Entity): void {
         const character = entity.components.character;
+        assertFemaleOnlyEquipmentSlotShape(character);
         assertGeneratedWorldPayload(character, 'ECS 角色创建权威写入');
         if (String(character.gender || '').trim() === '女性' || String(character.gender || '').trim() === '女') {
             assertFemaleDescriptionPayload(character, `ECS 女性角色 ${String(character.name || '')} 创建资料`);
@@ -102,6 +104,7 @@ class ECSManager {
         if (!entity || !entity.components[componentName]) return;
         const oldName = entity.components.character.name;
         const updated = { ...entity.components[componentName], ...updates };
+        assertFemaleOnlyEquipmentSlotShape(updated);
         updated.affinities = normalizeAffinityRecords(updated.affinities);
         assertGeneratedWorldPayload(updated, 'ECS 角色更新权威写入');
         if (String(updated.gender || '').trim() === '女性' || String(updated.gender || '').trim() === '女') {
@@ -138,6 +141,7 @@ class ECSManager {
         const serializedNameKeys = new Set<string>();
         for (const entity of this.entities.values()) {
             const character = entity.components.character;
+            assertFemaleOnlyEquipmentSlotShape(character);
             const key = character.name;
             const normalizedKey = this.normalizeNameKey(key);
             if (Object.prototype.hasOwnProperty.call(serializable, key) || serializedNameKeys.has(normalizedKey)) {
@@ -181,6 +185,7 @@ class ECSManager {
                 portraitUrl: undefined,
                 fullBodyPortraitUrl: undefined,
             } as Character;
+            assertFemaleOnlyEquipmentSlotShape(character);
             if (nextEntities.has(stableId)) {
                 throw new Error(`角色存档包含重复 characterId：${stableId}`);
             }
