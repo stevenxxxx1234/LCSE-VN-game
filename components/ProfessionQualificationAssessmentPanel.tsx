@@ -259,7 +259,12 @@ export const ProfessionQualificationAssessmentPanel: React.FC<Props> = ({ onClos
                   <p className="mt-1 text-[10px] text-gray-400">考核对象 {row.candidateCharacterId} · 签发机构 {row.issuerId}</p>
                   <p className="mt-1 text-[10px] text-gray-500">资格 v{row.qualificationDefinitionVersion} / 职业 v{row.professionDefinitionVersion} · 评审 {row.reviewerCharacterIds.length} 人 · 世界时刻 {row.assessedAtWorldHours}</p>
                   <p className="mt-1 break-all text-[10px] text-gray-600">{row.assessmentId} · {row.evidenceReferenceIds.join(', ')}</p>
-                  {row.outcome === 'passed' && (() => {
+                  {row.outcome === 'passed'
+                    && (ledger?.records || []).filter(candidate =>
+                      candidate.candidateCharacterId === row.candidateCharacterId
+                      && candidate.qualificationId === row.qualificationId
+                      && candidate.issuerId === row.issuerId).slice(-1)[0]?.assessmentId === row.assessmentId
+                    && (() => {
                     const candidate = characters.find(character => character.characterId === row.candidateCharacterId);
                     const hasActiveCredential = (candidate?.professionQualificationCredentials || []).some(credential =>
                       credential.qualificationId === row.qualificationId
