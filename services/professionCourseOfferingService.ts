@@ -27,6 +27,10 @@ import {
   createEmptyProfessionBookItemBindingStateV1,
   resolveProfessionBookEnrollmentEvidenceV1,
 } from '../domain/professionBookItemBindingRules';
+import {
+  createEmptyProfessionToolItemBindingStateV1,
+  resolveProfessionToolEnrollmentEvidenceV1,
+} from '../domain/professionToolItemBindingRules';
 import '../domain/v493ModelExtensions';
 import '../domain/v511ModelExtensions';
 import '../domain/v513ModelExtensions';
@@ -204,7 +208,39 @@ function materializeEnrollmentEvidence(world: WorldState, characters: Character[
       return { unknown: ['PROFESSION_BOOK_EVIDENCE_UNAVAILABLE:' + (error instanceof Error ? error.message : String(error))] };
     }
   }
-  // Tool possession and facility access are still not inferred from participation or location.
+  if (course.requiredToolIds.length) {
+    try {
+      const protagonistId = useCharacterStore.getState().protagonistId;
+      const inventory = useInventoryStore.getState().inventory;
+      const characterInventories = useCharacterInventoryStore.getState().inventories;
+      const systemInventory = useSystemInventoryStore.getState().inventory;
+      const ownership = validateUniqueItemOwnership(inventory, characters, characterInventories, systemInventory);
+      if (!ownership.ok) return { unknown: ['PROFESSION_TOOL_OWNERSHIP_GRAPH_INVALID:' + (ownership.error || 'UNKNOWN')] };
+      const ownerBag = character.characterId === protagonistId
+        ? inventory : (characterInventories[character.characterId!] || []);
+      const ownerEquipment = Object.values(character.equipment || {}).filter((item): item is Item => !!item);
+      const allItems = [
+        ...inventory, ...Object.values(characterInventories).flat(), ...systemInventory,
+        ...characters.flatMap(row => Object.values(row.equipment || {}).filter((item): item is NonNullable<typeof item> => !!item)),
+      ];
+      const resolution = resolveProfessionToolEnrollmentEvidenceV1({
+        state: world.professionToolItemBindingState === undefined
+          ? createEmptyProfessionToolItemBindingStateV1() : world.professionToolItemBindingState,
+        toolLibrary: world.professionToolLibrary,
+        professionLibrary: world.professionDefinitionLibrary,
+        requiredToolIds: course.requiredToolIds,
+        ownedItems: [...ownerBag, ...ownerEquipment],
+        allItems,
+      });
+      if (resolution.status !== 'RESOLVED') {
+        return { unknown: ['PROFESSION_TOOL_EVIDENCE_' + resolution.status + ':' + resolution.reasons.join('|')] };
+      }
+      evidence.ownedToolIds = resolution.ownedToolIds;
+    } catch (error) {
+      return { unknown: ['PROFESSION_TOOL_EVIDENCE_UNAVAILABLE:' + (error instanceof Error ? error.message : String(error))] };
+    }
+  }
+  // Facility access remains UNKNOWN until a Character-bound access evidence source exists.
   return { evidence, currentCareerGrade: progression?.currentCareerGrade };
 }
 function enrollmentEligibility(world: WorldState, characters: Character[], character: Character,
