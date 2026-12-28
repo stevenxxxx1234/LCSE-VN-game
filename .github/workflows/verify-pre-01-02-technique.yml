@@ -29,6 +29,8 @@ on:
       - tests/v523-profession-qualification-evidence-resolver.test.mjs
       - services/professionQualificationCredentialService.ts
       - tests/v523-profession-qualification-credential-issuance.test.mjs
+      - components/ProfessionQualificationAssessmentPanel.tsx
+      - tests/v523-profession-qualification-credential-issuance-ui.test.mjs
       - .github/workflows/verify-pre-01-02-technique.yml
       - docs/engineering/PRE_V20_72_PRE04_DUAL_CULTIVATION_SCENE_RULESET_V1_V496.md
       - services/actionHandler.ts
