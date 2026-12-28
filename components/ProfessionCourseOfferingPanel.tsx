@@ -121,7 +121,9 @@ const ProfessionCourseOfferingPanel: React.FC<Props> = ({ onClose }) => {
           ? (result as { reasons: string[] }).reasons.join('；') : '';
         throw new Error(String((result as { status: unknown }).status) + (reasons ? '：' + reasons : ''));
       }
-      setMessage(success);
+      const resultStatus = result && typeof result === 'object' && 'status' in result
+        ? String((result as { status: unknown }).status) : '';
+      setMessage(resultStatus === 'ALREADY_ISSUED' ? '该学员的课程完成回执已存在；本次为幂等读回，未重复写入。' : success);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : String(reason));
     } finally {
@@ -229,7 +231,7 @@ const ProfessionCourseOfferingPanel: React.FC<Props> = ({ onClose }) => {
 
   const issueReceipt = async (characterId: string) => {
     if (!protagonistId || !selectedOffering) throw new Error('教师身份或课程开设不可用。');
-    await issueProfessionCourseCompletionReceiptAuthoritativelyV1({
+    return issueProfessionCourseCompletionReceiptAuthoritativelyV1({
       requestId: makeId('course-receipt'), actorCharacterId: protagonistId,
       characterId, offeringId: selectedOffering.offeringId,
     });
@@ -320,6 +322,16 @@ const ProfessionCourseOfferingPanel: React.FC<Props> = ({ onClose }) => {
                 <p className="mt-1 break-all text-[10px] text-gray-500">{selectedOffering.offeringId}</p>
                 <p className="mt-1 text-[10px] text-gray-400">教师：{selectedOffering.instructorCharacterIds.join('、')} · 设施：{selectedOffering.facilityIds.join('、') || '无'}</p>
                 <p className="text-[10px] text-gray-400">报名窗口：{selectedOffering.enrollmentOpenAtWorldHours}–{selectedOffering.enrollmentCloseAtWorldHours} · 课程时段：{selectedOffering.startsAtWorldHours}–{selectedOffering.endsAtWorldHours}</p>
+              </div>
+              <div className="rounded border border-gray-800 bg-gray-900/40 p-3">
+                <div className="mb-2 text-[10px] font-semibold text-gray-300">报名与完成状态</div>
+                {selectedOffering.enrollments.map(enrollment => (
+                  <p key={enrollment.characterId} className="break-all py-1 text-[10px] text-gray-400">
+                    {enrollment.characterId} · {enrollment.status}
+                    {enrollment.completionReceiptId ? ` · 回执 ${enrollment.completionReceiptId}` : ''}
+                  </p>
+                ))}
+                {!selectedOffering.enrollments.length && <p className="text-[10px] text-gray-500">尚无学员报名。</p>}
               </div>
               {!protagonistIsInstructor && selectedOffering.status === 'open' && !protagonistEnrollment && protagonistId && (
                 <button type="button" disabled={!!busyKey}
