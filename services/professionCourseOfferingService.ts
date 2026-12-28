@@ -14,6 +14,7 @@ import {
 } from '../domain/professionCareerProgressionRules';
 import { validateProfessionCareerCourseReferenceClosureV1 } from '../domain/professionCareerCourseReferenceClosure';
 import { evaluateProfessionCourseEnrollmentEligibilityV1, fingerprintProfessionCourseReferenceSnapshotV1 } from '../domain/professionCourseCompletionLedger';
+import { resolveProfessionCourseInstructorAuthorityV1 } from '../domain/professionCourseInstructorAuthority';
 import { executeAuthoritativeMutation } from './authoritativeMutation';
 import { useCharacterStore } from '../stores/useCharacterStore';
 import { useGameStore } from '../stores/useGameStore';
@@ -64,6 +65,17 @@ function requireAliveCharacter(characters: Character[], characterId: string): Ch
   const character = findCharacter(characters, characterId);
   if (character.lifeStatus !== 'alive') throw new Error('PROFESSION_COURSE_ACTOR_NOT_ALIVE:' + characterId);
   return character;
+}
+function assertCourseInstructorAuthority(world: WorldState, instructor: Character, course: CourseDefinition, nowWorldHours: number) {
+  const result = resolveProfessionCourseInstructorAuthorityV1({
+    character: instructor, course,
+    countries: Array.isArray(world.countries) ? world.countries : [],
+    issuerRegistry: world.professionQualificationIssuerRegistry, nowWorldHours,
+  });
+  if (result.status !== 'ELIGIBLE') {
+    throw new Error('PROFESSION_COURSE_INSTRUCTOR_AUTHORITY_' + result.status + ':' + result.reasons.join('|'));
+  }
+  return result.evidence;
 }
 function resolveCourse(world: WorldState, courseId: string, version: number): CourseDefinition | null {
   return world.professionCourseLibrary.records.find(row =>
@@ -230,7 +242,10 @@ export function createProfessionCourseOfferingAuthoritativelyV1(input: {
       if (!course || !profession || course.lifecycle !== 'active' || profession.lifecycle !== 'active') {
         throw new Error('PROFESSION_COURSE_ACTIVE_PINNED_DEFINITIONS_REQUIRED');
       }
-      for (const instructorId of input.instructorCharacterIds) requireAliveCharacter(characters, instructorId);
+      for (const instructorId of input.instructorCharacterIds) {
+        const instructor = requireAliveCharacter(characters, instructorId);
+        assertCourseInstructorAuthority(world, instructor, course, now);
+      }
       if (input.facilityIds.length) {
         const facilities = resolveCurrentProfessionFacilityCatalogV1(world.professionFacilityLibrary, world.professionDefinitionLibrary);
         for (const facilityId of input.facilityIds) {
@@ -307,9 +322,13 @@ export function withdrawCharacterFromProfessionCourseOfferingV1(input: {
     },
   });
 }
-function requireOfferingInstructor(characters: Character[], offering: Offering, actorId: string): void {
-  requireAliveCharacter(characters, actorId);
-  if (!offering.instructorCharacterIds.includes(actorId)) throw new Error('PROFESSION_COURSE_ACTOR_NOT_ASSIGNED_INSTRUCTOR');
+function requireOfferingInstructor(world: WorldState, characters: Character[],
+  context: { offering: Offering; course: CourseDefinition }, actorId: string, nowWorldHours: number): void {
+  const actor = requireAliveCharacter(characters, actorId);
+  if (!context.offering.instructorCharacterIds.includes(actorId)) {
+    throw new Error('PROFESSION_COURSE_ACTOR_NOT_ASSIGNED_INSTRUCTOR');
+  }
+  assertCourseInstructorAuthority(world, actor, context.course, nowWorldHours);
 }
 export function startProfessionCourseSessionAuthoritativelyV1(input: {
   requestId: string; actorCharacterId: string; offeringId: string; sessionId: string;
@@ -319,7 +338,7 @@ export function startProfessionCourseSessionAuthoritativelyV1(input: {
     targetCharacterId: input.actorCharacterId, parameters: { offeringId: input.offeringId, sessionId: input.sessionId },
     prepare: (world, characters, now, state) => {
       const context = resolveOfferingContext(world, input.offeringId);
-      requireOfferingInstructor(characters, context.offering, input.actorCharacterId);
+      requireOfferingInstructor(world, characters, context, input.actorCharacterId, now);
       return { state: startProfessionCourseSessionV1({ state, offeringId: input.offeringId, sessionId: input.sessionId, nowWorldHours: now }),
         result: { status: 'SESSION_STARTED', offeringId: input.offeringId, sessionId: input.sessionId } as ServiceResult };
     },
@@ -337,7 +356,7 @@ export function completeProfessionCourseSessionAuthoritativelyV1(input: {
     targetCharacterId: input.actorCharacterId, parameters: { offeringId: input.offeringId, sessionId: input.sessionId },
     prepare: (world, characters, now, state) => {
       const context = resolveOfferingContext(world, input.offeringId);
-      requireOfferingInstructor(characters, context.offering, input.actorCharacterId);
+      requireOfferingInstructor(world, characters, context, input.actorCharacterId, now);
       return { state: completeProfessionCourseSessionV1({ state, offeringId: input.offeringId, sessionId: input.sessionId, nowWorldHours: now }),
         result: { status: 'SESSION_COMPLETED', offeringId: input.offeringId, sessionId: input.sessionId } as ServiceResult };
     },
@@ -359,7 +378,7 @@ export function recordProfessionCourseAttendanceAuthoritativelyV1(input: {
       attendedEndWorldHours: input.attendedEndWorldHours },
     prepare: (world, characters, now, state) => {
       const context = resolveOfferingContext(world, input.offeringId);
-      requireOfferingInstructor(characters, context.offering, input.actorCharacterId);
+      requireOfferingInstructor(world, characters, context, input.actorCharacterId, now);
       findCharacter(characters, input.characterId);
       const nextState = recordProfessionCourseAttendanceV1({ state, offeringId: input.offeringId, sessionId: input.sessionId,
         attendance: { attendanceId: input.attendanceId, characterId: input.characterId,
@@ -387,8 +406,21 @@ export function recordProfessionCourseAssessmentAuthoritativelyV1(input: {
       kind: input.kind, score: input.score, reviewerCharacterIds: input.reviewerCharacterIds },
     prepare: (world, characters, now, state) => {
       const context = resolveOfferingContext(world, input.offeringId);
-      if (!input.reviewerCharacterIds.includes(input.actorCharacterId)) throw new Error('PROFESSION_COURSE_ACTOR_NOT_ASSESSMENT_REVIEWER');
-      for (const reviewerId of input.reviewerCharacterIds) requireAliveCharacter(characters, reviewerId);
+      if (!Array.isArray(input.reviewerCharacterIds) || !input.reviewerCharacterIds.includes(input.actorCharacterId)) {
+        throw new Error('PROFESSION_COURSE_ACTOR_NOT_ASSESSMENT_REVIEWER');
+      }
+      const teachingIssuerIds = new Set<string>();
+      for (const instructorId of context.offering.instructorCharacterIds) {
+        const instructor = requireAliveCharacter(characters, instructorId);
+        teachingIssuerIds.add(assertCourseInstructorAuthority(world, instructor, context.course, now).issuerId);
+      }
+      for (const reviewerId of input.reviewerCharacterIds) {
+        const reviewer = requireAliveCharacter(characters, reviewerId);
+        const reviewerAuthority = assertCourseInstructorAuthority(world, reviewer, context.course, now);
+        if (!teachingIssuerIds.has(reviewerAuthority.issuerId)) {
+          throw new Error('PROFESSION_COURSE_REVIEWER_INSTITUTION_NOT_IN_TEACHING_TEAM');
+        }
+      }
       findCharacter(characters, input.characterId);
       const outcome = input.score >= context.course.assessmentPolicy.minimumScore ? 'passed' : 'failed';
       const nextState = recordProfessionCourseAssessmentV1({ state, offeringId: input.offeringId, course: context.course,
@@ -412,7 +444,7 @@ export function completeProfessionCourseOfferingAuthoritativelyV1(input: {
     targetCharacterId: input.actorCharacterId, parameters: { offeringId: input.offeringId },
     prepare: (world, characters, now, state) => {
       const context = resolveOfferingContext(world, input.offeringId);
-      requireOfferingInstructor(characters, context.offering, input.actorCharacterId);
+      requireOfferingInstructor(world, characters, context, input.actorCharacterId, now);
       return { state: completeProfessionCourseOfferingV1({ state, offeringId: input.offeringId, nowWorldHours: now }),
         result: { status: 'OFFERING_COMPLETED', offeringId: input.offeringId } as ServiceResult };
     },

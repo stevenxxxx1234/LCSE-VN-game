@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import Module from 'node:module';
 import { createRequire } from 'node:module';
+import { createProfessionCourseInstructorFixture } from './fixtures/profession-course-instructor-authority.mjs';
 const require=createRequire(import.meta.url);
 const commands=[];
 let worldTime=1,failWorldWrite=false;
@@ -14,7 +15,8 @@ const closure=require('../.test-build/domain/professionCareerCourseReferenceClos
 const seed=professionCatalog.PROFESSION_DEFINITION_CATALOG_V1.find(row=>row.id==='profession.life.legal-services');
 assert.ok(seed);
 const professionId='profession.custom.v515-01',courseId='course.custom.v515-01';
-const studentId='character.student.v515-01',instructorId='character.instructor.v515-01',reviewerId='character.reviewer.v515-01';
+const studentId='character.student.v515-01',instructorId='char_instructor_v515_01',reviewerId='character.reviewer.v515-01';
+const instructorFixture=createProfessionCourseInstructorFixture({teacherIds:[instructorId],professionId,factionId:'faction.school.v515_01',nowWorldHours:1});
 const professionDefinition={...structuredClone(seed),id:professionId,lifecycle:'template',
   courseIds:[courseId],skillTree:{nodes:seed.skillTree.nodes.map(row=>({...row}))},
   provenance:{sourceKind:'player-authored',sourceId:professionId,createdUnderCatalogVersion:1}};
@@ -47,7 +49,7 @@ const student={characterId:studentId,lifeStatus:'alive',
   professionCareerProgressions:[career.createProfessionCareerProgressionV1({
     characterId:studentId,profession,startedAtWorldHours:1,entryEvidenceFingerprint:'5151aaaa'})],
   professionCourseCompletionReceipts:[],professionQualificationCredentials:[]};
-const instructor={characterId:instructorId,lifeStatus:'alive'};
+const instructor={characterId:instructorId,lifeStatus:'alive',professionQualificationCredentials:[instructorFixture.credentials[instructorId]]};
 const reviewer={characterId:reviewerId,lifeStatus:'alive'};
 let characters=[student,instructor,reviewer];
 const offeringId='offering.v515-01';
@@ -83,7 +85,8 @@ offeringState=offeringRules.recordProfessionCourseAssessmentV1({
 offeringState=offeringRules.completeProfessionCourseOfferingV1({
   state:offeringState,offeringId,nowWorldHours:13});
 worldTime=13;
-let worldState={professionDefinitionLibrary:professionState,professionCourseLibrary:courseState,
+let worldState={countries:instructorFixture.countries,professionQualificationIssuerRegistry:instructorFixture.issuerRegistry,
+  professionDefinitionLibrary:professionState,professionCourseLibrary:courseState,
   professionFacilityLibrary:require('../.test-build/domain/professionFacilityCatalog.js').createEmptyProfessionFacilityLibraryStateV1(),
   professionCourseOfferingState:offeringState};
 const useWorldStore={

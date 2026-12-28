@@ -32,6 +32,7 @@ on:
       - tests/v527-pre06-admission-employment-save-roundtrip.test.mjs
       - domain/professionCourseInstructorAuthority.ts
       - tests/v528-profession-course-instructor-authority.test.mjs
+      - tests/fixtures/profession-course-instructor-authority.mjs
       - services/abilityService.ts
       - components/CharacterScreen.tsx
       - components/InventoryScreen.tsx

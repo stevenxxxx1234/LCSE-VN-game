@@ -13,6 +13,7 @@ import {
 } from '../domain/professionCourseOfferingRuntime';
 import { resolveProfessionDefinitionSnapshotForJobProfileV1 } from '../domain/professionJobProfileRules';
 import { validateProfessionCareerCourseReferenceClosureV1 } from '../domain/professionCareerCourseReferenceClosure';
+import { resolveProfessionCourseInstructorAuthorityV1 } from '../domain/professionCourseInstructorAuthority';
 import { executeAuthoritativeMutation } from './authoritativeMutation';
 import { useCharacterStore } from '../stores/useCharacterStore';
 import { useGameStore } from '../stores/useGameStore';
@@ -67,11 +68,20 @@ function findCharacter(characters: Character[], characterId: string): Character 
   return matches[0];
 }
 
-function requireAliveInstructor(characters: Character[], offering: Offering, actorCharacterId: string): Character {
+function requireAliveInstructor(world: WorldState, characters: Character[],
+  context: { offering: Offering; course: Course }, actorCharacterId: string, nowWorldHours: number): Character {
   const actor = findCharacter(characters, actorCharacterId);
   if (actor.lifeStatus !== 'alive') throw new Error('PROFESSION_COURSE_COMPLETION_ISSUER_NOT_ALIVE');
-  if (!offering.instructorCharacterIds.includes(actorCharacterId)) {
+  if (!context.offering.instructorCharacterIds.includes(actorCharacterId)) {
     throw new Error('PROFESSION_COURSE_COMPLETION_ISSUER_NOT_ASSIGNED_INSTRUCTOR');
+  }
+  const authority = resolveProfessionCourseInstructorAuthorityV1({
+    character: actor, course: context.course,
+    countries: Array.isArray(world.countries) ? world.countries : [],
+    issuerRegistry: world.professionQualificationIssuerRegistry, nowWorldHours,
+  });
+  if (authority.status !== 'ELIGIBLE') {
+    throw new Error('PROFESSION_COURSE_COMPLETION_INSTRUCTOR_AUTHORITY_' + authority.status + ':' + authority.reasons.join('|'));
   }
   return actor;
 }
@@ -184,7 +194,7 @@ export async function issueProfessionCourseCompletionReceiptAuthoritativelyV1(in
   const initialCharacters = useCharacterStore.getState().getAllCharacters();
   const initialStudent = findCharacter(initialCharacters, input.characterId);
   const initialContext = resolveContext(initialWorld, input.offeringId);
-  requireAliveInstructor(initialCharacters, initialContext.offering, input.actorCharacterId);
+  requireAliveInstructor(initialWorld, initialCharacters, initialContext, input.actorCharacterId, initialWorldHours);
   const prior = resolvePriorRequest(initialWorld, initialStudent, input.offeringId, input.requestId, initialWorldHours);
   if (prior) {
     validateClosure(initialWorld, initialCharacters, currentOfferingState(initialWorld), initialWorldHours);
@@ -225,7 +235,7 @@ export async function issueProfessionCourseCompletionReceiptAuthoritativelyV1(in
       const characters = useCharacterStore.getState().getAllCharacters();
       const student = findCharacter(characters, input.characterId);
       const context = resolveContext(world, input.offeringId);
-      requireAliveInstructor(characters, context.offering, input.actorCharacterId);
+      requireAliveInstructor(world, characters, context, input.actorCharacterId, initialWorldHours);
       if (context.offering.status !== 'completed') throw new Error('PROFESSION_COURSE_COMPLETION_OFFERING_NOT_COMPLETED');
       const enrollment = context.offering.enrollments.find(row => row.characterId === input.characterId);
       if (!enrollment || enrollment.status !== 'enrolled') {

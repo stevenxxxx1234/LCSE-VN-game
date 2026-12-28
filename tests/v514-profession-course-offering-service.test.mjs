@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import Module from 'node:module';
 import { createRequire } from 'node:module';
+import { createProfessionCourseInstructorFixture } from './fixtures/profession-course-instructor-authority.mjs';
 const require=createRequire(import.meta.url);
 const commands=[];let worldTime=1;
 const professionCatalog=require('../.test-build/domain/professionDefinitionCatalog.js');
@@ -64,16 +65,20 @@ courseState=courseLibraryModule.createProfessionCourseDefinitionV1(courseState,p
 courseState={...courseState,records:courseState.records.map(row=>({...row,definition:{...row.definition,lifecycle:'active'}}))};
 const career=require('../.test-build/domain/professionCareerProgressionRules.js');
 const studentId='character.student.v514-03',student2Id='character.student2.v514-03';
-const instructorId='character.instructor.v514-03',reviewerId='character.reviewer.v514-03';
+const instructorId='char_instructor_v514_03',reviewerId='char_reviewer_v514_03';
+const instructorFixture=createProfessionCourseInstructorFixture({teacherIds:[instructorId,reviewerId],professionId,factionId:'faction.school.v514_03',nowWorldHours:1});
 const student={characterId:studentId,lifeStatus:'alive',professionCareerProgressions:[
   career.createProfessionCareerProgressionV1({characterId:studentId,profession,startedAtWorldHours:1,entryEvidenceFingerprint:'1111aaaa'})],
   professionCourseCompletionReceipts:[],professionQualificationCredentials:[]};
 const student2={characterId:student2Id,lifeStatus:'alive',professionCareerProgressions:[
   career.createProfessionCareerProgressionV1({characterId:student2Id,profession,startedAtWorldHours:1,entryEvidenceFingerprint:'2222bbbb'})],
   professionCourseCompletionReceipts:[],professionQualificationCredentials:[]};
-const characters=[student,student2,{characterId:instructorId,lifeStatus:'alive'},{characterId:reviewerId,lifeStatus:'alive'}];
+const characters=[student,student2,
+  {characterId:instructorId,lifeStatus:'alive',professionQualificationCredentials:[instructorFixture.credentials[instructorId]]},
+  {characterId:reviewerId,lifeStatus:'alive',professionQualificationCredentials:[instructorFixture.credentials[reviewerId]]}];
 const offeringRules=require('../.test-build/domain/professionCourseOfferingRuntime.js');
-let worldState={professionDefinitionLibrary:professionState,professionCourseLibrary:courseState,
+let worldState={countries:instructorFixture.countries,professionQualificationIssuerRegistry:instructorFixture.issuerRegistry,
+  professionDefinitionLibrary:professionState,professionCourseLibrary:courseState,
   professionBookLibrary:bookState,professionBookItemBindingState:physicalBookBindingState,
   professionFacilityLibrary:require('../.test-build/domain/professionFacilityCatalog.js').createEmptyProfessionFacilityLibraryStateV1(),
   professionCourseOfferingState:offeringRules.createEmptyProfessionCourseOfferingStateV1()};
@@ -107,6 +112,15 @@ const createInput={requestId:'request.create.v514-03',actorCharacterId:instructo
   enrollmentOpenAtWorldHours:2,enrollmentCloseAtWorldHours:4,instructorCharacterIds:[instructorId],
   facilityIds:[],sessions:[{sessionId:'session.v514-03',scheduledStartWorldHours:5,scheduledEndWorldHours:15}]};
 assert.equal((await service.createProfessionCourseOfferingAuthoritativelyV1(createInput)).status,'CREATED');
+const unqualifiedInstructorId='char_unqualified_v514_03';
+characters.push({characterId:unqualifiedInstructorId,lifeStatus:'alive',professionQualificationCredentials:[]});
+const offeringCountBeforeRejectedInstructor=worldState.professionCourseOfferingState.offerings.length;
+await assert.rejects(()=>service.createProfessionCourseOfferingAuthoritativelyV1({
+  ...createInput,requestId:'request.create.unqualified.v514-03',offeringId:'offering.unqualified.v514-03',
+  instructorCharacterIds:[unqualifiedInstructorId],
+}),/PROFESSION_COURSE_INSTRUCTOR_AUTHORITY_BLOCKED/);
+assert.equal(worldState.professionCourseOfferingState.offerings.length,offeringCountBeforeRejectedInstructor,
+  'an alive but unqualified Character cannot be assigned as a course instructor');
 worldTime=3;
 assert.equal((await service.enrollCharacterInProfessionCourseOfferingV1({
   requestId:'request.enroll.v514-03',characterId:studentId,offeringId:'offering.v514-03'})).status,'ENROLLED');
@@ -138,7 +152,7 @@ assert.equal(finalOffering.assessments[0].outcome,'passed');
 assert.equal(student.professionCourseCompletionReceipts.length,0,'Offering completion alone must not mint a Character receipt');
 assert.ok(commands.every(row=>row.commandType==='world.profession-course.offering.mutate'
   &&row.mode==='interaction'&&row.origin==='profession-course:offering:runtime'));
-assert.equal(commands.length,9);
+assert.equal(commands.length,10,'rejected instructor creation is audited but commits no offering state');
 worldTime=16;
 assert.equal((await service.createProfessionCourseOfferingAuthoritativelyV1({
   ...createInput,requestId:'request.create.book.v514-03',offeringId:'offering.book.v514-03',
