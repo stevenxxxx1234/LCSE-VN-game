@@ -9,6 +9,27 @@ const { createSaveBundle } = require('../.test-build/domain/saveBundleContract.j
 const { validateTurnSnapshotShape } = require('../.test-build/services/turnSnapshotContract.js');
 const fs = require('node:fs');
 
+const saveImportSource = fs.readFileSync(new URL('../services/persistentStorage.ts', import.meta.url), 'utf8');
+const importStart = saveImportSource.indexOf('export async function importFullSave(');
+const importEnd = saveImportSource.indexOf('/** Restore the last pre-import backup', importStart);
+assert.ok(importStart >= 0 && importEnd > importStart, 'authoritative full-save import entry point must remain identifiable');
+const importBody = saveImportSource.slice(importStart, importEnd);
+assert.ok(importBody.indexOf('validateSaveBundle(parsed)') >= 0
+  && importBody.indexOf('validateSaveBundle(parsed)') < importBody.indexOf('acquireSaveBarrier()')
+  && importBody.indexOf('validateSaveBundle(parsed)') < importBody.indexOf('readAuthoritativeSaveKey(')
+  && importBody.indexOf('validateSaveBundle(parsed)') < importBody.indexOf('commitStoryArchiveActivation('),
+  'female-only SaveBundle shape validation must complete before backup reads or any import replacement write');
+
+const transactionSource = fs.readFileSync(new URL('../services/turnTransaction.ts', import.meta.url), 'utf8');
+const applySnapshotStart = transactionSource.indexOf('async function applySnapshot(');
+const applySnapshotEnd = transactionSource.indexOf('\nasync function ', applySnapshotStart + 1);
+assert.ok(applySnapshotStart >= 0 && applySnapshotEnd > applySnapshotStart, 'Undo snapshot application boundary must remain identifiable');
+const applySnapshotBody = transactionSource.slice(applySnapshotStart, applySnapshotEnd);
+assert.ok(applySnapshotBody.indexOf('assertValidTurnSnapshot(snapshot)')
+  >= 0 && applySnapshotBody.indexOf('assertValidTurnSnapshot(snapshot)')
+  < applySnapshotBody.indexOf('ecsManager.fromJSON(snapshot.characters.ecsState)'),
+  'Undo validates the entire snapshot, including female-only slot keys, before replacing canonical ECS state');
+
 const storeSource = fs.readFileSync(new URL('../stores/useCharacterStore.ts', import.meta.url), 'utf8');
 assert.ok(storeSource.includes('assertFemaleOnlyEquipmentSlotShape(merged)'),
   'the authoritative CharacterStore sanitizer must reject invalid slot fields before ECS writes');
