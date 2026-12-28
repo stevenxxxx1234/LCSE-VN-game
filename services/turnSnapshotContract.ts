@@ -1,6 +1,7 @@
 import type { Country, GamePhase, Goal, Item, StorySegment, WorldEvent, EroticStatusCard, Rumor } from '../types';
 import type { LcseRuntimeSnapshot } from '../domain/lcse/persistence';
 import { validateLcseRuntimeSnapshot } from '../domain/lcse/persistence';
+import { validateFemaleOnlyEquipmentSlotShape } from '../domain/characterEquipmentSlotRules';
 import { validateWorldTickRuntimeState, type WorldTickRuntimeState } from '../domain/worldTickRuntime';
 import { validateTechniqueDefinitionRecord, type TechniqueDefinitionRecord } from '../domain/techniqueLibraryRules';
 import { validateTechniqueTemplateExampleRecord, type TechniqueTemplateExampleRecord } from '../domain/techniqueTemplateExamples';
@@ -108,6 +109,7 @@ export function validateTurnSnapshotShape(value: unknown): value is GameTurnSnap
         if (!isRecord(entity) || entity.id !== entityId || !isRecord(entity.components)
             || !isRecord(entity.components.character)
             || typeof entity.components.character.name !== 'string') return false;
+        if (!validateFemaleOnlyEquipmentSlotShape(entity.components.character).ok) return false;
         const characterId = entity.components.character.characterId;
         if (characterId !== undefined) {
             if (typeof characterId !== 'string' || !/^char_[A-Za-z0-9_-]{8,80}$/.test(characterId) || seenCharacterIds.has(characterId)) return false;
