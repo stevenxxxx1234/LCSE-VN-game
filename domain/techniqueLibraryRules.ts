@@ -541,10 +541,14 @@ export function resolveAndValidateTechniqueAbilityReference(
           : rawDamageMode === 'utility' ? 'utility' : undefined;
   const actualChannel = row.combatChannel ?? profile.combatChannel ?? inferredLegacyChannel;
   const expectedChannel = definition.combatChannel ?? expectedProfile.combatChannel;
+  const channelDamageMode = actualChannel === 'physical' ? 'physical'
+    : actualChannel === 'elemental_energy' || actualChannel === 'pure_energy' ? 'energy'
+      : actualChannel === 'hybrid' ? 'hybrid'
+        : actualChannel === 'mental' ? 'mental'
+          : actualChannel === 'utility' ? 'utility' : undefined;
   const actualDamageMode = rawDamageMode === 'dual' && actualChannel === 'hybrid'
     ? 'hybrid'
-    : rawDamageMode === undefined && (actualChannel === 'mental' || actualChannel === 'utility')
-      ? actualChannel : rawDamageMode;
+    : rawDamageMode === undefined ? channelDamageMode : rawDamageMode;
   const expectedDamageMode = definition.damageMode === undefined && expectedChannel === 'mental'
     || definition.damageMode === undefined && expectedChannel === 'utility'
     ? expectedChannel : definition.damageMode;
