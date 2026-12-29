@@ -1,6 +1,9 @@
 import { useCharacterStore } from '../stores/useCharacterStore';
 import { useWorldStore } from '../stores/useWorldStore';
 import { useGameStore } from '../stores/useGameStore';
+import { useInventoryStore } from '../stores/useInventoryStore';
+import { useCharacterInventoryStore } from '../stores/useCharacterInventoryStore';
+import { useSystemInventoryStore } from '../stores/useSystemInventoryStore';
 import { discoverNpcJobOpeningCandidates } from '../domain/npcJobSearchRules';
 import type { NpcJobSearchResult } from '../domain/npcJobSearchRules';
 
@@ -15,11 +18,25 @@ export function discoverNpcJobOpenings(characterId: string): NpcJobSearchResult 
       reason: matches.length ? 'NPC_JOB_SEARCH_CHARACTER_ID_AMBIGUOUS' : 'NPC_JOB_SEARCH_CHARACTER_NOT_FOUND' };
   }
   const world = useWorldStore.getState();
+  const characterState = useCharacterStore.getState();
+  const characters = characterState.getAllCharacters();
+  const inventory = useInventoryStore.getState().inventory;
+  const characterInventories = useCharacterInventoryStore.getState().inventories;
+  const systemInventory = useSystemInventoryStore.getState().inventory;
+  const ownerBag = characterId === characterState.protagonistId
+    ? inventory : (characterInventories[characterId] || []);
+  const ownerEquipment = Object.values(matches[0].equipment || {}).filter(item => !!item);
+  const allItems = [
+    ...inventory, ...Object.values(characterInventories).flat(), ...systemInventory,
+    ...characters.flatMap(row => Object.values(row.equipment || {}).filter(item => !!item)),
+  ];
   return discoverNpcJobOpeningCandidates({
-    character: matches[0], countries: world.countries,
-    characters: useCharacterStore.getState().getAllCharacters(),
+    character: matches[0], countries: world.countries, characters,
     professionJobProfileLibrary: world.professionJobProfileLibrary,
     professionDefinitionLibrary: world.professionDefinitionLibrary,
+    professionToolLibrary: world.professionToolLibrary,
+    professionToolItemBindingState: world.professionToolItemBindingState,
+    ownedItems: [...ownerBag, ...ownerEquipment], allItems,
     nowWorldHours: useGameStore.getState().gameTimeInHours,
   });
 }

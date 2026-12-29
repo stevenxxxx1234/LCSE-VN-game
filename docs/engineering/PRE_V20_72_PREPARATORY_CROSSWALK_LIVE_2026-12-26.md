@@ -488,3 +488,14 @@
 - **Status: V529-02 CLOSED / CI_VERIFIED.** PRE-11 remains OPEN: NPC autonomous job search/application, social/practice/insight/book-study execution, AI profile consolidation, real IndexedDB/browser archive recovery and long-run transaction recovery are not closed by this unit.
 - **Calendar semantics audit:** Story Cruise/GameScreen explicitly use a simplified 360-day game-calendar year; lifespan progression and `CHARACTER_PROFILE_POLICY_V1` explicitly use a 365-day framework year. Thus 3,600 days are ten game-calendar years but only nine complete framework-year periods (9 annual / 0 decade summaries); V332 verifies the 365-day decade at 3,650 days. This is an existing dual convention, not a confirmed defect. Do not change either policy or migrate timeline cursors without an explicit requirement; a game-calendar decade summary would need its own distinct type.
 - Detailed report: `PRE_V20_72_PRE11_NPC_WORK_ATTENDANCE_LONGSPAN_V529_02.md`.
+
+
+## 48. PRE-09/RES-07-G — NPC Job Search/Application physical Tool evidence handoff (2026-12-29)
+
+- Unit identity: `PRE-09/RES-07-G`. This extends RES-07-F; it does not create another Tool ledger, ownership model or Job Profile evaluator.
+- NPC job discovery now supplies the candidate's current bag/equipment plus the global player/NPC/system inventory and all Character equipment snapshots, exact active Tool catalog and RES-07 binding ledger to the existing `inspectProfessionJobProfileCandidateEligibilityV1` gate.
+- A missing binding, missing item snapshot or absent Tool catalog remains UNKNOWN. A bound item owned by another Character does not satisfy the candidate. Only the applicant's exact fingerprint-matching bound portable Tool can satisfy the requirement.
+- NPC application submission re-runs the same inventory-aware job discovery inside the authoritative mutation preflight and requires the exact faction/opening/skill tuple to remain eligible. The previous weaker direct evaluator call (which omitted Tool evidence) is removed, preventing search/application drift.
+- Existing NPC application semantics are preserved: application records intent only; no vacancy reservation, fee, membership or employment is created.
+- Dedicated additions to the existing V492 test cover missing evidence, other-owner evidence and applicant-owned physical Tool evidence. No duplicate test runner is introduced; the existing V492 npm/CI step is extended to compile and execute the domain search gate.
+- **Status: IMPLEMENTED; CI pending** at this commit. Facility access and non-portable workstation/software Tool kinds remain UNKNOWN pending the later physical Facility/Spatial Graph and license evidence models. Autonomous NPC Tool acquisition/binding remains a separate future unit.

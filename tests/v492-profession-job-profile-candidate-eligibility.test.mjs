@@ -10,6 +10,7 @@ const pl=require('../.test-build/domain/professionJobProfileLibrary.js');
 const toolCatalog=require('../.test-build/domain/professionToolCatalog.js');
 const toolBinding=require('../.test-build/domain/professionToolItemBindingRules.js');
 const careerRules=require('../.test-build/domain/professionCareerProgressionRules.js');
+const npcJobSearch=require('../.test-build/domain/npcJobSearchRules.js');
 const {SkillType,ItemCategory,ItemType}=require('../.test-build/types.js');
 const seed=catalog.PROFESSION_DEFINITION_CATALOG_V1.find(x=>x.id==='profession.life.legal-services');
 assert.ok(seed);
@@ -144,6 +145,29 @@ assert.equal(toolCandidate([physicalTool],[physicalTool]).status,'ELIGIBLE',
 const mutatedTool={...physicalTool,effects:{professionTool:false}};
 assert.equal(toolCandidate([mutatedTool],[mutatedTool]).status,'UNKNOWN',
  'a physical Tool fingerprint conflict cannot satisfy the Job Profile');
+const mutatedTool={...physicalTool,effects:{professionTool:false}};
+assert.equal(toolCandidate([mutatedTool],[mutatedTool]).status,'UNKNOWN',
+ 'a physical Tool fingerprint conflict cannot satisfy the Job Profile');
+
+// NPC discovery must use the same physical Tool evidence as player hiring.
+const npcEmployer={id:'faction.v492-tool-employer',name:'岗位雇主',tier:1,
+ assets:{currency:100000},jobOpenings:[opening]};
+const npcCountry={id:'country.v492-tool-employer',factions:[npcEmployer],cities:[]};
+const discoverNpc=(patch={})=>npcJobSearch.discoverNpcJobOpeningCandidates({
+ character:actor,countries:[npcCountry],characters:[actor],
+ professionJobProfileLibrary:toolProfiles,professionDefinitionLibrary:toolDefs,
+ nowWorldHours:3,...patch,
+});
+assert.equal(discoverNpc().verdict,'UNKNOWN',
+ 'NPC job discovery cannot infer possession from a Tool definition alone');
+assert.equal(discoverNpc({professionToolLibrary:toolLibrary,
+ professionToolItemBindingState:toolBindingState,ownedItems:[],allItems:[physicalTool]}).verdict,'NO_MATCH',
+ 'a Tool owned by another Character cannot satisfy NPC candidate eligibility');
+const npcOwnedTool=discoverNpc({professionToolLibrary:toolLibrary,
+ professionToolItemBindingState:toolBindingState,ownedItems:[physicalTool],allItems:[physicalTool]});
+assert.equal(npcOwnedTool.verdict,'ELIGIBLE',
+ 'NPC discovery accepts only the exact bound physical Tool in the applicant ownership snapshot');
+assert.equal(npcOwnedTool.candidates[0].skillId,skill.id);
 const search=readFileSync('domain/npcJobSearchRules.ts','utf8');
 const searchSvc=readFileSync('services/npcJobSearchService.ts','utf8');
 const appSvc=readFileSync('services/npcJobApplicationService.ts','utf8');
@@ -151,6 +175,9 @@ const hireSvc=readFileSync('services/professionalService.ts','utf8');
 assert.match(search,/inspectProfessionJobProfileCandidateEligibilityV1/);assert.match(search,/unknownProfileCount/);
 assert.match(searchSvc,/professionJobProfileLibrary: world\.professionJobProfileLibrary/);
 assert.match(appSvc,/NPC_JOB_APPLICATION_JOB_PROFILE_UNKNOWN/);
+assert.match(appSvc,/const latestDiscovery = discoverNpcJobOpenings\\(input\\.characterId\\)/);
+assert.match(appSvc,/NPC_JOB_APPLICATION_CANDIDATE_CHANGED_REDISCOVERY_REQUIRED/);
+assert.doesNotMatch(appSvc,/inspectProfessionJobProfileCandidateEligibilityV1/);
 assert.match(hireSvc,/PROFESSION_JOB_PROFILE_CANDIDATE_BLOCKED/);
 assert.ok(hireSvc.includes('professionToolLibrary: world.professionToolLibrary'));
 assert.ok(hireSvc.includes('professionToolItemBindingState: world.professionToolItemBindingState'));

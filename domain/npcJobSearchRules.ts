@@ -3,6 +3,9 @@ import '../domain/v215ModelExtensions';
 import type { FactionJobOpening } from './v215ModelExtensions';
 import { calculateOneMonthPayrollCommitment, validateFactionJobOpening, validateProfessionRoleSkill } from './professionRules';
 import type { ProfessionDefinitionLibraryStateV1 } from './professionDefinitionLibrary';
+import type { Item } from '../types';
+import type { ProfessionToolLibraryStateV1 } from './professionToolCatalog';
+import type { ProfessionToolItemBindingStateV1 } from './professionToolItemBindingRules';
 import type { ProfessionJobProfileLibraryStateV1 } from './professionJobProfileLibrary';
 import { inspectProfessionJobProfileCandidateEligibilityV1 } from './professionJobProfileCandidateEligibility';
 
@@ -45,6 +48,10 @@ export function discoverNpcJobOpeningCandidates(input: {
   characters: readonly Character[] | undefined;
   professionJobProfileLibrary?: ProfessionJobProfileLibraryStateV1;
   professionDefinitionLibrary?: ProfessionDefinitionLibraryStateV1;
+  professionToolLibrary?: ProfessionToolLibraryStateV1;
+  professionToolItemBindingState?: ProfessionToolItemBindingStateV1;
+  ownedItems?: readonly Item[];
+  allItems?: readonly Item[];
   nowWorldHours?: number;
 }): NpcJobSearchResult {
   const character = input.character;
@@ -89,6 +96,10 @@ export function discoverNpcJobOpeningCandidates(input: {
         character, opening,
         professionJobProfileLibrary: input.professionJobProfileLibrary,
         professionDefinitionLibrary: input.professionDefinitionLibrary,
+        professionToolLibrary: input.professionToolLibrary,
+        professionToolItemBindingState: input.professionToolItemBindingState,
+        ownedItems: input.ownedItems,
+        allItems: input.allItems,
         nowWorldHours: input.nowWorldHours,
       });
       if (eligibility.status === 'BLOCKED' || eligibility.status === 'UNKNOWN') {
