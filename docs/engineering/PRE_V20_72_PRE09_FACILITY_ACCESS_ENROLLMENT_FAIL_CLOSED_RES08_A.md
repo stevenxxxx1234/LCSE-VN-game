@@ -23,7 +23,7 @@ V482/V483 intentionally model Facility blueprints, not real buildings or map loc
 - Extended existing test: `tests/v514-profession-course-offering-service.test.mjs`.
 - The test injects a blueprint-only Facility reference into an existing Offering, verifies UNKNOWN and verifies the authoritative command count does not increase. It then restores the exact original Offering state and continues the existing positive Course lifecycle, Book and Tool evidence tests.
 - Existing V514-03 npm/CI step is reused; no duplicate runner was created.
-- Workflow run #1406 / `524287` (expected latest push run) — pending at report creation.
+- Workflow run #1406 / `52428999622`, code commit `d284a3949f0e43588f3ecf7d4c3dfccefcc8e5e930e23f9aead407006ada5154` — pending at report creation.
 
 ## Explicit remaining boundary
 
