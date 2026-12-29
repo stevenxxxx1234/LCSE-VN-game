@@ -145,10 +145,6 @@ assert.equal(toolCandidate([physicalTool],[physicalTool]).status,'ELIGIBLE',
 const mutatedTool={...physicalTool,effects:{professionTool:false}};
 assert.equal(toolCandidate([mutatedTool],[mutatedTool]).status,'UNKNOWN',
  'a physical Tool fingerprint conflict cannot satisfy the Job Profile');
-const mutatedTool={...physicalTool,effects:{professionTool:false}};
-assert.equal(toolCandidate([mutatedTool],[mutatedTool]).status,'UNKNOWN',
- 'a physical Tool fingerprint conflict cannot satisfy the Job Profile');
-
 // NPC discovery must use the same physical Tool evidence as player hiring.
 const npcEmployer={id:'faction.v492-tool-employer',name:'岗位雇主',tier:1,
  assets:{currency:100000},jobOpenings:[opening]};
@@ -174,8 +170,11 @@ const appSvc=readFileSync('services/npcJobApplicationService.ts','utf8');
 const hireSvc=readFileSync('services/professionalService.ts','utf8');
 assert.match(search,/inspectProfessionJobProfileCandidateEligibilityV1/);assert.match(search,/unknownProfileCount/);
 assert.match(searchSvc,/professionJobProfileLibrary: world\.professionJobProfileLibrary/);
+assert.match(searchSvc,/professionToolLibrary: world\.professionToolLibrary/);
+assert.match(searchSvc,/professionToolItemBindingState: world\.professionToolItemBindingState/);
+assert.match(searchSvc,/ownedItems: \[\.\.\.ownerBag, \.\.\.ownerEquipment\]/);
 assert.match(appSvc,/NPC_JOB_APPLICATION_JOB_PROFILE_UNKNOWN/);
-assert.match(appSvc,/const latestDiscovery = discoverNpcJobOpenings\\(input\\.characterId\\)/);
+assert.match(appSvc,/const latestDiscovery = discoverNpcJobOpenings\(input\.characterId\)/);
 assert.match(appSvc,/NPC_JOB_APPLICATION_CANDIDATE_CHANGED_REDISCOVERY_REQUIRED/);
 assert.doesNotMatch(appSvc,/inspectProfessionJobProfileCandidateEligibilityV1/);
 assert.match(hireSvc,/PROFESSION_JOB_PROFILE_CANDIDATE_BLOCKED/);
