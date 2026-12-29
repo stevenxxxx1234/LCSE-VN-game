@@ -271,7 +271,7 @@ function createHarness(label) {
     insightInvocations: [], insightResults: [], insightMemoryIds: new Set(),
     archiveSegments: [], worldAdvanceCount: 0, worldAdvanceCommandIds: [],
     relationshipSyncCount: 0, flushCount: 0, aiCruiseCalls: 0,
-    aiProfileCalls: 0, beginCount: 0, commitCount: 0, rollbackCount: 0,
+    aiProfileCalls: 0, aiProfileCharacterIds: [], beginCount: 0, commitCount: 0, rollbackCount: 0,
     events: [],
   };
 
@@ -477,6 +477,7 @@ const aiService = {
   },
   async fetchUpdatedCharacterInfo(character) {
     current.aiProfileCalls += 1;
+    current.aiProfileCharacterIds.push(character.characterId || character.name);
     return {
       description: character.description || '',
       personalityTraitsText: character.personalityTraitsText || '',
@@ -923,6 +924,10 @@ async function runCruiseScenario(days, label) {
     `${label} the protagonist's AI-assisted profile consolidation must read back at the annual boundary`);
   assert.ok(current.aiProfileCalls >= expectedAnnualSummaries,
     `${label} bounded AI profile consolidation must execute after committed annual evidence`);
+  const protagonistProfileConsolidations = current.aiProfileCharacterIds
+    .filter(characterId => characterId === protagonist.characterId).length;
+  assert.ok(protagonistProfileConsolidations >= expectedAnnualSummaries,
+    `${label} protagonist profile consolidation must execute once per committed annual evidence window`);
   console.log(JSON.stringify({
     label, days, hoursToAdvance,
     worldAdvanceCount: current.worldAdvanceCount,
@@ -935,6 +940,7 @@ async function runCruiseScenario(days, label) {
     annualSummaryCount: annualSummaries.length,
     decadeSummaryCount: decadeSummaries.length,
     aiProfileCalls: current.aiProfileCalls,
+    protagonistProfileConsolidations,
     perCharacterSummaryStats,
     npcWorkAttendanceReceipts: current.workAttendanceReceiptIds.size,
     npcWorkShiftInvocations: current.workShiftInvocations.length,
