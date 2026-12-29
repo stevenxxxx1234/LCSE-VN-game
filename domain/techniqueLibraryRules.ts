@@ -538,7 +538,8 @@ export function resolveAndValidateTechniqueAbilityReference(
     : rawDamageMode === 'energy' ? 'pure_energy'
       : rawDamageMode === 'dual' ? 'hybrid'
         : rawDamageMode === 'mental' ? 'mental'
-          : rawDamageMode === 'utility' ? 'utility' : undefined;
+          : rawDamageMode === 'utility' ? 'utility'
+            : row.category === 'spirit_technique' && row.subCategory === '精神攻击' ? 'mental' : undefined;
   const actualChannel = row.combatChannel ?? profile.combatChannel ?? inferredLegacyChannel;
   const expectedChannel = definition.combatChannel ?? expectedProfile.combatChannel;
   const channelDamageMode = actualChannel === 'physical' ? 'physical'
