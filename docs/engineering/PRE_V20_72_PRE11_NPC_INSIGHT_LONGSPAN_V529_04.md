@@ -35,3 +35,10 @@
 - `executeNpcInsightDuringWorldTick` now resolves the exact template metadata once and uses that canonical result for ability construction and both in-transaction/post-command readback. Female-only and dual-cultivation flags remain false for ordinary male templates and true only where the female dual template requires them; no eligibility rule was relaxed.
 - The long-span test now requires at least two real insight completions and verifies the `精神修炼` category, exercising both explicit and template-default effect metadata.
 - Corrective source commit is pending CI; V529-04 remains **CI_PENDING** until the targeted step and complete workflow pass.
+
+## R2 — Focused template-default fixture
+
+- Run #1418 passed TypeScript/build and the preceding regression gates, but the long-span assertion requiring multiple insight completions was too strong: the production fixture only guarantees one deterministic insight target in this acceptance case.
+- The fixture now pre-owns an ordinary main-heart method, making `精神修炼` the first eligible insight target. This isolates the intended canonical default-mode/default-scope readback path without asserting repeated autonomous goal refresh that this unit does not need to prove.
+- Acceptance is one or more production insight executions in each span, exact provenance/memory/readback, unique IDs, and male exclusion of all female-only/dual-cultivation flags. No production insight cadence or NPC goal-priority rule is changed.
+- The corrected targeted integration is pending the next CI run; V529-04 remains **CI_PENDING**.

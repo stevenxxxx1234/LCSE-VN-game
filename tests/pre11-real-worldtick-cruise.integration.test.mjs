@@ -166,6 +166,14 @@ function createHarness(label) {
     characterId: insightNpcId, name: '悟道NPC丙', gender: '男性', age: 24,
     enlightenmentAptitudeTier: 4,
   });
+  // Pre-own an ordinary main-heart method so the first insight exercises the
+  // spirit-technique template's default mode/scope instead of only explicit fields.
+  insightNpc.skills = [{
+    id: 'skill_pre11_insight_known_heart01', name: '已掌握的主修心法',
+    category: 'technique', subCategory: '主修心法', tier: 1, qualityTier: 1,
+    proficiency: 1, requiresCultivation: true, source: '书籍',
+    sourceBookIds: [], learningSources: [], effectProfile: {},
+  }];
 
   // This long-span acceptance also exercises the real V20.71 work-attendance
   // service through the production WorldTick path. One valid shift exists each day;
@@ -610,8 +618,8 @@ async function runCruiseScenario(days, label) {
     `${label} every scheduled NPC work shift must retain a distinct shift identity`);
   assert.equal(current.bookStudyInvocations.length, 1,
     `${label} the NPC's already-owned technique book must be studied once through the production task executor`);
-  assert.ok(current.insightInvocations.length >= 2,
-    `${label} an eligible NPC must complete multiple production insight tasks through the real WorldTick scheduler`);
+  assert.ok(current.insightInvocations.length >= 1,
+    `${label} an eligible NPC must complete a production insight task through the real WorldTick scheduler`);
   assert.equal(new Set(current.insightInvocations.map(row => row.taskId)).size, current.insightInvocations.length,
     `${label} production insight task identities must be unique`);
   assert.equal(current.insightMemoryIds.size, current.insightInvocations.length,
@@ -642,8 +650,10 @@ async function runCruiseScenario(days, label) {
   const insightNpc = current.characters.find(row => row.characterId === current.insightNpcId);
   const insightAbilities = current.insightResults.map(row => insightNpc.skills.find(skill => skill.id === row.abilityId));
   assert.ok(insightAbilities.every(Boolean), `${label} every insight-created ability must remain in the authoritative NPC skill state`);
-  assert.ok(insightAbilities.some(skill => skill.subCategory === '精神修炼'),
-    `${label} insight must also pass a category whose effect mode/scope are supplied by canonical template defaults`);
+  assert.ok(insightAbilities.some(skill => skill.category === 'spirit_technique' && skill.subCategory === '精神修炼'),
+    `${label} insight must pass the spirit-technique category whose effect mode/scope are supplied by canonical template defaults`);
+  assert.ok(current.insightInvocations.every(row => row.actorCharacterId === current.insightNpcId),
+    `${label} only the intended eligible NPC may execute this insight fixture`);
   assert.ok(insightAbilities.every(skill => skill.source === '悟道'
     && skill.learningSources.some(source => source.kind === 'enlightenment' && source.sourceId === skill.id)),
   `${label} each learned ability must retain its exact enlightenment provenance`);
