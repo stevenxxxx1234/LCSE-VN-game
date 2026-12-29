@@ -42,3 +42,10 @@
 - The fixture now pre-owns an ordinary main-heart method, making `精神修炼` the first eligible insight target. This isolates the intended canonical default-mode/default-scope readback path without asserting repeated autonomous goal refresh that this unit does not need to prove.
 - Acceptance is one or more production insight executions in each span, exact provenance/memory/readback, unique IDs, and male exclusion of all female-only/dual-cultivation flags. No production insight cadence or NPC goal-priority rule is changed.
 - The corrected targeted integration is pending the next CI run; V529-04 remains **CI_PENDING**.
+
+## R3 — Remove practice-goal interference from the insight fixture
+
+- Run #1419 showed that merely pre-owning a main-heart technique introduced a competing autonomous practice goal; the fixture then selected that goal instead of the insight action. The production priority/arbitration rule is not being changed.
+- The fixture now pre-owns a fully mastered V2 main-heart method (potential 1, proficiency 100, mastery realm 5), so it suppresses the main-heart insight candidate while also producing no further practice candidate. The first insight target is therefore the spirit-technique template-default path without introducing a competing practice intent.
+- The test assertion now includes the NPC's final goals/current intent and insight-task statuses on failure, so a future arbitration issue is diagnosable from the CI log rather than inferred.
+- This is fixture isolation only; production NPC intent priorities and practice rules are unchanged. CI_PENDING.

@@ -6,6 +6,13 @@ import esbuild from 'esbuild';
 
 mkdirSync('.test-build', { recursive: true });
 await esbuild.build({
+  entryPoints: ['domain/techniqueRules.ts'],
+  bundle: true,
+  platform: 'node',
+  format: 'cjs',
+  outfile: '.test-build/pre11-techniqueRules.cjs',
+});
+await esbuild.build({
   entryPoints: ['domain/worldTickRuntime.ts'],
   bundle: true,
   platform: 'node',
@@ -166,13 +173,18 @@ function createHarness(label) {
     characterId: insightNpcId, name: '悟道NPC丙', gender: '男性', age: 24,
     enlightenmentAptitudeTier: 4,
   });
-  // Pre-own an ordinary main-heart method so the first insight exercises the
-  // spirit-technique template's default mode/scope instead of only explicit fields.
+  // Pre-own a fully mastered ordinary main-heart method. It removes the first
+  // insight option without creating a new practice goal, so the tested insight
+  // is the spirit-technique template's default mode/scope path.
   insightNpc.skills = [{
     id: 'skill_pre11_insight_known_heart01', name: '已掌握的主修心法',
     category: 'technique', subCategory: '主修心法', tier: 1, qualityTier: 1,
-    proficiency: 1, requiresCultivation: true, source: '书籍',
-    sourceBookIds: [], learningSources: [], effectProfile: {},
+    proficiency: 100, progressionModelVersion: 2, potentialTier: 1,
+    masteryRealm: 5, creditedUseCount: 0, uses: 0, requiresCultivation: true, source: '书籍',
+    sourceBookIds: [], learningSources: [],
+    effectProfile: techniqueRules.createTechniqueEffectProfile({
+      category: 'technique', subCategory: '主修心法', tier: 1, qualityTier: 1, proficiency: 100,
+    }),
   }];
 
   // This long-span acceptance also exercises the real V20.71 work-attendance
@@ -544,6 +556,7 @@ Module._load = function patchedLoad(request, parent, isMain) {
 };
 
 const require = createRequire(import.meta.url);
+const techniqueRules = require('../.test-build/pre11-techniqueRules.cjs');
 const worldTickRuntime = require('../.test-build/pre11-worldTickRuntime.cjs');
 const { ItemCategory, ItemType } = require('../.test-build/types.js');
 const npcBookStudyItem = {
@@ -618,8 +631,9 @@ async function runCruiseScenario(days, label) {
     `${label} every scheduled NPC work shift must retain a distinct shift identity`);
   assert.equal(current.bookStudyInvocations.length, 1,
     `${label} the NPC's already-owned technique book must be studied once through the production task executor`);
+  const insightNpc = current.characters.find(row => row.characterId === current.insightNpcId);
   assert.ok(current.insightInvocations.length >= 1,
-    `${label} an eligible NPC must complete a production insight task through the real WorldTick scheduler`);
+    `${label} an eligible NPC must complete a production insight task through the real WorldTick scheduler; goals=${JSON.stringify(insightNpc?.npcAgent?.goals || [])}; intent=${JSON.stringify(insightNpc?.npcAgent?.currentIntent || null)}; insightTasks=${JSON.stringify(current.worldState.worldTickRuntime.tasks.filter(task => task.taskType === 'npc.insight.execute').map(task => ({ status: task.status, errorCode: task.errorCode })))}`);
   assert.equal(new Set(current.insightInvocations.map(row => row.taskId)).size, current.insightInvocations.length,
     `${label} production insight task identities must be unique`);
   assert.equal(current.insightMemoryIds.size, current.insightInvocations.length,
@@ -647,7 +661,6 @@ async function runCruiseScenario(days, label) {
   assert.ok(learnedBookAbility.learningSources.some(row => row.kind === 'book' && row.sourceId === npcBookStudyItem.id));
   assert.equal(current.characterInventoryState.inventories[current.femaleNpcId].filter(row => row.id === npcBookStudyItem.id).length, 1,
     `${label} the book is evidence and remains owned; NPC study must not consume it`);
-  const insightNpc = current.characters.find(row => row.characterId === current.insightNpcId);
   const insightAbilities = current.insightResults.map(row => insightNpc.skills.find(skill => skill.id === row.abilityId));
   assert.ok(insightAbilities.every(Boolean), `${label} every insight-created ability must remain in the authoritative NPC skill state`);
   assert.ok(insightAbilities.some(skill => skill.category === 'spirit_technique' && skill.subCategory === '精神修炼'),
