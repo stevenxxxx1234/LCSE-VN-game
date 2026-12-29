@@ -462,7 +462,7 @@
 - Run #1357 / commit `3a08ecbbcf36d5a463e7d85ee39132885bc26cf4df79c4f368eeaf73c7bed81e`: full workflow **172/172 success, 0 failures, 0 skipped**; V529-01 step 136 passed.
 - 360-day run: 360 daily production WorldTick entries; character salary/passive-income and employer debit reconciled; cultivation EP increased; authoritative RelationEdge matched Character affinity; one archive-adapter enqueue and one cruise transaction lifecycle.
 - 3,600-day run: 3,600 daily production WorldTick entries; 120 monthly salary periods reconciled across protagonist/NPC/employer; passive income and cultivation EP progressed; RelationEdge readback matched the Character projection. Female affinity reached its existing cap of 100.
-- Explicit non-claims: this fixture has no due NPC work/social/practice/insight/book-study tasks; those external services are deterministic stubs. AI profile calls are 0. Archive repository and transaction wrapper are test adapters; V503 separately covers real TurnTransaction rollback. This unit does not prove browser/IndexedDB archive persistence or per-year narrative/world-state interleaving.
+- Explicit non-claims at the V529-01 baseline: that original fixture had no due NPC work/social/practice/insight/book-study tasks. Later units extend the same long-span integration with production work attendance (V529-02), owned-book study (V529-03), insight (V529-04) and practice (V529-05). The consolidated test still uses deterministic outer Store/ECS, transaction and archive adapters; AI profile calls remain 0. V503 separately covers real TurnTransaction rollback. Browser/IndexedDB archive persistence and per-year narrative/world-state interleaving remain open.
 - Calendar boundary: the cruise uses 360 days/game-year, while `CHARACTER_PROFILE_POLICY_V1.annualPeriodHours` remains 365×24. Therefore this run produced 0 annual summaries at 360 days, 9 annual summaries and 0 decade summaries at 3,600 days. V332 verifies decade summaries at 10×365 days. V529-01 deliberately does not change either mature policy; reconciliation is a separate PRE-11 decision.
 - Status: **CLOSED / CI_VERIFIED for V529-01 only**. PRE-11 remains **OPEN** for real NPC task execution, calendar/summary policy resolution, archive/browser restore and long-run recovery evidence.
 
@@ -532,3 +532,11 @@
 - Existing `test:pre11-real-worldtick-cruise` runner is extended; no duplicate test runner.
 - **Status: IMPLEMENTED / CI_PENDING.** PRE-11 remains OPEN for social encounter execution, autonomous job search/application, AI profile consolidation and real browser/IndexedDB archive recovery.
 - Detailed report: `PRE_V20_72_PRE11_NPC_PRACTICE_LONGSPAN_V529_05.md`.
+
+
+## 52. PRE-11/V529-04 — Category-derived mental combat-channel validation correction (2026-12-29)
+
+- Run #1429 confirms the original ability-reference snapshot mismatch is gone: the production insight execution passed the prior `damageMode` failure and reached the final definition-channel assertion.
+- The remaining assertion failure was test-only: `spirit_technique/精神攻击` intentionally has no legacy `damageMode`; its canonical `mental` channel comes from category/subcategory. The assertion now mirrors this existing canonical projection rather than misclassifying the candidate as utility.
+- V390 separately verifies physical and elemental-energy channel-only records plus category-derived mental channel. Production candidate order and combat rules remain unchanged.
+- **Status: IMPLEMENTED / CI_PENDING.** Full workflow rerun required; no closure claimed.

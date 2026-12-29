@@ -740,7 +740,8 @@ async function runCruiseScenario(days, label) {
     const expectedChannel = skill.damageMode === 'physical' ? 'physical'
       : skill.damageMode === 'energy' ? 'pure_energy'
         : skill.damageMode === 'dual' ? 'hybrid'
-          : skill.damageMode === 'mental' ? 'mental' : 'utility';
+          : skill.damageMode === 'mental' || skill.category === 'spirit_technique' && skill.subCategory === '精神攻击'
+            ? 'mental' : 'utility';
     assert.equal(definition.combatChannel, expectedChannel,
       `${label} definition channel must be derived from the ability's exact legacy damageMode`);
   }

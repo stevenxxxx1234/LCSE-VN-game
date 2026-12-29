@@ -80,3 +80,13 @@
 - Added one shared `matchesNpcInsightCandidate` identity predicate in `domain/npcInsightRules.ts` and reused it in both candidate resolution and the authoritative execution duplicate guard. The guard still rejects duplicate IDs and true duplicate candidate identities, while allowing only the already-defined distinct combat/auxiliary variants. The independent same-name/same-category guard remains in `buildInsightAbilityCandidate`.
 - Long-span assertions already require multiple kill variants and unique names, so the production executor and candidate resolver are now tested against the same identity semantics.
 - CI_PENDING.
+
+
+## R8 — Category-derived mental channel assertion alignment
+
+- Run #1429 passed the V390 channel-only physical/elemental/mental reference tests and the production insight executor's former `TECHNIQUE_ABILITY_REFERENCE_SNAPSHOT_MISMATCH:damageMode` failure no longer occurred.
+- The long-span integration then reached its final definition-channel assertion and exposed a test expectation defect: the `spirit_technique/精神攻击` candidate intentionally has no legacy `damageMode` field; its canonical `mental` channel is derived from category/subcategory by `buildInsightTechniqueDefinition`.
+- The validator's R8 fallback now mirrors that same category-derived mental channel. The long-span assertion is corrected to expect `mental` for this exact category while retaining explicit legacy damageMode mapping for physical/energy/dual/mental/utility records.
+- This is a test expectation correction only; no candidate order, combat behavior, damage mode or insight rules are changed.
+- Run #1429 / `52476404199`: source-level mismatch removed; final category-aware assertion correction is pending a new full CI run.
+- **Status: IMPLEMENTED / CI_PENDING.** V529-04 remains open until the new targeted step and full workflow pass.
