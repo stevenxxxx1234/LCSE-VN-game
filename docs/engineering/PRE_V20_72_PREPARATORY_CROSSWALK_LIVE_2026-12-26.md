@@ -540,3 +540,13 @@
 - The remaining assertion failure was test-only: `spirit_technique/精神攻击` intentionally has no legacy `damageMode`; its canonical `mental` channel comes from category/subcategory. The assertion now mirrors this existing canonical projection rather than misclassifying the candidate as utility.
 - V390 separately verifies physical and elemental-energy channel-only records plus category-derived mental channel. Production candidate order and combat rules remain unchanged.
 - **Status: IMPLEMENTED / CI_PENDING.** Full workflow rerun required; no closure claimed.
+
+
+## 53. PRE-11/V529-06 — Production neutral NPC social encounters in long-span Cruise (2026-12-29)
+
+- Unit: `PRE-11/V529-06`; extends V529-01—05 and does not duplicate V339 scheduler-boundary or generic relationship-store tests.
+- The same 360-day and 3,600-day production Cruise/WorldTick integration now includes two co-located male NPCs, one with an explicit active socialize goal. It executes the production same-city candidate resolver and `executeNpcSocialEncounterDuringWorldTick` service once per daily Tick.
+- The relationship adapter mirrors the existing `markCharactersAsMet` contract: create bilateral zero-affinity Character projections and set only `RelationEdge.met=true`; production social execution then appends bilateral timeline events and NPC memories.
+- Acceptance requires one unique actor/target/day encounter, two timeline receipts and two memories per day; empty relationship tags, zero directed affinity and no relationship-label projection. No dialogue, romance, affinity increase or mode-specific interaction is fabricated.
+- **Status: IMPLEMENTED / CI_PENDING.** PRE-11 remains OPEN for autonomous job search/application, followed-NPC AI profile consolidation and real browser/IndexedDB archive recovery.
+- Detailed report: `PRE_V20_72_PRE11_NPC_SOCIAL_LONGSPAN_V529_06.md`.

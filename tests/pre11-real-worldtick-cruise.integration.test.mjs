@@ -138,7 +138,10 @@ function createHarness(label) {
     id: 'country_pre11_01',
     name: '测试国',
     description: 'PRE-11 deterministic world-tick fixture',
-    cities: [],
+    cities: [
+      { id: 'city_pre11_work01', name: '临江城', description: 'PRE-11 work-attendance fixture city', factions: [] },
+      { id: 'city_pre11_social01', name: '青岚城', description: 'PRE-11 NPC social-encounter fixture city', factions: [] },
+    ],
     factions: [employer],
   };
   const protagonist = createCharacter({
@@ -214,6 +217,29 @@ function createHarness(label) {
     }),
   }];
 
+  const socialActorId = 'char_pre11_social_actor01';
+  const socialTargetId = 'char_pre11_social_target01';
+  const socialActor = createCharacter({
+    characterId: socialActorId, name: '社交NPC戊', gender: '男性', age: 28,
+    enlightenmentAptitudeTier: 0,
+    npcAgent: {
+      schemaVersion: 1, revision: 0,
+      goals: [{
+        id: 'goal_pre11_socialize01', type: 'socialize',
+        description: '与同城人物建立普通相识并维持日常社交。',
+        priority: 90, createdAtHours: 0, status: 'active',
+      }],
+      memories: [], lastDecisionAtHours: 0,
+      currentIntent: { goalId: 'goal_pre11_socialize01', action: 'wait', decidedAtHours: 0 },
+    },
+  });
+  socialActor.location = { countryName: '东洲', cityName: '青岚城' };
+  const socialTarget = createCharacter({
+    characterId: socialTargetId, name: '社交NPC己', gender: '男性', age: 29,
+    enlightenmentAptitudeTier: 0,
+  });
+  socialTarget.location = { countryName: '东洲', cityName: '青岚城' };
+
   // This long-span acceptance also exercises the real V20.71 work-attendance
   // service through the production WorldTick path. One valid shift exists each day;
   // attendance must never imply production output or wage settlement.
@@ -236,10 +262,12 @@ function createHarness(label) {
   }];
 
   const h = {
-    label, protagonistId, femaleNpcId, insightNpcId, practiceNpcId, characters: [protagonist, femaleNpc, insightNpc, practiceNpc],
+    label, protagonistId, femaleNpcId, insightNpcId, practiceNpcId, socialActorId, socialTargetId,
+    characters: [protagonist, femaleNpc, insightNpc, practiceNpc, socialActor, socialTarget],
     workAttendanceReceiptIds: new Set(), workShiftInvocations: [],
     bookStudyInvocations: [], bookStudyMemoryIds: new Set(),
     practiceInvocations: [], practiceResults: [], practiceMemoryIds: new Set(),
+    socialEncounterInvocations: [], socialEncounterResults: [], socialMemoryIds: new Set(), socialTimelineReceiptIds: new Set(),
     insightInvocations: [], insightResults: [], insightMemoryIds: new Set(),
     archiveSegments: [], worldAdvanceCount: 0, worldAdvanceCommandIds: [],
     relationshipSyncCount: 0, flushCount: 0, aiCruiseCalls: 0,
@@ -467,10 +495,14 @@ const ecsManager = {
     const index = current.characters.findIndex(row => row.characterId === identifier || row.name === identifier);
     if (index < 0) throw new Error(`PRE-11 ECS adapter cannot resolve character: ${identifier}`);
     current.characters[index] = next;
+    for (const entry of next.activityTimeline?.entries || []) {
+      if (entry.sourceRef?.startsWith('npc-social:')) current.socialTimelineReceiptIds.add(entry.sourceRef);
+    }
     for (const memory of next.npcAgent?.memories || []) {
       if (memory.id?.startsWith('memory:npc-work-shift:')) current.workAttendanceReceiptIds.add(memory.id);
       if (memory.id?.startsWith('memory:npc-book-study:')) current.bookStudyMemoryIds.add(memory.id);
       if (memory.id?.startsWith('memory:npc-practice:')) current.practiceMemoryIds.add(memory.id);
+      if (memory.id?.startsWith('memory:npc-social:')) current.socialMemoryIds.add(memory.id);
       if (memory.id?.startsWith('memory:npc-insight:')) current.insightMemoryIds.add(memory.id);
     }
     return next;
@@ -479,7 +511,38 @@ const ecsManager = {
 
 const serviceModules = {
   './ecsManager': { ecsManager },
-  './authoritativeRelationshipService': { markCharactersAsMet: noop },
+  './authoritativeRelationshipService': {
+    async markCharactersAsMet(names) {
+      const uniqueNames = [...new Set((names || []).map(name => String(name || '').trim()).filter(Boolean))].sort();
+      if (uniqueNames.length < 2) return;
+      const mutation = serviceModules['./authoritativeMutation'];
+      await mutation.executeAuthoritativeMutation({
+        mode: 'story', commandType: 'relationship.set', actorId: 'system',
+        commandId: `relationship.meet:${current.gameState.worldVersion}:${uniqueNames.join('|')}`,
+        origin: 'relationship:characters-met', parameters: { names: uniqueNames },
+        mutate: () => {
+          const eligible = current.characterState.getAllCharacters().filter(character => uniqueNames.includes(character.name));
+          if (eligible.length < 2) return { metPairs: 0 };
+          for (let i = 0; i < eligible.length; i += 1) {
+            for (let j = i + 1; j < eligible.length; j += 1) {
+              const a = eligible[i], b = eligible[j];
+              for (const [character, target] of [[a, b], [b, a]]) {
+                const live = current.characterState.getAllCharacters().find(row => row.characterId === character.characterId);
+                if (!live) throw new Error('PRE-11 social relation adapter lost a Character');
+                if (!(live.affinities || []).some(row => row.targetName === target.name)) {
+                  current.characterState._internal_updateCharacter(live.characterId, {
+                    affinities: [...(live.affinities || []), { targetName: target.name, affinityValue: 0, state: '中立' }],
+                  });
+                }
+              }
+              current.relationState.upsertEdge(a.name, b.name, { met: true, sources: ['meet'] });
+            }
+          }
+          return { metPairs: eligible.length * (eligible.length - 1) / 2 };
+        },
+      });
+    },
+  },
   './turnTransaction': {
     async beginTurnTransaction() {
       if (activeTransactionId) throw new Error('PRE-11 test transaction already active');
@@ -519,7 +582,7 @@ const serviceModules = {
       // The production mutation API returns the command's T payload unchanged.
       // Nested ability commands rely on fields such as learningSourceId; wrapping
       // them in { success, result } would fabricate a test-only readback mismatch.
-      if (String(input.commandType || '').startsWith('ability.')) return result;
+      if (String(input.commandType || '').startsWith('ability.') || input.commandType === 'npc.social.execute') return result;
       return result && typeof result === 'object' && 'success' in result
         ? result
         : { success: true, result };
@@ -620,6 +683,15 @@ serviceModules['./abilityService'] = {
     });
     return result;
   },
+  async executeNpcSocialEncounterDuringWorldTick(input) {
+    current.socialEncounterInvocations.push({
+      worldTimeHours: input.worldTimeHours, actorCharacterId: input.actorCharacterId,
+      targetCharacterId: input.targetCharacterId, worldDay: Math.floor(input.worldTimeHours / 24),
+    });
+    const result = await productionAbilityService.executeNpcSocialEncounterDuringWorldTick(input);
+    current.socialEncounterResults.push({ commandId: result.commandId, outcome: result.outcome });
+    return result;
+  },
   async executeNpcInsightDuringWorldTick(input) {
     current.insightInvocations.push({ worldTimeHours: input.worldTimeHours, taskId: input.taskId, actorCharacterId: input.characterId });
     const result = await productionAbilityService.executeNpcInsightDuringWorldTick(input);
@@ -704,6 +776,29 @@ async function runCruiseScenario(days, label) {
     `${label} the known inactive method must be activated atomically with the first production practice action`);
   assert.ok(practicedHeart.proficiency > 0 || practicedHeart.tier > 1,
     `${label} production practice must advance the existing method without learning or fabricating a new ability`);
+  assert.equal(current.socialEncounterInvocations.length, days,
+    `${label} the production social scheduler must execute one neutral same-city NPC encounter per daily tick`);
+  assert.equal(new Set(current.socialEncounterInvocations.map(row => `${row.actorCharacterId}|${row.targetCharacterId}|${row.worldDay}`)).size, days,
+    `${label} each social encounter must have a unique actor/target/day identity`);
+  assert.equal(current.socialEncounterResults.length, days,
+    `${label} each social encounter must return the production service result`);
+  assert.ok(current.socialEncounterResults.every(row => row.outcome === 'social_encounter_recorded'),
+    `${label} social execution may only record the neutral encounter outcome`);
+  assert.equal(current.socialMemoryIds.size, days * 2,
+    `${label} each social encounter must append one relationship memory for each participant`);
+  assert.equal(current.socialTimelineReceiptIds.size, days * 2,
+    `${label} each social encounter must append one timeline receipt for each participant`);
+  const socialActor = current.characters.find(row => row.characterId === current.socialActorId);
+  const socialTarget = current.characters.find(row => row.characterId === current.socialTargetId);
+  const socialEdge = current.relationState.getEdge(socialActor.name, socialTarget.name);
+  assert.ok(socialEdge?.met, `${label} the authoritative RelationEdge must record that the NPC pair has met`);
+  assert.deepEqual(socialEdge.tags, [], `${label} a neutral social encounter must not invent relationship labels`);
+  assert.equal(socialEdge.aToB, 0, `${label} a neutral social encounter must not increase affinity`);
+  assert.equal(socialEdge.bToA, 0, `${label} a neutral social encounter must not increase reverse affinity`);
+  assert.equal(socialActor.affinities.find(row => row.targetName === socialTarget.name)?.affinityValue, 0);
+  assert.equal(socialTarget.affinities.find(row => row.targetName === socialActor.name)?.affinityValue, 0);
+  assert.equal((socialActor.relationships || []).length, 0);
+  assert.equal((socialTarget.relationships || []).length, 0);
   assert.equal(current.beginCount, 1);
   assert.equal(current.commitCount, 1);
   assert.equal(current.rollbackCount, 0);
@@ -802,6 +897,9 @@ async function runCruiseScenario(days, label) {
     npcBookStudyMemoryReceipts: current.bookStudyMemoryIds.size,
     npcPracticeInvocations: current.practiceInvocations.length,
     npcPracticeMemoryReceipts: current.practiceMemoryIds.size,
+    npcSocialEncounterInvocations: current.socialEncounterInvocations.length,
+    npcSocialMemoryReceipts: current.socialMemoryIds.size,
+    npcSocialTimelineReceipts: current.socialTimelineReceiptIds.size,
     npcInsightInvocations: current.insightInvocations.length,
     npcInsightMemoryReceipts: current.insightMemoryIds.size,
     npcInsightAbilities: current.insightResults.length,
@@ -833,3 +931,5 @@ console.log('PRE-11/V529-03 real NPC owned-book study service and WorldTick task
 console.log('PRE-11/V529-04 real NPC insight service, task lifecycle, provenance and male female-only exclusion in 1-year/10-year cruise — PASS');
 
 console.log('PRE-11/V529-05 real NPC practice service, activation and progression evidence across 1-year/10-year Cruise — PASS');
+
+console.log('PRE-11/V529-06 real NPC neutral social encounter, relationship SSOT and bilateral evidence across 1-year/10-year Cruise — PASS');
