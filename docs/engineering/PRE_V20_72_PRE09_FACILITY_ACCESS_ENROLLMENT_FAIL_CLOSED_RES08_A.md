@@ -23,7 +23,7 @@ V482/V483 intentionally model Facility blueprints, not real buildings or map loc
 - Extended existing test: `tests/v514-profession-course-offering-service.test.mjs`.
 - The test injects a blueprint-only Facility reference into an existing Offering, verifies UNKNOWN and verifies the authoritative command count does not increase. It then restores the exact original Offering state and continues the existing positive Course lifecycle, Book and Tool evidence tests.
 - Existing V514-03 npm/CI step is reused; no duplicate runner was created.
-- Workflow run #1406 / `52428999622`, code commit `d284a3949f0e43588f3ecf7d4c3dfccefcc8e5e930e23f9aead407006ada5154` — pending at report creation.
+- Full verification: Run #1416 / `52452976415`, exact source HEAD `acbb291ed5996c24fe97698ced60d470bb7727cf87c1e72ff59da40454ebccbc`, step 143 PASS; full workflow **176/176 successful, 0 failures, 0 skipped**.
 
 ## Explicit remaining boundary
 
@@ -36,4 +36,4 @@ This unit is a fail-closed guard, not positive Facility evidence. It does not cr
 
 Those require the V20.74 Spatial Graph and a physical Facility instance/access evidence model. PRE-09 remains OPEN until that later dependency is delivered and integrated. Do not promote a Facility blueprint to an active physical building as a shortcut.
 
-**Status at report creation: IMPLEMENTED; CI pending.**
+**Status: CLOSED / CI_VERIFIED for PRE-09/RES-08-A fail-closed enrollment guard only. PRE-09 remains OPEN.**

@@ -18,7 +18,7 @@
 ## Fixture and verified contract
 
 - One female NPC owns exactly one ordinary Tier-1 technique book in her Character inventory; the book defines one ordinary main-cultivation technique. The protagonist is a separate male Character.
-- The NPC's existing low-priority observation goal is preserved; deterministic NPC goal arbitration selects the higher-priority owned-book study goal.
+- The NPC's existing low-priority observation goal is preserved; deterministic NPC goal arbitration selects the higher-priority owned-book study goal. The fixture uses a zero-tier enlightenment-aptitude placeholder to keep the independent insight branch out of this focused unit, and `身法` does not enter the cultivation/spirit practice slot. These are test-scope controls, not changes to production eligibility rules.
 - 360-day game-calendar cruise: exactly one production book-study invocation, one unique learning-memory receipt, one completed WorldTick task.
 - 3,600-day game-calendar cruise: exactly one production book-study invocation, one unique learning-memory receipt, one completed WorldTick task.
 - The learned ability contains the exact source book ID in both `sourceBookIds` and `learningSources`.
@@ -28,14 +28,14 @@
 ## Test boundary
 
 - Production: Cruise action handler, WorldTick orchestration, NPC book-study scheduler, WorldTick runtime task rules, ability service and ability/technique domain rules.
-- Deterministic adapters remain for Store/ECS persistence, the outer authoritative-mutation/TurnTransaction wrapper and archive repository. This is not real-browser or IndexedDB recovery.
+- Deterministic adapters remain for Store/ECS persistence, the outer authoritative-mutation/TurnTransaction wrapper and archive repository. The nested `ability.*` command adapter returns the raw generic command payload, matching production `executeAuthoritativeMutation<T>` so learning-source/EP readback is tested against the real return contract. This is not real-browser or IndexedDB recovery.
 - Only one book is eligible in this fixture, so this does not establish multi-book prioritization, book purchasing/transfer, market availability or long-run learning balance.
 
 ## Validation
 
 - Extended test: `tests/pre11-real-worldtick-cruise.integration.test.mjs`.
 - Existing npm command reused: `test:pre11-real-worldtick-cruise`; no duplicate test runner.
-- Workflow Run #1409 / `52429685216`, source commit `325fa1949adfdeca6d728d8296fdeae369b0a33f24a6c5eef30576502c28f8fb` — pending at report creation.
+- Workflow Run **#1416** / `52452976415`, exact source commit `acbb291ed5996c24fe97698ced60d470bb7727cf87c1e72ff59da40454ebccbc`: **176/176 steps successful, 0 failures, 0 skipped**. Step 136 ran the 360-day and 3,600-day cruise integration and passed.
 
 ## Explicit remaining PRE-11 boundaries
 
@@ -44,4 +44,4 @@
 - AI profile consolidation and real IndexedDB/browser archive restore remain open.
 - V503 remains the distinct parent TurnTransaction rollback/recovery unit.
 
-**Status at report creation: IMPLEMENTED; CI pending. PRE-11 remains OPEN.**
+**Status: CLOSED / CI_VERIFIED for PRE-11/V529-03 only. PRE-11 remains OPEN.**

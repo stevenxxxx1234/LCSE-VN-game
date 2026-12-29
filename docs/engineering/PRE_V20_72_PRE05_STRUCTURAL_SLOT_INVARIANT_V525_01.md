@@ -5,7 +5,7 @@
 - Branch: `feature/pre-01-02-technique-progression`.
 - Baseline before unit: `00be4dae6e7c8cab98cbfa9a8542a62fa1b07eacaeb8b05678257da1e86ca95b`.
 - Current implementation commits: see branch history; this report is updated only after final readback.
-- Status: IMPLEMENTED / CI_VERIFIED_CORE; latest test-only assertions remain pending a run on the newest test-file HEAD; PRE-05 remains OPEN.
+- Status: CLOSED / CI_VERIFIED for `PRE-05/STRUCT-SLOT-01`; PRE-05 overall is CLOSED by the authoritative PRE-05/R6 audit. Latest regression confirmation: Run #1416 step 33 PASS.
 
 ## 1. Confirmed source gap
 
@@ -69,3 +69,10 @@ Closure registry (do not duplicate):
 - PRE-05/STRUCT-SLOT-01 (V525-01) = character equipment slot structure and persistence/restore boundaries.
 - PRE-05/ABILITY-INTERACTION-01 (V526-01) = female-only ability actor/recipient and UI interaction gates.
 All three are closed; PRE-05 is CLOSED. Do not recreate these units unless a new, separately evidenced bypass is found.
+
+
+## 8. Latest regression synchronization
+
+- GitHub Actions Run #1416 / `52452976415`, exact source HEAD `acbb291ed5996c24fe97698ced60d470bb7727cf87c1e72ff59da40454ebccbc`: **176/176 steps successful, 0 failures, 0 skipped**.
+- Step 33, `Run PRE-05 V525-01 structural female-only equipment slot invariant`, passed on that exact HEAD. The broader full-lifecycle closure remains the R6 evidence recorded in the PRE-05 audit (Run #1342); this newer run is regression confirmation, not a new or duplicate PRE-05 unit.
+- The V525-01 and V526-01 closure registry remains unchanged. Do not reopen or duplicate PRE-05 without a separately evidenced new bypass.

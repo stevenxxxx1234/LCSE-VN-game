@@ -35,7 +35,7 @@ RES-07-F made the shared Job Profile candidate evaluator capable of checking exa
 - Existing npm test command: `test:v492-profession-job-profile-candidate-eligibility`, extended to compile the existing NPC search domain rule. No duplicate test runner or workflow was created.
 - Targeted V492 runtime step: Run #1405 / `52428158837`, step 116 — **PASS** (including missing evidence, other-owner Tool and applicant-owned exact Tool cases).
 - Full Run #1405 stopped at V494 because its pre-existing source assertion still expected the removed weaker `nowWorldHours: now` direct-evaluator call in the application service. V494's assertion was updated to require the shared inventory-aware `discoverNpcJobOpenings(input.characterId)` revalidation instead. This was a stale test contract, not a production runtime failure.
-- Current verification: Run #1408 / `52429402626`, commit `45d91b706b73d07e1474134c6b26fa9675f682688ef06e6e1f211bf4f5cf3135` — pending.
+- Full verification: Run #1416 / `52452976415`, exact source HEAD `acbb291ed5996c24fe97698ced60d470bb7727cf87c1e72ff59da40454ebccbc`, step 116 PASS; full workflow **176/176 successful, 0 failures, 0 skipped**.
 
 ## Explicit remaining boundaries
 
@@ -44,4 +44,4 @@ RES-07-F made the shared Job Profile candidate evaluator capable of checking exa
 - Facility blueprints remain definitions, not physical world instances. PRE-09 facility access remains UNKNOWN until the V20.74 Spatial Graph/physical Facility instance model supplies Character-bound ownership/availability/access evidence. No blueprint is promoted to a fictional building or access right.
 - Browser/IndexedDB manual E2E and the broader PRE-09/PRE-11 acceptance remain open.
 
-**Status: IMPLEMENTED; targeted V492 PASS; full workflow revalidation pending. PRE-09 remains OPEN.**
+**Status: CLOSED / CI_VERIFIED for PRE-09/RES-07-G only. PRE-09 remains OPEN.**

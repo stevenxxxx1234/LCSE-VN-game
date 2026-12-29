@@ -498,7 +498,7 @@
 - NPC application submission re-runs the same inventory-aware job discovery inside the authoritative mutation preflight and requires the exact faction/opening/skill tuple to remain eligible. The previous weaker direct evaluator call (which omitted Tool evidence) is removed, preventing search/application drift.
 - Existing NPC application semantics are preserved: application records intent only; no vacancy reservation, fee, membership or employment is created.
 - Dedicated additions to the existing V492 test cover missing evidence, other-owner evidence and applicant-owned physical Tool evidence. No duplicate test runner is introduced; the existing V492 npm/CI step is extended to compile and execute the domain search gate.
-- **Status: IMPLEMENTED; CI pending** at this commit. Facility access and non-portable workstation/software Tool kinds remain UNKNOWN pending the later physical Facility/Spatial Graph and license evidence models. Autonomous NPC Tool acquisition/binding remains a separate future unit.
+- **Status: CLOSED / CI_VERIFIED for RES-07-G.** Run #1416 / `52452976415`, source HEAD `acbb291ed5996c24fe97698ced60d470bb7727cf87c1e72ff59da40454ebccbc`, step 116 PASS; full workflow **176/176 successful, 0 failures, 0 skipped**. Facility access and non-portable workstation/software Tool kinds remain UNKNOWN pending the later physical Facility/Spatial Graph and license evidence models. Autonomous NPC Tool acquisition/binding remains a separate future unit.
 
 
 ## 49. PRE-09/RES-08-A — Facility blueprint cannot substitute for Character access evidence (2026-12-29)
@@ -508,7 +508,7 @@
 - The check occurs before authoritative command submission, so no enrollment, course state mutation or evidence receipt is written.
 - The existing no-facility/remote Offering path remains unchanged. This is not a physical Facility implementation and does not fabricate a building, location, owner, operator, availability or access right.
 - The V514-03 service test injects a blueprint-only Facility reference into an existing Offering, verifies UNKNOWN and verifies the command count is unchanged, then restores the original state and continues the existing positive course lifecycle tests.
-- **Status: IMPLEMENTED; CI pending** at this commit. Physical Facility instances and Character-bound access evidence remain deferred to the V20.74 Spatial Graph dependency.
+- **Status: CLOSED / CI_VERIFIED for RES-08-A fail-closed enrollment guard.** Run #1416 / `52452976415`, source HEAD `acbb291ed5996c24fe97698ced60d470bb7727cf87c1e72ff59da40454ebccbc`, step 143 PASS; full workflow **176/176 successful, 0 failures, 0 skipped**. This does not provide positive Facility evidence: physical Facility instances and Character-bound access evidence remain deferred to the V20.74 Spatial Graph dependency.
 
 
 ## 50. PRE-11/V529-03 — Production NPC owned-book study in long-span Cruise (2026-12-29)
@@ -518,6 +518,6 @@
 - 360-day and 3,600-day runs each perform exactly one production book-study execution and complete one corresponding WorldTick task. The learned ability's `sourceBookIds` and `learningSources` both point to the exact book instance; one NPC learning memory is read back; the original physical book remains in the NPC inventory.
 - The integration now executes the production `enqueueWorldScheduledTask`, `processWorldTickRuntime` and `transitionReadyWorldScheduledTask` rules rather than a no-op task scheduler. Deterministic Store/ECS, outer transaction and archive adapters remain explicit test boundaries.
 - Existing V529-02 work attendance, salary/passive-income, cultivation and relationship assertions remain in the same long-span test.
-- Run #1409 / `52429685216`, commit `325fa1949adfdeca6d728d8296fdeae369b0a33f24a6c5eef30576502c28f8fb`: pending at checkpoint.
-- **Status: IMPLEMENTED; CI pending.** PRE-11 remains OPEN for NPC insight/practice/social service execution, autonomous job search/application, AI profile consolidation and real browser/IndexedDB archive recovery.
+- Run #1416 / `52452976415`, commit `acbb291ed5996c24fe97698ced60d470bb7727cf87c1e72ff59da40454ebccbc`: **176/176 successful, 0 failures, 0 skipped**; step 136 PASS.
+- **Status: CLOSED / CI_VERIFIED for V529-03 only.** PRE-11 remains OPEN for NPC insight/practice/social service execution, autonomous job search/application, AI profile consolidation and real browser/IndexedDB archive recovery.
 - Detailed report: `PRE_V20_72_PRE11_NPC_BOOK_STUDY_LONGSPAN_V529_03.md`.
