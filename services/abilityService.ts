@@ -375,12 +375,23 @@ export async function executeNpcInsightDuringWorldTick(input: {
   const preflight = validateNpcInsightGoalContract(character, input.contract, input.worldTimeHours);
   if (!preflight.ok) throw new Error(preflight.reason);
   const contract = preflight.contract;
+  // Resolve optional contract metadata to the canonical template defaults before
+  // comparing authoritative readback. An omitted false/default field is not a
+  // different gameplay rule from its explicit canonical value.
+  const expectedTechniqueMetadata = resolveTechniqueDefinitionMetadata({
+    category: contract.category, subCategory: contract.subCategory,
+    effectKind: contract.techniqueEffectKind,
+    effectMode: contract.effectMode, effectScope: contract.effectScope,
+    femaleOnly: contract.femaleOnly, dualCultivation: contract.dualCultivation,
+    femaleNpcOnly: contract.femaleNpcOnly,
+  });
   const abilityInput: CreateAbilityThroughInsightInput = {
     category: contract.category, subCategory: contract.subCategory,
     tier: contract.tier, qualityTier: contract.qualityTier,
     techniqueEffectKind: contract.techniqueEffectKind, damageMode: contract.damageMode, elementalAffinity: contract.elementalAffinity,
-    femaleOnly: contract.femaleOnly, dualCultivation: contract.dualCultivation,
-    femaleNpcOnly: contract.femaleNpcOnly, effectMode: contract.effectMode, effectScope: contract.effectScope,
+    femaleOnly: expectedTechniqueMetadata.femaleOnly, dualCultivation: expectedTechniqueMetadata.dualCultivation,
+    femaleNpcOnly: expectedTechniqueMetadata.femaleNpcOnly,
+    effectMode: expectedTechniqueMetadata.effectMode, effectScope: expectedTechniqueMetadata.effectScope,
     ...(contract.category === 'secret_art' && contract.subCategory === '延寿'
       ? { effectProfile: { lifespanBonusDays: Math.min(36_500, Math.max(365, contract.tier * 365)) } }
       : contract.category === 'secret_art' && contract.subCategory === '爆发绝招'
@@ -418,12 +429,13 @@ export async function executeNpcInsightDuringWorldTick(input: {
       if (!readbackAbility || !source || readbackAbility.category !== contract.category
         || readbackAbility.subCategory !== contract.subCategory || readbackAbility.potentialTier !== contract.tier
         || readbackAbility.qualityTier !== contract.qualityTier || readbackAbility.source !== '悟道'
-        || readbackAbility.femaleOnly !== contract.femaleOnly
-        || readbackAbility.dualCultivation !== contract.dualCultivation
-        || readbackAbility.femaleNpcOnly !== contract.femaleNpcOnly
+        || readbackAbility.femaleOnly !== expectedTechniqueMetadata.femaleOnly
+        || readbackAbility.dualCultivation !== expectedTechniqueMetadata.dualCultivation
+        || readbackAbility.femaleNpcOnly !== expectedTechniqueMetadata.femaleNpcOnly
         || (isTechniqueProgressionCategory(contract.category) && (!readbackAbility.definitionId || readbackAbility.definitionVersion !== 1
           || !useWorldStore.getState().techniqueLibrary.some(row => row.definitionId === readbackAbility.definitionId && row.definitionVersion === readbackAbility.definitionVersion)))
-        || readbackAbility.effectMode !== contract.effectMode || readbackAbility.effectScope !== contract.effectScope
+        || readbackAbility.effectMode !== expectedTechniqueMetadata.effectMode
+        || readbackAbility.effectScope !== expectedTechniqueMetadata.effectScope
         || contract.dualCultivation === true
           && readbackAbility.effectProfile?.dualCultivationGrowthBonusBps !== readbackAbility.effectProfile?.cultivationGrowthBonusBps
         || skillReadback.combatStats.cultivationEP !== epBefore.cultivation
@@ -448,10 +460,11 @@ export async function executeNpcInsightDuringWorldTick(input: {
       if (!finalAbility || !finalSource || !memory || finalAbility.name !== readbackAbility.name
         || finalAbility.category !== contract.category || finalAbility.subCategory !== contract.subCategory
         || finalAbility.potentialTier !== contract.tier || finalAbility.qualityTier !== contract.qualityTier
-        || finalAbility.femaleOnly !== contract.femaleOnly
-        || finalAbility.dualCultivation !== contract.dualCultivation
-        || finalAbility.femaleNpcOnly !== contract.femaleNpcOnly
-        || finalAbility.effectMode !== contract.effectMode || finalAbility.effectScope !== contract.effectScope
+        || finalAbility.femaleOnly !== expectedTechniqueMetadata.femaleOnly
+        || finalAbility.dualCultivation !== expectedTechniqueMetadata.dualCultivation
+        || finalAbility.femaleNpcOnly !== expectedTechniqueMetadata.femaleNpcOnly
+        || finalAbility.effectMode !== expectedTechniqueMetadata.effectMode
+        || finalAbility.effectScope !== expectedTechniqueMetadata.effectScope
         || contract.dualCultivation === true
           && finalAbility.effectProfile?.dualCultivationGrowthBonusBps !== finalAbility.effectProfile?.cultivationGrowthBonusBps
         || finalReadback.combatStats.cultivationEP !== epBefore.cultivation
@@ -473,10 +486,11 @@ export async function executeNpcInsightDuringWorldTick(input: {
     || finalAbility.subCategory !== contract.subCategory
     || !isTechniquePotentialReadbackValid(finalAbility, contract.category, contract.tier, contract.qualityTier, finalReadback)
     || finalAbility.progressionModelVersion !== 2 || finalAbility.potentialTier !== contract.tier
-    || finalAbility.femaleOnly !== contract.femaleOnly
-    || finalAbility.dualCultivation !== contract.dualCultivation
-    || finalAbility.femaleNpcOnly !== contract.femaleNpcOnly
-    || finalAbility.effectMode !== contract.effectMode || finalAbility.effectScope !== contract.effectScope
+    || finalAbility.femaleOnly !== expectedTechniqueMetadata.femaleOnly
+    || finalAbility.dualCultivation !== expectedTechniqueMetadata.dualCultivation
+    || finalAbility.femaleNpcOnly !== expectedTechniqueMetadata.femaleNpcOnly
+    || finalAbility.effectMode !== expectedTechniqueMetadata.effectMode
+    || finalAbility.effectScope !== expectedTechniqueMetadata.effectScope
     || contract.dualCultivation === true
       && finalAbility.effectProfile?.dualCultivationGrowthBonusBps !== finalAbility.effectProfile?.cultivationGrowthBonusBps
     || finalAbility.source !== '悟道'

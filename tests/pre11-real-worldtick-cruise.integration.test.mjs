@@ -610,8 +610,8 @@ async function runCruiseScenario(days, label) {
     `${label} every scheduled NPC work shift must retain a distinct shift identity`);
   assert.equal(current.bookStudyInvocations.length, 1,
     `${label} the NPC's already-owned technique book must be studied once through the production task executor`);
-  assert.ok(current.insightInvocations.length > 0,
-    `${label} an eligible NPC must complete at least one production insight task through the real WorldTick scheduler`);
+  assert.ok(current.insightInvocations.length >= 2,
+    `${label} an eligible NPC must complete multiple production insight tasks through the real WorldTick scheduler`);
   assert.equal(new Set(current.insightInvocations.map(row => row.taskId)).size, current.insightInvocations.length,
     `${label} production insight task identities must be unique`);
   assert.equal(current.insightMemoryIds.size, current.insightInvocations.length,
@@ -642,6 +642,8 @@ async function runCruiseScenario(days, label) {
   const insightNpc = current.characters.find(row => row.characterId === current.insightNpcId);
   const insightAbilities = current.insightResults.map(row => insightNpc.skills.find(skill => skill.id === row.abilityId));
   assert.ok(insightAbilities.every(Boolean), `${label} every insight-created ability must remain in the authoritative NPC skill state`);
+  assert.ok(insightAbilities.some(skill => skill.subCategory === '精神修炼'),
+    `${label} insight must also pass a category whose effect mode/scope are supplied by canonical template defaults`);
   assert.ok(insightAbilities.every(skill => skill.source === '悟道'
     && skill.learningSources.some(source => source.kind === 'enlightenment' && source.sourceId === skill.id)),
   `${label} each learned ability must retain its exact enlightenment provenance`);

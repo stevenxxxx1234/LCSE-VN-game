@@ -27,3 +27,11 @@
 - Real-browser/IndexedDB restore and production database/transaction adapters are outside this unit.
 
 **Status: IMPLEMENTED / CI_PENDING for PRE-11/V529-04. PRE-11 remains OPEN.**
+
+## R1 — Canonical template metadata readback correction
+
+- Run #1417 / `52458854955` initially failed at the first production NPC insight with `NPC_INSIGHT_AUTHORITATIVE_READBACK_MISMATCH`.
+- Source tracing showed that the insight contract intentionally omits optional false/default template metadata for ordinary male abilities, while `resolveTechniqueDefinitionMetadata` materializes canonical boolean defaults and category-specific mode/scope values. The executor incorrectly compared the materialized authoritative record against raw optional `undefined` fields.
+- `executeNpcInsightDuringWorldTick` now resolves the exact template metadata once and uses that canonical result for ability construction and both in-transaction/post-command readback. Female-only and dual-cultivation flags remain false for ordinary male templates and true only where the female dual template requires them; no eligibility rule was relaxed.
+- The long-span test now requires at least two real insight completions and verifies the `精神修炼` category, exercising both explicit and template-default effect metadata.
+- Corrective source commit is pending CI; V529-04 remains **CI_PENDING** until the targeted step and complete workflow pass.
