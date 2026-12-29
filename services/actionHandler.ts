@@ -408,6 +408,29 @@ async function advanceTimeAndWorldCore(
 
     // 1. Advance the global game clock. All payroll/passive-income cursors use this exact interval.
     const worldTimeBeforeAdvance = useGameStore.getState().gameTimeInHours;
+    // Establish each new Character's timeline/profile baseline at the pre-Tick
+    // world clock. Initializing after _advanceTime would silently shift the first
+    // annual boundary by one Tick and prevent an exact 10×365-day decade summary.
+    const baselineCharacterStore = useCharacterStore.getState();
+    for (const character of baselineCharacterStore.getAllCharacters()) {
+        const baseline: Partial<Character> = {};
+        if (!character.activityTimeline) {
+            baseline.activityTimeline = ensureCharacterActivityTimeline(character, worldTimeBeforeAdvance);
+        }
+        if (!character.profileMemory) {
+            baseline.profileMemory = ensureCharacterProfileMemory(character, worldTimeBeforeAdvance);
+        }
+        if (Object.keys(baseline).length) {
+            baselineCharacterStore._internal_updateCharacter(
+                character.characterId || character.name,
+                baseline,
+                {
+                    origin: 'world:character-period-summary',
+                    parameters: { policyVersion: 1, baselineWorldHours: worldTimeBeforeAdvance },
+                },
+            );
+        }
+    }
     useGameStore.getState()._advanceTime(hoursToAdvance);
     const { _setLoading } = useGameStore.getState();
     _setLoading(true, `时间流逝了...`);

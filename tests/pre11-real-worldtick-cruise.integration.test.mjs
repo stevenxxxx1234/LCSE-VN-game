@@ -890,11 +890,39 @@ async function runCruiseScenario(days, label) {
   assert.equal(edgeAffinity, femaleAffinity,
     `${label} authoritative RelationEdge affinity must match the character compatibility projection`);
 
-  const annualSummaries = protagonist.activityTimeline?.summaries
+  const periodSummaries = protagonist.activityTimeline?.summaries
     || protagonist.activityTimeline?.periodSummaries
     || [];
-  const decadeSummaries = annualSummaries.filter(row =>
+  const annualSummaries = periodSummaries.filter(row =>
+    row.kind === 'annual' || row.periodKind === 'annual');
+  const decadeSummaries = periodSummaries.filter(row =>
     row.kind === 'decade' || row.periodKind === 'decade');
+  const expectedAnnualSummaries = Math.floor(days / 365);
+  const expectedDecadeSummaries = Math.floor(days / 3650);
+  const perCharacterSummaryStats = current.characters.map(character => {
+    const rows = character.activityTimeline?.summaries || character.activityTimeline?.periodSummaries || [];
+    const stats = {
+      characterId: character.characterId,
+      createdAtHours: character.activityTimeline?.createdAtHours,
+      annualCount: rows.filter(row => row.kind === 'annual' || row.periodKind === 'annual').length,
+      decadeCount: rows.filter(row => row.kind === 'decade' || row.periodKind === 'decade').length,
+      profileBaselineHours: character.profileMemory?.lastProfileUpdateAtHours ?? null,
+    };
+    assert.equal(stats.createdAtHours, 0,
+      `${label} every Character timeline must begin at the pre-first-Tick world clock`);
+    assert.equal(stats.annualCount, expectedAnnualSummaries,
+      `${label} every Character must retain the exact number of 365-day annual summaries`);
+    assert.equal(stats.decadeCount, expectedDecadeSummaries,
+      `${label} every Character must retain the exact number of 10×365-day decade summaries`);
+    assert.notEqual(stats.profileBaselineHours, null,
+      `${label} every Character must have an initialized profile-memory baseline`);
+    return stats;
+  });
+  assert.equal(perCharacterSummaryStats.length, current.characters.length);
+  assert.ok(protagonist.profileMemory?.lastProfileUpdateAtHours >= hoursToAdvance,
+    `${label} the protagonist's AI-assisted profile consolidation must read back at the annual boundary`);
+  assert.ok(current.aiProfileCalls >= expectedAnnualSummaries,
+    `${label} bounded AI profile consolidation must execute after committed annual evidence`);
   console.log(JSON.stringify({
     label, days, hoursToAdvance,
     worldAdvanceCount: current.worldAdvanceCount,
@@ -907,6 +935,7 @@ async function runCruiseScenario(days, label) {
     annualSummaryCount: annualSummaries.length,
     decadeSummaryCount: decadeSummaries.length,
     aiProfileCalls: current.aiProfileCalls,
+    perCharacterSummaryStats,
     npcWorkAttendanceReceipts: current.workAttendanceReceiptIds.size,
     npcWorkShiftInvocations: current.workShiftInvocations.length,
     npcBookStudyInvocations: current.bookStudyInvocations.length,
@@ -926,16 +955,29 @@ async function runCruiseScenario(days, label) {
     femaleAffinity,
     annualSummaryCount: annualSummaries.length,
     decadeSummaryCount: decadeSummaries.length,
+    aiProfileCalls: current.aiProfileCalls,
   };
 }
 
-const oneYear = await runCruiseScenario(360, 'PRE-11 one-calendar-year');
-const tenYears = await runCruiseScenario(3600, 'PRE-11 ten-calendar-year');
+const oneYear = await runCruiseScenario(365, 'PRE-11 one-calendar-year');
+const tenYears = await runCruiseScenario(3650, 'PRE-11 ten-calendar-year');
 
 assert.ok(oneYear.femaleAffinity > 0,
   'one calendar year of daily world ticks must produce persistent female-NPC passive relationship evolution');
 assert.ok(tenYears.femaleAffinity > oneYear.femaleAffinity,
   'ten calendar years must accumulate more passive relationship evolution than one year');
+assert.equal(oneYear.annualSummaryCount, 1,
+  'one calendar year must produce exactly one annual Character summary');
+assert.equal(oneYear.decadeSummaryCount, 0,
+  'one calendar year must not fabricate a decade summary');
+assert.ok(oneYear.aiProfileCalls >= 1,
+  'one calendar year must trigger bounded AI-assisted Character profile consolidation');
+assert.equal(tenYears.annualSummaryCount, 10,
+  'ten calendar years must produce exactly ten annual Character summaries');
+assert.equal(tenYears.decadeSummaryCount, 1,
+  'ten calendar years must produce exactly one decade Character summary');
+assert.ok(tenYears.aiProfileCalls >= 10,
+  'ten calendar years must execute repeated annual profile consolidation');
 assert.ok(tenYears.annualSummaryCount >= oneYear.annualSummaryCount,
   'longer world simulation must not lose already-produced character period summaries');
 
