@@ -11,7 +11,7 @@ This unit closes the long-span production WorldTick orchestration smoke-test gap
 - `advanceTimeAndWorld`
 - `advanceTimeAndWorldCore`
 
-The fixture uses deterministic adapters for AI narrative generation, the outer authoritative-mutation/transaction wrapper, the archive repository and external NPC action services. The production cruise and daily WorldTick orchestration remain under test.
+The V529-01 fixture uses deterministic adapters for AI narrative generation, the outer authoritative-mutation/transaction wrapper, the archive repository and external NPC action services. V529-02 separately replaces the NPC work-attendance stub with the production executeNpcWorkShiftDuringWorldTick service; see PRE_V20_72_PRE11_NPC_WORK_ATTENDANCE_LONGSPAN_V529_02.md.
 
 ## Verified 360-day run
 
@@ -40,7 +40,7 @@ V529-01 does not silently change the calendar or profile-summary policy. Their r
 
 ## Explicit non-claims / remaining PRE-11 work
 
-- The fixture contains no due NPC work-shift, job-search/application, social, practice, insight or book-study tasks. The external NPC action services are deterministic adapters; their domain side effects are not proven by this long-span test.
+- V529-01 itself contains no due NPC work-shift, job-search/application, social, practice, insight or book-study tasks. V529-02 now proves production NPC work-shift attendance only; it does not prove job-search/application, social, practice, insight or book-study execution.
 - AI profile consolidation calls are 0 in this fixture; it does not validate followed-NPC profile update behavior.
 - The archive repository is an adapter, not real IndexedDB. Actual archive timestamp/participant persistence and browser save/reload are not proven here.
 - The outer transaction wrapper is an adapter. Real mid-cruise rollback/recovery remains covered separately by V503 and is not replaced by this test.
@@ -52,4 +52,4 @@ V529-01 does not silently change the calendar or profile-summary policy. Their r
 - Full workflow: Run #1357 — **172/172 successful steps, 0 failures, 0 skipped**.
 - Exact test commit: `3a08ecbbcf36d5a463e7d85ee39132885bc26cf4df79c4f368eeaf73c7bed81e`.
 
-**Status: CLOSED / CI_VERIFIED for V529-01 only. PRE-11 remains OPEN.**
+**Status: CLOSED / CI_VERIFIED for V529-01 only. V529-02 is separately CLOSED / CI_VERIFIED. PRE-11 remains OPEN.**

@@ -477,3 +477,14 @@
 - **RES-07-F — Job Profile candidate gate:** requiredToolIds use the same exact binding/inventory evidence in candidate eligibility and commit-time hire revalidation.
 - **Acceptance:** Run #1396 / `52407873783`, source HEAD `4acfc91073eb188f45aad26667d7419b69bbe95df581086cf99f237f5285c30f`, **176/176 successful steps, 0 failures, 0 skipped**. V492 covers RES-07-F; V514-03 covers RES-07-D; dedicated RES-07-A/B/C/E gates all passed.
 - **Boundary:** RES-07-A—F are CLOSED / CI_VERIFIED, but PRE-09 and the pre-V20.72.0 preparatory stage are not closed. NPC autonomous Tool acquisition/binding and NPC job-search/application evidence handoff remain open. Facility blueprints are not physical instances; Facility instance/access must wait for V20.74 Spatial Graph. Browser/IndexedDB manual E2E and long-span cross-system recovery remain open.
+
+## 47. PRE-11/V529-02 — Production NPC work-attendance service over long-span cruise (2026-12-29)
+
+- Unit: `PRE-11/V529-02`; extends V529-01 without duplicating cruise orchestration, V344 single-shift rules or V345 transaction regressions.
+- The integration test now loads the production `services/abilityService.ts` and exercises `executeNpcWorkShiftDuringWorldTick` through production `handleStoryCruiseAction` → daily WorldTick. It no longer stubs NPC work attendance.
+- 360-day run: 360 daily service invocations and 360 unique attendance receipts. 3,600-day run: 3,600 daily service invocations and 3,600 unique attendance receipts. Every receipt is backed by a distinct shift identity and timeline/NPC-memory readback.
+- Attendance is strictly evidence of being present at the scheduled workplace. It does not imply production output, service delivery, contribution hours, sales or wage settlement; the existing monthly payroll path remains separate.
+- Run #1400 / `52417597682`, commit `95208fa168ebb8d662c78a295e97fb8d005aa51afc759e3960448ed87619b8f5`: **176/176 steps successful, 0 failures, 0 skipped**.
+- **Status: V529-02 CLOSED / CI_VERIFIED.** PRE-11 remains OPEN: NPC autonomous job search/application, social/practice/insight/book-study execution, AI profile consolidation, real IndexedDB/browser archive recovery and long-run transaction recovery are not closed by this unit.
+- **Confirmed additional blocker:** 360 game-calendar days still produce 0 annual summaries; 3,600 days produce 9 annual and 0 decade summaries because profile summary periods remain 365 days. This calendar/summary mismatch requires a separate versioned policy and legacy-cursor analysis; V529-02 does not change it.
+- Detailed report: `PRE_V20_72_PRE11_NPC_WORK_ATTENDANCE_LONGSPAN_V529_02.md`.
