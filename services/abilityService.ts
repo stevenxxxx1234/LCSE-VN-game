@@ -13,7 +13,7 @@ import '../domain/v217ModelExtensions';
 import { addNpcMemory, ensureNpcAgentProfile } from '../domain/npcAgentRules';
 import { buildNpcPracticeResultContract, validateNpcPracticeGoalContract, type NpcPracticeGoalContract, type NpcPracticeResultContract } from '../domain/npcPracticeRules';
 import { isTechniqueProgressionCategory, resolveTechniqueRuntimeState, type TechniqueProgressionRecord } from '../domain/techniqueProgressionRules';
-import { validateNpcInsightGoalContract, type NpcInsightGoalContract } from '../domain/npcInsightRules';
+import { matchesNpcInsightCandidate, validateNpcInsightGoalContract, type NpcInsightGoalContract } from '../domain/npcInsightRules';
 import { resolveTechniqueDefinitionMetadata, type TechniqueEffectMode, type TechniqueEffectScope } from '../domain/techniqueTemplateRules';
 import { resolveAndValidateTechniqueDefinitionReference, resolveAndValidateTechniqueAbilityReference, validateTechniqueDefinitionRecord } from '../domain/techniqueLibraryRules';
 import { buildInsightTechniqueDefinition, buildBookTechniqueDefinition, linkInsightAbilityToDefinition, linkTechniqueAbilityToDefinition } from '../domain/techniqueInsightDefinitionRules';
@@ -430,7 +430,7 @@ export async function executeNpcInsightDuringWorldTick(input: {
       if (!Object.values(epBefore).every(value => Number.isFinite(value) && value >= 0)) throw new Error('NPC_INSIGHT_EP_READBACK_UNKNOWN');
       const candidate = buildInsightAbilityCandidate(current, abilityInput, contract.abilityId, input.worldTimeHours);
       const learned = registerInsightTechniqueDefinition(candidate, current.characterId!, input.worldTimeHours);
-      if (currentSkills.some(skill => skill.id === learned.id || skill.category === learned.category && skill.subCategory === learned.subCategory)) {
+      if (currentSkills.some(skill => skill.id === learned.id || matchesNpcInsightCandidate(skill, contract))) {
         throw new Error('NPC_INSIGHT_DUPLICATE_ABILITY_REJECTED');
       }
       updateCharacterSkills(current.characterId!, [...currentSkills, learned]);

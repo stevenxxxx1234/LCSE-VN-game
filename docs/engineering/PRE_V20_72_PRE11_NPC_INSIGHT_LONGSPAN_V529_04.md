@@ -72,3 +72,11 @@
 - `createInsightDraft` now derives distinct deterministic names for physical (`元破式`), elemental-energy (`元术攻式`), pure-energy (`纯能攻式`) and dual (`双相攻式`) kill-method variants. Explicit user-supplied names still pass through the existing duplicate check.
 - The long-span integration now requires multiple kill-method variants, distinct names, and exact canonical channel references. Existing candidate order, damage modes, affinities and learning rules are unchanged.
 - CI_PENDING.
+
+## R7 — Align insight execution duplicate identity with candidate resolution
+
+- Run #1423 passed the channel projection and unique-name changes but then exposed `NPC_INSIGHT_DUPLICATE_ABILITY_REJECTED` for the next valid `technique:杀法` variant.
+- The candidate resolver intentionally treats kill methods as distinct by `(damageMode, elementalAffinity)` and auxiliary methods by `techniqueEffectKind`; the executor's post-definition duplicate guard incorrectly collapsed every ability with the same `(category, subCategory)`.
+- Added one shared `matchesNpcInsightCandidate` identity predicate in `domain/npcInsightRules.ts` and reused it in both candidate resolution and the authoritative execution duplicate guard. The guard still rejects duplicate IDs and true duplicate candidate identities, while allowing only the already-defined distinct combat/auxiliary variants. The independent same-name/same-category guard remains in `buildInsightAbilityCandidate`.
+- Long-span assertions already require multiple kill variants and unique names, so the production executor and candidate resolver are now tested against the same identity semantics.
+- CI_PENDING.

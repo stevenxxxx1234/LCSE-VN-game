@@ -1,5 +1,5 @@
 import type { Character } from '../types';
-import { normalizeAbilityList } from './abilityCatalog';
+import { normalizeAbilityList, type AbilityRecord } from './abilityCatalog';
 import { ABILITY_CATEGORY_CATALOG, type AbilityCategory, type AbilityDamageMode, type ElementalAffinity } from './abilityCatalog';
 import { MIN_ITEM_RARITY_TIER } from './numericRulePack';
 import { isFemaleGenderLabel } from './genderRules';
@@ -27,6 +27,23 @@ export interface NpcInsightCandidate {
   effectScope?: TechniqueEffectScope;
 }
 export type NpcInsightValidationState = 'VALID' | 'FALSE' | 'UNKNOWN' | 'CONFLICT';
+
+/** Same identity relation used by both candidate resolution and execution duplicate guards. */
+export function matchesNpcInsightCandidate(
+  skill: Pick<AbilityRecord, 'category' | 'subCategory' | 'damageMode' | 'elementalAffinity' | 'effectProfile'>,
+  candidate: Pick<NpcInsightCandidate, 'category' | 'subCategory' | 'techniqueEffectKind' | 'damageMode' | 'elementalAffinity'>,
+): boolean {
+  if (skill.category !== candidate.category || skill.subCategory !== candidate.subCategory) return false;
+  if (candidate.category === 'technique' && candidate.subCategory === '辅助功法') {
+    return (skill.effectProfile?.techniqueEffectKind || 'amplification') === (candidate.techniqueEffectKind || 'amplification');
+  }
+  if (candidate.category === 'technique' && candidate.subCategory === '杀法') {
+    const skillAffinity = [...new Set(skill.elementalAffinity || [])].sort();
+    const candidateAffinity = [...new Set(candidate.elementalAffinity || [])].sort();
+    return skill.damageMode === candidate.damageMode && JSON.stringify(skillAffinity) === JSON.stringify(candidateAffinity);
+  }
+  return true;
+}
 
 export interface NpcInsightGoalContract {
   schemaVersion: 1;
@@ -109,18 +126,7 @@ export function resolveNpcInsightCandidate(character: Character, config: { check
     || !Number.isInteger(enlightenmentAptitudeTier) || Number(enlightenmentAptitudeTier) < 1) return null;
 
   const skills = normalizeAbilityList(character.skills as unknown[], 0);
-  const has = (candidate: NpcInsightCandidate) => skills.some(skill => {
-    if (skill.category !== candidate.category || skill.subCategory !== candidate.subCategory) return false;
-    if (candidate.category === 'technique' && candidate.subCategory === '辅助功法') {
-      return (skill.effectProfile?.techniqueEffectKind || 'amplification') === (candidate.techniqueEffectKind || 'amplification');
-    }
-    if (candidate.category === 'technique' && candidate.subCategory === '杀法') {
-      const skillAffinity = [...new Set(skill.elementalAffinity || [])].sort();
-      const candidateAffinity = [...new Set(candidate.elementalAffinity || [])].sort();
-      return skill.damageMode === candidate.damageMode && JSON.stringify(skillAffinity) === JSON.stringify(candidateAffinity);
-    }
-    return true;
-  });
+  const has = (candidate: NpcInsightCandidate) => skills.some(skill => matchesNpcInsightCandidate(skill, candidate));
   const femaleNpc = isFemaleGenderLabel(character.gender);
   const currentTier = Math.min(cultivationTier, enlightenmentTier);
   const spiritPotentialTier = validNonNegativeInt(spiritTier)
