@@ -136,7 +136,7 @@ function createHarness(label) {
   };
   const country = {
     id: 'country_pre11_01',
-    name: '测试国',
+    name: '东洲',
     description: 'PRE-11 deterministic world-tick fixture',
     cities: [
       { id: 'city_pre11_work01', name: '临江城', description: 'PRE-11 work-attendance fixture city', factions: [] },
