@@ -56,3 +56,11 @@
 - The fixture now assigns the insight actor an active zero-salary research profession, so the existing `improve_ability` goal (priority 60) is the competing professional goal and the spirit-insight goal (priority 62) remains the higher valid intent. No employer, salary, hiring, or payroll mutation is introduced.
 - The maxed main-heart record continues to suppress practice candidacy. This fixture change preserves all production goal priorities and proves the actual production WorldTick insight path under a valid NPC intent state.
 - CI_PENDING.
+
+## R5 — Legacy active-combat channel projection
+
+- Run #1421 advanced past canonical template metadata readback but exposed `TECHNIQUE_ABILITY_REFERENCE_SNAPSHOT_MISMATCH:combatChannel` when the NPC reached an active-combat insight category.
+- Root cause: `buildInsightTechniqueDefinition` intentionally projects legacy `AbilityRecord.damageMode` (`physical`/`energy`/`dual`/`mental`/`utility`) into the canonical definition channel, while `resolveAndValidateTechniqueAbilityReference` previously compared only `row.combatChannel` / `effectProfile.combatChannel`. A valid legacy ability with no explicit runtime channel therefore failed to match the definition that had been deterministically derived from its damage mode.
+- The ability-reference validator now derives the same fallback channel (`physical`, `pure_energy`, `hybrid`, `mental`, `utility`) from the legacy damageMode when no explicit channel exists. It does not mutate the runtime effectProfile, damageMode, ratios, or combat behavior. Explicit channels still take precedence and mismatches still fail closed.
+- The long-span test now requires both a spirit-technique template-default insight and at least one active-combat insight, then verifies the immutable definition's exact channel mapping.
+- CI_PENDING; no closure claimed.

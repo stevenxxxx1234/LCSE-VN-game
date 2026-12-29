@@ -531,7 +531,15 @@ export function resolveAndValidateTechniqueAbilityReference(
     ? row.effectProfile as Record<string, unknown> : {};
   const expectedProfile = definition.effectProfile || {};
   const rawDamageMode = row.damageMode;
-  const actualChannel = row.combatChannel ?? profile.combatChannel;
+  // Legacy AbilityRecord stores a narrower damageMode vocabulary than the
+  // immutable definition. Mirror buildInsightTechniqueDefinition's exact
+  // projection when the runtime effect profile has no explicit channel.
+  const inferredLegacyChannel = rawDamageMode === 'physical' ? 'physical'
+    : rawDamageMode === 'energy' ? 'pure_energy'
+      : rawDamageMode === 'dual' ? 'hybrid'
+        : rawDamageMode === 'mental' ? 'mental'
+          : rawDamageMode === 'utility' ? 'utility' : undefined;
+  const actualChannel = row.combatChannel ?? profile.combatChannel ?? inferredLegacyChannel;
   const expectedChannel = definition.combatChannel ?? expectedProfile.combatChannel;
   const actualDamageMode = rawDamageMode === 'dual' && actualChannel === 'hybrid'
     ? 'hybrid'

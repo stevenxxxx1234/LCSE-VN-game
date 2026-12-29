@@ -669,6 +669,21 @@ async function runCruiseScenario(days, label) {
   assert.ok(insightAbilities.every(Boolean), `${label} every insight-created ability must remain in the authoritative NPC skill state`);
   assert.ok(insightAbilities.some(skill => skill.category === 'spirit_technique' && skill.subCategory === '精神修炼'),
     `${label} insight must pass the spirit-technique category whose effect mode/scope are supplied by canonical template defaults`);
+  const activeCombatInsights = insightAbilities.filter(skill => skill.subCategory === '杀法' || skill.subCategory === '精神攻击'
+    || (skill.category === 'secret_art' && skill.subCategory === '爆发绝招'));
+  assert.ok(activeCombatInsights.length > 0,
+    `${label} the long-span NPC must also create an active combat insight with a legacy damageMode projection`);
+  for (const skill of activeCombatInsights) {
+    const definition = current.worldState.techniqueLibrary.find(row => row.definitionId === skill.definitionId
+      && row.definitionVersion === skill.definitionVersion);
+    assert.ok(definition, `${label} every active combat insight must retain its immutable definition`);
+    const expectedChannel = skill.damageMode === 'physical' ? 'physical'
+      : skill.damageMode === 'energy' ? 'pure_energy'
+        : skill.damageMode === 'dual' ? 'hybrid'
+          : skill.damageMode === 'mental' ? 'mental' : 'utility';
+    assert.equal(definition.combatChannel, expectedChannel,
+      `${label} definition channel must be derived from the ability's exact legacy damageMode`);
+  }
   assert.ok(current.insightInvocations.every(row => row.actorCharacterId === current.insightNpcId),
     `${label} only the intended eligible NPC may execute this insight fixture`);
   assert.ok(insightAbilities.every(skill => skill.source === '悟道'
