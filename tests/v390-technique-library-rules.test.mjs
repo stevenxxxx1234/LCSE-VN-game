@@ -184,6 +184,27 @@ const elementalKillingRuntime = {
 };
 assert.equal(library.resolveAndValidateTechniqueAbilityReference([elementalKilling], elementalKillingRuntime), elementalKilling,
   'elemental-energy channel-only runtime ability must project to legacy energy damageMode');
+const mentalAttack = library.buildTechniqueDefinition({
+  definitionId: 'techdef:mental-channel-only-001',
+  name: '定念攻心式', description: '以精神力量对目标形成攻击。',
+  category: 'spirit_technique', subCategory: '精神攻击', potentialTier: 4, qualityTier: 3,
+  damageMode: 'mental', combatChannel: 'mental',
+  effectMode: 'active', effectScope: 'combat', createdAtWorldHours: 24,
+});
+const mentalAttackRuntime = {
+  definitionId: mentalAttack.definitionId, definitionVersion: mentalAttack.definitionVersion,
+  name: mentalAttack.name, description: mentalAttack.description,
+  category: mentalAttack.category, subCategory: mentalAttack.subCategory,
+  potentialTier: mentalAttack.potentialTier, qualityTier: mentalAttack.qualityTier,
+  templateId: mentalAttack.templateId, templateVersion: mentalAttack.templateVersion,
+  effectMode: mentalAttack.effectMode, effectScope: mentalAttack.effectScope,
+  femaleOnly: mentalAttack.femaleOnly, dualCultivation: mentalAttack.dualCultivation,
+  femaleNpcOnly: mentalAttack.femaleNpcOnly, minimumAptitudeTier: mentalAttack.minimumAptitudeTier ?? 1,
+  elementalAffinity: [], effectProfile: { ...mentalAttack.effectProfile },
+};
+assert.equal(library.resolveAndValidateTechniqueAbilityReference([mentalAttack], mentalAttackRuntime), mentalAttack,
+  'spirit-attack category must derive its canonical mental channel when the runtime record has no explicit damageMode/channel');
+
 
 const validationErrors = library.validateTechniqueDefinitionRecord(normalHeart);
 assert.deepEqual(validationErrors, []);
