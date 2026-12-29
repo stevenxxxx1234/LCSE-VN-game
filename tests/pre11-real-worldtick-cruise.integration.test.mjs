@@ -6,6 +6,13 @@ import esbuild from 'esbuild';
 
 mkdirSync('.test-build', { recursive: true });
 await esbuild.build({
+  entryPoints: ['domain/worldTickRuntime.ts'],
+  bundle: true,
+  platform: 'node',
+  format: 'cjs',
+  outfile: '.test-build/pre11-worldTickRuntime.cjs',
+});
+await esbuild.build({
   entryPoints: ['services/abilityService.ts'],
   bundle: true,
   platform: 'node',
@@ -165,6 +172,7 @@ function createHarness(label) {
   const h = {
     label, protagonistId, femaleNpcId, characters: [protagonist, femaleNpc],
     workAttendanceReceiptIds: new Set(), workShiftInvocations: [],
+    bookStudyInvocations: [], bookStudyMemoryIds: new Set(),
     archiveSegments: [], worldAdvanceCount: 0, worldAdvanceCommandIds: [],
     relationshipSyncCount: 0, flushCount: 0, aiCruiseCalls: 0,
     aiProfileCalls: 0, beginCount: 0, commitCount: 0, rollbackCount: 0,
@@ -214,27 +222,30 @@ function createHarness(label) {
   h.worldState = {
     countries: [country],
     worldEvents: [],
-    worldTickRuntime: {
-      schemaVersion: 1, revision: 0, nextEventSequence: 1,
-      droppedEventCount: 0, droppedThroughSequence: 0,
-      events: [], tasks: [], taskTombstones: [],
-      nextTaskArchiveSequence: 1, archivedTaskCount: 0, archivedThroughSequence: 0,
-    },
+    worldTickRuntime: worldTickRuntime.createEmptyWorldTickRuntimeState(),
+    techniqueLibrary: [],
     _internal_setCountries(countries) { this.countries = countries; },
     _internal_processWorldTickRuntime(input) {
-      return {
-        tickId: input.tickId,
-        fromWorldHours: input.fromWorldHours,
-        toWorldHours: input.toWorldHours,
-        dueTaskIds: [], processedTaskIds: [], wokeTaskIds: [],
-        readyTaskIds: [], executedTaskIds: [], expiredTaskIds: [],
-        blockedTaskIds: [], deferredTaskIds: [], unhandledTaskIds: [],
-        eventIds: [],
-        eventSequence: this.worldTickRuntime.nextEventSequence - 1,
-        resultClass: 'NOOP',
-      };
+      const processed = worldTickRuntime.processWorldTickRuntime(this.worldTickRuntime, {
+        ...input,
+        resolveActor: actorId => current.characters.some(row => row.characterId === actorId) ? 'TRUE' : 'FALSE',
+        resolveEvidence: refs => refs.length === 0 ? 'TRUE' : 'UNKNOWN',
+      });
+      this.worldTickRuntime = processed.state;
+      return processed.summary;
     },
-    scheduleWorldTask() { return { ok: true }; },
+    async scheduleWorldTask(input) {
+      const transition = worldTickRuntime.enqueueWorldScheduledTask(this.worldTickRuntime, input);
+      this.worldTickRuntime = transition.state;
+      return { taskId: transition.task.taskId, status: transition.task.status,
+        taskVersion: transition.task.taskVersion, idempotentReplay: transition.idempotentReplay };
+    },
+    _internal_transitionReadyWorldTask(input) {
+      const transition = worldTickRuntime.transitionReadyWorldScheduledTask(this.worldTickRuntime, input);
+      this.worldTickRuntime = transition.state;
+      return { taskId: transition.task.taskId, status: transition.task.status,
+        taskVersion: transition.task.taskVersion, ...(transition.event ? { event: transition.event } : {}) };
+    },
   };
 
   h.relationState = {
@@ -273,7 +284,7 @@ function createHarness(label) {
     queuePendingSegment: async segment => { h.archiveSegments.push(segment); },
   };
   h.inventoryState = { inventory: [], items: [] };
-  h.characterInventoryState = { inventories: [], items: [] };
+  h.characterInventoryState = { inventories: { [femaleNpcId]: [structuredClone(npcBookStudyItem)] }, items: [] };
   h.systemInventoryState = { inventory: [], items: [] };
   h.worldEventState = { events: [] };
   h.npcAgentState = { agents: [] };
@@ -289,7 +300,13 @@ const useCharacterStore = {
     Object.assign(current.characterState, patch || {});
   },
 };
-const useWorldStore = { getState: () => current.worldState };
+const useWorldStore = {
+  getState: () => current.worldState,
+  setState(patch) {
+    const next = typeof patch === 'function' ? patch(current.worldState) : patch;
+    Object.assign(current.worldState, next || {});
+  },
+};
 const useRelationStore = { getState: () => current.relationState };
 const useSettingsStore = { getState: () => current.settingsState };
 const useJournalStore = { getState: () => current.journalState };
@@ -384,6 +401,7 @@ const ecsManager = {
     current.characters[index] = next;
     for (const memory of next.npcAgent?.memories || []) {
       if (memory.id?.startsWith('memory:npc-work-shift:')) current.workAttendanceReceiptIds.add(memory.id);
+      if (memory.id?.startsWith('memory:npc-book-study:')) current.bookStudyMemoryIds.add(memory.id);
     }
     return next;
   },
@@ -493,12 +511,27 @@ Module._load = function patchedLoad(request, parent, isMain) {
 };
 
 const require = createRequire(import.meta.url);
+const worldTickRuntime = require('../.test-build/pre11-worldTickRuntime.cjs');
+const { ItemCategory, ItemType } = require('../.test-build/types.js');
+const npcBookStudyItem = {
+  id: 'item.pre11.npc-book-study01', name: '一阶入门心法册', description: '记载基础修炼方法的普通功法书。',
+  category: ItemCategory.BOOK, type: ItemType.TECHNIQUE_BOOK,
+  grade: { name: '一阶普通', tier: 1, rarityTier: 1 }, stats: {}, value: 10,
+  effects: { abilityDefinition: {
+    id: 'technique:pre11-npc-book-study01', name: '入门主修心法', description: '用于验证 NPC 已有书籍研修的基础心法。',
+    category: 'technique', subCategory: '主修心法',
+  } },
+};
 const productionAbilityService = require('../.test-build/pre11-abilityService.cjs');
 serviceModules['./abilityService'] = {
   ...productionAbilityService,
   async executeNpcWorkShiftDuringWorldTick(input) {
     current.workShiftInvocations.push({ worldTimeHours: input.worldTimeHours, contractId: input.contract.contractId });
     return productionAbilityService.executeNpcWorkShiftDuringWorldTick(input);
+  },
+  async executeNpcBookStudyDuringWorldTick(input) {
+    current.bookStudyInvocations.push({ worldTimeHours: input.worldTimeHours, taskId: input.taskId, bookId: input.contract.bookId });
+    return productionAbilityService.executeNpcBookStudyDuringWorldTick(input);
   },
 };
 const { handleStoryCruiseAction } = require('../.test-build/pre11-actionHandler.cjs');
@@ -544,6 +577,13 @@ async function runCruiseScenario(days, label) {
     `${label} actionHandler must invoke the production NPC work executor once per daily scheduled shift`);
   assert.equal(new Set(current.workShiftInvocations.map(row => row.contractId)).size, days,
     `${label} every scheduled NPC work shift must retain a distinct shift identity`);
+  assert.equal(current.bookStudyInvocations.length, 1,
+    `${label} the NPC's already-owned technique book must be studied once through the production task executor`);
+  assert.equal(current.bookStudyMemoryIds.size, 1,
+    `${label} successful book study must append one authoritative NPC learning memory`);
+  const bookStudyTaskRows = current.worldState.worldTickRuntime.tasks.filter(task => task.taskType === 'npc.book-study.execute');
+  assert.equal(bookStudyTaskRows.length, 1, `${label} one stable book-study task must be scheduled`);
+  assert.equal(bookStudyTaskRows[0].status, 'COMPLETED', `${label} the scheduled book-study task must complete`);
   assert.equal(current.beginCount, 1);
   assert.equal(current.commitCount, 1);
   assert.equal(current.rollbackCount, 0);
@@ -554,6 +594,12 @@ async function runCruiseScenario(days, label) {
 
   const protagonist = current.characters.find(row => row.characterId === current.protagonistId);
   const femaleNpc = current.characters.find(row => row.characterId === current.femaleNpcId);
+  const learnedBookAbility = femaleNpc.skills.find(row => row.id === npcBookStudyItem.effects.abilityDefinition.id);
+  assert.ok(learnedBookAbility, `${label} book study must add the exact book-defined ability to the NPC`);
+  assert.ok(learnedBookAbility.sourceBookIds.includes(npcBookStudyItem.id));
+  assert.ok(learnedBookAbility.learningSources.some(row => row.kind === 'book' && row.sourceId === npcBookStudyItem.id));
+  assert.equal(current.characterInventoryState.inventories[current.femaleNpcId].filter(row => row.id === npcBookStudyItem.id).length, 1,
+    `${label} the book is evidence and remains owned; NPC study must not consume it`);
   const employer = current.worldState.countries[0].factions[0];
   const salaryPeriods = Math.floor(days / 30);
   const protagonistSalary = salaryPeriods * 100;
@@ -598,6 +644,8 @@ async function runCruiseScenario(days, label) {
     aiProfileCalls: current.aiProfileCalls,
     npcWorkAttendanceReceipts: current.workAttendanceReceiptIds.size,
     npcWorkShiftInvocations: current.workShiftInvocations.length,
+    npcBookStudyInvocations: current.bookStudyInvocations.length,
+    npcBookStudyMemoryReceipts: current.bookStudyMemoryIds.size,
     archiveSegments: current.archiveSegments.length,
     transactionCommits: current.commitCount,
   }));
@@ -622,3 +670,4 @@ globalThis.setTimeout = originalSetTimeout;
 Module._load = originalLoad;
 console.log('PRE-11/V529-01 real 1-year/10-year cruise world-tick integration — PASS');
 console.log('PRE-11/V529-02 real NPC work-attendance service integration across every daily cruise Tick — PASS');
+console.log('PRE-11/V529-03 real NPC owned-book study service and WorldTick task lifecycle in 1-year/10-year cruise — PASS');
