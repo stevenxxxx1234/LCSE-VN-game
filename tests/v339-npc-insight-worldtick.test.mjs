@@ -22,8 +22,8 @@ assert.match(insightExecutor, /kind === 'enlightenment'[\s\S]*?sourceId === cont
 assert.match(insightExecutor, /readbackAbility\.source !== '悟道'/);
 assert.match(insightExecutor, /femaleOnly: contract\.femaleOnly[\s\S]*?dualCultivation: contract\.dualCultivation[\s\S]*?femaleNpcOnly: contract\.femaleNpcOnly/,
   'female dual-heart flags are copied from the frozen NPC insight contract into the authoritative ability candidate');
-assert.match(insightExecutor, /readbackAbility\.dualCultivation !== contract\.dualCultivation/,
-  'the first authoritative Readback verifies the main-heart dual marker');
+assert.match(insightExecutor, /readbackAbility\.dualCultivation !== expectedTechniqueMetadata\.dualCultivation/,
+  'the first authoritative Readback verifies the canonical template-resolved main-heart dual marker');
 assert.match(insightExecutor, /dualCultivationGrowthBonusBps !== readbackAbility\.effectProfile\?\.cultivationGrowthBonusBps/,
   'dual-heart scene growth is persisted as a separate modifier while ordinary self-cultivation remains active');
 assert.match(abilityService, /dualCultivation: input\.dualCultivation === true/,
