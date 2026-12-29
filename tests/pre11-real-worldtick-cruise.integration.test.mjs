@@ -88,6 +88,7 @@ function createCharacter({
     },
     combatStats: {
       cultivationLevel: { tier: 1, subTier: 1, name: '练气一层' },
+      enlightenment: { tier: 1, subTier: 1, name: '悟性一层' },
       spirit: { tier: 1, subTier: 1, name: '灵识一层' },
       cultivationAptitude: { tier: 5 },
       spiritAptitude: { tier: 5 },
