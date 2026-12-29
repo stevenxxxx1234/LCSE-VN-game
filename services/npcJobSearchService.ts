@@ -4,6 +4,7 @@ import { useGameStore } from '../stores/useGameStore';
 import { useInventoryStore } from '../stores/useInventoryStore';
 import { useCharacterInventoryStore } from '../stores/useCharacterInventoryStore';
 import { useSystemInventoryStore } from '../stores/useSystemInventoryStore';
+import type { Item } from '../types';
 import { discoverNpcJobOpeningCandidates } from '../domain/npcJobSearchRules';
 import type { NpcJobSearchResult } from '../domain/npcJobSearchRules';
 
@@ -25,10 +26,10 @@ export function discoverNpcJobOpenings(characterId: string): NpcJobSearchResult 
   const systemInventory = useSystemInventoryStore.getState().inventory;
   const ownerBag = characterId === characterState.protagonistId
     ? inventory : (characterInventories[characterId] || []);
-  const ownerEquipment = Object.values(matches[0].equipment || {}).filter(item => !!item);
+  const ownerEquipment = Object.values(matches[0].equipment || {}).filter((item): item is Item => !!item);
   const allItems = [
     ...inventory, ...Object.values(characterInventories).flat(), ...systemInventory,
-    ...characters.flatMap(row => Object.values(row.equipment || {}).filter(item => !!item)),
+    ...characters.flatMap(row => Object.values(row.equipment || {}).filter((item): item is Item => !!item)),
   ];
   return discoverNpcJobOpeningCandidates({
     character: matches[0], countries: world.countries, characters,
