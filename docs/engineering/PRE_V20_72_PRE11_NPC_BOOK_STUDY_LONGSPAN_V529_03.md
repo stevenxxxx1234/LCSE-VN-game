@@ -17,7 +17,7 @@
 
 ## Fixture and verified contract
 
-- One female NPC owns exactly one ordinary Tier-1 technique book in her Character inventory; the book defines one ordinary main-cultivation technique. The protagonist is a separate male Character.
+- One female NPC owns exactly one ordinary Tier-1 technique book in her Character inventory; the book defines one ordinary Tier-1 movement technique (`technique/身法`), not a main-cultivation or spirit-practice method. The protagonist is a separate male Character.
 - The NPC's existing low-priority observation goal is preserved; deterministic NPC goal arbitration selects the higher-priority owned-book study goal. The fixture uses a zero-tier enlightenment-aptitude placeholder to keep the independent insight branch out of this focused unit, and `身法` does not enter the cultivation/spirit practice slot. These are test-scope controls, not changes to production eligibility rules.
 - 360-day game-calendar cruise: exactly one production book-study invocation, one unique learning-memory receipt, one completed WorldTick task.
 - 3,600-day game-calendar cruise: exactly one production book-study invocation, one unique learning-memory receipt, one completed WorldTick task.

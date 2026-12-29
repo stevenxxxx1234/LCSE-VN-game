@@ -6,12 +6,12 @@
 
 - 仓库：`stevenxxxx1234/LCSE-VN-game`
 - 开发分支：`feature/pre-01-02-technique-progression`
-- 本次完整集成代码验证 HEAD：`4acfc91073eb188f45aad26667d7419b69bbe95df581086cf99f237f5285c30f`
-- 该代码验证检查点的仓库 API `pushed_at`：`2026-12-28T23:24:10Z`
-- 最近完整成功验证：Run #1396 / 52407873783: success, 176/176 steps, 0 failures, 0 skipped; tested source HEAD 4acfc91073eb188f45aad26667d7419b69bbe95df581086cf99f237f5285c30f.
-- Run #1396 完成全仓 TypeScript 检查、生产构建、V492 Job Profile Tool possession candidate gate、V514-03 Course Tool enrollment evidence、RES-07-A/B/C/E、既有 PRE-01—PRE-12、NPC、双模式和持久化回归；V514-03 同时覆盖 RES-07-D，V492 同时覆盖 RES-07-F。
+- 最新完整集成代码验证 HEAD：`acbb291ed5996c24fe97698ced60d470bb7727cf87c1e72ff59da40454ebccbc`
+- 该代码验证检查点的仓库 API `pushed_at`：`2026-12-29T05:00:00Z`
+- 最近完整成功验证：Run #1416 / `52452976415`: success, 176/176 steps, 0 failures, 0 skipped; tested source HEAD `acbb291ed5996c24fe97698ced60d470bb7727cf87c1e72ff59da40454ebccbc`.
+- Run #1416 完成全仓 TypeScript 检查、生产构建、V492 Job Profile Tool possession candidate gate（step 116，RES-07-G）、V514-03 Course Offering mutation and Facility fail-closed evidence（step 143，RES-08-A）、V525-01 structural slot invariant（step 33）、PRE-11/V529-03 360/3,600-day NPC book-study integration（step 136）、既有 PRE-01—PRE-12、NPC、双模式和持久化回归；V514-03 同时覆盖 RES-07-D，V492 同时覆盖 RES-07-F。
 - V521 与 RES-06 的历史闭合证据仍保留在后续章节；本次 Run #1396 在同一完整工作流中再次回归。
-- 本次交叉核对和单元索引随后只同步 CI 已验证的工程状态，不改变上述生产代码；若后续代码变更，必须以新的实时分支 HEAD 和新 CI 运行重新建立验证基线。
+- Run #1416 之后的分支提交仅同步工程报告/交叉核对文本，没有改动已验证的生产代码或测试；因此代码验证基线仍为 `acbb291e…`。若后续代码或测试发生变更，必须以新的实时分支 HEAD 和新 CI 运行重新建立验证基线。
 - 本文是 PRE-01—PRE-12 的实时源码交叉核对入口，不是 V20.72.0 前预备工程阶段验收；不得把单元 CI 通过误写为整个 PRE 阶段已完成。
 
 ## 2. 状态定义
