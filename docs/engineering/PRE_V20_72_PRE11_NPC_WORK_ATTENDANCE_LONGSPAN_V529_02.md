@@ -38,7 +38,7 @@ The 3,600-day integration also retained V529-01's salary, income, cultivation an
 - AI profile calls remain 0 in this fixture; followed-NPC profile consolidation is not covered.
 - Archive persistence is still an adapter, not real IndexedDB; browser save/reload and cross-store archive recovery remain open.
 - The full transaction wrapper is still a deterministic adapter here; V503 remains the separate real TurnTransaction rollback/recovery unit.
-- Calendar-summary mismatch remains open: the 360-day game calendar produces 0 annual summaries at 360 days and 9 annual / 0 decade summaries at 3,600 days under the existing 365-day `CHARACTER_PROFILE_POLICY_V1` period. This is not silently redefined by V529-02.
+- Calendar semantics are an intentional dual convention: Story Cruise/GameScreen use a simplified 360-day game-calendar year; `CHARACTER_PROFILE_POLICY_V1` and lifespan progression use a 365-day framework year. Therefore 3,600 days are ten game-calendar years but only nine complete framework-year periods, so 9 annual / 0 decade summaries are expected. V332 verifies 10 annual / 1 decade summary at 10 × 365 days. Do not alter either mature policy without an explicit requirement; a game-calendar decade summary, if later required, must be a distinct summary kind.
 
 ## Validation
 
