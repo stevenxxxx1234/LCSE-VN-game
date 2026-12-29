@@ -311,6 +311,12 @@ function createHarness(label) {
         entityVersion: (Number(currentRow.entityVersion) || 0) + 1,
       };
       h.characters[index] = next;
+      for (const entry of next.activityTimeline?.entries || []) {
+        if (entry.sourceRef?.startsWith('npc-social:')) h.socialTimelineReceiptIds.add(entry.sourceRef);
+      }
+      for (const memory of next.npcAgent?.memories || []) {
+        if (memory.id?.startsWith('memory:npc-social:')) h.socialMemoryIds.add(memory.id);
+      }
       return next;
     },
   };
