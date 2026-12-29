@@ -240,13 +240,21 @@ function materializeEnrollmentEvidence(world: WorldState, characters: Character[
       return { unknown: ['PROFESSION_TOOL_EVIDENCE_UNAVAILABLE:' + (error instanceof Error ? error.message : String(error))] };
     }
   }
-  // Facility access remains UNKNOWN until a Character-bound access evidence source exists.
+  // No facility claim is emitted here; enrollmentEligibility rejects non-empty facility references above.
   return { evidence, currentCareerGrade: progression?.currentCareerGrade };
 }
 function enrollmentEligibility(world: WorldState, characters: Character[], character: Character,
   course: CourseDefinition, profession: NonNullable<ProfessionDefinition>, offering: Offering, nowWorldHours: number):
   { status: 'ELIGIBLE' | 'BLOCKED' | 'UNKNOWN'; reasons: string[]; evidence?: EnrollmentEvidence; currentCareerGrade?: number } {
   if (!character.characterId || !character.lifeStatus) return { status: 'UNKNOWN', reasons: ['CHARACTER_LIFE_STATUS_OR_ID_UNKNOWN'] };
+  if (!Array.isArray(offering.facilityIds)) {
+    return { status: 'UNKNOWN', reasons: ['FACILITY_REFERENCE_SNAPSHOT_UNKNOWN'] };
+  }
+  if (offering.facilityIds.length > 0) {
+    // A blueprint reference is not proof of a physical instance or this Character's access right.
+    // Until Spatial Graph/Facility instances and Character-bound access evidence exist, do not enroll.
+    return { status: 'UNKNOWN', reasons: ['FACILITY_ACCESS_EVIDENCE_NOT_MATERIALIZED'] };
+  }
   const materialized = materializeEnrollmentEvidence(world, characters, character, course, profession, nowWorldHours);
   if ('unknown' in materialized) return { status: 'UNKNOWN', reasons: materialized.unknown };
   const eligibility = evaluateProfessionCourseEnrollmentEligibilityV1({

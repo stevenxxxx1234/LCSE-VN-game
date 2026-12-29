@@ -499,3 +499,13 @@
 - Existing NPC application semantics are preserved: application records intent only; no vacancy reservation, fee, membership or employment is created.
 - Dedicated additions to the existing V492 test cover missing evidence, other-owner evidence and applicant-owned physical Tool evidence. No duplicate test runner is introduced; the existing V492 npm/CI step is extended to compile and execute the domain search gate.
 - **Status: IMPLEMENTED; CI pending** at this commit. Facility access and non-portable workstation/software Tool kinds remain UNKNOWN pending the later physical Facility/Spatial Graph and license evidence models. Autonomous NPC Tool acquisition/binding remains a separate future unit.
+
+
+## 49. PRE-09/RES-08-A — Facility blueprint cannot substitute for Character access evidence (2026-12-29)
+
+- Unit identity: `PRE-09/RES-08-A`; distinct from V482/V483 blueprint catalog/persistence and RES-07 physical portable Tool binding.
+- Course Offering enrollment now fails closed with `UNKNOWN / FACILITY_ACCESS_EVIDENCE_NOT_MATERIALIZED` whenever the persisted Offering contains one or more Facility blueprint IDs. A malformed/missing Facility reference array also remains UNKNOWN.
+- The check occurs before authoritative command submission, so no enrollment, course state mutation or evidence receipt is written.
+- The existing no-facility/remote Offering path remains unchanged. This is not a physical Facility implementation and does not fabricate a building, location, owner, operator, availability or access right.
+- The V514-03 service test injects a blueprint-only Facility reference into an existing Offering, verifies UNKNOWN and verifies the command count is unchanged, then restores the original state and continues the existing positive course lifecycle tests.
+- **Status: IMPLEMENTED; CI pending** at this commit. Physical Facility instances and Character-bound access evidence remain deferred to the V20.74 Spatial Graph dependency.

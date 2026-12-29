@@ -136,6 +136,19 @@ const createInput={requestId:'request.create.v514-03',actorCharacterId:instructo
   enrollmentOpenAtWorldHours:2,enrollmentCloseAtWorldHours:4,instructorCharacterIds:[instructorId],
   facilityIds:[],sessions:[{sessionId:'session.v514-03',scheduledStartWorldHours:5,scheduledEndWorldHours:15}]};
 assert.equal((await service.createProfessionCourseOfferingAuthoritativelyV1(createInput)).status,'CREATED');
+// A Facility Blueprint ID in a persisted Offering is not a physical Facility instance,
+// and cannot be used as a Character access entitlement.
+const facilityBaselineState=worldState.professionCourseOfferingState;
+worldState={...worldState,professionCourseOfferingState:{...facilityBaselineState,
+  offerings:facilityBaselineState.offerings.map(row=>row.offeringId==='offering.v514-03'
+    ?{...row,facilityIds:['facility.blueprint.without-instance.v514-03']} : row)}};
+const beforeFacilityAttempt=commands.length;
+const facilityUnknown=await service.enrollCharacterInProfessionCourseOfferingV1({
+  requestId:'request.enroll.facility-unknown.v514-03',characterId:student2Id,offeringId:'offering.v514-03'});
+assert.equal(facilityUnknown.status,'UNKNOWN');
+assert.ok(facilityUnknown.reasons.includes('FACILITY_ACCESS_EVIDENCE_NOT_MATERIALIZED'));
+assert.equal(commands.length,beforeFacilityAttempt,'blueprint-only Facility references cannot commit enrollment');
+worldState={...worldState,professionCourseOfferingState:facilityBaselineState};
 const unqualifiedInstructorId='char_unqualified_v514_03';
 characters.push({characterId:unqualifiedInstructorId,lifeStatus:'alive',professionQualificationCredentials:[]});
 const offeringCountBeforeRejectedInstructor=worldState.professionCourseOfferingState.offerings.length;
