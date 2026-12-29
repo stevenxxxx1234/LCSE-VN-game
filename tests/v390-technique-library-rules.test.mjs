@@ -159,7 +159,7 @@ const physicalBurstRuntime = {
   effectScope: burst.effectScope, femaleOnly: burst.femaleOnly,
   dualCultivation: burst.dualCultivation, femaleNpcOnly: burst.femaleNpcOnly,
   minimumAptitudeTier: burst.minimumAptitudeTier ?? 1,
-  elementalAffinity: [], effectProfile: { ...burst.effectProfile },
+  elementalAffinity: [], effectProfile: { ...burst.effectProfile, combatChannel: 'physical' },
 };
 assert.equal(library.resolveAndValidateTechniqueAbilityReference([burst], physicalBurstRuntime), burst,
   'physical channel-only runtime ability must match its immutable definition');
@@ -180,7 +180,7 @@ const elementalKillingRuntime = {
   effectMode: elementalKilling.effectMode, effectScope: elementalKilling.effectScope,
   femaleOnly: elementalKilling.femaleOnly, dualCultivation: elementalKilling.dualCultivation,
   femaleNpcOnly: elementalKilling.femaleNpcOnly, minimumAptitudeTier: elementalKilling.minimumAptitudeTier ?? 1,
-  elementalAffinity: ['火'], effectProfile: { ...elementalKilling.effectProfile },
+  elementalAffinity: ['火'], effectProfile: { ...elementalKilling.effectProfile, combatChannel: 'elemental_energy' },
 };
 assert.equal(library.resolveAndValidateTechniqueAbilityReference([elementalKilling], elementalKillingRuntime), elementalKilling,
   'elemental-energy channel-only runtime ability must project to legacy energy damageMode');
