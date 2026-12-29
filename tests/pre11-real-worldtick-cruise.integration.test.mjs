@@ -147,14 +147,14 @@ function createHarness(label) {
   femaleNpc.location = { countryName: '东洲', cityName: '临江城' };
   femaleNpc.skills = [{
     id: 'skill_pre11_tailor01', name: '裁缝', type: '生活', tier: 1, subTier: 1, currentEP: 0,
-    category: 'life_profession', subCategory: '服装制作',
+    category: 'life_profession', subCategory: '制造与工艺',
   }];
   femaleNpc.professions = [{
     id: 'profession_pre11_craft01', professionId: 'profession_pre11_craft01',
     name: '工匠', professionName: '工匠', tier: 1, annualSalary: 600,
     employerFactionId: 'faction_pre11_employer01', employerName: '长风工坊',
     jobOpeningId: 'opening_pre11_craft01', linkedSkillId: 'skill_pre11_tailor01',
-    linkedSkillCategory: 'life_profession', linkedSkillSubCategory: '服装制作',
+    linkedSkillCategory: 'life_profession', linkedSkillSubCategory: '制造与工艺',
     contractStatus: 'active', salaryLastSettledAtHours: 0, salaryFractionalRemainder: 0,
     schedule: { blocks: [{
       daysOfWeek: [0, 1, 2, 3, 4, 5, 6], startHour: 0, endHour: 23, activity: '工作',
@@ -164,7 +164,7 @@ function createHarness(label) {
 
   const h = {
     label, protagonistId, femaleNpcId, characters: [protagonist, femaleNpc],
-    workAttendanceReceiptIds: new Set(),
+    workAttendanceReceiptIds: new Set(), workShiftInvocations: [],
     archiveSegments: [], worldAdvanceCount: 0, worldAdvanceCommandIds: [],
     relationshipSyncCount: 0, flushCount: 0, aiCruiseCalls: 0,
     aiProfileCalls: 0, beginCount: 0, commitCount: 0, rollbackCount: 0,
@@ -493,7 +493,14 @@ Module._load = function patchedLoad(request, parent, isMain) {
 };
 
 const require = createRequire(import.meta.url);
-serviceModules['./abilityService'] = require('../.test-build/pre11-abilityService.cjs');
+const productionAbilityService = require('../.test-build/pre11-abilityService.cjs');
+serviceModules['./abilityService'] = {
+  ...productionAbilityService,
+  async executeNpcWorkShiftDuringWorldTick(input) {
+    current.workShiftInvocations.push({ worldTimeHours: input.worldTimeHours, contractId: input.contract.contractId });
+    return productionAbilityService.executeNpcWorkShiftDuringWorldTick(input);
+  },
+};
 const { handleStoryCruiseAction } = require('../.test-build/pre11-actionHandler.cjs');
 
 const originalSetTimeout = globalThis.setTimeout;
@@ -533,6 +540,10 @@ async function runCruiseScenario(days, label) {
     `${label} cruise narrative generation must occur once for the requested span`);
   assert.equal(current.workAttendanceReceiptIds.size, days,
     `${label} real NPC work executor must persist one unique attendance receipt per daily scheduled shift`);
+  assert.equal(current.workShiftInvocations.length, days,
+    `${label} actionHandler must invoke the production NPC work executor once per daily scheduled shift`);
+  assert.equal(new Set(current.workShiftInvocations.map(row => row.contractId)).size, days,
+    `${label} every scheduled NPC work shift must retain a distinct shift identity`);
   assert.equal(current.beginCount, 1);
   assert.equal(current.commitCount, 1);
   assert.equal(current.rollbackCount, 0);
@@ -586,6 +597,7 @@ async function runCruiseScenario(days, label) {
     decadeSummaryCount: decadeSummaries.length,
     aiProfileCalls: current.aiProfileCalls,
     npcWorkAttendanceReceipts: current.workAttendanceReceiptIds.size,
+    npcWorkShiftInvocations: current.workShiftInvocations.length,
     archiveSegments: current.archiveSegments.length,
     transactionCommits: current.commitCount,
   }));
