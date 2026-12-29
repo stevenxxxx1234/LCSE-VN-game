@@ -838,13 +838,23 @@ async function runCruiseScenario(days, label) {
     const definition = current.worldState.techniqueLibrary.find(row => row.definitionId === skill.definitionId
       && row.definitionVersion === skill.definitionVersion);
     assert.ok(definition, `${label} every active combat insight must retain its immutable definition`);
-    const expectedChannel = skill.damageMode === 'physical' ? 'physical'
-      : skill.damageMode === 'energy' ? 'pure_energy'
-        : skill.damageMode === 'dual' ? 'hybrid'
-          : skill.damageMode === 'mental' || skill.category === 'spirit_technique' && skill.subCategory === '精神攻击'
-            ? 'mental' : 'utility';
+    const explicitRuntimeChannel = typeof skill.effectProfile?.combatChannel === 'string'
+      ? skill.effectProfile.combatChannel : undefined;
+    const expectedChannel = explicitRuntimeChannel
+      || (skill.damageMode === 'physical' ? 'physical'
+        : skill.damageMode === 'energy' ? 'pure_energy'
+          : skill.damageMode === 'dual' ? 'hybrid'
+            : skill.category === 'spirit_technique' && skill.subCategory === '精神攻击'
+              ? 'mental' : 'utility');
     assert.equal(definition.combatChannel, expectedChannel,
-      `${label} definition channel must be derived from the ability's exact legacy damageMode`);
+      `${label} definition channel must preserve explicit runtime channel, legacy damage-mode projection, or typed mental-attack semantics`);
+    if (skill.damageMode === 'physical') assert.equal(definition.damageMode, 'physical');
+    if (skill.damageMode === 'energy') assert.equal(definition.damageMode, 'energy');
+    if (skill.damageMode === 'dual') assert.equal(definition.damageMode, 'hybrid');
+    if (skill.category === 'spirit_technique' && skill.subCategory === '精神攻击') {
+      assert.equal(definition.damageMode, 'mental');
+      assert.equal(definition.combatChannel, 'mental');
+    }
   }
   assert.ok(current.insightInvocations.every(row => row.actorCharacterId === current.insightNpcId),
     `${label} only the intended eligible NPC may execute this insight fixture`);
