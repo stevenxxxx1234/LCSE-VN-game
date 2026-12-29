@@ -532,7 +532,7 @@ const npcBookStudyItem = {
   grade: { name: '一阶普通', tier: 1, rarityTier: 1 }, stats: {}, value: 10,
   effects: { abilityDefinition: {
     id: 'technique:pre11-npc-book-study01', name: '入门主修心法', description: '用于验证 NPC 已有书籍研修的基础心法。',
-    category: 'technique', subCategory: '主修心法',
+    category: 'technique', subCategory: '身法',
   } },
 };
 const productionAbilityService = require('../.test-build/pre11-abilityService.cjs');
