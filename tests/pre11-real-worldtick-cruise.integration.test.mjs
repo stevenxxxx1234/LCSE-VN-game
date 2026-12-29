@@ -92,7 +92,7 @@ function createCharacter({
       spirit: { tier: 1, subTier: 1, name: '灵识一层' },
       cultivationAptitude: { tier: 5 },
       spiritAptitude: { tier: 5 },
-      // No enlightenment aptitude is materialized in this focused fixture; this suppresses the independent insight-goal branch so the owned-book study task is the selected NPC action.
+      // The zero-tier enlightenment aptitude suppresses the independent insight-goal branch in this focused fixture; the owned book declares no minimum-aptitude gate.
       enlightenmentAptitude: { tier: 0 },
       strengthAptitude: { tier: 5 },
       agilityAptitude: { tier: 5 },
