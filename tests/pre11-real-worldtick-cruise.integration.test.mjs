@@ -56,7 +56,7 @@ let transactionSequence = 0;
 
 function createCharacter({
   characterId, name, gender, annualSalary, annualIncome = 0,
-  affinities = [], npcAgent, preferencesText = '', age = 20,
+  affinities = [], npcAgent, preferencesText = '', age = 20, enlightenmentAptitudeTier = 0,
 }) {
   return {
     characterId, entityVersion: 1, name, gender, lifeStatus: 'alive',
@@ -93,7 +93,7 @@ function createCharacter({
       cultivationAptitude: { tier: 5 },
       spiritAptitude: { tier: 5 },
       // The zero-tier enlightenment aptitude suppresses the independent insight-goal branch in this focused fixture; the owned book declares no minimum-aptitude gate.
-      enlightenmentAptitude: { tier: 0 },
+      enlightenmentAptitude: { tier: enlightenmentAptitudeTier },
       strengthAptitude: { tier: 5 },
       agilityAptitude: { tier: 5 },
       constitutionAptitude: { tier: 5 },
@@ -161,6 +161,12 @@ function createHarness(label) {
     },
   });
 
+  const insightNpcId = 'char_pre11_insight_npc01';
+  const insightNpc = createCharacter({
+    characterId: insightNpcId, name: '悟道NPC丙', gender: '男性', age: 24,
+    enlightenmentAptitudeTier: 4,
+  });
+
   // This long-span acceptance also exercises the real V20.71 work-attendance
   // service through the production WorldTick path. One valid shift exists each day;
   // attendance must never imply production output or wage settlement.
@@ -183,9 +189,10 @@ function createHarness(label) {
   }];
 
   const h = {
-    label, protagonistId, femaleNpcId, characters: [protagonist, femaleNpc],
+    label, protagonistId, femaleNpcId, insightNpcId, characters: [protagonist, femaleNpc, insightNpc],
     workAttendanceReceiptIds: new Set(), workShiftInvocations: [],
     bookStudyInvocations: [], bookStudyMemoryIds: new Set(),
+    insightInvocations: [], insightResults: [], insightMemoryIds: new Set(),
     archiveSegments: [], worldAdvanceCount: 0, worldAdvanceCommandIds: [],
     relationshipSyncCount: 0, flushCount: 0, aiCruiseCalls: 0,
     aiProfileCalls: 0, beginCount: 0, commitCount: 0, rollbackCount: 0,
@@ -415,6 +422,7 @@ const ecsManager = {
     for (const memory of next.npcAgent?.memories || []) {
       if (memory.id?.startsWith('memory:npc-work-shift:')) current.workAttendanceReceiptIds.add(memory.id);
       if (memory.id?.startsWith('memory:npc-book-study:')) current.bookStudyMemoryIds.add(memory.id);
+      if (memory.id?.startsWith('memory:npc-insight:')) current.insightMemoryIds.add(memory.id);
     }
     return next;
   },
@@ -550,6 +558,12 @@ serviceModules['./abilityService'] = {
     current.bookStudyInvocations.push({ worldTimeHours: input.worldTimeHours, taskId: input.taskId, bookId: input.contract.bookId });
     return productionAbilityService.executeNpcBookStudyDuringWorldTick(input);
   },
+  async executeNpcInsightDuringWorldTick(input) {
+    current.insightInvocations.push({ worldTimeHours: input.worldTimeHours, taskId: input.taskId, actorCharacterId: input.characterId });
+    const result = await productionAbilityService.executeNpcInsightDuringWorldTick(input);
+    current.insightResults.push({ taskId: input.taskId, abilityId: result.ability.id, learningSourceId: result.learningSourceId });
+    return result;
+  },
 };
 const { handleStoryCruiseAction } = require('../.test-build/pre11-actionHandler.cjs');
 
@@ -596,6 +610,14 @@ async function runCruiseScenario(days, label) {
     `${label} every scheduled NPC work shift must retain a distinct shift identity`);
   assert.equal(current.bookStudyInvocations.length, 1,
     `${label} the NPC's already-owned technique book must be studied once through the production task executor`);
+  assert.ok(current.insightInvocations.length > 0,
+    `${label} an eligible NPC must complete at least one production insight task through the real WorldTick scheduler`);
+  assert.equal(new Set(current.insightInvocations.map(row => row.taskId)).size, current.insightInvocations.length,
+    `${label} production insight task identities must be unique`);
+  assert.equal(current.insightMemoryIds.size, current.insightInvocations.length,
+    `${label} every production insight must append one authoritative learning memory`);
+  assert.equal(current.insightResults.length, current.insightInvocations.length,
+    `${label} every scheduled insight must return an authoritative ability result`);
   assert.equal(current.bookStudyMemoryIds.size, 1,
     `${label} successful book study must append one authoritative NPC learning memory`);
   const bookStudyTaskRows = current.worldState.worldTickRuntime.tasks.filter(task => task.taskType === 'npc.book-study.execute');
@@ -617,6 +639,16 @@ async function runCruiseScenario(days, label) {
   assert.ok(learnedBookAbility.learningSources.some(row => row.kind === 'book' && row.sourceId === npcBookStudyItem.id));
   assert.equal(current.characterInventoryState.inventories[current.femaleNpcId].filter(row => row.id === npcBookStudyItem.id).length, 1,
     `${label} the book is evidence and remains owned; NPC study must not consume it`);
+  const insightNpc = current.characters.find(row => row.characterId === current.insightNpcId);
+  const insightAbilities = current.insightResults.map(row => insightNpc.skills.find(skill => skill.id === row.abilityId));
+  assert.ok(insightAbilities.every(Boolean), `${label} every insight-created ability must remain in the authoritative NPC skill state`);
+  assert.ok(insightAbilities.every(skill => skill.source === '悟道'
+    && skill.learningSources.some(source => source.kind === 'enlightenment' && source.sourceId === skill.id)),
+  `${label} each learned ability must retain its exact enlightenment provenance`);
+  assert.ok(insightAbilities.every(skill => skill.femaleOnly !== true && skill.femaleNpcOnly !== true && skill.dualCultivation !== true),
+    `${label} a male NPC must never receive a female-only or dual-cultivation insight ability`);
+  assert.equal(new Set(current.insightResults.map(row => row.abilityId)).size, current.insightResults.length,
+    `${label} insight must not create duplicate ability identities`);
   const employer = current.worldState.countries[0].factions[0];
   const salaryPeriods = Math.floor(days / 30);
   const protagonistSalary = salaryPeriods * 100;
@@ -663,6 +695,9 @@ async function runCruiseScenario(days, label) {
     npcWorkShiftInvocations: current.workShiftInvocations.length,
     npcBookStudyInvocations: current.bookStudyInvocations.length,
     npcBookStudyMemoryReceipts: current.bookStudyMemoryIds.size,
+    npcInsightInvocations: current.insightInvocations.length,
+    npcInsightMemoryReceipts: current.insightMemoryIds.size,
+    npcInsightAbilities: current.insightResults.length,
     archiveSegments: current.archiveSegments.length,
     transactionCommits: current.commitCount,
   }));
@@ -688,3 +723,4 @@ Module._load = originalLoad;
 console.log('PRE-11/V529-01 real 1-year/10-year cruise world-tick integration — PASS');
 console.log('PRE-11/V529-02 real NPC work-attendance service integration across every daily cruise Tick — PASS');
 console.log('PRE-11/V529-03 real NPC owned-book study service and WorldTick task lifecycle in 1-year/10-year cruise — PASS');
+console.log('PRE-11/V529-04 real NPC insight service, task lifecycle, provenance and male female-only exclusion in 1-year/10-year cruise — PASS');
