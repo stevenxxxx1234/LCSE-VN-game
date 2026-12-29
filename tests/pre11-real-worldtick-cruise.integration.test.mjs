@@ -6,6 +6,14 @@ import esbuild from 'esbuild';
 
 mkdirSync('.test-build', { recursive: true });
 await esbuild.build({
+  entryPoints: ['services/abilityService.ts'],
+  bundle: true,
+  platform: 'node',
+  format: 'cjs',
+  outfile: '.test-build/pre11-abilityService.cjs',
+  external: ['../stores/*', './authoritativeMutation', './ecsManager', './authoritativeRelationshipService', './actionHandler'],
+});
+await esbuild.build({
   entryPoints: ['services/actionHandler.ts'],
   bundle: true,
   platform: 'node',
@@ -132,8 +140,30 @@ function createHarness(label) {
     },
   });
 
+  // This long-span acceptance also exercises the real V20.71 work-attendance
+  // service through the production WorldTick path. One valid shift exists each day;
+  // attendance must never imply production output or wage settlement.
+  femaleNpc.location = { countryName: '东洲', cityName: '临江城' };
+  femaleNpc.skills = [{
+    id: 'skill_pre11_tailor01', name: '裁缝', type: '生活', tier: 1, subTier: 1, currentEP: 0,
+    category: 'life_profession', subCategory: '服装制作',
+  }];
+  femaleNpc.professions = [{
+    id: 'profession_pre11_craft01', professionId: 'profession_pre11_craft01',
+    name: '工匠', professionName: '工匠', tier: 1, annualSalary: 600,
+    employerFactionId: 'faction_pre11_employer01', employerName: '长风工坊',
+    jobOpeningId: 'opening_pre11_craft01', linkedSkillId: 'skill_pre11_tailor01',
+    linkedSkillCategory: 'life_profession', linkedSkillSubCategory: '服装制作',
+    contractStatus: 'active', salaryLastSettledAtHours: 0, salaryFractionalRemainder: 0,
+    schedule: { blocks: [{
+      daysOfWeek: [0, 1, 2, 3, 4, 5, 6], startHour: 0, endHour: 23, activity: '工作',
+      location: { countryName: '东洲', cityName: '临江城' },
+    }] },
+  }];
+
   const h = {
     label, protagonistId, femaleNpcId, characters: [protagonist, femaleNpc],
+    workAttendanceReceiptIds: new Set(),
     archiveSegments: [], worldAdvanceCount: 0, worldAdvanceCommandIds: [],
     relationshipSyncCount: 0, flushCount: 0, aiCruiseCalls: 0,
     aiProfileCalls: 0, beginCount: 0, commitCount: 0, rollbackCount: 0,
@@ -157,6 +187,7 @@ function createHarness(label) {
 
   h.characterState = {
     get characters() { return h.characters; },
+    version: 0,
     protagonistId,
     getAllCharacters: () => h.characters.slice(),
     getProtagonist: () => h.characters.find(row => row.characterId === protagonistId) || null,
@@ -250,7 +281,13 @@ function createHarness(label) {
 }
 
 const useGameStore = { getState: () => current.gameState };
-const useCharacterStore = { getState: () => current.characterState };
+const useCharacterStore = {
+  getState: () => current.characterState,
+  setState(updater) {
+    const patch = typeof updater === 'function' ? updater(current.characterState) : updater;
+    Object.assign(current.characterState, patch || {});
+  },
+};
 const useWorldStore = { getState: () => current.worldState };
 const useRelationStore = { getState: () => current.relationState };
 const useSettingsStore = { getState: () => current.settingsState };
@@ -336,7 +373,24 @@ const storyArchiveRepository = {
   async getStoryArchiveEntriesByCharacter() { return []; },
 };
 
+const ecsManager = {
+  getComponent(identifier) {
+    return current.characters.find(row => row.characterId === identifier || row.name === identifier) || null;
+  },
+  updateComponent(identifier, _componentName, next) {
+    const index = current.characters.findIndex(row => row.characterId === identifier || row.name === identifier);
+    if (index < 0) throw new Error(`PRE-11 ECS adapter cannot resolve character: ${identifier}`);
+    current.characters[index] = next;
+    for (const memory of next.npcAgent?.memories || []) {
+      if (memory.id?.startsWith('memory:npc-work-shift:')) current.workAttendanceReceiptIds.add(memory.id);
+    }
+    return next;
+  },
+};
+
 const serviceModules = {
+  './ecsManager': { ecsManager },
+  './authoritativeRelationshipService': { markCharactersAsMet: noop },
   './turnTransaction': {
     async beginTurnTransaction() {
       if (activeTransactionId) throw new Error('PRE-11 test transaction already active');
@@ -438,6 +492,7 @@ Module._load = function patchedLoad(request, parent, isMain) {
 };
 
 const require = createRequire(import.meta.url);
+serviceModules['./abilityService'] = require('../.test-build/pre11-abilityService.cjs');
 const { handleStoryCruiseAction } = require('../.test-build/pre11-actionHandler.cjs');
 
 const originalSetTimeout = globalThis.setTimeout;
@@ -475,6 +530,8 @@ async function runCruiseScenario(days, label) {
     `${label} cruise world.advance command IDs must be unique per daily slice`);
   assert.equal(current.aiCruiseCalls, 1,
     `${label} cruise narrative generation must occur once for the requested span`);
+  assert.equal(current.workAttendanceReceiptIds.size, days,
+    `${label} real NPC work executor must persist one unique attendance receipt per daily scheduled shift`);
   assert.equal(current.beginCount, 1);
   assert.equal(current.commitCount, 1);
   assert.equal(current.rollbackCount, 0);
@@ -527,6 +584,7 @@ async function runCruiseScenario(days, label) {
     annualSummaryCount: annualSummaries.length,
     decadeSummaryCount: decadeSummaries.length,
     aiProfileCalls: current.aiProfileCalls,
+    npcWorkAttendanceReceipts: current.workAttendanceReceiptIds.size,
     archiveSegments: current.archiveSegments.length,
     transactionCommits: current.commitCount,
   }));
@@ -550,3 +608,4 @@ assert.ok(tenYears.annualSummaryCount >= oneYear.annualSummaryCount,
 globalThis.setTimeout = originalSetTimeout;
 Module._load = originalLoad;
 console.log('PRE-11/V529-01 real 1-year/10-year cruise world-tick integration — PASS');
+console.log('PRE-11/V529-02 real NPC work-attendance service integration across every daily cruise Tick — PASS');
