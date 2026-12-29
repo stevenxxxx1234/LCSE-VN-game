@@ -521,3 +521,14 @@
 - Run #1416 / `52452976415`, commit `acbb291ed5996c24fe97698ced60d470bb7727cf87c1e72ff59da40454ebccbc`: **176/176 successful, 0 failures, 0 skipped**; step 136 PASS.
 - **Status: CLOSED / CI_VERIFIED for V529-03 only.** PRE-11 remains OPEN for NPC insight/practice/social service execution, autonomous job search/application, AI profile consolidation and real browser/IndexedDB archive recovery.
 - Detailed report: `PRE_V20_72_PRE11_NPC_BOOK_STUDY_LONGSPAN_V529_03.md`.
+
+
+## 51. PRE-11/V529-05 — Production NPC practice in long-span Cruise (2026-12-29)
+
+- Unit: `PRE-11/V529-05`; extends V529-01/02/03/04 without duplicating V337 practice rules/task lifecycle or V339 scheduler boundary tests.
+- The existing 360-day and 3,600-day Cruise integration now loads the production `executeNpcPracticeDuringWorldTick` service. A male NPC starts with one already-known, ordinary V2 main-heart method that is inactive and trainable; the real scheduler must select the practice goal, enqueue a stable task, and atomically activate/progress that same ability.
+- The test checks unique task IDs, production result readback, one `memory:npc-practice` receipt per action, active-method identity, nonzero progression, and unchanged cultivation/spirit EP inside the practice command. Passive WorldTick EP growth remains separate.
+- No production practice cadence, NPC goal-priority, female-only/dual-cultivation, or player training rule is changed. The practice NPC fixture is separate from the insight, work and book-study actors.
+- Existing `test:pre11-real-worldtick-cruise` runner is extended; no duplicate test runner.
+- **Status: IMPLEMENTED / CI_PENDING.** PRE-11 remains OPEN for social encounter execution, autonomous job search/application, AI profile consolidation and real browser/IndexedDB archive recovery.
+- Detailed report: `PRE_V20_72_PRE11_NPC_PRACTICE_LONGSPAN_V529_05.md`.

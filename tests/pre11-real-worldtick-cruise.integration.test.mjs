@@ -191,6 +191,29 @@ function createHarness(label) {
     }),
   }];
 
+  const practiceNpcId = 'char_pre11_practice_npc01';
+  const practiceNpc = createCharacter({
+    characterId: practiceNpcId, name: '修炼NPC丁', gender: '男性', age: 26,
+    enlightenmentAptitudeTier: 0,
+  });
+  practiceNpc.professions = [{
+    id: 'profession_pre11_practice01', professionId: 'profession_pre11_practice01',
+    name: '研究员', professionName: '研究员', annualSalary: 0, contractStatus: 'active',
+    salaryLastSettledAtHours: 0, salaryFractionalRemainder: 0,
+  }];
+  practiceNpc.skills = [{
+    id: 'skill_pre11_practice_heart01', name: '基础长青心法',
+    category: 'technique', subCategory: '主修心法', tier: 1, subTier: 1,
+    currentEP: 0, qualityTier: 1, proficiency: 0,
+    progressionModelVersion: 2, potentialTier: 3, masteryRealm: 1, creditedUseCount: 0,
+    uses: 0, requiresCultivation: true, source: '书籍',
+    sourceBookIds: [], learningSources: [], elementalAffinity: [],
+    effectMode: 'state', effectScope: 'cultivation',
+    effectProfile: techniqueRules.createTechniqueEffectProfile({
+      category: 'technique', subCategory: '主修心法', tier: 1, qualityTier: 1, proficiency: 0,
+    }),
+  }];
+
   // This long-span acceptance also exercises the real V20.71 work-attendance
   // service through the production WorldTick path. One valid shift exists each day;
   // attendance must never imply production output or wage settlement.
@@ -213,9 +236,10 @@ function createHarness(label) {
   }];
 
   const h = {
-    label, protagonistId, femaleNpcId, insightNpcId, characters: [protagonist, femaleNpc, insightNpc],
+    label, protagonistId, femaleNpcId, insightNpcId, practiceNpcId, characters: [protagonist, femaleNpc, insightNpc, practiceNpc],
     workAttendanceReceiptIds: new Set(), workShiftInvocations: [],
     bookStudyInvocations: [], bookStudyMemoryIds: new Set(),
+    practiceInvocations: [], practiceResults: [], practiceMemoryIds: new Set(),
     insightInvocations: [], insightResults: [], insightMemoryIds: new Set(),
     archiveSegments: [], worldAdvanceCount: 0, worldAdvanceCommandIds: [],
     relationshipSyncCount: 0, flushCount: 0, aiCruiseCalls: 0,
@@ -446,6 +470,7 @@ const ecsManager = {
     for (const memory of next.npcAgent?.memories || []) {
       if (memory.id?.startsWith('memory:npc-work-shift:')) current.workAttendanceReceiptIds.add(memory.id);
       if (memory.id?.startsWith('memory:npc-book-study:')) current.bookStudyMemoryIds.add(memory.id);
+      if (memory.id?.startsWith('memory:npc-practice:')) current.practiceMemoryIds.add(memory.id);
       if (memory.id?.startsWith('memory:npc-insight:')) current.insightMemoryIds.add(memory.id);
     }
     return next;
@@ -583,6 +608,18 @@ serviceModules['./abilityService'] = {
     current.bookStudyInvocations.push({ worldTimeHours: input.worldTimeHours, taskId: input.taskId, bookId: input.contract.bookId });
     return productionAbilityService.executeNpcBookStudyDuringWorldTick(input);
   },
+  async executeNpcPracticeDuringWorldTick(input) {
+    current.practiceInvocations.push({ worldTimeHours: input.worldTimeHours, taskId: input.taskId, abilityId: input.contract.abilityId });
+    const result = await productionAbilityService.executeNpcPracticeDuringWorldTick(input);
+    current.practiceResults.push({
+      taskId: input.taskId, abilityId: result.ability.id, proficiencyAfter: result.ability.proficiency,
+      cultivationEPBefore: result.resultContract.cultivationEPBefore,
+      cultivationEPAfter: result.resultContract.cultivationEPAfter,
+      spiritEPBefore: result.resultContract.spiritEPBefore,
+      spiritEPAfter: result.resultContract.spiritEPAfter,
+    });
+    return result;
+  },
   async executeNpcInsightDuringWorldTick(input) {
     current.insightInvocations.push({ worldTimeHours: input.worldTimeHours, taskId: input.taskId, actorCharacterId: input.characterId });
     const result = await productionAbilityService.executeNpcInsightDuringWorldTick(input);
@@ -649,6 +686,24 @@ async function runCruiseScenario(days, label) {
   const bookStudyTaskRows = current.worldState.worldTickRuntime.tasks.filter(task => task.taskType === 'npc.book-study.execute');
   assert.equal(bookStudyTaskRows.length, 1, `${label} one stable book-study task must be scheduled`);
   assert.equal(bookStudyTaskRows[0].status, 'COMPLETED', `${label} the scheduled book-study task must complete`);
+  const practiceNpc = current.characters.find(row => row.characterId === current.practiceNpcId);
+  assert.ok(current.practiceInvocations.length >= 1,
+    `${label} an NPC with a known trainable main-heart method must execute production practice through WorldTick; goals=${JSON.stringify(practiceNpc?.npcAgent?.goals || [])}; intent=${JSON.stringify(practiceNpc?.npcAgent?.currentIntent || null)}; practiceTasks=${JSON.stringify(current.worldState.worldTickRuntime.tasks.filter(task => task.taskType === 'npc.practice.execute').map(task => ({ status: task.status, errorCode: task.errorCode }))) }`);
+  assert.equal(new Set(current.practiceInvocations.map(row => row.taskId)).size, current.practiceInvocations.length,
+    `${label} production practice task identities must be unique`);
+  assert.equal(current.practiceResults.length, current.practiceInvocations.length,
+    `${label} every production practice invocation must return a verified result`);
+  assert.equal(current.practiceMemoryIds.size, current.practiceInvocations.length,
+    `${label} every production practice action must append one unique authoritative learning memory`);
+  assert.ok(current.practiceResults.every(row => row.cultivationEPBefore === row.cultivationEPAfter
+    && row.spiritEPBefore === row.spiritEPAfter),
+    `${label} practice must not fabricate cultivation/spirit EP gains outside the existing passive-growth path`);
+  const practicedHeart = practiceNpc?.skills.find(skill => skill.id === 'skill_pre11_practice_heart01');
+  assert.ok(practicedHeart, `${label} the practiced method must remain in authoritative Character skills`);
+  assert.equal(practiceNpc?.activeCultivationMethodId, 'skill_pre11_practice_heart01',
+    `${label} the known inactive method must be activated atomically with the first production practice action`);
+  assert.ok(practicedHeart.proficiency > 0 || practicedHeart.tier > 1,
+    `${label} production practice must advance the existing method without learning or fabricating a new ability`);
   assert.equal(current.beginCount, 1);
   assert.equal(current.commitCount, 1);
   assert.equal(current.rollbackCount, 0);
@@ -744,6 +799,8 @@ async function runCruiseScenario(days, label) {
     npcWorkShiftInvocations: current.workShiftInvocations.length,
     npcBookStudyInvocations: current.bookStudyInvocations.length,
     npcBookStudyMemoryReceipts: current.bookStudyMemoryIds.size,
+    npcPracticeInvocations: current.practiceInvocations.length,
+    npcPracticeMemoryReceipts: current.practiceMemoryIds.size,
     npcInsightInvocations: current.insightInvocations.length,
     npcInsightMemoryReceipts: current.insightMemoryIds.size,
     npcInsightAbilities: current.insightResults.length,
@@ -773,3 +830,5 @@ console.log('PRE-11/V529-01 real 1-year/10-year cruise world-tick integration �
 console.log('PRE-11/V529-02 real NPC work-attendance service integration across every daily cruise Tick — PASS');
 console.log('PRE-11/V529-03 real NPC owned-book study service and WorldTick task lifecycle in 1-year/10-year cruise — PASS');
 console.log('PRE-11/V529-04 real NPC insight service, task lifecycle, provenance and male female-only exclusion in 1-year/10-year cruise — PASS');
+
+console.log('PRE-11/V529-05 real NPC practice service, activation and progression evidence across 1-year/10-year Cruise — PASS');
