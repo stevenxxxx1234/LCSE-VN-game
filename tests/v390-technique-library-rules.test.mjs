@@ -146,6 +146,45 @@ assert.throws(() => library.buildTechniqueDefinition({
   potentialTier: 3, qualityTier: 2, createdAtWorldHours: 26,
 }), /TECHNIQUE_TEMPLATE_NOT_REGISTERED/);
 
+// An active-combat AbilityRecord may carry its authoritative channel only in
+// effectProfile (for example a generated Secret Art burst) and omit the legacy
+// damageMode projection. The ability-reference validator must derive the same
+// canonical damageMode from that channel without changing runtime data.
+const physicalBurstRuntime = {
+  definitionId: burst.definitionId, definitionVersion: burst.definitionVersion,
+  name: burst.name, description: burst.description, category: burst.category,
+  subCategory: burst.subCategory, potentialTier: burst.potentialTier,
+  qualityTier: burst.qualityTier, templateId: burst.templateId,
+  templateVersion: burst.templateVersion, effectMode: burst.effectMode,
+  effectScope: burst.effectScope, femaleOnly: burst.femaleOnly,
+  dualCultivation: burst.dualCultivation, femaleNpcOnly: burst.femaleNpcOnly,
+  minimumAptitudeTier: burst.minimumAptitudeTier ?? 1,
+  elementalAffinity: [], effectProfile: { ...burst.effectProfile },
+};
+assert.equal(library.resolveAndValidateTechniqueAbilityReference([burst], physicalBurstRuntime), burst,
+  'physical channel-only runtime ability must match its immutable definition');
+
+const elementalKilling = library.buildTechniqueDefinition({
+  definitionId: 'techdef:killing-channel-only-001',
+  name: '赤焰贯星式', description: '凝聚火元，对目标造成元素能量伤害。',
+  category: 'technique', subCategory: '杀法', potentialTier: 4, qualityTier: 3,
+  damageMode: 'energy', combatChannel: 'elemental_energy', elementalAffinity: ['火'],
+  effectMode: 'active', effectScope: 'combat', createdAtWorldHours: 23,
+});
+const elementalKillingRuntime = {
+  definitionId: elementalKilling.definitionId, definitionVersion: elementalKilling.definitionVersion,
+  name: elementalKilling.name, description: elementalKilling.description,
+  category: elementalKilling.category, subCategory: elementalKilling.subCategory,
+  potentialTier: elementalKilling.potentialTier, qualityTier: elementalKilling.qualityTier,
+  templateId: elementalKilling.templateId, templateVersion: elementalKilling.templateVersion,
+  effectMode: elementalKilling.effectMode, effectScope: elementalKilling.effectScope,
+  femaleOnly: elementalKilling.femaleOnly, dualCultivation: elementalKilling.dualCultivation,
+  femaleNpcOnly: elementalKilling.femaleNpcOnly, minimumAptitudeTier: elementalKilling.minimumAptitudeTier ?? 1,
+  elementalAffinity: ['火'], effectProfile: { ...elementalKilling.effectProfile },
+};
+assert.equal(library.resolveAndValidateTechniqueAbilityReference([elementalKilling], elementalKillingRuntime), elementalKilling,
+  'elemental-energy channel-only runtime ability must project to legacy energy damageMode');
+
 const validationErrors = library.validateTechniqueDefinitionRecord(normalHeart);
 assert.deepEqual(validationErrors, []);
 assert.ok(library.validateTechniqueDefinitionRecord({
