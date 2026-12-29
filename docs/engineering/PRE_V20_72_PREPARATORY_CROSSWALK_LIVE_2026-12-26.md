@@ -509,3 +509,15 @@
 - The existing no-facility/remote Offering path remains unchanged. This is not a physical Facility implementation and does not fabricate a building, location, owner, operator, availability or access right.
 - The V514-03 service test injects a blueprint-only Facility reference into an existing Offering, verifies UNKNOWN and verifies the command count is unchanged, then restores the original state and continues the existing positive course lifecycle tests.
 - **Status: IMPLEMENTED; CI pending** at this commit. Physical Facility instances and Character-bound access evidence remain deferred to the V20.74 Spatial Graph dependency.
+
+
+## 50. PRE-11/V529-03 — Production NPC owned-book study in long-span Cruise (2026-12-29)
+
+- Unit: `PRE-11/V529-03`; extends V529-01/02 and does not duplicate V340/V342 NPC book-study rule/executor tests.
+- The existing 1-year/10-year Cruise integration fixture now carries one already-owned ordinary technique book in the NPC's authoritative Character inventory and executes the production book-study path through production actionHandler, WorldTick task scheduling/runtime transitions and `executeNpcBookStudyDuringWorldTick`.
+- 360-day and 3,600-day runs each perform exactly one production book-study execution and complete one corresponding WorldTick task. The learned ability's `sourceBookIds` and `learningSources` both point to the exact book instance; one NPC learning memory is read back; the original physical book remains in the NPC inventory.
+- The integration now executes the production `enqueueWorldScheduledTask`, `processWorldTickRuntime` and `transitionReadyWorldScheduledTask` rules rather than a no-op task scheduler. Deterministic Store/ECS, outer transaction and archive adapters remain explicit test boundaries.
+- Existing V529-02 work attendance, salary/passive-income, cultivation and relationship assertions remain in the same long-span test.
+- Run #1409 / `52429685216`, commit `325fa1949adfdeca6d728d8296fdeae369b0a33f24a6c5eef30576502c28f8fb`: pending at checkpoint.
+- **Status: IMPLEMENTED; CI pending.** PRE-11 remains OPEN for NPC insight/practice/social service execution, autonomous job search/application, AI profile consolidation and real browser/IndexedDB archive recovery.
+- Detailed report: `PRE_V20_72_PRE11_NPC_BOOK_STUDY_LONGSPAN_V529_03.md`.
