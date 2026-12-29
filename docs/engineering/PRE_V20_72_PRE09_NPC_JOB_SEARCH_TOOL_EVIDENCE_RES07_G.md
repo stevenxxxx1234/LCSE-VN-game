@@ -33,7 +33,9 @@ RES-07-F made the shared Job Profile candidate evaluator capable of checking exa
 
 - Existing test: `tests/v492-profession-job-profile-candidate-eligibility.test.mjs`, extended with NPC discovery cases for missing evidence, another Character's ownership and applicant-owned exact physical Tool.
 - Existing npm test command: `test:v492-profession-job-profile-candidate-eligibility`, extended to compile the existing NPC search domain rule. No duplicate test runner or workflow was created.
-- Workflow run: #1403 / `52427447432`, commit `eafcf84e08b7310f3ce4b5cfa0f3753c379852f61d7a90958981d1c2f4914920`; CI status pending at initial report creation.
+- Targeted V492 runtime step: Run #1405 / `52428158837`, step 116 — **PASS** (including missing evidence, other-owner Tool and applicant-owned exact Tool cases).
+- Full Run #1405 stopped at V494 because its pre-existing source assertion still expected the removed weaker `nowWorldHours: now` direct-evaluator call in the application service. V494's assertion was updated to require the shared inventory-aware `discoverNpcJobOpenings(input.characterId)` revalidation instead. This was a stale test contract, not a production runtime failure.
+- Current verification: Run #1408 / `52429402626`, commit `45d91b706b73d07e1474134c6b26fa9675f682688ef06e6e1f211bf4f5cf3135` — pending.
 
 ## Explicit remaining boundaries
 
@@ -42,4 +44,4 @@ RES-07-F made the shared Job Profile candidate evaluator capable of checking exa
 - Facility blueprints remain definitions, not physical world instances. PRE-09 facility access remains UNKNOWN until the V20.74 Spatial Graph/physical Facility instance model supplies Character-bound ownership/availability/access evidence. No blueprint is promoted to a fictional building or access right.
 - Browser/IndexedDB manual E2E and the broader PRE-09/PRE-11 acceptance remain open.
 
-**Status at report creation: IMPLEMENTED; CI pending. PRE-09 remains OPEN.**
+**Status: IMPLEMENTED; targeted V492 PASS; full workflow revalidation pending. PRE-09 remains OPEN.**
