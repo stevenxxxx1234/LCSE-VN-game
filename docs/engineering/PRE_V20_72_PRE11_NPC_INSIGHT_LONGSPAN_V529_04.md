@@ -49,3 +49,10 @@
 - The fixture now pre-owns a fully mastered V2 main-heart method (potential 1, proficiency 100, mastery realm 5), so it suppresses the main-heart insight candidate while also producing no further practice candidate. The first insight target is therefore the spirit-technique template-default path without introducing a competing practice intent.
 - The test assertion now includes the NPC's final goals/current intent and insight-task statuses on failure, so a future arbitration issue is diagnosable from the CI log rather than inferred.
 - This is fixture isolation only; production NPC intent priorities and practice rules are unchanged. CI_PENDING.
+
+## R4 — Keep the default-template insight goal above the fixture's income goal
+
+- Run #1420 exposed the remaining fixture arbitration issue: after the main-heart candidate was pre-owned, the next `spirit_technique` insight goal has priority 62, while an unemployed NPC's `earn_income` goal has priority 70. The scheduler correctly selected `search_job`; no insight task was expected under that goal ordering.
+- The fixture now assigns the insight actor an active zero-salary research profession, so the existing `improve_ability` goal (priority 60) is the competing professional goal and the spirit-insight goal (priority 62) remains the higher valid intent. No employer, salary, hiring, or payroll mutation is introduced.
+- The maxed main-heart record continues to suppress practice candidacy. This fixture change preserves all production goal priorities and proves the actual production WorldTick insight path under a valid NPC intent state.
+- CI_PENDING.

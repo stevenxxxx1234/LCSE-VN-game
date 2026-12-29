@@ -176,6 +176,10 @@ function createHarness(label) {
   // Pre-own a fully mastered ordinary main-heart method. It removes the first
   // insight option without creating a new practice goal, so the tested insight
   // is the spirit-technique template's default mode/scope path.
+  insightNpc.professions = [{
+    id: 'profession_pre11_insight01', name: '研究员', professionId: 'profession_pre11_insight01',
+    professionName: '研究员', annualSalary: 0, contractStatus: 'active',
+  }];
   insightNpc.skills = [{
     id: 'skill_pre11_insight_known_heart01', name: '已掌握的主修心法',
     category: 'technique', subCategory: '主修心法', tier: 1, qualityTier: 1,
