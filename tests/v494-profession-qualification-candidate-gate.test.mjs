@@ -115,7 +115,7 @@ const app=readFileSync('services/npcJobApplicationService.ts','utf8');
 const hire=readFileSync('services/professionalService.ts','utf8');
 assert.match(search,/nowWorldHours: input\.nowWorldHours/);
 assert.match(adapter,/nowWorldHours: useGameStore\.getState\(\)\.gameTimeInHours/);
-assert.match(app,/const latestDiscovery = discoverNpcJobOpenings\\(input\\.characterId\\)/);
+assert.match(app,/const latestDiscovery = discoverNpcJobOpenings\(input\.characterId\)/);
 assert.match(app,/NPC_JOB_APPLICATION_JOB_PROFILE_UNKNOWN/);
 assert.match(hire,/nowWorldHours: useGameStore\.getState\(\)\.gameTimeInHours/);
 console.log('PRE-09/V494 qualification credential candidate gate — PASS');
