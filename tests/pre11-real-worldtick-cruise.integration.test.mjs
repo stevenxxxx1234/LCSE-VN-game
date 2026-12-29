@@ -459,6 +459,10 @@ const serviceModules = {
       }
       current.gameState.worldVersion += 1;
       if (typeof input.readback === 'function') await input.readback(result);
+      // The production mutation API returns the command's T payload unchanged.
+      // Nested ability commands rely on fields such as learningSourceId; wrapping
+      // them in { success, result } would fabricate a test-only readback mismatch.
+      if (String(input.commandType || '').startsWith('ability.')) return result;
       return result && typeof result === 'object' && 'success' in result
         ? result
         : { success: true, result };
