@@ -86,6 +86,7 @@ function createCharacter({
       spiritAptitude: { tier: 5 },
       cultivationEP: 100,
       spiritEP: 100,
+      enlightenmentEP: 100,
     },
     combatResources: { currentSkillEnergy: 0, maxSkillEnergy: 1000 },
     skills: [], abilities: [], activeTechniqueLoadout: [],
