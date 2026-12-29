@@ -208,7 +208,10 @@ function registerInsightTechniqueDefinition(ability: AbilityRecord, characterId:
   resolveAndValidateTechniqueDefinitionReference(useWorldStore.getState().techniqueLibrary || [], readback);
   return linkInsightAbilityToDefinition(ability, readback);
 }
-function createInsightDraft(character: Character, category: AbilityCategory, subCategory: string, tier: number, qualityTier: number, techniqueEffectKind?: TechniqueEffectKind): { name: string; description: string } {
+function createInsightDraft(
+  character: Character, category: AbilityCategory, subCategory: string, tier: number, qualityTier: number,
+  techniqueEffectKind?: TechniqueEffectKind, damageMode?: AbilityDamageMode, elementalAffinity?: ElementalAffinity[],
+): { name: string; description: string } {
   const stats = character.combatStats;
   const affinityRows: Array<[string, number]> = [['金', stats.goldAffinityAptitude.tier], ['木', stats.woodAffinityAptitude.tier], ['水', stats.waterAffinityAptitude.tier], ['火', stats.fireAffinityAptitude.tier], ['土', stats.earthAffinityAptitude.tier], ['风', stats.windAffinityAptitude.tier], ['雷', stats.thunderAffinityAptitude.tier]];
   const affinity = affinityRows.filter(row => row[1] >= 2).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0] || '本源';
@@ -234,9 +237,16 @@ function createInsightDraft(character: Character, category: AbilityCategory, sub
     amplification: `${affinity}增幅辅修功法`, escape: `${affinity}遁法辅修功法`, longevity: `${affinity}延寿辅修功法`,
     dualCultivation: `${affinity}双修辅修功法`, enlightenment: `${affinity}悟性辅修功法`,
   };
-  const name = category === 'technique' && subCategory === '辅助功法' && techniqueEffectKind
-    ? auxiliaryNames[techniqueEffectKind] || `${character.name}·辅助功法悟道篇`
-    : names[key] || `${character.name}·${subCategory}悟道篇`;
+  const combatTechniqueName = category === 'technique' && subCategory === '杀法'
+    ? damageMode === 'physical' ? `${affinity}元破式`
+      : damageMode === 'energy' && elementalAffinity?.length ? `${elementalAffinity[0]}元术攻式`
+        : damageMode === 'energy' ? `${affinity}纯能攻式`
+          : damageMode === 'dual' ? `${affinity}双相攻式` : `${affinity}元攻式`
+    : undefined;
+  const name = combatTechniqueName
+    || (category === 'technique' && subCategory === '辅助功法' && techniqueEffectKind
+      ? auxiliaryNames[techniqueEffectKind] || `${character.name}·辅助功法悟道篇`
+      : names[key] || `${character.name}·${subCategory}悟道篇`);
   return { name, description: `通过悟性推演形成的${subCategory}能力。潜力等阶${tier}、品质${qualityTier}；新掌握的运行等阶从一阶起步，实际效果受角色当前修为与精神能力上限约束，并由确定性领域规则计算。` };
 }
 
@@ -255,7 +265,8 @@ function buildInsightAbilityCandidate(
   if (!Number.isInteger(input.tier) || input.tier < 1 || input.tier > category.maxTier) throw new Error(`该类别能力等阶必须为 1 至 ${category.maxTier} 阶。`);
   if (!Number.isInteger(input.qualityTier) || input.qualityTier < MIN_ITEM_RARITY_TIER || input.qualityTier > MAX_ITEM_RARITY_TIER) throw new Error('能力品质必须为 1 至 5 阶。');
   if (input.category === 'secret_art' && ['增强资质', '爆发绝招'].includes(input.subCategory) && (input.tier < 7 || input.qualityTier < 4)) throw new Error('增强资质与爆发绝招属于高阶稀有秘术，必须七阶及以上且品质紫色及以上。');
-  const generated = createInsightDraft(character, input.category, input.subCategory, input.tier, input.qualityTier, input.techniqueEffectKind);
+  const generated = createInsightDraft(character, input.category, input.subCategory, input.tier, input.qualityTier,
+    input.techniqueEffectKind, input.damageMode, input.elementalAffinity);
   const name = assertWorldTextAllowed((input.name || '').trim() || generated.name, '悟道能力名称');
   const description = assertWorldTextAllowed((input.description || '').trim() || generated.description, '悟道能力说明');
   if (!name || !description) throw new Error('能力名称和说明不能为空。');

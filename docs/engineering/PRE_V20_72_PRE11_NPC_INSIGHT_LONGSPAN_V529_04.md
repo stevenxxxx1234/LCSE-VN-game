@@ -64,3 +64,11 @@
 - The ability-reference validator now derives the same fallback channel (`physical`, `pure_energy`, `hybrid`, `mental`, `utility`) from the legacy damageMode when no explicit channel exists. It does not mutate the runtime effectProfile, damageMode, ratios, or combat behavior. Explicit channels still take precedence and mismatches still fail closed.
 - The long-span test now requires both a spirit-technique template-default insight and at least one active-combat insight, then verifies the immutable definition's exact channel mapping.
 - CI_PENDING; no closure claimed.
+
+## R6 — Distinct names for multiple same-subcategory combat insight variants
+
+- Run #1422 passed the new legacy-channel projection and reached the next legitimate candidate sequence, but the NPC then hit `已经掌握同名同类别能力，不能重复创建。`.
+- The candidate resolver intentionally distinguishes multiple `technique:杀法` candidates by damage mode and elemental affinity (physical, elemental energy, pure energy). The generic name generator previously gave all of them the same `${affinity}元攻式` name, so the later valid candidate collided with the earlier learned ability. Weakening the duplicate guard or collapsing these candidate variants would have broken the existing design.
+- `createInsightDraft` now derives distinct deterministic names for physical (`元破式`), elemental-energy (`元术攻式`), pure-energy (`纯能攻式`) and dual (`双相攻式`) kill-method variants. Explicit user-supplied names still pass through the existing duplicate check.
+- The long-span integration now requires multiple kill-method variants, distinct names, and exact canonical channel references. Existing candidate order, damage modes, affinities and learning rules are unchanged.
+- CI_PENDING.
