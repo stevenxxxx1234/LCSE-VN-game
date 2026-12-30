@@ -214,6 +214,7 @@ Do not promote a local implementation into a general T0–T8 capability. The V20
 ### 14.6 Architecture-source priority and superseded assumptions
 
 - `VN_Simulator_LCSE_Virtual_World_Architecture_V2.0` describes a 12-layer logical architecture. The optimization-order document's 8/9-layer view is a different engineering granularity; do not collapse or treat them as competing layer counts.
+- The V20.80 unified computation architecture's L0–L7 responsibilities are a third view focused on computational responsibility and authority flow. They are not a replacement for the 12-layer world architecture or the 8/9-layer engineering sequence; map interfaces between them instead of merging their counts.
 - V2.0 contains a statement that the system is not an adult-game system and does not design adult-content modules. That statement conflicts with the user's separately designated highest-priority `双模式完整规则.docx`. Preserve the existing dual-mode architecture and its hard rules; do not use the V2.0 statement to delete, weaken or split those systems.
 - V2.0's older Windows/UE5 client timeline is superseded by the user's latest direction: Godot is the intermediate client and UE5 the final client. The simulation/domain core must remain engine-independent; Godot/UE5 are presentation clients, not duplicate world simulators.
 - These priority decisions are constraints on future work, not permission to change the highest-priority dual-mode rules or existing mature gameplay mechanisms.
