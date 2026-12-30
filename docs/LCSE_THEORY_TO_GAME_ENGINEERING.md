@@ -18,6 +18,12 @@ VN Simulator 是唯一产品目标。LCSE 只在能够改善世界模拟、NPC �
 
 必须结合《爱与存在——逻辑迫使性结构存在论 V1.0》七个顶层部分。第 1 部分内部包含 1—8 次解构，不可与七个顶层部分混淆。特别区分第 4、5、6、7 部分：第 5 部分是开放域问题计算本质初步论证；第 7 部分是唯一性、完备性、确定性、最小性的进一步核心本质论证，不是“第七次解构”。
 
+术语边界必须固定：
+- **逻辑迫使性结构存在论（LCSE Theory）**：基础本体论，回答结构、身份、关系、存在与逻辑迫使性等根本问题。
+- **逻辑迫使性结构还原体系**：底层元逻辑/结构还原方法，给出对象锚定、边界、必要条件、证据和还原流程。
+- **逻辑结构运算体系**：构建在前两者之上的结构原生计算与执行模型，负责有类型的结构变换、证据验证、证书和执行回读。
+三者相互依赖但不是同义词；不得把基础本体论直接叫作计算内核，也不得把计算模型倒置成还原体系本身。
+
 第一部分“逻辑迫使性结构还原体系”要结合标准还原流程及局域结构、暂时性局域本体、非判定、悖论、多结构等条件分支。第六部分算力思维架构、中间件、虚拟意识体拟合均需作为一个整体理解。
 
 中间件版本：早期 V0.1 方案曾将语义判断高度交给 LLM；后续 V0.2 引入更明确的 P_id/P_exec/P_task、证据闭包、SIR、Permit、Readback、Saga、Replay。V5 DEV-0.17 是旧软件候选，不是最新开放域理论，也不是生产级世界内核。较新的理论边界优先于旧版中间件假设。
@@ -211,3 +217,4 @@ Do not promote a local implementation into a general T0–T8 capability. The V20
 - V2.0 contains a statement that the system is not an adult-game system and does not design adult-content modules. That statement conflicts with the user's separately designated highest-priority `双模式完整规则.docx`. Preserve the existing dual-mode architecture and its hard rules; do not use the V2.0 statement to delete, weaken or split those systems.
 - V2.0's older Windows/UE5 client timeline is superseded by the user's latest direction: Godot is the intermediate client and UE5 the final client. The simulation/domain core must remain engine-independent; Godot/UE5 are presentation clients, not duplicate world simulators.
 - These priority decisions are constraints on future work, not permission to change the highest-priority dual-mode rules or existing mature gameplay mechanisms.
+- The `拓扑光子结构化计算芯片技术体系` is a physical execution-substrate research direction (including its 3.7 structured-computation mechanism and Chapter 5 compiler architecture), not the ontology, not the reduction method and not the current VN Simulator runtime. The current game is a TypeScript/React/Vite/Zustand software application; no photonic-chip execution is integrated. Hardware mappings, fabrication, error correction, latency, energy and performance advantages require independent physical experiments and must not be claimed as achieved by the game code.
