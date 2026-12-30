@@ -899,10 +899,12 @@ async function runCruiseScenario(days, label) {
   assert.equal(edgeAffinity, femaleAffinity,
     `${label} authoritative RelationEdge affinity must match the character compatibility projection`);
 
-  const annualSummaries = protagonist.activityTimeline?.summaries
+  const periodSummaries = protagonist.activityTimeline?.summaries
     || protagonist.activityTimeline?.periodSummaries
     || [];
-  const decadeSummaries = annualSummaries.filter(row =>
+  const annualSummaries = periodSummaries.filter(row =>
+    row.kind === 'annual' || row.periodKind === 'annual');
+  const decadeSummaries = periodSummaries.filter(row =>
     row.kind === 'decade' || row.periodKind === 'decade');
   const profileUpdatedCharacters = current.characters.filter(character =>
     Number.isFinite(character.profileMemory?.lastProfileUpdateAtHours)
@@ -924,6 +926,7 @@ async function runCruiseScenario(days, label) {
     employerCurrency: employer.assets.currency,
     protagonistCultivationEP: protagonist.combatStats.cultivationEP,
     femaleAffinity, edgeAffinity,
+    totalPeriodSummaryCount: periodSummaries.length,
     annualSummaryCount: annualSummaries.length,
     decadeSummaryCount: decadeSummaries.length,
     aiProfileCalls: current.aiProfileCalls,
