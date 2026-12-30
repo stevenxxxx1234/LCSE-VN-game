@@ -23,4 +23,4 @@ V540 closes the PRE-10 applicant-facing browser boundary after the existing V446
 - The existing `.github/workflows/prestage-browser-acceptance.yml` runs the V540 contract guard and the real Chromium browser harness.
 - This unit covers the applicant UI acceptance path; the V446–V466 tests continue to cover interviewer selection, 1–7 round decisions, salary binding and policy edge cases, while V530-04 covers the authoritative hire integration.
 
-**Status:** IMPLEMENTED / BROWSER_CI_PENDING.
+**Status at 2026-12-30:** IMPLEMENTED / ACTIVE_BRANCH_BROWSER_CI_VERIFIED (Chromium Run #28 `52772329180`; actual applicant salary acceptance receipt and no premature C-layer hire) / FULL_PRE_CI_RUNNING (Run #1475; V466 step 93 passed).
