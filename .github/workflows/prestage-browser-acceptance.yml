@@ -1,0 +1,46 @@
+name: PRE-stage browser and IndexedDB recovery acceptance
+
+on:
+  push:
+    branches:
+      - work/pre-v20.72-browser-acceptance-r1
+      - feature/pre-01-02-technique-progression
+    paths:
+      - App.tsx
+      - services/turnTransaction.ts
+      - services/persistentStorage.ts
+      - services/indexedDbCore.ts
+      - services/storyArchiveRepository.ts
+      - stores/useStoryArchiveStore.ts
+      - tests/browser/prestage-turn-recovery.mjs
+      - .github/workflows/prestage-browser-acceptance.yml
+      - docs/engineering/PRE_V20_72_PRESTAGE_BROWSER_RECOVERY_E2E_B01.md
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: prestage-browser-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  browser-recovery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install application dependencies
+        run: npm ci
+      - name: Install pinned browser test runtime
+        run: npm install --no-save --no-audit --no-fund playwright@1.55.0
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run real browser startup and interrupted-turn recovery
+        run: node tests/browser/prestage-turn-recovery.mjs
