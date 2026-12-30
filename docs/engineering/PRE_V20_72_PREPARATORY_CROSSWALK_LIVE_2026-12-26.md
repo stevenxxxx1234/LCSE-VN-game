@@ -6,13 +6,14 @@
 
 - 仓库：`stevenxxxx1234/LCSE-VN-game`
 - 活动开发分支：`feature/pre-01-02-technique-progression`
-- 当前活动分支 HEAD：`6832a9a5bc64b7bc3b78eae5baa1deb66da3abc12cc19a70d513cad55a37c620`。本次重新查询 repo API `pushed_at=2026-12-30T17:15:55Z`；该时间是仓库级最后推送时间，不等于活动分支 HEAD commit 时间。恢复时仍须分别查询 repo pushed_at 与 active ref。
+- 当前活动分支 HEAD：`3f1e8ef04065ae83cd93ea4ec40743a9e30114ca2daa10679f9bb7bd2113f6d5`。本次重新查询 repo API `pushed_at=2026-12-30T17:40:41Z`；仓库级最后推送时间不等于活动分支 HEAD commit 时间。恢复时必须分别查询 repo pushed_at 与 active ref。
 - 完整 PRE workflow Run #1475 / `52780218396` 已完成，结论 FAILURE：TypeScript step 5、Vite build step 6、PRE-10 steps 77—93、PRE-11 360/3,600 日 step 140、PRE-09 V532 steps 157—159、PRE-07 V533—V535 steps 180—182、PRE-04 V536/V537 steps 183—184 均通过；step 185 V538 仅静态源码守卫失败，后续既有回归 steps 186—189 因 job fail 被跳过。日志确认 step 140 的 360 天与 3,600 天生产 WorldTick 结果均 PASS。
-- V538 失败原因已定位：旧测试仍查找 `scene?.dualCultivationScene?.rulesetId === 'dual-cultivation-scene-v1'`；当前浏览器夹具已改为比较 `JSON.stringify(scene?.dualCultivationScene) === JSON.stringify(expected.sceneSnapshot)`，后者对完整快照做精确回读，自然包含 rulesetId。活动分支已在 HEAD `6832a9a...` 修正静态守卫，不改生产代码；Run #52799040453 正在该 HEAD 重跑完整 PRE workflow，step 140 长跨度巡航当前执行中。
-- 活动分支 Chromium Run #28 / `52772329180` 已成功，代码 HEAD `e39dcf7...`。真实 Chromium/Vite/IndexedDB 通过 B01/B02、V535、V536—V539、V540、V541；V538 完整 scene snapshot commit/reload readback 也在该浏览器运行通过。当前 HEAD 后续差异只涉及 V450—V466 静态测试守卫与 V538 静态守卫，不涉及这些生产代码。
+- V538 失败原因已定位并修正：旧测试仍查找 `scene?.dualCultivationScene?.rulesetId === 'dual-cultivation-scene-v1'`；当前浏览器夹具已改为比较完整 `sceneSnapshot` deep equality。活动分支已在 `6832a9a...` 修正静态守卫，不改生产代码；旧 HEAD Run #52799040453 仍在执行 step 140，新 HEAD 完整 PRE workflow Run #52804700191 已排队，不能提前宣称全量通过。
+- 活动分支 Chromium Run #28 / `52772329180` 成功，代码 HEAD `e39dcf7...`。真实 Chromium/Vite/IndexedDB 通过 B01/B02、V535、V536—V539、V540、V541；V538 完整 scene snapshot commit/reload readback 通过。Run #52802645573 在 active HEAD `b92c035...` 再次通过浏览器 recovery、SaveBundle export/import 和 PRE-CORE/V543 targeted gate。
 - V450—V466 的 PRE-10 Node/source guard 在 Run #1475 steps 77—93 全部通过；V530-04 真实七轮面试接受薪酬后调用 `professionalService.hireCharacterToFaction` 的集成通过。V540 浏览器覆盖薪酬接受与不可自动雇佣边界，但尚不等同于完整 1—7 轮 UI 至 C 层正式审批的单条旅程。
 - V532-01/02 steps 157—158、V541 step 159、V533/V534/V535 steps 180—182 在 Run #1475 均通过。不要继续把这些已验证单元标为待验证或重复建立同目标门禁。
-- PRE-04 尚有 V542 单条真实点击确认→生产 dispatchGameAction/world.advance→结算→归档提交/刷新读回端到端切片；独立 work 分支仍在调试确定性 mock Provider/浏览器夹具，不改生产代码，也未通过验收。该单元未通过前 PRE-04 不关闭。
+- V543 已修复 legacy narrative validator 的过宽字符/比较标记匹配；完整原因与保护性回归见 `docs/engineering/PRE_V20_72_CORE_LEGACY_VALIDATOR_CONTEXT_PRECISION_V543.md`。V543 不放宽 canonical global policy 或双模式验证。
+- PRE-04 的 V542 单条真实点击确认→生产 dispatchGameAction→结算→归档提交/刷新读回仍在独立浏览器工作分支验收；目前所有 mock response 已通过 canonical world policy、dual-mode validator 和 legacy validator，浏览器请求返回 200。之前的失败定位为测试夹具执行上下文/轮询问题，已移除 route callback 内的 page.evaluate，改为 Node 编译模块预检和主世界轮询。最新 Run #52804774622 正在该工作分支验证，尚未通过。
 - 本文是唯一实时 PRE-01—PRE-12 交叉核对入口，不是阶段验收。单元实现、专项测试、完整 CI、真实浏览器运行、存档恢复和阶段 RELEASE_ACCEPTED 必须分别标记。
 本文是 PRE-01—PRE-12 的实时源码交叉核对入口，不是 V20.72.0 前预备工程阶段验收；不得把单元 CI 通过误写为整个 PRE 阶段已完成。
 
@@ -694,7 +695,18 @@
 ## 70. PRE-04/V542 — 生产双修场景点击确认端到端浏览器验收（2026-12-30）
 
 - 该单元只连接现有 V496—V504 规则/结算/事务、V536—V539 归档/浏览器机制和生产 `DualCultivationSceneDialog`，不重建其中任何系统。
-- 独立分支 `work/pre-v20.72-pre04-scene-e2e-r1` 已挂载真实生产对话框，选择合规女性 NPC 与默认主心法、设置一天并点击确认；生产 Provider 请求已到达本地拦截的 OpenAI-compatible mock endpoint。此前两次运行显示 UI 保持 submitting，worldTime/worldVersion/story/archive 均未变化，说明 narrative response 尚未通过生产 dispatch。
-- 最新工作分支正在增加 mock fixture 的生产词汇校验、双模式校验和 legacy story validator 预检；此为测试夹具诊断，不改变生产验证器、叙事规则、双模式入口或权威写入。
-- 必须先让 mock JSON 经全部生产验证器通过，再验证 world.advance、双修结算、Character EP 权威读回、TurnTransaction commit、StoryArchive cursor/segment 与刷新后完整 snapshot；未通过真实 Chromium workflow 前不得关闭 PRE-04。
-- **Status: IMPLEMENTED / BROWSER_CI_PENDING / MOCK_RESPONSE_DIAGNOSTIC。**
+- 独立分支 `work/pre-v20.72-pre04-scene-e2e-r1` 已挂载真实生产对话框，选择合规女性 NPC 与默认主心法、设置一天并点击确认；生产 Provider 请求到达本地拦截的 OpenAI-compatible mock endpoint，返回 200。
+- V543 解决了 legacy validator 对“天使”字符拆分导致“一天”被误拒的问题；mock fixture 现在通过 `assertGeneratedWorldPayload`、`validateEroticTextCompliance` 和 `validateAndSanitize` 三项生产验证器预检。
+- 前几次浏览器失败定位为测试夹具问题：在 route callback 中调用 `page.evaluate` 与页面 in-flight request 发生上下文竞争；`waitForFunction` 对 app Zustand 状态的观察也不稳定。最新代码改为使用 V543 编译后的 Node 模块预检，并通过 `page.evaluate` 主页面上下文轮询真实 store 状态；没有绕过生产 dispatch、验证器或写入边界。
+- 最新工作分支 HEAD `62f1b9c...` 的 Run #52804774622 正在验证上述修正。只有在真实 Chromium 下确认 dialog 成功关闭、24h world advance、权威双修结算、Character EP 读回、TurnTransaction commit、StoryArchive cursor/segment 和刷新后完整 snapshot 一致，才可关闭 PRE-04。
+- **Status: IMPLEMENTED / BROWSER_CI_PENDING / NODE_VALIDATOR_PREFLIGHT + MAIN_WORLD_STATE_POLLING。**
+
+
+## 71. PRE-CORE/V543 — legacy narrative validator 精度修正（2026-12-30）
+
+- Root cause: legacy `validatorService` 把多字短语 `天使` 的每个字符放进全局字符类，导致正常时间表达 `一天` 被拒；并把 `像/如/似` 作为无上下文全局禁词，误拒 `例如/比如/如期/如实/如果/似乎/相似`。
+- 修正后，全局词汇和字符禁令委托给 canonical `findForbiddenWorldTerms`；保留历史 `神` 例外、`狸/仙/佛` 额外字符禁令；女性描述和比较词只在女性语境中调用 `findForbiddenFemaleDescriptionTerms`。双模式 validator 仍按实际目标姓名验证所有叙事字段，没有绕过或放宽任何规则。
+- `tests/v543-legacy-validator-context-precision.test.mjs` 覆盖“一天”、非比较性“如果/如实/例如/如期/似乎/相似”、合法“眼神”，并确认“天使”、动物字符、女性比较和女性描述禁词仍拒绝。
+- Run #52802645573（active HEAD `b92c035...`）的 PRE-CORE/V543 targeted test、V537/V540/V541 contract guards、真实 Chromium recovery 和 SaveBundle export/import 全部 PASS；当前 active HEAD `3f1e8ef...` 的完整 PRE workflow Run #52804700191 等待执行 V543 并做全量复验。
+- 详细变更、根因、命令与边界见 `docs/engineering/PRE_V20_72_CORE_LEGACY_VALIDATOR_CONTEXT_PRECISION_V543.md`。
+- **Status: IMPLEMENTED / TARGETED_BROWSER_CI_VERIFIED / FULL_PRE_CI_PENDING。**
