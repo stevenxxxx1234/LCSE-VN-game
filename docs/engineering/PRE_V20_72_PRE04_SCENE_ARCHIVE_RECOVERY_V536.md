@@ -21,4 +21,4 @@ V496—V499 already implement the PRE-04 scene rules, UI selection invariants, p
 
 This closes the PRE-04 scene-snapshot archive rollback slice only. Full browser interaction with `DualCultivationSceneDialog`, legacy scene migration/readback and end-to-end user-facing scene replay remain separate acceptance items. Existing V504 service settlement/rollback is not rebuilt.
 
-**Status:** IMPLEMENTED / CI_PENDING.
+**Status at 2026-12-30:** IMPLEMENTED / ACTIVE_BRANCH_BROWSER_CI_VERIFIED (Chromium Run #28 `52772329180`) / FULL_PRE_CI_RUNNING (Run #1475; V536 source guard step 183 pending).
