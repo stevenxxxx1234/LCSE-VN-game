@@ -87,7 +87,7 @@ try {
     await dialog.locator('input[type="number"]').fill('11');
     await dialog.locator('select').selectOption('years');
     await dialog.getByRole('button', { name: '确认并开始双修' }).click();
-    await dialog.getByText('持续时间必须大于 0 且不超过 10 年。', { exact: true }).waitFor();
+    await dialog.getByText('持续时间必须是正整数，且不能超过十年。月份按 30 天、年份按 365 天换算。', { exact: true }).waitFor();
     const afterInvalidDuration = await uiPage.evaluate(async () => {
       const helper = await import('/tests/browser/mount-dual-cultivation-scene.tsx');
       return helper.readDualCultivationSceneDialogFixtureState();

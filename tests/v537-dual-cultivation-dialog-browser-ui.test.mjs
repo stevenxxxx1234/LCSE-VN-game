@@ -15,7 +15,7 @@ assert.ok(browser.includes('fixture.maleNpcName'), 'browser test checks male NPC
 assert.ok(browser.includes('fixture.ordinaryFemaleName'), 'browser test checks ordinary female NPC exclusion');
 assert.ok(browser.includes('fixture.femaleHeartName') && browser.includes('fixture.femaleAuxName'),
   'browser test checks the active main-heart default and explicit auxiliary selection');
-assert.ok(browser.includes('持续时间必须大于 0 且不超过 10 年。'),
+assert.ok(browser.includes('持续时间必须是正整数，且不能超过十年。月份按 30 天、年份按 365 天换算。'),
   'browser test exercises duration validation through the real dialog controls');
 assert.ok(browser.includes('interactionTargets'), 'browser test verifies interaction targets are not rewritten');
 assert.ok(browser.includes('cleanupDualCultivationSceneDialogFixture()'));
