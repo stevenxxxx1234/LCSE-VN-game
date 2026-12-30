@@ -7,13 +7,35 @@ import ts from 'typescript';
 const require = createRequire(import.meta.url);
 const sourcePath = path.resolve('services/turnTransaction.ts');
 const cruiseRulesPath = path.resolve('domain/storyCruiseRules.ts');
+const gameClockRulesPath = path.resolve('domain/gameClockRules.ts');
+const gameClockRulesCompiled = ts.transpileModule(fs.readFileSync(gameClockRulesPath, 'utf8'), {
+  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true },
+}).outputText;
+const gameClockRulesModule = new Module(gameClockRulesPath);
+gameClockRulesModule.filename = gameClockRulesPath;
+gameClockRulesModule.paths = Module._nodeModulePaths(path.dirname(gameClockRulesPath));
+gameClockRulesModule._compile(gameClockRulesCompiled, gameClockRulesPath);
+assert.equal(gameClockRulesModule.exports.GAME_CALENDAR_RULESET_V1.daysPerYear, 360,
+  'the production Cruise test must load the canonical 360-day calendar authority');
+
 const cruiseRulesCompiled = ts.transpileModule(fs.readFileSync(cruiseRulesPath, 'utf8'), {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true },
 }).outputText;
 const cruiseRulesModule = new Module(cruiseRulesPath);
 cruiseRulesModule.filename = cruiseRulesPath;
 cruiseRulesModule.paths = Module._nodeModulePaths(path.dirname(cruiseRulesPath));
-cruiseRulesModule._compile(cruiseRulesCompiled, cruiseRulesPath);
+const originalCruiseDependencyLoad = Module._load;
+Module._load = function(request, parent, isMain) {
+  if (request === './gameClockRules' && parent?.filename === cruiseRulesPath) {
+    return gameClockRulesModule.exports;
+  }
+  return originalCruiseDependencyLoad.call(this, request, parent, isMain);
+};
+try {
+  cruiseRulesModule._compile(cruiseRulesCompiled, cruiseRulesPath);
+} finally {
+  Module._load = originalCruiseDependencyLoad;
+}
 const { planStoryCruiseTickSlices, executeStoryCruiseTickPlan } = cruiseRulesModule.exports;
 const id = 'char_12345678';
 const protagonist = { characterId: id, name: '主角', portraitUrl: null, fullBodyPortraitUrl: null };

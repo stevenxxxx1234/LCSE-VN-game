@@ -92,6 +92,10 @@ on:
       - tests/pre11-real-worldtick-cruise.integration.test.mjs
       - tests/v502-faction-delete-reference-guard.test.mjs
       - domain/storyCruiseRules.ts
+      - domain/gameClockRules.ts
+      - domain/characterTimelineRules.ts
+      - domain/characterProfilePolicy.ts
+      - tests/v332-character-profile-timeline.test.mjs
       - docs/engineering/PRE_V20_72_PRE04_DUAL_CULTIVATION_AUTHORITATIVE_SETTLEMENT_V497.md
       - domain/professionPrivateServiceRules.ts
       - domain/v495ModelExtensions.ts
@@ -549,6 +553,8 @@ jobs:
 
       - name: Run PRE-05 V525-01 actual TurnTransaction Undo rejection and recovery integration
         run: npm run test:v372-turn-archive-transaction-integration
+      - name: Run V332 character timeline calendar and legacy migration contract
+        run: npm run test:v332-character-profile-timeline
 
       # V526 also covers the character-screen insight, training, teaching and combat option gates.
       - name: Run PRE-05 V526-01 female-only ability teaching actor gate

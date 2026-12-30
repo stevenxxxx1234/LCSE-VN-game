@@ -575,3 +575,11 @@
 - Annual/decade summary generation, per-tick summary budget accounting and AI profile-due checks use the timeline's persisted cadence. PRE-11 fixtures now initialize runtime extensions at world hour zero, matching the production CharacterStore projection path, and distinguish annual rows from decade rows in their counts.
 - Acceptance: V332 separately checks new 360-day timelines and legacy 365-day fallback. PRE-11 asserts one annual summary after 360 days, and ten annual plus one decade summary after 3,600 days. Age-in-days, lifespan, salary/payroll, passive income, LOD and daily tick limits are unchanged.
 - **Status: IMPLEMENTED / CI_PENDING.** Source/test commit `2933705a3f55946cdf1e0e946a90239da8c36d11a68d56c3c0285cf05ae0a182`; follow-up test correction `245209fc498797a68f0826edcf8417ea3cb577b5923d4bf58250ff4637d95202`. Latest full workflow is pending; no CI_VERIFIED claim yet.
+
+## 57. PRE-11/V530-03-FIX01 — Calendar dependency integration harness and CI coverage (2026-12-30)
+
+- Run #1444 (52655491693) passed typecheck, production build, V525-01 and V367 hydration checks, then failed at V372 because that test transpiles storyCruiseRules.ts directly but did not load its newly introduced gameClockRules.ts dependency. This is an integration-harness dependency-loading defect, not a failure in Cruise production logic or the PRE-05 slot invariant.
+- The V372 harness now transpiles and loads the actual gameClockRules.ts module first, then injects its exports only for the direct-transpiled storyCruiseRules.ts module compilation. The test asserts the loaded production calendar has 360 days/year; the actual production module is not replaced with a fake constant.
+- The authoritative PRE workflow now explicitly runs the existing V332 timeline test after V372, and path filters include the calendar/timeline/policy sources and V332 test. This makes legacy 365-day compatibility and new 360-day cadence assertions part of the same PRE regression gate.
+- No gameplay rule, time advancement, Cruise slicing, save migration or historical timeline cursor is modified in this fix.
+- **Status: IMPLEMENTED / CI_PENDING.** Run #1444 failure root cause is reproduced from its job log. The fix must pass a new full PRE workflow before V530-03 or this harness correction can be marked CI_VERIFIED.
