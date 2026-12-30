@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { FactionAdmissionInterviewPanel } from '../../components/FactionAdmissionInterviewPanel';
 import { createCharacterId } from '../../domain/characterIdentity';
 import { fingerprintPlayerJobInterviewSourceV1 } from '../../domain/factionAdmissionRules';
-import { allWorldFactions } from '../../domain/worldTerritory';
+import { allWorldFactions, mapWorldFactions } from '../../domain/worldTerritory';
 import { ecsManager } from '../../services/ecsManager';
 import { useCharacterStore } from '../../stores/useCharacterStore';
 import { useGameStore } from '../../stores/useGameStore';
@@ -122,7 +122,7 @@ export function mountPlayerJobInterviewSalaryAcceptanceFixture() {
   application.playerInterview = {
     schemaVersion: 1, status: 'completed', generationRequestId: 'player-interview-v540',
     preparedAtWorldHours: 480.5, sourceWorldVersion: useGameStore.getState().worldVersion,
-    sourceFingerprint, preferenceSnapshot: selection.interviewerPreferenceText,
+    sourceFingerprint: '', preferenceSnapshot: selection.interviewerPreferenceText,
     candidates: [{ candidateId: 'candidate-v540-interviewer', ordinal: 1, interviewRole: '岗位面试官',
       departmentPerspective: '专业能力与职业伦理', selectionRationale: '覆盖岗位核心专业能力与合规判断。',
       character: interviewerSnapshot, materializedCharacterId: interviewer.characterId }],
@@ -130,6 +130,48 @@ export function mountPlayerJobInterviewSalaryAcceptanceFixture() {
   };
   faction.factionAdmissionApplications = [application];
   useWorldStore.setState({ countries });
+
+  // Rebuild the fingerprint from the live hydrated stores using the exact same
+  // field projection and full opening rows as resolvePlayerInterviewSource.
+  const liveFaction = allWorldFactions(useWorldStore.getState().countries || []).find(row => row.id === factionId) as any;
+  const liveApplication = liveFaction?.factionAdmissionApplications?.find((row: any) => row.applicationId === applicationId);
+  const liveApplicant = useCharacterStore.getState().getAllCharacters().find(row => row.characterId === applicant.characterId);
+  if (!liveFaction || !liveApplication || !liveApplicant) throw new Error('V540 live source fixture did not hydrate.');
+  const cSelection = {
+    jobOpeningIds: [...liveApplication.selection.jobOpeningIds],
+    jobSkillIdByOpeningId: { ...liveApplication.selection.jobSkillIdByOpeningId },
+    ...(liveApplication.selection.interviewerPreferenceText !== undefined
+      ? { interviewerPreferenceText: liveApplication.selection.interviewerPreferenceText } : {}),
+  };
+  const openingRows = liveApplication.selectedJobOptions.map((option: any) => {
+    const found = (liveFaction.jobOpenings || []).filter((row: any) => row.id === option.jobOpeningId);
+    if (found.length !== 1) throw new Error('V540 selected opening is missing or ambiguous.');
+    return found[0];
+  }).sort((a: any, b: any) => a.id.localeCompare(b.id));
+  const liveFingerprint = fingerprintPlayerJobInterviewSourceV1({
+    applicationId: liveApplication.applicationId,
+    factionId: liveFaction.id,
+    factionName: liveFaction.name,
+    factionDescription: liveFaction.description,
+    organizationType: liveFaction.organizationType || null,
+    cDimensionStatus: liveApplication.dimensionStatuses?.C ?? 'pending',
+    cSelection: {
+      jobOpeningIds: [...cSelection.jobOpeningIds],
+      jobSkillIdByOpeningId: { ...cSelection.jobSkillIdByOpeningId },
+      interviewerPreferenceText: cSelection.interviewerPreferenceText || '',
+    },
+    selectedJobOptions: liveApplication.selectedJobOptions,
+    openings: openingRows,
+    applicant: { characterId: liveApplicant.characterId, name: liveApplicant.name, lifeStatus: liveApplicant.lifeStatus },
+  });
+  const fingerprintedCountries = mapWorldFactions(useWorldStore.getState().countries || [], row => row.id === factionId ? {
+    ...row,
+    factionAdmissionApplications: (row.factionAdmissionApplications || []).map((rowApplication: any) =>
+      rowApplication.applicationId === applicationId
+        ? { ...rowApplication, playerInterview: { ...rowApplication.playerInterview, sourceFingerprint: liveFingerprint } }
+        : rowApplication),
+  } : row);
+  useWorldStore.setState({ countries: fingerprintedCountries });
 
   const beforeWorldVersion = useGameStore.getState().worldVersion;
   const beforeTime = useGameStore.getState().gameTimeInHours;
