@@ -33,3 +33,16 @@ node tests/browser/prestage-save-bundle-roundtrip.mjs
 ## Status
 
 **IMPLEMENTED / CI_PENDING** — requires the combined dedicated Chromium workflow to pass on this work branch and after integration into the active engineering branch.
+
+
+## PRE-12/V548 — Ten-year archive scale and tamper-rejection extension (2026-12-31)
+
+The existing B02 Chromium workflow now seeds 3,600 daily scene records through the production `storyArchiveRepository.appendStoryArchiveSegments` path, in ten 360-day game-calendar batches. It then exports the real SaveBundle from IndexedDB and requires the embedded archive to contain cursor 3,600 and exactly 225 flattened 16-scene chunks.
+
+Before the valid import, the browser attempts to import a bundle whose final scene body has been changed without updating its integrity metadata. Production `importFullSave` must reject it, and a readback must show that both GameStore time and the active StoryArchive manifest/cursor remain unchanged. The original valid bundle is then imported through the existing production path; after a full browser reload, the Store cursor, active manifest cursor and final scene ID/body must all match the exported ten-year archive.
+
+This extends the existing B02 browser harness; it creates no second archive model, import/export path or browser runner. It does not claim ten years of world simulation itself (that is PRE-11/V529); it proves that the archive/SaveBundle layer can preserve, validate, import and recover a ten-year daily-history payload in real Chromium/IndexedDB.
+
+- Test: `tests/browser/prestage-save-bundle-roundtrip.mjs`.
+- Triggering code/test commit: `a5ce321`.
+- **Status: IMPLEMENTED / REAL_BROWSER_CI_PENDING.** Close only after the new browser workflow passes on the exact triggering SHA.
