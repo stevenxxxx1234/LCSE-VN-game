@@ -21,7 +21,7 @@
 ## Acceptance
 
 - **Fixture correction commits:** `ebc4a0b0fa28ebc2e4b23a53baa3ceb26931f1da450ef81e329e5f4d36f95fb6` (initial full graph fixture) and `87d294858692fae5c69f40120da3f74dec93fe10a1b97e153021ea0da0b01acd` (negative-path graph fixture).
-- Run #1485 (`52820927953`) confirmed the first correction was insufficient and failed at the second negative assertion; the second correction is now committed. A new full PRE workflow is triggered by the current test change; do not mark this unit closed until its V335 step and remaining full workflow pass.
+- Run #1485 (`52820927953`) confirmed the first correction was insufficient and failed at the second negative assertion; the second correction is now committed. Run #1495 (`52830230053`) was triggered by the second fixture correction, but it predates the follow-up PRE-11 harness export correction and is not the final acceptance candidate. Run #1496 (`52830597917`) on HEAD `7e6bffd...` includes both the corrected V335 negative fixture and the PRE-11 harness getter stub; do not mark this unit closed until its V335 step and remaining full workflow pass.
 - Run #1484 is recorded as a regression-fixture failure, not a production-code failure. Its other 189 substantive steps passed.
 
 ## Continuation
