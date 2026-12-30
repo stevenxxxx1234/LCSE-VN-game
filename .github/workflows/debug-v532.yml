@@ -5,6 +5,8 @@ on:
       - debug/pre09-v532-candidate-diagnostic-20261230
     paths:
       - tests/v532-profession-uniqueness.test.mjs
+      - tests/v537-dual-cultivation-dialog-browser-ui.test.mjs
+      - docs/engineering/PRE_V20_72_PRE04_DUAL_CULTIVATION_DIALOG_BROWSER_UI_V537.md
       - .github/workflows/debug-v532.yml
 jobs:
   v532:
