@@ -1,4 +1,4 @@
-import React from 'react';
+import * as React from 'react';
 import { createRoot } from 'react-dom/client';
 import DualCultivationSceneDialog from '../../components/DualCultivationSceneDialog';
 import { createCharacterId } from '../../domain/characterIdentity';
