@@ -30,3 +30,4 @@ jobs:
           node-version: 22
       - run: npm install --no-audit --no-fund --package-lock=false
       - run: npm run test:v532-profession-uniqueness
+      - run: npm run test:v532-profession-uniqueness-persistence
