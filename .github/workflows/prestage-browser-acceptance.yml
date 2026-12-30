@@ -15,6 +15,15 @@ on:
       - services/storyArchiveRepository.ts
       - stores/useStoryArchiveStore.ts
       - tests/browser/prestage-turn-recovery.mjs
+      - docs/engineering/PRE_V20_72_PRE04_DUAL_CULTIVATION_DIALOG_BROWSER_UI_V537.md
+      - stores/useGameStore.ts
+      - stores/useInteractionStore.ts
+      - stores/useCharacterStore.ts
+      - services/ecsManager.ts
+      - domain/techniqueRules.ts
+      - domain/characterIdentity.ts
+      - components/DualCultivationSceneDialog.tsx
+      - tests/browser/mount-dual-cultivation-scene.tsx
       - tests/browser/prestage-save-bundle-roundtrip.mjs
       - docs/engineering/PRE_V20_72_PRESTAGE_BROWSER_SAVE_BUNDLE_ROUNDTRIP_B02.md
       - .github/workflows/prestage-browser-acceptance.yml

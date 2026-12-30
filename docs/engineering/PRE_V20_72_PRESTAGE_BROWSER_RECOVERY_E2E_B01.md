@@ -30,6 +30,10 @@ npx playwright install --with-deps chromium
 node tests/browser/prestage-turn-recovery.mjs
 ```
 
+## Shared PRE-04/V537 dialog browser assertion
+
+The same browser workflow mounts the production `DualCultivationSceneDialog` in an isolated Chromium context and checks eligible female-NPC filtering, male/ordinary-female exclusion, active-main-heart default, auxiliary-ability opt-in, duration rejection and no game-time/world-version/interaction-target mutation. The distinct V537 unit and report are `PRE_V20_72_PRE04_DUAL_CULTIVATION_DIALOG_BROWSER_UI_V537.md`; it does not claim legacy scene migration is closed.
+
 ## Shared PRE-04/V536 scene-archive assertion
 
 The interrupted archive segment now contains a real V1 scene snapshot produced by the production `resolveDualCultivationScenePlan` rule, with a male protagonist, one female NPC and the selected female-only dual-cultivation ability. The browser test confirms this snapshot is durably present before reload and removed together with the uncommitted segment when the TurnTransaction cursor is restored. This verifies archive rollback of PRE-04 scene metadata; it does not claim the full dialog UI or legacy-scene migration is closed.

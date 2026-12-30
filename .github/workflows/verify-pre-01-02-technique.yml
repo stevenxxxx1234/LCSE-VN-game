@@ -85,6 +85,9 @@ on:
       - components/DualCultivationSceneDialog.tsx
       - components/EroticShortcutPanel.tsx
       - tests/v498-dual-cultivation-scene-ui.test.mjs
+      - docs/engineering/PRE_V20_72_PRE04_DUAL_CULTIVATION_DIALOG_BROWSER_UI_V537.md
+      - tests/v537-dual-cultivation-dialog-browser-ui.test.mjs
+      - tests/browser/mount-dual-cultivation-scene.tsx
       - docs/engineering/PRE_V20_72_PRE04_DUAL_CULTIVATION_PASSIVE_OFFSET_V499.md
       - tests/v499-dual-cultivation-passive-offset.test.mjs
       - tests/v500-story-cruise-simulation.test.mjs
@@ -1021,6 +1024,8 @@ jobs:
         run: npm run test:v535-faction-cohort-world-store-write-gate
       - name: Run PRE-04/V536 dual-cultivation scene archive recovery guard
         run: npm run test:v536-dual-cultivation-scene-archive-recovery
+      - name: Run PRE-04/V537 DualCultivationSceneDialog browser UI guard
+        run: npm run test:v537-dual-cultivation-dialog-browser-ui
 
       - name: Run V442 TerritoryPopulation demographics and profile validation
         run: npm run test:v442-territory-population-model

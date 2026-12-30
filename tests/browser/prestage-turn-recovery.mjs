@@ -58,6 +58,57 @@ try {
     return databases.some(database => database.name === 'vn_simulator_persist_v10');
   }, null, { timeout: 30_000 });
 
+  const uiContext = await browser.newContext();
+  try {
+    const uiPage = await uiContext.newPage();
+    const uiPageErrors = [];
+    uiPage.on('pageerror', error => uiPageErrors.push(error.message));
+    await uiPage.goto(origin, { waitUntil: 'domcontentloaded' });
+    await waitForApplication(uiPage);
+    const fixture = await uiPage.evaluate(async () => {
+      const helper = await import('/tests/browser/mount-dual-cultivation-scene.tsx');
+      return helper.mountDualCultivationSceneDialogFixture();
+    });
+    const dialog = uiPage.locator('#v537-dual-cultivation-dialog-root');
+    await dialog.getByText('双修参与者、功法与持续时间', { exact: true }).waitFor();
+    assert.equal(await dialog.locator('section').count(), 1,
+      'only the eligible female NPC with a female-only dual-cultivation ability is offered as a participant');
+    assert.equal(await dialog.getByText(fixture.eligibleFemaleName, { exact: true }).count(), 1);
+    assert.equal(await dialog.getByText(fixture.maleNpcName, { exact: true }).count(), 0,
+      'male NPCs are never exposed as dual-cultivation participants');
+    assert.equal(await dialog.getByText(fixture.ordinaryFemaleName, { exact: true }).count(), 0,
+      'female NPCs without a dual-cultivation ability are not exposed as participants');
+    const targetCheckbox = dialog.locator('section').first().locator('input[type="checkbox"]').first();
+    assert.equal(await targetCheckbox.isChecked(), true, 'the eligible female NPC is selected by default');
+    const heartCheckbox = dialog.locator('label').filter({ hasText: fixture.femaleHeartName }).locator('input[type="checkbox"]');
+    const auxCheckbox = dialog.locator('label').filter({ hasText: fixture.femaleAuxName }).locator('input[type="checkbox"]');
+    assert.equal(await heartCheckbox.isChecked(), true, 'the female NPC active main heart is preselected');
+    assert.equal(await auxCheckbox.isChecked(), false, 'auxiliary female dual-cultivation ability requires explicit selection');
+    await dialog.locator('input[type="number"]').fill('11');
+    await dialog.locator('select').selectOption('years');
+    await dialog.getByRole('button', { name: '确认并开始双修' }).click();
+    await dialog.getByText('持续时间必须大于 0 且不超过 10 年。', { exact: true }).waitFor();
+    const afterInvalidDuration = await uiPage.evaluate(async () => {
+      const helper = await import('/tests/browser/mount-dual-cultivation-scene.tsx');
+      return helper.readDualCultivationSceneDialogFixtureState();
+    });
+    assert.equal(afterInvalidDuration.gameTimeInHours, fixture.before.gameTimeInHours,
+      'invalid duration cannot advance world time');
+    assert.equal(afterInvalidDuration.worldVersion, fixture.before.worldVersion,
+      'invalid duration cannot commit a world mutation');
+    assert.deepEqual(afterInvalidDuration.interactionTargets, fixture.before.interactionTargets,
+      'opening and validating the dialog does not rewrite interaction targets or switch interaction modes');
+    await dialog.getByRole('button', { name: '取消' }).click();
+    await uiPage.waitForFunction(() => window.__v537DialogCancelled === true);
+    await uiPage.evaluate(async () => {
+      const helper = await import('/tests/browser/mount-dual-cultivation-scene.tsx');
+      helper.cleanupDualCultivationSceneDialogFixture();
+    });
+    assert.deepEqual(uiPageErrors, [], 'dual-cultivation dialog browser interaction has no uncaught page errors');
+    console.log('PRE-04/V537 DualCultivationSceneDialog browser eligibility, ability defaults, duration fail-closed and mode/state preservation — PASS');
+  } finally {
+    await uiContext.close();
+  }
   const cohortWriteGate = await page.evaluate(async () => {
     const [{ useWorldStore }, { useGameStore }] = await Promise.all([
       import('/stores/useWorldStore.ts'),
