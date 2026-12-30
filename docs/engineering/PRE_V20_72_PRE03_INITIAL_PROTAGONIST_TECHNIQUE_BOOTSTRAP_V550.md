@@ -1,0 +1,36 @@
+# PRE-03/V550 — Initial protagonist technique bootstrap into the canonical world library
+
+Date: 2026-12-31
+
+## Unit identity and non-duplication
+
+- Requirement: PRE-03, “功法库及功法编辑” and PRE-01/02 technique runtime contracts in the V20.72.0 pre-stage specification.
+- Unit: `PRE-03/V550`.
+- This closes the audited gap where the opening AI response could include protagonist technique skills but those rows were stored on the character without matching immutable `TechniqueDefinitionRecord` entries.
+- It reuses the existing technique templates, library, definition builder, canonical reference validator and `world.initialize` command. No parallel technique library, runtime progression engine or second acquisition system is introduced.
+
+## Authoritative flow
+
+1. Both OpenAI-compatible and Gemini opening prompts describe technique rows as candidates only: registered category/subcategory, descriptive identity, potential/quality and explicit active-combat channel where required. The model must not provide definition pointers or numeric runtime/effect payloads.
+2. `buildInitialProtagonistTechniqueBootstrap` validates the candidate rows before world mutation. It preserves non-technique skills; each technique is materialized through the existing deterministic template definition builder with `source: world`.
+3. Runtime rank starts at 1, mastery realm at 1, proficiency/current EP/uses/credited use count at zero. Potential tier remains separate and is bounded by the existing 1–12 rule. Numeric effect profiles are rebuilt from the immutable definition, not trusted from the AI.
+4. The bootstrap rejects malformed/unsupported rows, duplicate IDs, AI-supplied definition references, missing active-combat channel, protagonist dual/female-NPC-only skills and male-protagonist female-only skills.
+5. `startGame` computes the bootstrap before authoritative world mutation. After `useWorldStore.reset()`, it imports all initial definitions through `importTechniqueDefinitionSnapshots` before writing the protagonist/template characters, inside the existing atomic `world.initialize` command. Definition IDs are recorded in command parameters and the mutation result.
+6. The existing book, insight, NPC generation, faction snapshot and save paths continue using their existing canonical library mechanisms.
+
+## Compatibility and protected rules
+
+- Existing saved skills and legacy migration paths are unchanged.
+- Existing non-technique skills remain in the protagonist skill list.
+- Female-only and female-NPC-only/dual-cultivation rules remain strict; the bootstrap cannot grant protagonist access to female-NPC-only content.
+- No changes to the dual-mode validator, content policy, relationship SSOT, NPC simulation, world time, or mature-mode rules.
+
+## Tests and CI
+
+- Unit/integration contract: `tests/v550-initial-protagonist-technique-bootstrap.test.mjs`.
+- Production helper: `domain/initialTechniqueBootstrapRules.ts`.
+- Definition builder eligibility preservation: `domain/techniqueInsightDefinitionRules.ts`.
+- World initialization integration: `services/actionHandler.ts`.
+- Provider candidate contract: `services/openAICompatibleProvider.ts`, `services/geminiProvider.ts`.
+- Runner: `npm run test:v550-initial-protagonist-technique-bootstrap`; wired as a dedicated step before PRE-11 long-span cruise in `.github/workflows/verify-pre-01-02-technique.yml`, and included in the artifact.
+- **Status: IMPLEMENTED / FULL_PRE_CI_PENDING.** Close only after the dedicated V550 step passes on the new Full PRE run. A browser opening-world readback remains an additional acceptance check.
