@@ -59,12 +59,48 @@ try {
     return databases.some(database => database.name === 'vn_simulator_persist_v10');
   }, null, { timeout: 30_000 });
 
+  // PRE-12/V548: seed ten game-calendar years of daily immutable scene history
+  // through the production archive repository before exporting the SaveBundle.
+  const archiveScale = await page.evaluate(async () => {
+    const { appendStoryArchiveSegments, getActiveStoryArchiveManifest } =
+      await import('/services/storyArchiveRepository.ts');
+    const initial = await getActiveStoryArchiveManifest();
+    if (initial.cursor !== 0) throw new Error('PRE-12/V548 requires a fresh empty archive fixture');
+    for (let year = 0; year < 10; year += 1) {
+      const segments = [];
+      const worldTimeHoursBySegmentId = {};
+      for (let day = 0; day < 360; day += 1) {
+        const ordinal = year * 360 + day + 1;
+        const id = `pre12-archive-day-${String(ordinal).padStart(4, '0')}`;
+        segments.push({
+          id,
+          story: `PRE-12 ten-year archive fixture: committed game day ${ordinal}.`,
+          choices: [],
+          charactersInScene: [],
+        });
+        worldTimeHoursBySegmentId[id] = ordinal * 24;
+      }
+      await appendStoryArchiveSegments(segments, {
+        participantCharacterIds: ['pre12-archive-character'],
+        worldTimeHoursBySegmentId,
+        turnId: `pre12-archive-game-year-${year + 1}`,
+        worldVersion: year + 1,
+        mode: 'cruise',
+      });
+    }
+    const manifest = await getActiveStoryArchiveManifest();
+    return { cursor: manifest.cursor, pageCount: manifest.pageCount };
+  });
+  assert.equal(archiveScale.cursor, 3_600, 'ten 360-day game years must persist 3,600 daily scenes');
+  assert.ok(archiveScale.pageCount > 0, 'the live archive must contain immutable chunks');
+
   const before = await page.evaluate(async () => {
     const { useGameStore } = await import('/stores/useGameStore.ts');
-    const { useStoryArchiveStore } = await import('/stores/useStoryArchiveStore.ts');
+    const { getActiveStoryArchiveManifest } = await import('/services/storyArchiveRepository.ts');
+    const manifest = await getActiveStoryArchiveManifest();
     return {
       gameTimeInHours: useGameStore.getState().gameTimeInHours,
-      archiveCursor: useStoryArchiveStore.getState().cursor,
+      archiveCursor: manifest.cursor,
     };
   });
 
@@ -82,6 +118,12 @@ try {
   assert.ok(bundle.data && typeof bundle.data === 'object');
   assert.equal(bundle.storyArchive?.mode, 'embedded',
     'standalone browser export must embed the complete immutable StoryArchive payload');
+  assert.equal(bundle.storyArchive.manifest.cursor, 3_600,
+    'standalone export must retain all ten years of daily history');
+  assert.equal(bundle.storyArchive.pages.length, 225,
+    '3,600 scenes must flatten into 225 fixed-size 16-scene archive chunks');
+  assert.equal(bundle.storyArchive.pages.at(-1).entries.at(-1).segment.id, 'pre12-archive-day-3600',
+    'the final day must survive the complete archive export');
 
   const validation = await page.evaluate(async text => {
     const { validateSaveBundle } = await import('/domain/saveBundleContract.ts');
@@ -90,6 +132,32 @@ try {
   }, bundleText);
   assert.equal(validation.ok, true, validation.error || 'exported SaveBundle must pass the production validator');
   assert.equal(validation.legacy, false, 'current browser export must remain a current-format SaveBundle');
+
+  // A modified final chunk must be rejected before any live world/archive write.
+  const corruptedBundleText = await page.evaluate(text => {
+    const value = JSON.parse(text);
+    value.storyArchive.pages.at(-1).entries.at(-1).segment.story += ' tampered';
+    return JSON.stringify(value);
+  }, bundleText);
+  const corruptedImport = await page.evaluate(async text => {
+    const { importFullSave } = await import('/services/persistentStorage.ts');
+    try {
+      await importFullSave(new File([text], 'tampered-ten-year.vnsave.json', { type: 'application/json' }));
+      return { rejected: false, message: null };
+    } catch (error) {
+      return { rejected: true, message: error instanceof Error ? error.message : String(error) };
+    }
+  }, corruptedBundleText);
+  assert.equal(corruptedImport.rejected, true, 'tampered embedded archive must fail closed');
+  const unchangedAfterRejectedImport = await page.evaluate(async () => {
+    const { useGameStore } = await import('/stores/useGameStore.ts');
+    const { getActiveStoryArchiveManifest } = await import('/services/storyArchiveRepository.ts');
+    const manifest = await getActiveStoryArchiveManifest();
+    return { gameTimeInHours: useGameStore.getState().gameTimeInHours, archiveCursor: manifest.cursor };
+  });
+  assert.equal(unchangedAfterRejectedImport.gameTimeInHours, before.gameTimeInHours);
+  assert.equal(unchangedAfterRejectedImport.archiveCursor, 3_600,
+    'rejected archive import must preserve the ten-year live manifest and cursor');
 
   await page.evaluate(async expected => {
     const [
@@ -130,6 +198,24 @@ try {
       && useStoryArchiveStore.getState().cursor === expected.archiveCursor;
   }, before, { timeout: 60_000 });
 
+  const restoredArchive = await page.evaluate(async () => {
+    const { useStoryArchiveStore } = await import('/stores/useStoryArchiveStore.ts');
+    const { getActiveStoryArchiveManifest, getStoryArchivePage } =
+      await import('/services/storyArchiveRepository.ts');
+    const manifest = await getActiveStoryArchiveManifest();
+    const finalPage = await getStoryArchivePage(manifest.activeGenerationId, 3_584, 16);
+    return {
+      storeCursor: useStoryArchiveStore.getState().cursor,
+      manifestCursor: manifest.cursor,
+      finalSceneId: finalPage.at(-1)?.id || null,
+      finalSceneStory: finalPage.at(-1)?.story || null,
+    };
+  });
+  assert.equal(restoredArchive.storeCursor, 3_600);
+  assert.equal(restoredArchive.manifestCursor, 3_600);
+  assert.equal(restoredArchive.finalSceneId, 'pre12-archive-day-3600');
+  assert.equal(restoredArchive.finalSceneStory, 'PRE-12 ten-year archive fixture: committed game day 3600.');
+
   assert.deepEqual(pageErrors, [],
     'browser SaveBundle export/import must not produce uncaught page errors: ' + pageErrors.join('; '));
   console.log(JSON.stringify({
@@ -139,6 +225,10 @@ try {
     bundleFormat: bundle.format,
     gameSchemaVersion: bundle.gameSchemaVersion,
     archiveMode: bundle.storyArchive.mode,
+    archiveScenes: bundle.storyArchive.manifest.cursor,
+    archiveChunks: bundle.storyArchive.pages.length,
+    rejectedTamperedArchive: corruptedImport.rejected,
+    restoredFinalSceneId: restoredArchive.finalSceneId,
     restoredGameTime: before.gameTimeInHours,
     restoredArchiveCursor: before.archiveCursor,
   }));
