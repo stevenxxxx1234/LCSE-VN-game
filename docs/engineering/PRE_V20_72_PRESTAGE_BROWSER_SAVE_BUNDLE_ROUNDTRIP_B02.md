@@ -73,3 +73,10 @@ This extends the existing browser harness and uses the production backup, SaveBu
 - Actual browser log: imported state `restoredGameTime: 0`, `restoredArchiveCursor: 3600`; backup state `restoredPreImportBackupGameTime: 48`, `restoredPreImportBackupCursor: 3600`, `restoredPreImportBackupFinalSceneId: pre12-archive-day-3600`.
 - B01 interrupted-turn recovery and B02 ten-year archive export/import plus V549 pre-import backup restore all passed in the same workflow run.
 - **V549: CLOSED / REAL_BROWSER_RUNTIME_VERIFIED.** PRE-12 overall remains open until the Full PRE workflow and remaining legacy migration/restore gates pass.
+
+
+### Combined browser re-verification — Run #81
+
+- Browser Run #81: `52855502406`, conclusion `success`, HEAD `095dfab1c822af8be77c32ec87b696683408a2c7039fbe6760800c9977d45a7b`.
+- The same Chromium/IndexedDB workflow re-passed B01 interrupted-turn recovery, V550 opening-world technique bootstrap, B02 ten-year SaveBundle export/import, tampered archive rejection, and V549 pre-import backup restore.
+- Readback: `archiveScenes: 3600`, `archiveChunks: 225`, `rejectedTamperedArchive: true`, `restoredPreImportBackupGameTime: 48`, `restoredPreImportBackupCursor: 3600`, `restoredPreImportBackupFinalSceneId: pre12-archive-day-3600`.
