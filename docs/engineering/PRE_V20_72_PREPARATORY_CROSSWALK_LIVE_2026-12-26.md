@@ -13,7 +13,7 @@
 - V450—V466 的 PRE-10 Node/source guard 在 Run #1475 steps 77—93 全部通过；V530-04 真实七轮面试接受薪酬后调用 `professionalService.hireCharacterToFaction` 的集成通过。V540 浏览器覆盖薪酬接受与不可自动雇佣边界，但尚不等同于完整 1—7 轮 UI 至 C 层正式审批的单条旅程。
 - V532-01/02 steps 157—158、V541 step 159、V533/V534/V535 steps 180—182 在 Run #1475 均通过。不要继续把这些已验证单元标为待验证或重复建立同目标门禁。
 - V543 已修复 legacy narrative validator 的过宽字符/比较标记匹配；完整原因与保护性回归见 `docs/engineering/PRE_V20_72_CORE_LEGACY_VALIDATOR_CONTEXT_PRECISION_V543.md`。V543 不放宽 canonical global policy 或双模式验证。
-- PRE-04/V542 已在独立工作分支真实 Chromium Run #52807334792（HEAD `28bf01f...`）通过：生产 Dialog 确认、mock narrative 与状态卡请求、24h world.advance、权威双修 EP 结算、TurnTransaction/StoryArchive commit、刷新后完整 scene snapshot/EP/worldTime/cursor 读回均 PASS。V542 报告：`docs/engineering/PRE_V20_72_PRE04_PRODUCTION_SCENE_DISPATCH_E2E_V542.md`。PRE-04 单元现已 CLOSED；待完整 PRE workflow 与阶段级 RELEASE_ACCEPTED。
+- PRE-04/V542 已在独立工作分支真实 Chromium Run #52807334792（HEAD `28bf01f...`）通过：生产 Dialog 确认、mock narrative 与状态卡请求、24h world.advance、权威双修 EP 结算、TurnTransaction/StoryArchive commit、刷新后完整 scene snapshot/EP/worldTime/cursor 读回均 PASS。V542 报告：`docs/engineering/PRE_V20_72_PRE04_DUAL_CULTIVATION_SCENE_DISPATCH_E2E_V542.md`。PRE-04 单元现已 CLOSED；待完整 PRE workflow 与阶段级 RELEASE_ACCEPTED。
 - 本文是唯一实时 PRE-01—PRE-12 交叉核对入口，不是阶段验收。单元实现、专项测试、完整 CI、真实浏览器运行、存档恢复和阶段 RELEASE_ACCEPTED 必须分别标记。
 本文是 PRE-01—PRE-12 的实时源码交叉核对入口，不是 V20.72.0 前预备工程阶段验收；不得把单元 CI 通过误写为整个 PRE 阶段已完成。
 
@@ -700,7 +700,7 @@
 - 真实生产 `dispatchGameAction` 完成一次 24h world.advance、权威双修结算、TurnTransaction commit、StoryArchive segment/cursor commit；刷新后 live/archive 完整 `DualCultivationSceneSnapshot` 深比较一致。
 - 主角与选定女性 NPC 的 cultivation EP 增长高于普通被动增长；男性 NPC 与没有合规双修功法的普通女性 NPC没有场景奖励；原 interaction target list 不变。
 - 缺少可选语音配置只产生 presentation warning，不阻断已提交场景、世界推进、权威结算或归档。测试也通过 V543、V537、V540、V541、Chromium 中断恢复及 SaveBundle 导入/导出。
-- 详细证据见 `docs/engineering/PRE_V20_72_PRE04_PRODUCTION_SCENE_DISPATCH_E2E_V542.md`。
+- 详细证据见 `docs/engineering/PRE_V20_72_PRE04_DUAL_CULTIVATION_SCENE_DISPATCH_E2E_V542.md`。
 - **Status: CLOSED / REAL_CHROMIUM_CI_VERIFIED (Run #52807334792)。**
 
 ## 71. PRE-CORE/V543 — legacy narrative validator 精度修正（2026-12-30）
