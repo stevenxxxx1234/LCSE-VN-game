@@ -6,12 +6,12 @@
 
 - 仓库：`stevenxxxx1234/LCSE-VN-game`
 - 开发分支：`feature/pre-01-02-technique-progression`
-- 当前活动开发分支 `feature/pre-01-02-technique-progression` HEAD：`d510fec995110291f0dd9988c457dad2427a81c2d5bb54216d34e260b32c27ea`（提交时间 2026-12-30T10:48:31Z）。仓库 API `pushed_at=2026-12-30T11:14:15Z`，该时间对应并行浏览器验收分支的最新推送，不可误认为活动分支 HEAD 时间。
+- 当前活动开发分支 `feature/pre-01-02-technique-progression` HEAD：`d510fec995110291f0dd9988c457dad2427a81c2d5bb54216d34e260b32c27ea`（提交时间 2026-12-30T10:48:31Z）。仓库 API `pushed_at=2026-12-30T11:17:43Z`，该时间对应并行浏览器验收/交叉核对分支的最新推送，不可误认为活动分支 HEAD 时间。
 - `d510fec...` 在 V533/V534 已提交后增加 PRE-09/V532 测试夹具修正：测试候选人物现在按 Job Profile 要求递归提供完整技能前置节点证据；未放宽生产资格门槛。该 HEAD 还包含 V533 初始势力快照 Cohort 图谱校验、V534 SaveBundle/历史快照/Undo 恢复校验。
 - 最近一次完整成功验证仍为 Run #1454 / `52703093164`（旧 HEAD `9bae0c8d…`，184/184）。当前 HEAD 的 Run #1461 / `52734163023` 正在运行：186 steps，已成功 139，当前停留于 step 140 的 360/3,600 日生产 WorldTick 巡航集成，当前无失败；不能提前宣称该 HEAD 全量 CI 通过。
 - V531-01 steps 60—62 与 V531-02 steps 141—144 均在 Run #1454 成功；它们只把既有功能回归纳入完整 PRE workflow，不代表 PRE-11 的多年自主就业/生产闭环已实现，也不替代浏览器/IndexedDB 恢复验收。
 - 旧 Run #1448、#1452 及中间替代 run 已被后续提交取消或取代；不得再把它们当作当前运行状态。自动化 CI 通过只证明对应 HEAD 的自动化检查，不等于整个 PRE 阶段验收完成。
-- 并行浏览器分支 `work/pre-v20.72-browser-acceptance-r1` HEAD `f48d68cb2a6611a92213ced48faf2693e7bdc38d9081d6aefc263135c909b4e8`；专用 Chromium workflow Run #7 / `52738289838` 已成功，B01 中断 TurnTransaction/归档游标恢复与 B02 SaveBundle 导出/导入往返均在真实 Chromium + IndexedDB 通过。该分支尚未快进合入活动分支，故当前仅为分支级运行证据，仍需合入后在活动分支重跑。
+- 并行浏览器/交叉核对分支 `work/pre-v20.72-browser-acceptance-r1` 当前 HEAD `de6fd0f937b7587d9b92f67e6b6d3dc5066897611e408275ea789bcbb886f371`；浏览器代码与测试的精确验证 HEAD 为其父提交 `f48d68cb...`，专用 Chromium workflow Run #7 / `52738289838` 已成功，之后仅追加了 V532 报告与 crosswalk 文档。B01 中断 TurnTransaction/归档游标恢复与 B02 SaveBundle 导出/导入往返均在真实 Chromium + IndexedDB 通过。该分支尚未快进合入活动分支，仍需合入后在活动分支重跑。
 
 本文是 PRE-01—PRE-12 的实时源码交叉核对入口，不是 V20.72.0 前预备工程阶段验收；不得把单元 CI 通过误写为整个 PRE 阶段已完成。
 
