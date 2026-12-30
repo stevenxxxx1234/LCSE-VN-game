@@ -129,6 +129,16 @@ on:
       - tests/v357-npc-job-application.test.mjs
       - tests/v365-npc-employer-review.test.mjs
       - tests/v365-npc-employer-review-runtime.test.mjs
+      - services/characterLifecycle.ts
+      - domain/npcWorkRules.ts
+      - domain/worldScheduler.ts
+      - domain/spatialBindingRules.ts
+      - domain/domainEvent.ts
+      - domain/transactionBoundary.ts
+      - tests/v343-npc-work-shift-rules.test.mjs
+      - tests/v344-npc-work-attendance-execution.test.mjs
+      - tests/v345-npc-work-attendance-transaction.test.mjs
+      - tests/v346-npc-schedule-location-authority.test.mjs
       - tests/v492-profession-job-profile-candidate-eligibility.test.mjs
       - domain/techniqueTemplateRules.ts
       - domain/abilityCatalog.ts
@@ -880,6 +890,18 @@ jobs:
 
       - name: Run PRE-11/V529-01 real 1-year and 10-year cruise world-tick integration
         run: npm run test:pre11-real-worldtick-cruise
+
+      - name: Run PRE-11/V531-02 NPC work-shift contract and schedule rules
+        run: npm run test:v343-npc-work-shift
+
+      - name: Run PRE-11/V531-02 NPC work attendance authoritative execution
+        run: npm run test:v344-npc-work-attendance-execution
+
+      - name: Run PRE-11/V531-02 NPC work attendance transaction and rollback
+        run: npm run test:v345-npc-work-attendance-transaction
+
+      - name: Run PRE-11/V531-02 NPC schedule location identity authority
+        run: npm run test:v346-npc-schedule-location-authority
 
       - name: Run V502 PRE-08 faction delete reference guard
         run: npm run test:v502-faction-delete-reference-guard
