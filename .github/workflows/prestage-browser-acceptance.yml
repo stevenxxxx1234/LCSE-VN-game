@@ -32,6 +32,13 @@ on:
       - domain/worldContentPolicy.ts
       - tests/v543-legacy-validator-context-precision.test.mjs
       - package.json
+      - tests/v545-npc-memory-source-evidence.test.mjs
+      - domain/npcAgentRules.ts
+      - domain/npcMemoryEvidenceRules.ts
+      - domain/v213ModelExtensions.ts
+      - domain/v214ModelExtensions.ts
+      - domain/v216ModelExtensions.ts
+      - domain/v217ModelExtensions.ts
       - domain/gameCommand.ts
       - docs/engineering/PRE_V20_72_PRE04_DUAL_CULTIVATION_DIALOG_BROWSER_UI_V537.md
       - docs/engineering/PRE_V20_72_PRE04_SCENE_ARCHIVE_READBACK_V538.md
@@ -91,6 +98,8 @@ jobs:
           node-version: 22
       - name: Install application dependencies
         run: npm install --no-audit --no-fund --package-lock=false
+      - name: Run PRE-12/V545 NPC memory evidence build preflight
+        run: npm run test:v545-npc-memory-source-evidence
       - name: Run PRE-CORE/V543 legacy narrative validator context precision
         run: npm run test:v543-legacy-validator-context-precision
       - name: Run V537 dual-cultivation dialog dispatch contract guard
