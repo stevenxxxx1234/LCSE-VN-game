@@ -80,3 +80,10 @@ This extends the existing browser harness and uses the production backup, SaveBu
 - Browser Run #81: `52855502406`, conclusion `success`, HEAD `095dfab1c822af8be77c32ec87b696683408a2c7039fbe6760800c9977d45a7b`.
 - The same Chromium/IndexedDB workflow re-passed B01 interrupted-turn recovery, V550 opening-world technique bootstrap, B02 ten-year SaveBundle export/import, tampered archive rejection, and V549 pre-import backup restore.
 - Readback: `archiveScenes: 3600`, `archiveChunks: 225`, `rejectedTamperedArchive: true`, `restoredPreImportBackupGameTime: 48`, `restoredPreImportBackupCursor: 3600`, `restoredPreImportBackupFinalSceneId: pre12-archive-day-3600`.
+
+
+### Latest combined re-verification — Browser Run #85
+
+- Browser Run #85: `52857442224`, conclusion `success`, HEAD `eedef9a6f095046c749f9655e8084777bf8a7da408e7d6fe481b8c98c518d3e4`.
+- Same run passed V545 build preflight, B01 interrupted-turn recovery, V550 initial protagonist technique bootstrap, B02 SaveBundle export/import and V549 pre-import backup restore.
+- Readback: `archiveScenes: 3600`, `archiveChunks: 225`, `rejectedTamperedArchive: true`, `restoredPreImportBackupGameTime: 48`, `restoredPreImportBackupCursor: 3600`, `restoredPreImportBackupFinalSceneId: pre12-archive-day-3600`; opening protagonist has one canonical `source: world` definition with tier 1/potential 4/proficiency 0.
