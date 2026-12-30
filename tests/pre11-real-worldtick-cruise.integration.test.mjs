@@ -575,6 +575,7 @@ const serviceModules = {
       current.rollbackCount += 1;
       return { success: true };
     },
+    getActiveTurnTransactionId() { return activeTransactionId; },
     hasActiveTurnTransaction() { return activeTransactionId !== null; },
   },
   './authoritativeMutation': {
