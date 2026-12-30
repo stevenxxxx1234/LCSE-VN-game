@@ -771,3 +771,11 @@
 - RES-01—07 已闭合可携带实物 Book/Tool 的库存/持有/绑定/解绑、课程准入与 NPC 求职/雇佣证据交接；RES-08-A 对没有真实 Facility 实例的岗位 fail-closed。Blueprint 不是物理空间。
 - NPC 自主取用工具/选课/排程/学习、私服关系触发离职审查、Facility 实体化与空间访问分别归入 V20.72 Employment Runtime / V20.74 Spatial Graph 后续阶段；资格撤销/续期生命周期列为未来扩展，不因 PRE09 清单之外的自然扩展而无限扩大当前 PRE。
 - **Status: PRE09_CORE_IMPLEMENTED / LATEST_FULL_PRE_CI_PENDING / FUTURE_RUNTIME_BOUNDARY_EXPLICIT。**
+
+## 79. PRE-12/V545 — Self-contained regression build correction (2026-12-31)
+
+- 重新核对 V545 测试源码后确认，测试本身直接导入 `.test-build/domain/npcAgentRules.js` 与 `npcMemoryEvidenceRules.js`，而原 npm script 仅运行 Node 测试，没有先准备/编译测试产物。Run #1496 在最终 regression matrix 报缺少 `npcMemoryEvidenceRules.js`，这是测试脚本构建依赖遗漏，不是生产规则模块缺失。
+- 已在活动分支提交 `208e104`：V545 script 先运行 `tests/prepare-test-build.mjs`，再用严格 TypeScript 配置编译 `domain/npcAgentRules.ts` 与 `domain/npcMemoryEvidenceRules.ts` 及其依赖闭包，`--noEmitOnError` 防止错误产物进入测试，最后执行既有 V545 回归测试。
+- 随后提交 `5e7909f` 更新本单元报告。未修改生产代码、NPC 记忆语义、TurnTransaction、StoryArchive、双模式、内容策略或世界推进机制。
+- 新 package commit `208e104dde4c1465beff2e26ace5ea9e72d6aee8a8e7f43171c99e8175d3faa9` 已触发 Full PRE Run `52848076168` 与 Browser/IndexedDB Run `52848076298`。两项仍需实际通过；旧 Run #1499 对应的触发 SHA 不含此脚本修复，不能替代新 run 验收。
+- **Status: TEST_RUNNER_FIXED / NEW_FULL_PRE_CI_PENDING / BROWSER_RECOVERY_PENDING。** V545 不得提前标记 CI_ACCEPTED。
