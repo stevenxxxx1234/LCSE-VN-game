@@ -530,7 +530,14 @@ try {
         return;
       }
       mockAiRequests += 1;
-      mockAiRequestDetails.push({ method: request.method(), url: request.url(), bodyLength: request.postData()?.length || 0 });
+      const requestPayload = request.postDataJSON();
+      const requestMessages = Array.isArray(requestPayload.messages) ? requestPayload.messages : [];
+      mockAiRequestDetails.push({
+        method: request.method(),
+        url: request.url(),
+        bodyLength: request.postData()?.length || 0,
+        messagePreview: requestMessages.map(message => String(message.content || '')).join('\\n').slice(0, 700),
+      });
       console.log('PRE-04/V542 mock provider request', mockAiRequestDetails[mockAiRequestDetails.length - 1]);
       const generated = {
         storySegment: {
