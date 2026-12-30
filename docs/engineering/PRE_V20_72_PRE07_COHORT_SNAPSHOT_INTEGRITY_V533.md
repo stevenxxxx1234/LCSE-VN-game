@@ -22,4 +22,4 @@ This closes the PRE-07 initial-faction snapshot capture and template rehydration
 - Verifies valid empty cohort collections are preserved and hash-valid, malformed MemberCohort/UnitCohort payloads fail closed at capture, and both template construction branches validate before world commit.
 - Full TypeScript check and the existing V510 workflow gate cover the production integration.
 
-**Status:** IMPLEMENTED / CI_PENDING.
+**Status at 2026-12-30:** IMPLEMENTED / BROWSER_CI_VERIFIED (active-branch Chromium Run #28 `52772329180` covers the shared B01 harness) / FULL_PRE_CI_RUNNING. Run #1475 is currently at step 140; V533's full workflow gate is step 180 and remains pending.
