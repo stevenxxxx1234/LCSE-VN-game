@@ -526,7 +526,7 @@ try {
         'access-control-max-age': '600',
       };
       if (request.method() === 'OPTIONS') {
-        const mockPayloadValidation = await scenePage.evaluate(async payload => {
+        const mockPayloadValidation = await scenePage.evaluate(async (payload, femaleName) => {
         const [{ assertGeneratedWorldPayload }, { validateEroticTextCompliance }, { validateAndSanitize }] = await Promise.all([
           import('/domain/worldContentPolicy.ts'),
           import('/services/dualModeValidator.ts'),
@@ -536,10 +536,10 @@ try {
         const result = { world: null, dualMode: null, legacyStory: null };
         try { assertGeneratedWorldPayload(payload, 'PRE-04/V542 mock fixture'); result.world = { ok: true }; }
         catch (error) { result.world = { ok: false, fieldPath: error.fieldPath, hits: error.hits, message: error.message }; }
-        result.dualMode = validateEroticTextCompliance(storyText, [sceneFixture.eligibleFemaleName]);
+        result.dualMode = validateEroticTextCompliance(storyText, [femaleName]);
         result.legacyStory = validateAndSanitize(payload.storySegment.story);
         return result;
-      }, generated);
+      }, generated, sceneFixture.eligibleFemaleName);
       console.log('PRE-04/V542 mock payload preflight', mockPayloadValidation);
       await route.fulfill({ status: 204, headers: corsHeaders });
         return;
