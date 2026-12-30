@@ -82,9 +82,16 @@ export function buildInitialProtagonistTechniqueBootstrap(
       masteryRealm: 1,
       progressionModelVersion: 2,
       potentialTier,
+      cooldownHours: 0,
+      resourceCost: 1,
+      prerequisiteAbilityIds: [],
+      taughtByCharacterId: undefined,
+      sourceFactionId: undefined,
       source: '初始',
       learnedAtHours: worldTimeHours,
+      lastUsedAtHours: undefined,
       sourceBookIds: [],
+      learningSources: [],
     };
     const definitionId = `techdef:initial:${index + 1}:${safeDefinitionIdPart(ability.id)}`;
     const definition = buildInsightTechniqueDefinition({
