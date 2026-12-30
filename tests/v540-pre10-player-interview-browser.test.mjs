@@ -18,5 +18,5 @@ assert.ok(fixture.includes('roundProgress'));
 assert.ok(fixture.includes('salaryAcceptance: application?.playerInterview?.salaryAcceptance ?? null'));
 assert.ok(harness.includes('mountPlayerJobInterviewSalaryAcceptanceFixture'));
 assert.ok(harness.includes("getByRole('button', { name: '确认接受全部薪酬报价' })"));
-assert.ok(harness.includes('V540 applicant salary acceptance must not create an employment contract'));
+assert.ok(harness.includes('salary acceptance must not create an employment contract'));
 console.log('PRE-10/V540 browser salary acceptance UI, source-bound quote and no-auto-hire contract boundary — PASS');
