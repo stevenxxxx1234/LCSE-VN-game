@@ -370,7 +370,8 @@
     "test:v538-dual-cultivation-scene-archive-readback": "node tests/v538-dual-cultivation-scene-archive-readback.test.mjs",
     "test:v541-game-command-runtime-registry-parity": "node tests/v541-game-command-runtime-registry-parity.test.mjs",
     "test:v547-faction-organization-overview": "node tests/prepare-test-build.mjs && tsc --target ES2022 --module commonjs --moduleResolution node --lib ES2022,DOM --strict --skipLibCheck --rootDir . --outDir .test-build types.ts domain/v213ModelExtensions.ts domain/worldGraphRules.ts domain/worldTerritory.ts domain/factionOrganizationStructureRules.ts domain/v430ModelExtensions.ts && node tests/v547-faction-organization-overview.test.mjs",
-    "test:v550-initial-protagonist-technique-bootstrap": "node tests/prepare-test-build.mjs && npx tsc --target ES2022 --module commonjs --moduleResolution node --lib ES2022,DOM --strict --skipLibCheck --noEmitOnError --pretty false --rootDir . --outDir .test-build domain/initialTechniqueBootstrapRules.ts && node tests/v550-initial-protagonist-technique-bootstrap.test.mjs"
+    "test:v550-initial-protagonist-technique-bootstrap": "node tests/prepare-test-build.mjs && npx tsc --target ES2022 --module commonjs --moduleResolution node --lib ES2022,DOM --strict --skipLibCheck --noEmitOnError --pretty false --rootDir . --outDir .test-build domain/initialTechniqueBootstrapRules.ts && node tests/v550-initial-protagonist-technique-bootstrap.test.mjs",
+    "test:v551-technique-progression-calibration": "node tests/prepare-test-build.mjs && npx tsc --target ES2022 --module commonjs --moduleResolution node --lib ES2022,DOM --strict --skipLibCheck --noEmitOnError --pretty false --rootDir . --outDir .test-build domain/techniqueProgressionRules.ts domain/numericRulePack.ts && node tests/v551-technique-progression-calibration.test.mjs"
   },
   "dependencies": {
     "@google/genai": "^1.16.0",
