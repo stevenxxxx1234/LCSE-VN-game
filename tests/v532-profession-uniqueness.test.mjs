@@ -8,6 +8,7 @@ const evaluator = require('../.test-build/domain/professionJobProfileCandidateEl
 const catalog = require('../.test-build/domain/professionDefinitionCatalog.js');
 const definitionLibrary = require('../.test-build/domain/professionDefinitionLibrary.js');
 const profileLibrary = require('../.test-build/domain/professionJobProfileLibrary.js');
+const { SkillType } = require('../.test-build/types.js');
 
 const seed = catalog.PROFESSION_DEFINITION_CATALOG_V1.find(row => row.id === 'profession.life.legal-services');
 assert.ok(seed, 'profession seed fixture exists');
@@ -89,6 +90,7 @@ function character(id, name, abilityId) {
         id: nodeId === node.nodeId ? abilityId : (skillNode.abilityDefinitionId || 'ability.v532.prerequisite.' + nodeId),
         name: nodeId === node.nodeId ? '唯一能力' : '职业前置能力',
         tier: Math.max(3, skillNode.minimumSkillTier + 1),
+        type: skillNode.skillCategory === 'life_profession' ? SkillType.LIFE : SkillType.CULTIVATION,
         category: skillNode.skillCategory,
         subCategory: skillNode.skillSubCategory,
       };
