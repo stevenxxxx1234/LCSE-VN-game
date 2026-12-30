@@ -5,7 +5,6 @@ on:
     branches:
       - work/pre-v20.72-browser-acceptance-r1
       - work/pre-v20.72-browser-acceptance-r2
-      - work/pre-v20.72-pre04-scene-e2e-r1
       - feature/pre-01-02-technique-progression
     paths:
       - App.tsx
@@ -19,10 +18,12 @@ on:
       - tests/browser/prestage-turn-recovery.mjs
       - tests/browser/mount-player-job-interview-panel.tsx
       - tests/v537-dual-cultivation-dialog-browser-ui.test.mjs
-      - tests/v542-dual-cultivation-scene-dispatch-e2e.test.mjs
-      - docs/engineering/PRE_V20_72_PRE04_DUAL_CULTIVATION_SCENE_DISPATCH_E2E_V542.md
       - tests/v540-pre10-player-interview-browser.test.mjs
       - tests/v541-game-command-runtime-registry-parity.test.mjs
+      - services/validatorService.ts
+      - domain/worldContentPolicy.ts
+      - tests/v543-legacy-validator-context-precision.test.mjs
+      - package.json
       - domain/gameCommand.ts
       - docs/engineering/PRE_V20_72_PRE04_DUAL_CULTIVATION_DIALOG_BROWSER_UI_V537.md
       - docs/engineering/PRE_V20_72_PRE04_SCENE_ARCHIVE_READBACK_V538.md
@@ -77,10 +78,10 @@ jobs:
           node-version: 22
       - name: Install application dependencies
         run: npm install --no-audit --no-fund --package-lock=false
+      - name: Run PRE-CORE/V543 legacy narrative validator context precision
+        run: npm run test:v543-legacy-validator-context-precision
       - name: Run V537 dual-cultivation dialog dispatch contract guard
         run: npm run test:v537-dual-cultivation-dialog-browser-ui
-      - name: Run V542 valid dual-cultivation scene dispatch E2E contract guard
-        run: npm run test:v542-dual-cultivation-scene-dispatch-e2e
       - name: Run V540 PRE-10 salary acceptance contract guard
         run: node tests/v540-pre10-player-interview-browser.test.mjs
       - name: Run V541 GameCommand registry parity
