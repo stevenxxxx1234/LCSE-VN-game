@@ -67,6 +67,18 @@ delete legacyRawTimeline.annualPeriodHours;
 const legacyCalendarTimeline = ensureCharacterActivityTimeline({ ...base, activityTimeline: legacyRawTimeline }, 10 * 365 * 24);
 assert.equal(legacyCalendarTimeline.annualPeriodHours, 365 * 24,
   'an existing timeline without a stored cadence keeps the historical 365-day summary policy');
+const legacyCursorTimeline = ensureCharacterActivityTimeline({
+  ...base,
+  activityTimeline: { ...legacyRawTimeline, lastAnnualSummaryAtHours: 365 * 24 },
+}, 10 * 365 * 24);
+assert.equal(legacyCursorTimeline.lastAnnualSummaryAtHours, 365 * 24,
+  'normalizing a legacy timeline must preserve its existing annual summary cursor');
+assert.throws(() => ensureCharacterActivityTimeline({
+  ...base,
+  activityTimeline: { ...legacyRawTimeline, annualPeriodHours: 0 },
+}, 10 * 365 * 24), /人物活动时间线年度周期无效/,
+'malformed explicit cadence must fail closed instead of silently rewriting summary history');
+
 const legacyBeforeSolarYear = advanceCharacterPeriodSummaries({
   character: base, timeline: legacyCalendarTimeline, nowHours: 360 * 24, startYear: 1,
 });
