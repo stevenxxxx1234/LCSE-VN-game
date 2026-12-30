@@ -154,3 +154,34 @@ DEV-0.17 只能借鉴结构化 SIR、证据、独立检查、Permit、幂等/版
 - 决定哪些游戏操作只需普通确定性校验、哪些需领域结构检查、哪些需 SIR/独立 Checker/显式授权。
 - 建立有限域游戏开放结构原型，使用 NPC 观察/知识边界和世界事件，测试 UNKNOWN、CONFLICT、局域作用范围与证据失效。
 - 预备工程全部验收前，不得进入 V20.72.0。
+
+## 14. Current source-code audit checkpoint (2026-12-31)
+
+This section records source-confirmed status for continuity. It supplements the normative constraints above; it does not claim the full LCSE Runtime is complete.
+
+### 14.1 Unified meta-logic and structural computation
+
+- `domain/lcse/unifiedMetaLogicBoundary.ts` is connected to the authoritative GameCommand path as a common L0 pre-execution/result-correspondence boundary. It checks shared identity, scope, evidence and result correspondence; it does not replace combat, profession, economy or other domain rules, grant Permit, or write stores.
+- `domain/lcse/structuralComputation.ts` supports `FINITE_CLOSED`, `LOCAL_OPEN` and `OPEN_DOMAIN`. Open scopes require an explicit unknown boundary. Results retain `globalCompleteness: false`; local evidence closure never implies global completeness.
+- Open-domain operation means a bounded local structure, declared observations/unknowns, parameterized proof obligations, instance verification, evidence updates and incremental recomputation. It does not mean exhaustive enumeration or proof of the entire world.
+
+### 14.2 Two distinct operation paths — do not conflate
+
+- The existing production-governance path is `services/lcse/kernel.ts` + `domain/lcse/adapterRegistry.ts` + `domain/lcse/professionHireAdapter.ts`. The known production vertical slice is `profession.hire`: it constructs GoalContract/EventTask/TransitionSpecification, canonical snapshot, RuleProtocol, EvidenceGraph and SIR; performs independent checks and a one-shot local Permit; delegates the actual write to the existing `hireCharacterToFaction` service/authoritative transaction; then requires committed readback.
+- The local `domain/lcse/permitGate.ts` explicitly is not cryptographic identity, online account security or a substitute for the production LCSE Middleware Permit service. Its one-shot capability is an application-runtime guard.
+- The newer `domain/lcse/domainOperationKernel.ts` is a separate shadow/readiness evaluator. It explicitly does not authorize, execute or mutate world state. `TRUSTED_DOMAIN_OPERATION_REGISTRY` currently contains one `profession.hire` descriptor with `admission: SHADOW_ONLY` and `productionWriteEnabled: false`. Do not describe this new kernel as the production writer, and do not mistake the older hire vertical slice for general productionization of the new kernel.
+- No generic operation adapter set for every game domain is established. Extend only a specific bounded operation when the roadmap requires it; reuse existing authoritative services and never create a parallel world-state store or duplicate domain evaluator.
+
+### 14.3 WorldTick and NPC execution boundary
+
+- `domain/worldTickRuntime.ts` currently registers only `world.signal.publish` as a generic task executor. Unregistered tasks may remain `READY_PENDING_EXECUTOR`; READY is a proposal, not proof of execution, and unknown task types have no side effects.
+- Production NPC work, study, insight, practice, social and other behavior remains concretely orchestrated through `services/actionHandler.ts`, `services/abilityService.ts` and their existing domain services. Do not claim these flows already run through a universal WorldTick/LCSE executor.
+- NPC autonomy is real in the existing scheduled/domain paths, but it is not equivalent to a fully generalized self-directed world agent. Preserve observation boundaries, deterministic domain checks, authoritative commands, transactions, events and readback.
+
+### 14.4 Current PRE-stage source map and historical-document caution
+
+- The live PRE-01—PRE-12 code/test/status map is `docs/engineering/PRE_V20_72_PREPARATORY_CROSSWALK_LIVE_2026-12-26.md`; use its unit IDs and closure labels to avoid duplicate engineering.
+- `V20.72.0-LCSE-ROADMAP-CROSSWALK.md` records one bounded job-opening discovery slice, not the whole V20.72.0 roadmap.
+- `V20.72.0-BASELINE-AUDIT.md` and `V20.72.0-FINAL-ACCEPTANCE.md` describe an older source/package candidate and its limited validation boundary. Their statements about protected files, missing full-project typecheck or absent browser/IndexedDB acceptance are historical evidence only; they do not establish the current branch's pre-stage status.
+- Current acceptance must be determined from the active branch's source, exact tests, current GitHub Actions runs and the live PRE crosswalk. A stale status document, package version or historical release note cannot close a unit.
+- The pre-stage is not released until every required PRE unit is individually closed and the combined Full PRE/browser acceptance gates pass. No local proof or bounded adapter may be promoted to global completeness.
