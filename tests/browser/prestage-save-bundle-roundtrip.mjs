@@ -216,6 +216,45 @@ try {
   assert.equal(restoredArchive.finalSceneId, 'pre12-archive-day-3600');
   assert.equal(restoredArchive.finalSceneStory, 'PRE-12 ten-year archive fixture: committed game day 3600.');
 
+  // PRE-12/V549: restore the automatically captured pre-import backup. The
+  // backup must recover the exact pre-import world time and archive reference.
+  await page.evaluate(async () => {
+    const { restoreLatestPreImportBackup } = await import('/services/persistentStorage.ts');
+    await restoreLatestPreImportBackup();
+  });
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await waitForApplication(page);
+  await page.waitForFunction(async expected => {
+    const [
+      { useGameStore },
+      { useStoryArchiveStore },
+    ] = await Promise.all([
+      import('/stores/useGameStore.ts'),
+      import('/stores/useStoryArchiveStore.ts'),
+    ]);
+    return useGameStore.getState().gameTimeInHours === expected.gameTimeInHours + 48
+      && useStoryArchiveStore.getState().cursor === expected.archiveCursor;
+  }, before, { timeout: 60_000 });
+  const restoredPreImportBackup = await page.evaluate(async () => {
+    const { useGameStore } = await import('/stores/useGameStore.ts');
+    const { getActiveStoryArchiveManifest, getStoryArchivePage } =
+      await import('/services/storyArchiveRepository.ts');
+    const manifest = await getActiveStoryArchiveManifest();
+    const finalPage = await getStoryArchivePage(manifest.activeGenerationId, 3_584, 16);
+    return {
+      gameTimeInHours: useGameStore.getState().gameTimeInHours,
+      archiveCursor: manifest.cursor,
+      finalSceneId: finalPage.at(-1)?.id || null,
+      finalSceneStory: finalPage.at(-1)?.story || null,
+    };
+  });
+  assert.equal(restoredPreImportBackup.gameTimeInHours, before.gameTimeInHours + 48,
+    'pre-import backup must restore the exact prior GameStore time');
+  assert.equal(restoredPreImportBackup.archiveCursor, 3_600,
+    'pre-import backup must restore the prior ten-year archive cursor');
+  assert.equal(restoredPreImportBackup.finalSceneId, 'pre12-archive-day-3600');
+  assert.equal(restoredPreImportBackup.finalSceneStory, 'PRE-12 ten-year archive fixture: committed game day 3600.');
+
   assert.deepEqual(pageErrors, [],
     'browser SaveBundle export/import must not produce uncaught page errors: ' + pageErrors.join('; '));
   console.log(JSON.stringify({
@@ -229,6 +268,9 @@ try {
     archiveChunks: bundle.storyArchive.pages.length,
     rejectedTamperedArchive: corruptedImport.rejected,
     restoredFinalSceneId: restoredArchive.finalSceneId,
+    restoredPreImportBackupGameTime: restoredPreImportBackup.gameTimeInHours,
+    restoredPreImportBackupCursor: restoredPreImportBackup.archiveCursor,
+    restoredPreImportBackupFinalSceneId: restoredPreImportBackup.finalSceneId,
     restoredGameTime: before.gameTimeInHours,
     restoredArchiveCursor: before.archiveCursor,
   }));
