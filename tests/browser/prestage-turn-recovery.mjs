@@ -553,7 +553,7 @@ try {
         },
         protagonist: sceneFixture.protagonist,
       };
-      const mockPayloadValidation = await scenePage.evaluate(async (payload, femaleName) => {
+      const mockPayloadValidation = await scenePage.evaluate(async ({ payload, femaleName }) => {
         const [{ assertGeneratedWorldPayload }, { validateEroticTextCompliance }, { validateAndSanitize }] = await Promise.all([
           import('/domain/worldContentPolicy.ts'),
           import('/services/dualModeValidator.ts'),
@@ -566,7 +566,7 @@ try {
         result.dualMode = validateEroticTextCompliance(storyText, [femaleName]);
         result.legacyStory = validateAndSanitize(payload.storySegment.story);
         return result;
-      }, generated, sceneFixture.eligibleFemaleName);
+      }, { payload: generated, femaleName: sceneFixture.eligibleFemaleName });
       console.log('PRE-04/V542 mock payload preflight', mockPayloadValidation);
       await route.fulfill({
         status: 200,
