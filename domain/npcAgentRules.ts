@@ -11,6 +11,11 @@ import { reconcileNpcBookStudyGoal, resolveNpcBookStudyCandidate } from './npcBo
 const MAX_GOALS = 32;
 const MAX_MEMORIES = 200;
 
+function isValidMemorySourceTransactionId(value: unknown): value is string {
+  return typeof value === 'string' && value.length > 0 && value.length <= 256
+    && value.trim() === value && !/[\\s\\u0000-\\u001f\\u007f]/u.test(value);
+}
+
 function stableId(prefix: string, parts: readonly (string | number)[]): string {
   return `${prefix}:${parts.map(value => String(value).replace(/[^\p{L}\p{N}_.-]/gu, '_')).join(':')}`;
 }
@@ -43,7 +48,8 @@ export function ensureNpcAgentProfile(character: Character, nowHours: number, ow
         || !['life_event', 'relationship', 'profession', 'learning', 'faction', 'combat', 'economy', 'world'].includes(row.type)
         || typeof row.description !== 'string' || !Number.isFinite(row.occurredAtHours) || row.occurredAtHours < 0
         || row.occurredAtHours > nowHours || !Array.isArray(row.relatedCharacterIds)
-        || row.relatedCharacterIds.length > 100 || !Number.isFinite(row.importance)) return [];
+        || row.relatedCharacterIds.length > 100 || !Number.isFinite(row.importance)
+        || (row.sourceTransactionId !== undefined && !isValidMemorySourceTransactionId(row.sourceTransactionId))) return [];
       try {
         memoryIds.add(row.id);
         return [{ ...row, description: assertWorldTextAllowed(row.description, 'NPC 长期记忆'),
@@ -119,7 +125,8 @@ export function addNpcMemory(profile: NpcAgentProfile, memory: NpcMemoryRecord):
     || typeof memory.description !== 'string' || !Number.isFinite(memory.occurredAtHours) || memory.occurredAtHours < 0
     || !Number.isFinite(memory.importance) || memory.importance < 0 || memory.importance > 100
     || !Array.isArray(memory.relatedCharacterIds) || memory.relatedCharacterIds.length > 100
-    || memory.relatedCharacterIds.some(id => typeof id !== 'string' || !id.trim())) throw new Error('NPC 记忆记录无效');
+    || memory.relatedCharacterIds.some(id => typeof id !== 'string' || !id.trim())
+    || (memory.sourceTransactionId !== undefined && !isValidMemorySourceTransactionId(memory.sourceTransactionId))) throw new Error('NPC 记忆记录无效');
   const previous = profile.memories.find(row => row.id === memory.id);
   if (previous) {
     if (JSON.stringify(previous) !== JSON.stringify(memory)) throw new Error(`NPC 记忆幂等 ID 冲突：${memory.id}`);
