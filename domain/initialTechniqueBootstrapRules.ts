@@ -66,6 +66,13 @@ export function buildInitialProtagonistTechniqueBootstrap(
     if (ability.techniqueMetadataInvalid === true) {
       throw new Error(`INITIAL_PROTAGONIST_TECHNIQUE_METADATA_INVALID:${ability.id}`);
     }
+    const requiresExplicitDamageMode = (ability.category === 'technique' && ability.subCategory === '杀法')
+      || (ability.category === 'secret_art' && ability.subCategory === '爆发绝招');
+    const hasExplicitDamageMode = ['physical', 'energy', 'dual'].includes(String(ability.damageMode))
+      || typeof ability.effectProfile.combatChannel === 'string';
+    if (requiresExplicitDamageMode && !hasExplicitDamageMode) {
+      throw new Error(`INITIAL_PROTAGONIST_ACTIVE_TECHNIQUE_CHANNEL_REQUIRED:${ability.id}`);
+    }
     const rawPotential = raw.potentialTier ?? raw.tier ?? ability.tier;
     const potentialTier = Number.isInteger(rawPotential) ? Number(rawPotential) : ability.tier;
     if (!Number.isInteger(potentialTier) || potentialTier < 1 || potentialTier > 12) {
