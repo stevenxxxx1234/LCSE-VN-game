@@ -79,7 +79,7 @@ assert.deepEqual(empty.protagonist.skills, []);
 assert.throws(() => buildInitialProtagonistTechniqueBootstrap(protagonist({
   ...rawSkill, id: 'opening-killing-technique', category: 'technique',
   subCategory: '杀法', effectProfile: {},
-}), 0), /INSIGHT_TECHNIQUE_ACTIVE_CHANNEL_UNKNOWN|TECHNIQUE_ACTIVE_COMBAT_CHANNEL_REQUIRED/);
+}), 0), /INITIAL_PROTAGONIST_ACTIVE_TECHNIQUE_CHANNEL_REQUIRED|INSIGHT_TECHNIQUE_ACTIVE_CHANNEL_UNKNOWN/);
 const active = buildInitialProtagonistTechniqueBootstrap(protagonist({
   ...rawSkill, id: 'opening-physical-technique', category: 'technique',
   subCategory: '杀法', damageMode: 'physical', effectProfile: {},
