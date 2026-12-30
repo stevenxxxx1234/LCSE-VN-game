@@ -152,7 +152,9 @@ on:
       - tests/v532-profession-uniqueness.test.mjs
       - tests/v532-profession-uniqueness-persistence.test.mjs
       - tests/v534-faction-cohort-save-undo.test.mjs
+      - tests/v535-faction-cohort-world-store-write-gate.test.mjs
       - docs/engineering/PRE_V20_72_PRE07_COHORT_SAVE_UNDO_V534.md
+      - docs/engineering/PRE_V20_72_PRE07_COHORT_WORLD_WRITE_GATE_V535.md
       - domain/techniqueTemplateRules.ts
       - domain/abilityCatalog.ts
       - domain/abilityRules.ts
@@ -1013,6 +1015,8 @@ jobs:
 
       - name: Run PRE-07/V534 Cohort SaveBundle, history and Undo restore validation
         run: npm run test:v534-faction-cohort-save-undo
+      - name: Run PRE-07/V535 authoritative WorldStore Cohort write gate
+        run: npm run test:v535-faction-cohort-world-store-write-gate
 
       - name: Run V442 TerritoryPopulation demographics and profile validation
         run: npm run test:v442-territory-population-model

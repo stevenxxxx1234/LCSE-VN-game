@@ -10,6 +10,8 @@ on:
       - services/turnTransaction.ts
       - services/persistentStorage.ts
       - services/indexedDbCore.ts
+      - stores/useWorldStore.ts
+      - domain/factionCohortRules.ts
       - services/storyArchiveRepository.ts
       - stores/useStoryArchiveStore.ts
       - tests/browser/prestage-turn-recovery.mjs
@@ -17,6 +19,7 @@ on:
       - docs/engineering/PRE_V20_72_PRESTAGE_BROWSER_SAVE_BUNDLE_ROUNDTRIP_B02.md
       - .github/workflows/prestage-browser-acceptance.yml
       - docs/engineering/PRE_V20_72_PRESTAGE_BROWSER_RECOVERY_E2E_B01.md
+      - docs/engineering/PRE_V20_72_PRE07_COHORT_WORLD_WRITE_GATE_V535.md
   workflow_dispatch:
 
 permissions:

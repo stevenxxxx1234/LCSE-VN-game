@@ -30,6 +30,10 @@ npx playwright install --with-deps chromium
 node tests/browser/prestage-turn-recovery.mjs
 ```
 
+## Shared PRE-07/V535 browser assertion
+
+The same real Chromium/IndexedDB harness also invokes the production `useWorldStore._internal_setCountries` boundary with a malformed Cohort graph and verifies fail-closed rejection without changing the live country graph or WorldStore version. The distinct V535 unit, Node guard and acceptance report are tracked in `PRE_V20_72_PRE07_COHORT_WORLD_WRITE_GATE_V535.md`; this does not expand B01's TurnTransaction/StoryArchive recovery claim.
+
 ## Status
 
 **IMPLEMENTED / CI_PENDING** — acceptance requires the dedicated Chromium workflow to pass on this branch and then on the active engineering branch after fast-forward integration.

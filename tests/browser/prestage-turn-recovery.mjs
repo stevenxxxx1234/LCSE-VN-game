@@ -58,6 +58,33 @@ try {
     return databases.some(database => database.name === 'vn_simulator_persist_v10');
   }, null, { timeout: 30_000 });
 
+  const cohortWriteGate = await page.evaluate(async () => {
+    const [{ useWorldStore }, { useGameStore }] = await Promise.all([
+      import('/stores/useWorldStore.ts'),
+      import('/stores/useGameStore.ts'),
+    ]);
+    const beforeCountries = JSON.stringify(useWorldStore.getState().countries || []);
+    const beforeVersion = useGameStore.getState().worldVersion;
+    const invalidCountries = [{
+      id: 'country:v535:write-gate', name: 'V535 验证地域', description: '', cities: [],
+      factions: [{
+        id: 'faction:v535:write-gate', name: 'V535 无效势力', description: '', leader: '', members: [],
+        tier: 1, assets: {}, diplomacy: [], memberCohorts: null, unitTemplates: [], unitCohorts: [],
+      }],
+    }];
+    let error = null;
+    try { await useWorldStore.getState()._internal_setCountries(invalidCountries); }
+    catch (caught) { error = caught instanceof Error ? caught.message : String(caught); }
+    return {
+      error,
+      unchanged: JSON.stringify(useWorldStore.getState().countries || []) === beforeCountries,
+      versionUnchanged: useGameStore.getState().worldVersion === beforeVersion,
+    };
+  });
+  assert.ok(cohortWriteGate.error?.includes('FACTION_COHORT_WORLD_GRAPH_INVALID'),
+    'the authoritative WorldStore country write must reject malformed Cohort data before commit');
+  assert.equal(cohortWriteGate.unchanged, true, 'rejected Cohort graph must not replace the live world');
+  assert.equal(cohortWriteGate.versionUnchanged, true, 'rejected Cohort graph must not advance the world version');
   const interrupted = await page.evaluate(async () => {
     const [
       { useGameStore },

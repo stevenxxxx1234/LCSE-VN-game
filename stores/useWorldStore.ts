@@ -10,6 +10,7 @@ import { useGameStore } from './useGameStore';
 import { isValidCharacterId } from '../domain/characterIdentity';
 import { assertWorldTextAllowed, sanitizeNarrativeWorldText } from '../domain/worldContentPolicy';
 import { sanitizeFactionWorldContent } from '../domain/factionAcademyRules';
+import { validateFactionCohortWorldGraph } from '../domain/factionCohortRules';
 import { mergeWorldGraphAdditions, normalizeWorldGraphIds } from '../domain/worldGraphRules';
 import '../domain/v213ModelExtensions';
 import {
@@ -1258,6 +1259,9 @@ export const useWorldStore = create<WorldState>()(
                 // Stable identity is assigned/validated before authoritative commit.
                 // Duplicate IDs fail closed; duplicate display names remain legal.
                 const normalizedCountries = normalizeWorldGraphIds(safeCountries);
+                const cohortGraph = validateFactionCohortWorldGraph(normalizedCountries);
+                if (!cohortGraph.ok) throw new Error('FACTION_COHORT_WORLD_GRAPH_INVALID:' + cohortGraph.errors.join('|'));
+
                 const issuerRegistry = get().professionQualificationIssuerRegistry === undefined ? createEmptyProfessionQualificationIssuerRegistryStateV1() : get().professionQualificationIssuerRegistry;
                 const issuerErrors = validateProfessionQualificationIssuerRegistryStateV1(issuerRegistry, normalizedCountries);
                 if (issuerErrors.length) throw new Error('PROFESSION_QUALIFICATION_ISSUER_FACTION_REFERENCE_CONFLICT:' + issuerErrors.join('|'));
@@ -1276,6 +1280,8 @@ export const useWorldStore = create<WorldState>()(
                     cityCount: normalizedCountries.reduce((sum, country) => sum + country.cities.length, 0),
                     factionCount: normalizedCountries.reduce((sum, country) => sum + (country.factions?.length || 0) + country.cities.reduce((citySum, city) => citySum + city.factions.length, 0), 0),
                 }, () => {
+                    const latestCohortGraph = validateFactionCohortWorldGraph(normalizedCountries);
+                    if (!latestCohortGraph.ok) throw new Error('FACTION_COHORT_WORLD_GRAPH_INVALID:' + latestCohortGraph.errors.join('|'));
                     const latestIssuerRegistry = get().professionQualificationIssuerRegistry === undefined ? createEmptyProfessionQualificationIssuerRegistryStateV1() : get().professionQualificationIssuerRegistry;
                     const latestIssuerErrors = validateProfessionQualificationIssuerRegistryStateV1(latestIssuerRegistry, normalizedCountries);
                     if (latestIssuerErrors.length) throw new Error('PROFESSION_QUALIFICATION_ISSUER_FACTION_REFERENCE_CONFLICT:' + latestIssuerErrors.join('|'));
