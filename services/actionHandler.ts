@@ -23,6 +23,7 @@ import '../domain/v214ModelExtensions';
 import { beginTurnTransaction, commitTurnTransaction, rollbackTurnTransaction, discardCommittedTurnSnapshot, clearTurnHistory, assertActiveTurnTransaction, hasActiveTurnTransaction, isTurnTransactionActive } from './turnTransaction';
 import { executeAuthoritativeMutation } from './authoritativeMutation';
 import { flushPendingStorageWrites } from './persistentStorage';
+import * as storyArchiveRepository from './storyArchiveRepository';
 import { updateCharacterAuthoritatively } from './authoritativeCharacterService';
 import * as characterLifecycle from './characterLifecycle';
 import { canonicalizeGender, inferGenderFromText, isFemaleSex } from './genderUtils';
@@ -3796,9 +3797,8 @@ export async function updateCharacterInfo(characterIdentifier: string) {
         let archivedCharacterScenes: string[] = [];
         if (character.characterId) {
             try {
-                const archiveRepository = await import('./storyArchiveRepository');
-                const archiveManifest = await archiveRepository.getActiveStoryArchiveManifest();
-                const archivedEvidence = await archiveRepository.getStoryArchiveEntriesByCharacter(
+                const archiveManifest = await storyArchiveRepository.getActiveStoryArchiveManifest();
+                const archivedEvidence = await storyArchiveRepository.getStoryArchiveEntriesByCharacter(
                     archiveManifest.activeGenerationId, character.characterId, 8,
                 );
                 archivedCharacterScenes = archivedEvidence
