@@ -20,7 +20,7 @@ import { addNpcMemory, decideNpcIntent, ensureNpcAgentProfile } from '../domain/
 import { createNpcPracticeGoalContract, createNpcPracticeTaskIdentity, NPC_PRACTICE_RULESET_V1, NPC_PRACTICE_TASK_TYPE, validateNpcPracticeGoalContract, type NpcPracticeGoalContract } from '../domain/npcPracticeRules';
 import type { EconomyLedgerEntry } from '../domain/v214ModelExtensions';
 import '../domain/v214ModelExtensions';
-import { beginTurnTransaction, commitTurnTransaction, rollbackTurnTransaction, discardCommittedTurnSnapshot, clearTurnHistory, assertActiveTurnTransaction, hasActiveTurnTransaction, isTurnTransactionActive } from './turnTransaction';
+import { beginTurnTransaction, commitTurnTransaction, rollbackTurnTransaction, discardCommittedTurnSnapshot, clearTurnHistory, assertActiveTurnTransaction, getActiveTurnTransactionId, hasActiveTurnTransaction, isTurnTransactionActive } from './turnTransaction';
 import { executeAuthoritativeMutation } from './authoritativeMutation';
 import { flushPendingStorageWrites } from './persistentStorage';
 import { GAME_CALENDAR_RULESET_V1 } from '../domain/gameClockRules';
