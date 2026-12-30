@@ -31,3 +31,7 @@ jobs:
       - run: npm install --no-audit --no-fund --package-lock=false
       - run: npm run test:v532-profession-uniqueness
       - run: npm run test:v532-profession-uniqueness-persistence
+      - run: npm run test:v509-initial-faction-snapshot-character-equity
+      - run: npm run test:v510-faction-snapshot-technique-definition-bundle
+      - run: npm run test:v534-faction-cohort-save-undo
+      - run: npm run test:v535-faction-cohort-world-store-write-gate
