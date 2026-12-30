@@ -735,7 +735,21 @@ const sourceFaction = { id: 'faction_source_01', name: '青云剑宗', tier: 3, 
       employerPayrollCommitment: 500, employerBalance: 12345 },
     interviewInvitation: { schemaVersion: 1, interviewId: 'interview-fixture', reviewId: 'review-fixture', invitedAtHours: 2, scheduledAtHours: 26, status: 'scheduled' } }],
   enrollments: [{ characterId: 'char_source_0001', joinedAtHours: 1, annualStudyYear: 1, annualStudyTierUsed: 1 }], techniqueOffers: offers };
-const snapshot = snapshots.createInitialFactionSnapshot({ faction: sourceFaction, characters: [sourceCharacter], capturedAtHours: 240, capturedWorldVersion: 17 });
+const sourceWorldCountries = [{
+  id: 'country_source_01', name: '源测试国', description: '',
+  cities: [{
+    id: 'city_source_01', name: '源测试城', description: '', population: 100,
+    factions: [{ ...sourceFaction, memberCohorts: [], unitTemplates: [], unitCohorts: [] }],
+  }],
+}];
+assert.throws(() => snapshots.createInitialFactionSnapshot({
+  faction: sourceFaction, characters: [sourceCharacter], capturedAtHours: 240, capturedWorldVersion: 17,
+}), /完整世界势力图谱/u,
+  'initial faction snapshots must not bypass the complete world Cohort graph gate');
+const snapshot = snapshots.createInitialFactionSnapshot({
+  faction: sourceFaction, characters: [sourceCharacter], worldCountries: sourceWorldCountries,
+  capturedAtHours: 240, capturedWorldVersion: 17,
+});
 assert.equal(snapshots.validateInitialFactionSnapshot(snapshot).ok, true);
 const persistedFaction = academy.sanitizeFactionWorldContent({ ...sourceFaction, initialSnapshot: snapshot });
 assert.equal(persistedFaction.initialSnapshot.snapshotId, snapshot.snapshotId, 'faction sanitizer preserves validated immutable snapshots');
