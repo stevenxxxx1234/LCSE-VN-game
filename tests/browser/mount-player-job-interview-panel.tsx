@@ -137,6 +137,16 @@ export function mountPlayerJobInterviewSalaryAcceptanceFixture() {
     baseSalary: opening.annualSalary, expectedQuote: 13200, beforeWorldVersion, beforeTime };
   rootNode = document.createElement('div');
   rootNode.id = 'v540-player-job-interview-salary-root';
+  // The fixture is mounted beside the application root, so give it an explicit
+  // top-level test layer above the application's decorative background.
+  rootNode.style.position = 'fixed';
+  rootNode.style.inset = '12px';
+  rootNode.style.zIndex = '2147483647';
+  rootNode.style.overflow = 'auto';
+  rootNode.style.pointerEvents = 'auto';
+  rootNode.style.background = 'rgba(15, 23, 42, 0.98)';
+  rootNode.style.padding = '16px';
+  rootNode.style.borderRadius = '12px';
   document.body.appendChild(rootNode);
   root = createRoot(rootNode);
   root.render(React.createElement(InterviewHarness, { factionId, applicationId, applicantCharacterId: applicant.characterId }));
