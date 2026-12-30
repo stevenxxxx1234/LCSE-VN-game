@@ -25,9 +25,13 @@ Close the remaining PRE-04 integration seam between the production dual-cultivat
 ## Verification
 
 - Static contract guard: `npm run test:v542-dual-cultivation-scene-dispatch-e2e`.
-- Runtime acceptance: PRE-stage Chromium workflow runs V542 contract guard and `tests/browser/prestage-turn-recovery.mjs` with a deterministic intercepted provider.
+- Runtime acceptance: real Chromium + Vite + IndexedDB, PRE-stage browser workflow Run #52807334792 on tested branch HEAD `28bf01f194ce08f5998a893300799146bfda839615e0fc4050b4d5f2d4b9b677`.
+- The same workflow passed PRE-CORE/V543 validator precision, V537 dialog dispatch contract, V540 salary acceptance, V541 GameCommand registry parity, interrupted-turn browser recovery and SaveBundle export/import.
+- The mock narrative passes `assertGeneratedWorldPayload`, `validateEroticTextCompliance` and `validateAndSanitize`; the separate status-card projection uses a distinct safe response.
+- Browser assertion verifies one 24h advance, authoritative EP settlement, archive cursor increment, no pending segment, and deep equality of the complete live/archive `DualCultivationSceneSnapshot` after reload.
+- Missing optional voice configuration produces a presentation warning only; it does not block the committed narrative, world advance, settlement or archive.
 - No production AI provider, Windows desktop, Godot or UE5 runtime is claimed by this unit.
 
 ## Status
 
-IMPLEMENTED / BROWSER_CI_PENDING. This unit is on work branch `work/pre-v20.72-pre04-scene-e2e-r1`; merge to the active branch only after the dedicated Chromium workflow succeeds. PRE-04 is not closed until the valid dispatch, settlement, archive commit and reload assertions all pass.
+**CLOSED / REAL_CHROMIUM_CI_VERIFIED.** PRE-04 is closed at the unit level. This does not accept the full PRE-01—PRE-12 stage; remaining PRE units and the final stage release gate are independently required.
