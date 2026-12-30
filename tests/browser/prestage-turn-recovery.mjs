@@ -498,6 +498,137 @@ try {
   });
   console.log('PRE-10/V540 applicant salary acceptance, source-bound quote, no-auto-hire C-layer boundary — PASS');
 
+  // PRE-04/V542: exercise valid production dialog confirmation through
+  // dispatchGameAction, world.advance, authoritative settlement and archive reload.
+  const sceneE2EContext = await browser.newContext();
+  try {
+    const scenePage = await sceneE2EContext.newPage();
+    const scenePageErrors = [];
+    scenePage.on('pageerror', error => scenePageErrors.push(error.message));
+    await scenePage.goto(origin, { waitUntil: 'domcontentloaded' });
+    await waitForApplication(scenePage);
+    await scenePage.waitForFunction(async () => {
+      const { useStoryArchiveStore } = await import('/stores/useStoryArchiveStore.ts');
+      return useStoryArchiveStore.getState().hydrated;
+    }, null, { timeout: 30_000 });
+    const sceneFixture = await scenePage.evaluate(async () => {
+      const helper = await import('/tests/browser/mount-dual-cultivation-scene.tsx');
+      return helper.mountDualCultivationSceneDispatchFixture();
+    });
+    let mockAiRequests = 0;
+    await scenePage.route('https://v542.mock/**', async route => {
+      const request = route.request();
+      const corsHeaders = {
+        'access-control-allow-origin': origin,
+        'access-control-allow-methods': 'POST, OPTIONS',
+        'access-control-allow-headers': 'authorization, content-type',
+        'access-control-max-age': '600',
+      };
+      if (request.method() === 'OPTIONS') {
+        await route.fulfill({ status: 204, headers: corsHeaders });
+        return;
+      }
+      mockAiRequests += 1;
+      const generated = {
+        storySegment: {
+          story: '主角与' + sceneFixture.eligibleFemaleName + '在静室中按既有心法完成一天的双修修炼，双方保持专注与协调。',
+          choices: ['继续按当前心法修炼', '暂停片刻检查灵力运行', '结束本轮修炼并休整'],
+          interactionChoices: ['继续按当前心法调整呼吸节奏', '暂停片刻检查灵力运行', '结束本轮修炼并休整'],
+          charactersInScene: [{ name: sceneFixture.eligibleFemaleName, gender: '女性' }],
+          affinityChanges: [],
+          relationshipChanges: [],
+          itemsInScene: [],
+        },
+        protagonist: sceneFixture.protagonist,
+      };
+      await route.fulfill({
+        status: 200,
+        headers: { ...corsHeaders, 'content-type': 'application/json' },
+        body: JSON.stringify({ choices: [{ message: { content: JSON.stringify(generated) } }] }),
+      });
+    });
+    const sceneDialog = scenePage.locator('#v537-dual-cultivation-dialog-root');
+    await sceneDialog.getByText('双修参与者、功法与持续时间', { exact: true }).waitFor();
+    await sceneDialog.locator('input[type="number"]').fill('1');
+    await sceneDialog.locator('select').selectOption('days');
+    await sceneDialog.getByRole('button', { name: '确认并开始双修' }).click();
+    await scenePage.waitForFunction(() => !document.querySelector('#v537-dual-cultivation-dialog-root'), null, { timeout: 120_000 });
+    assert.ok(mockAiRequests >= 1, 'the production narrative provider must be invoked through the intercepted test endpoint');
+    const sceneIds = {
+      protagonistId: sceneFixture.protagonistId,
+      eligibleFemaleCharacterId: sceneFixture.eligibleFemaleCharacterId,
+      maleNpcCharacterId: sceneFixture.maleNpcCharacterId,
+      ordinaryFemaleCharacterId: sceneFixture.ordinaryFemaleCharacterId,
+    };
+    await scenePage.waitForFunction(async expected => {
+      const [{ useGameStore }, { useStoryArchiveStore }] = await Promise.all([
+        import('/stores/useGameStore.ts'),
+        import('/stores/useStoryArchiveStore.ts'),
+      ]);
+      const game = useGameStore.getState();
+      const archive = useStoryArchiveStore.getState();
+      return archive.hydrated
+        && game.gameTimeInHours === expected.beforeTime + 24
+        && archive.cursor === expected.beforeCursor + 1
+        && archive.pendingSegments.length === 0;
+    }, { beforeTime: sceneFixture.before.gameTimeInHours, beforeCursor: sceneFixture.beforeArchiveCursor }, { timeout: 120_000 });
+    const committedScene = await scenePage.evaluate(async ids => {
+      const helper = await import('/tests/browser/mount-dual-cultivation-scene.tsx');
+      return helper.readDualCultivationSceneDispatchFixtureState(ids);
+    }, sceneIds);
+    assert.equal(committedScene.gameTimeInHours, sceneFixture.before.gameTimeInHours + 24);
+    assert.ok(committedScene.worldVersion > sceneFixture.before.worldVersion);
+    assert.equal(committedScene.archiveCursor, sceneFixture.beforeArchiveCursor + 1);
+    assert.equal(committedScene.pendingArchiveSegments, 0);
+    assert.equal(committedScene.sceneSegment?.isInteractionSegment, true);
+    assert.ok(committedScene.sceneSegment?.dualCultivationScene);
+    assert.equal(committedScene.sceneSegment.dualCultivationScene.durationHours, 24);
+    assert.equal(committedScene.sceneSegment.dualCultivationScene.participants.length, 1);
+    assert.equal(committedScene.sceneSegment.dualCultivationScene.participants[0].characterId, sceneFixture.eligibleFemaleCharacterId);
+    assert.deepEqual(committedScene.sceneSegment.dualCultivationScene.participants[0].selectedAbilityIds, [sceneFixture.femaleHeartId]);
+    assert.deepEqual(committedScene.archivedSegment?.dualCultivationScene, committedScene.sceneSegment.dualCultivationScene);
+    assert.ok(committedScene.protagonistCultivationEP > sceneFixture.beforeProtagonistCultivationEP);
+    assert.ok(committedScene.femaleCultivationEP > sceneFixture.beforeFemaleCultivationEP);
+    assert.ok(committedScene.protagonistCultivationEP - sceneFixture.beforeProtagonistCultivationEP
+      > committedScene.maleNpcCultivationEP - sceneFixture.beforeMaleNpcCultivationEP,
+      'the male NPC receives no dual-cultivation scene bonus beyond ordinary world progression');
+    assert.ok(committedScene.femaleCultivationEP - sceneFixture.beforeFemaleCultivationEP
+      > committedScene.ordinaryFemaleCultivationEP - sceneFixture.beforeOrdinaryFemaleCultivationEP,
+      'an ordinary female NPC without a dual-cultivation ability receives no scene bonus');
+    assert.deepEqual(committedScene.interactionTargets, sceneFixture.before.interactionTargets);
+
+    await scenePage.reload({ waitUntil: 'domcontentloaded' });
+    await waitForApplication(scenePage);
+    await scenePage.waitForFunction(async expected => {
+      const [{ useGameStore }, { useStoryArchiveStore }] = await Promise.all([
+        import('/stores/useGameStore.ts'),
+        import('/stores/useStoryArchiveStore.ts'),
+      ]);
+      const game = useGameStore.getState();
+      const archive = useStoryArchiveStore.getState();
+      return archive.hydrated
+        && game.gameTimeInHours === expected.gameTimeInHours
+        && archive.cursor === expected.archiveCursor
+        && archive.segments.some(segment => segment.dualCultivationScene);
+    }, committedScene, { timeout: 60_000 });
+    const restoredScene = await scenePage.evaluate(async ids => {
+      const helper = await import('/tests/browser/mount-dual-cultivation-scene.tsx');
+      return helper.readDualCultivationSceneDispatchFixtureState(ids);
+    }, sceneIds);
+    assert.equal(restoredScene.gameTimeInHours, committedScene.gameTimeInHours);
+    assert.equal(restoredScene.worldVersion, committedScene.worldVersion);
+    assert.equal(restoredScene.archiveCursor, committedScene.archiveCursor);
+    assert.deepEqual(restoredScene.sceneSegment?.dualCultivationScene, committedScene.sceneSegment.dualCultivationScene);
+    assert.deepEqual(restoredScene.archivedSegment?.dualCultivationScene, committedScene.archivedSegment.dualCultivationScene);
+    assert.equal(restoredScene.protagonistCultivationEP, committedScene.protagonistCultivationEP);
+    assert.equal(restoredScene.femaleCultivationEP, committedScene.femaleCultivationEP);
+    assert.equal(restoredScene.pendingArchiveSegments, 0);
+    assert.deepEqual(scenePageErrors, [], 'valid production scene dispatch/reload must not produce uncaught browser errors');
+    console.log('PRE-04/V542 valid dialog confirmation -> production dispatchGameAction -> world.advance -> authoritative settlement -> archive commit/reload — PASS');
+  } finally {
+    await sceneE2EContext.close();
+  }
+
   assert.deepEqual(pageErrors, [],
     'browser startup/recovery must not produce uncaught page errors: ' + pageErrors.join('; '));
   console.log(JSON.stringify({
