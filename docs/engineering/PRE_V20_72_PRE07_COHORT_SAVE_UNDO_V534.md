@@ -19,4 +19,4 @@ V441 defines the MemberCohort, UnitTemplate and UnitCohort graph validator, but 
 - The test also asserts the ordinary TurnSnapshot shape contract remains free of the full-world scan.
 - Full TypeScript check and the PRE workflow execute the new test.
 
-**Status:** IMPLEMENTED / CI_PENDING.
+**Status at 2026-12-30:** IMPLEMENTED / FULL_PRE_CI_RUNNING. Run #1475 is currently at step 140; the V534 full workflow gate is step 181 and remains pending.
