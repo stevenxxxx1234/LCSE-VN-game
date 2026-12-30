@@ -7,6 +7,9 @@ import { ecsManager } from '../../services/ecsManager';
 import { useCharacterStore } from '../../stores/useCharacterStore';
 import { useGameStore } from '../../stores/useGameStore';
 import { useInteractionStore } from '../../stores/useInteractionStore';
+import { useSettingsStore } from '../../stores/useSettingsStore';
+import { useStoryArchiveStore } from '../../stores/useStoryArchiveStore';
+import { AIPlatform } from '../../types';
 
 function makeAbility(id: string, name: string, subCategory: string, flags: { femaleOnly?: boolean; femaleNpcOnly?: boolean; dualCultivation?: boolean }) {
   const effectOptions = flags.dualCultivation
@@ -90,6 +93,73 @@ export function mountDualCultivationSceneDialogFixture() {
     femaleHeartName: femaleHeart.name,
     femaleAuxName: femaleAux.name,
     before,
+  };
+}
+
+export function mountDualCultivationSceneDispatchFixture() {
+  const base = mountDualCultivationSceneDialogFixture();
+  useSettingsStore.getState().setAiConfig({
+    platform: AIPlatform.CUSTOM,
+    config: {
+      textApiUrl: 'https://v542.mock/v1',
+      textApiKey: 'v542-test-key',
+      textModel: 'v542-test-model',
+      temperature: 0,
+    },
+  });
+  const protagonist = fixtureCharacters[0];
+  const eligibleFemale = fixtureCharacters[1];
+  const maleNpc = fixtureCharacters[2];
+  const ordinaryFemale = fixtureCharacters[3];
+  const archive = useStoryArchiveStore.getState();
+  return {
+    ...base,
+    protagonist,
+    eligibleFemaleCharacterId: eligibleFemale.characterId,
+    maleNpcCharacterId: maleNpc.characterId,
+    ordinaryFemaleCharacterId: ordinaryFemale.characterId,
+    femaleHeartId: eligibleFemale.skills[0].id,
+    femaleAuxId: eligibleFemale.skills[1].id,
+    beforeArchiveCursor: archive.cursor,
+    beforeProtagonistCultivationEP: protagonist.combatStats.cultivationEP,
+    beforeFemaleCultivationEP: eligibleFemale.combatStats.cultivationEP,
+    beforeMaleNpcCultivationEP: maleNpc.combatStats.cultivationEP,
+    beforeOrdinaryFemaleCultivationEP: ordinaryFemale.combatStats.cultivationEP,
+  };
+}
+
+export function readDualCultivationSceneDispatchFixtureState(ids: {
+  protagonistId: string;
+  eligibleFemaleCharacterId: string;
+  maleNpcCharacterId: string;
+  ordinaryFemaleCharacterId: string;
+}) {
+  const game = useGameStore.getState();
+  const characters = useCharacterStore.getState().getAllCharacters();
+  const archive = useStoryArchiveStore.getState();
+  const protagonist = characters.find(character => character.characterId === ids.protagonistId);
+  const eligibleFemale = characters.find(character => character.characterId === ids.eligibleFemaleCharacterId);
+  const maleNpc = characters.find(character => character.characterId === ids.maleNpcCharacterId);
+  const ordinaryFemale = characters.find(character => character.characterId === ids.ordinaryFemaleCharacterId);
+  const sceneSegment = [...(game.storyHistory || [])].reverse().find(segment => segment.dualCultivationScene);
+  const archivedSegment = sceneSegment
+    ? archive.segments.find(segment => segment.id === sceneSegment.id)
+    : undefined;
+  return {
+    gameTimeInHours: game.gameTimeInHours,
+    worldVersion: game.worldVersion,
+    storyHistory: game.storyHistory || [],
+    sceneSegment: sceneSegment || null,
+    archivedSegment: archivedSegment || null,
+    archiveCursor: archive.cursor,
+    archiveHydrated: archive.hydrated,
+    pendingArchiveSegments: archive.pendingSegments.length,
+    protagonistCultivationEP: protagonist?.combatStats?.cultivationEP ?? null,
+    femaleCultivationEP: eligibleFemale?.combatStats?.cultivationEP ?? null,
+    maleNpcCultivationEP: maleNpc?.combatStats?.cultivationEP ?? null,
+    ordinaryFemaleCultivationEP: ordinaryFemale?.combatStats?.cultivationEP ?? null,
+    interactionTargets: [...useInteractionStore.getState().interactionTargets],
+    storyInteractionTargets: [...useInteractionStore.getState().storyInteractionTargets],
   };
 }
 
