@@ -21,4 +21,4 @@ V496—V499 provide the domain rules, production action path, UI component and s
 
 This closes the dialog's browser UI eligibility, defaults, duration-validation and non-mutation acceptance slice. It does not replace V497/V504 settlement tests and does not close legacy scene migration/readback or end-to-end user-facing scene replay after a committed scene.
 
-**Status:** IMPLEMENTED / CI_PENDING.
+**Status at 2026-12-30:** IMPLEMENTED / ACTIVE_BRANCH_BROWSER_CI_VERIFIED (Chromium Run #28 `52772329180`) / FULL_PRE_CI_RUNNING (Run #1475; V537 source guard step 184 pending).
