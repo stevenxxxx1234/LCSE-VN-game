@@ -22,8 +22,8 @@ V448's full Character preview builder remains a separate, read-only `services/pl
 
 ## Verification
 
-Adds `test:v450-player-interviewer-draft-persistence` for application model presence, the registered GameCommand type, AI/preview wiring, optimistic source revalidation, authoritative transaction/readback and the separation between the read-only Character preview service and the persistence operation. Full TypeScript/build validation compiles the new service.
+Adds `test:v450-player-interviewer-draft-persistence` for application model presence, the declared and runtime-registered GameCommand, AI/preview wiring, optimistic source revalidation, authoritative transaction/readback and the separation between the read-only Character preview service and the persistence operation. The PRE-10 V450–V466 source guards now share `tests/game-command-registration-assertions.mjs`, which checks command membership in both `GameCommandType` and `GAME_COMMAND_TYPES` without depending on comma-separated source formatting. Full TypeScript/build validation compiles the production service.
 
 ## Status
 
-`IMPLEMENTED / BLOCKING_CI_PENDING / PRE10_PARTIAL`; no applicant selection or real Character creation is performed in this unit.
+`IMPLEMENTED / CI_VERIFIED (Run #1475 steps 77–93 passed) / PRE10_PARTIAL`; no applicant selection or real Character creation is performed in this unit. The shared V450–V466 command registration guard correction is included in commit `f31ce9d...`.
