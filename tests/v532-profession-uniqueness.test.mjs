@@ -68,11 +68,31 @@ function makeProfile(definitionSet, openingId) {
   return { profiles: activated, opening: { ...opening0, professionJobProfileVersion: 2 } };
 }
 
+const skillNodeById = new Map(seed.skillTree.nodes.map(row => [row.nodeId, row]));
+function requiredSkillNodeIds(nodeId, result = new Set()) {
+  if (result.has(nodeId)) return result;
+  const requiredNode = skillNodeById.get(nodeId);
+  if (!requiredNode) throw new Error('V532 fixture references a missing skill node: ' + nodeId);
+  result.add(nodeId);
+  for (const prerequisiteId of requiredNode.prerequisiteNodeIds || []) {
+    requiredSkillNodeIds(prerequisiteId, result);
+  }
+  return result;
+}
+const prerequisiteNodeIds = [...requiredSkillNodeIds(node.nodeId)];
 function character(id, name, abilityId) {
   return {
     characterId: id, name, gender: '女性', lifeStatus: 'alive',
-    skills: [{ id: abilityId, name: '唯一能力', tier: Math.max(3, node.minimumSkillTier + 1),
-      category: node.skillCategory, subCategory: node.skillSubCategory }],
+    skills: prerequisiteNodeIds.map(nodeId => {
+      const skillNode = skillNodeById.get(nodeId);
+      return {
+        id: nodeId === node.nodeId ? abilityId : (skillNode.abilityDefinitionId || 'ability.v532.prerequisite.' + nodeId),
+        name: nodeId === node.nodeId ? '唯一能力' : '职业前置能力',
+        tier: Math.max(3, skillNode.minimumSkillTier + 1),
+        category: skillNode.skillCategory,
+        subCategory: skillNode.skillSubCategory,
+      };
+    }),
     professions: [], professionCareerProgressions: [], combatStats: { cultivationLevel: { tier: 1 } },
   };
 }
