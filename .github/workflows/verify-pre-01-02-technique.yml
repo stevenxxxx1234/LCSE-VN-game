@@ -68,6 +68,9 @@ on:
       - services/openAICompatibleProvider.ts
       - services/geminiProvider.ts
       - tests/v550-initial-protagonist-technique-bootstrap.test.mjs
+      - tests/v551-technique-progression-calibration.test.mjs
+      - domain/techniqueProgressionRules.ts
+      - domain/numericRulePack.ts
       - domain/factionOrganizationStructureRules.ts
       - domain/factionSnapshotRules.ts
       - tests/v509-initial-faction-snapshot-character-equity.test.mjs
@@ -966,6 +969,8 @@ jobs:
         run: npm run test:v510-faction-snapshot-technique-definition-bundle
       - name: Run PRE-03/V550 initial protagonist technique library bootstrap
         run: npm run test:v550-initial-protagonist-technique-bootstrap
+      - name: Run PRE-01/02/V551 technique progression numeric calibration
+        run: npm run test:v551-technique-progression-calibration
 
       - name: Run PRE-07/V534 Cohort SaveBundle, history and Undo restore validation
         run: npm run test:v534-faction-cohort-save-undo
@@ -1036,6 +1041,10 @@ jobs:
             tests/v507-generated-npc-technique-library-gate.test.mjs
             tests/v545-npc-memory-source-evidence.test.mjs
             tests/v550-initial-protagonist-technique-bootstrap.test.mjs
+            tests/v551-technique-progression-calibration.test.mjs
+            domain/techniqueProgressionRules.ts
+            domain/numericRulePack.ts
+            docs/engineering/PRE_V20_72_PRE01_PRE02_TECHNIQUE_PROGRESSION_CALIBRATION_V551.md
             domain/initialTechniqueBootstrapRules.ts
             domain/techniqueInsightDefinitionRules.ts
             docs/engineering/PRE_V20_72_PRE12_NPC_MEMORY_SOURCE_EVIDENCE_V545.md
