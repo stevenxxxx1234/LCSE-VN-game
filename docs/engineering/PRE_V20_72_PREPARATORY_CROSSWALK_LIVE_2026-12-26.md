@@ -752,8 +752,9 @@
 - V20.72 expansion pages 36–37 要求势力面板能看到上级分支、下属分支/子公司，以及层级关系与控制/股权关系的区别。V430 domain graph 与 V431 editor 已可配置；V547 补齐 Faction detail readback，不重建 editor 或 organization graph。
 - `getFactionOrganizationOverviewV1` 复用 V430 graph validator 与 V506/V508 reference closure，按稳定 FactionId/CharacterId 返回 parent、direct children、explicit controllers 和 equity holders。invalid graph 返回 INVALID 且不展示部分关系；旧记录不自动迁移，返回 UNCONFIGURED。
 - 新增 `FactionOrganizationOverviewPanel` 并挂载于现有 FactionScreen 详情页。地理登记位置单独呈现；parent 不推断控制权，majority equity 不推断管理权限。编辑仍由既有 FactionOrganizationEditor + `saveFactionOrganization` 负责。
-- 新增 V547 domain/source test、package script、blocking workflow step 与 artifact report。
-- **Status: IMPLEMENTED / TARGETED_TEST_AND_FULL_PRE_CI_PENDING。** PRE-08 与 PRE 阶段仍未 RELEASE_ACCEPTED。
+- 新增 V547 domain/source test、package script、blocking workflow step 与 artifact report；另将生产 OverviewPanel 挂入现有 Chromium/IndexedDB recovery workflow 的独立 mount fixture，实际验证 parent/direct children、explicit control、equity 与 CharacterId readback。
+- Browser Run #65 早于 V547 mount fixture；新 browser run pending。Full PRE Run #1497 触发 SHA 177eeef，包含 V547 domain/source gate；最新文档提交只增加浏览器测试，不改生产逻辑。
+- **Status: IMPLEMENTED / TARGETED_TEST_AND_FULL_PRE_CI_PENDING / BROWSER_E2E_PENDING。** PRE-08 与 PRE 阶段仍未 RELEASE_ACCEPTED。
 
 
 ## 77. PRE-08/V431 — Authoritative organization structure editor (2026-12-31)

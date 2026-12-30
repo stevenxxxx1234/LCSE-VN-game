@@ -110,7 +110,33 @@ try {
       const helper = await import('/tests/browser/mount-dual-cultivation-scene.tsx');
       helper.cleanupDualCultivationSceneDialogFixture();
     });
-    assert.deepEqual(uiPageErrors, [], 'dual-cultivation dialog browser interaction has no uncaught page errors');
+    const organizationOverviewFixture = await uiPage.evaluate(async () => {
+      const helper = await import('/tests/browser/mount-faction-organization-overview.tsx');
+      return helper.mountFactionOrganizationOverviewFixture();
+    });
+    const organizationOverview = uiPage.locator('#v547-faction-organization-overview-root [aria-label="组织上下级关系"]');
+    await organizationOverview.getByText('组织上下级关系', { exact: true }).waitFor();
+    const organizationOverviewText = await organizationOverview.innerText();
+    assert.match(organizationOverviewText, /北境区域分公司/u,
+      'Faction detail readback shows the direct branch under the selected headquarters');
+    assert.match(organizationOverviewText, /星河物流子公司/u,
+      'Faction detail readback shows the direct subsidiary under the selected headquarters');
+    assert.match(organizationOverviewText, /被投资企业/u,
+      'Faction detail readback shows a majority-owned subsidiary');
+    assert.match(organizationOverviewText, /本组织显式控制（运营控制）/u,
+      'explicit operational control is displayed separately from parent hierarchy');
+    assert.match(organizationOverviewText, /仅层级隶属，未显式授予本组织控制权/u,
+      'majority equity without explicit controller does not display as operational control');
+    assert.match(organizationOverviewText, /60\.00%/u,
+      'equity share is displayed as an explicit ownership fact');
+    assert.match(organizationOverviewText, /70\.00%/u,
+      'CharacterId equity holder is resolved to the canonical character label');
+    await uiPage.evaluate(async () => {
+      const helper = await import('/tests/browser/mount-faction-organization-overview.tsx');
+      helper.cleanupFactionOrganizationOverviewFixture();
+    });
+    assert.deepEqual(uiPageErrors, [], 'V537 and V547 browser UI slices have no uncaught page errors');
+    console.log('PRE-08/V547 Faction panel organization parent/children, explicit control/equity separation and CharacterId readback — PASS');
     console.log('PRE-04/V537 DualCultivationSceneDialog browser eligibility, ability defaults, duration fail-closed and mode/state preservation — PASS');
   } finally {
     await uiContext.close();

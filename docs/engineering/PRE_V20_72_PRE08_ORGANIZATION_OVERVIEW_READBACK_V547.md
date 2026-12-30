@@ -26,4 +26,6 @@ The V20.72 expansion (pages 36–37) requires the faction panel to show an organ
 - Added a blocking PRE workflow step and artifact report path.
 - Covers multi-level HQ→regional branch→local branch, HQ→subsidiary, direct children, parent readback, explicit controller readback, 30% controlled subsidiary, 60% majority-owned but explicitly uncontrolled subsidiary, CharacterId equity-holder names, invalid graph fail-closed, missing CharacterId fail-closed, unknown FactionId and legacy unconfigured behavior.
 - Source guards verify the overview is integrated into the existing Faction detail panel and does not replace the existing editor.
-- **Status: IMPLEMENTED / TARGETED_TEST_AND_FULL_PRE_CI_PENDING.** Do not mark PRE-08 or the PRE stage accepted until the new V547 gate and full current-HEAD workflow pass.
+- Added a real Chromium fixture to the existing PRE-stage browser recovery workflow. It mounts the production Faction detail overview and verifies direct branch/subsidiary readback, explicit operational control vs parent-only relationship, 60% equity without inferred control, and CharacterId equity holder name resolution.
+- Browser Run #65 predates this V547 browser scenario; the next browser workflow run must pass it before V547 browser acceptance is marked complete.
+- **Status: IMPLEMENTED / TARGETED_TEST_AND_FULL_PRE_CI_PENDING / BROWSER_E2E_PENDING.** Do not mark PRE-08 or the PRE stage accepted until V547's domain gate, real Chromium scenario and full current-HEAD workflow pass.
