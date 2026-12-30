@@ -614,7 +614,7 @@ try {
           lastStorySegment: useGameStore.getState().storyHistory.at(-1) || null,
         };
       });
-      if (dispatchStatus.dialogCancelled || !dispatchStatus.isLoading) break;
+      if (dispatchStatus.dialogCancelled || dispatchStatus.gameError) break;
       await delay(250);
     } while (Date.now() < dispatchDeadline);
     const persistenceStatus = await scenePage.evaluate(async () => {
