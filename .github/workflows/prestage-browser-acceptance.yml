@@ -47,9 +47,8 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
       - name: Install application dependencies
-        run: npm ci
+        run: npm install --no-audit --no-fund --package-lock=false
       - name: Install pinned browser test runtime
         run: npm install --no-save --no-audit --no-fund playwright@1.55.0
       - name: Install Chromium

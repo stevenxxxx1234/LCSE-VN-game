@@ -24,7 +24,7 @@ The PRE-04, PRE-10, PRE-11 and PRE-12 acceptance crosswalk still requires a real
 CI installs the pinned Playwright runtime transiently (without changing the application dependency lock) and runs:
 
 ```sh
-npm ci
+npm install --no-audit --no-fund --package-lock=false
 npm install --no-save --no-audit --no-fund playwright@1.55.0
 npx playwright install --with-deps chromium
 node tests/browser/prestage-turn-recovery.mjs
