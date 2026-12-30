@@ -52,3 +52,15 @@ export function advanceNpcUpdateCursor(currentCursorHours: number, currentWorldH
   }
   return requestedCursorHours;
 }
+
+
+/** Canonical simplified in-game calendar shared by time conversion, Cruise and character-period summaries. */
+export const GAME_CALENDAR_RULESET_V1 = Object.freeze({
+  id: 'game-calendar-v1',
+  version: 1,
+  hoursPerDay: 24,
+  daysPerMonth: 30,
+  daysPerYear: 360,
+  hoursPerMonth: 24 * 30,
+  hoursPerYear: 24 * 360,
+} as const);

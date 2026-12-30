@@ -23,6 +23,7 @@ import '../domain/v214ModelExtensions';
 import { beginTurnTransaction, commitTurnTransaction, rollbackTurnTransaction, discardCommittedTurnSnapshot, clearTurnHistory, assertActiveTurnTransaction, hasActiveTurnTransaction, isTurnTransactionActive } from './turnTransaction';
 import { executeAuthoritativeMutation } from './authoritativeMutation';
 import { flushPendingStorageWrites } from './persistentStorage';
+import { GAME_CALENDAR_RULESET_V1 } from '../domain/gameClockRules';
 import * as storyArchiveRepository from './storyArchiveRepository';
 import { updateCharacterAuthoritatively } from './authoritativeCharacterService';
 import * as characterLifecycle from './characterLifecycle';
@@ -302,7 +303,7 @@ function enforceSegmentWorldPolicy(segment: StorySegment, allowRelationshipChang
 async function _internal_checkAndTriggerMonthlyNpcUpdate() {
     const { gameTimeInHours, lastNpcUpdateInHours, _setLastNpcUpdate } = useGameStore.getState();
     const { getFollowedNPCs } = useCharacterStore.getState();
-    const hoursInMonth = 30 * 24; // Simplified
+    const hoursInMonth = GAME_CALENDAR_RULESET_V1.hoursPerMonth; // Simplified
 
     if (gameTimeInHours - lastNpcUpdateInHours >= hoursInMonth) {
         const npcsToUpdate = getFollowedNPCs();
@@ -340,13 +341,14 @@ async function _internal_checkAndTriggerAnnualCharacterProfileUpdate(): Promise<
             character, timeline: existingTimeline, nowHours: summaryNowHours, startYear,
             policy: { maxAnnualPeriodsPerTick: Math.min(CHARACTER_PROFILE_POLICY_V1.maxAnnualPeriodsPerTick, remainingSummaryBudget) },
         }) : existingTimeline;
-        const processedSummaryPeriods = Math.max(0, Math.floor((timeline.lastAnnualSummaryAtHours - existingTimeline.lastAnnualSummaryAtHours) / CHARACTER_PROFILE_POLICY_V1.annualPeriodHours));
+        const processedSummaryPeriods = Math.max(0, Math.floor((timeline.lastAnnualSummaryAtHours - existingTimeline.lastAnnualSummaryAtHours) / (timeline.annualPeriodHours ?? CHARACTER_PROFILE_POLICY_V1.annualPeriodHours)));
         remainingSummaryBudget = Math.max(0, remainingSummaryBudget - processedSummaryPeriods);
         const memory = ensureCharacterProfileMemory(character, nowHours);
         const timelineChanged = timeline.lastAnnualSummaryAtHours !== (character.activityTimeline?.lastAnnualSummaryAtHours || 0)
             || timeline.summaries.length !== (character.activityTimeline?.summaries?.length || 0)
             || timeline.entries.length !== (character.activityTimeline?.entries?.length || 0)
             || timeline.createdAtHours !== character.activityTimeline?.createdAtHours
+            || timeline.annualPeriodHours !== character.activityTimeline?.annualPeriodHours
             || timeline.droppedEvidenceCount !== (character.activityTimeline?.droppedEvidenceCount || 0)
             || !character.activityTimeline;
         if (timelineChanged || !character.profileMemory) {
@@ -372,7 +374,8 @@ async function _internal_checkAndTriggerAnnualCharacterProfileUpdate(): Promise<
         if (character.lifeStatus === 'deceased') return false;
         const memory = ensureCharacterProfileMemory(character, nowHours);
         const timeline = ensureCharacterActivityTimeline(character, nowHours);
-        return nowHours - memory.lastProfileUpdateAtHours >= CHARACTER_PROFILE_POLICY_V1.annualPeriodHours
+        const annualPeriodHours = timeline.annualPeriodHours ?? CHARACTER_PROFILE_POLICY_V1.annualPeriodHours;
+        return nowHours - memory.lastProfileUpdateAtHours >= annualPeriodHours
             && timeline.lastAnnualSummaryAtHours > memory.lastProfileUpdateAtHours;
     }).sort((a, b) => {
         const aMemory = ensureCharacterProfileMemory(a, nowHours), bMemory = ensureCharacterProfileMemory(b, nowHours);

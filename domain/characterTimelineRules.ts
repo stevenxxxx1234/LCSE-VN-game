@@ -1,6 +1,7 @@
 import type { Character, Location } from '../types';
 import './v214ModelExtensions';
 import { CHARACTER_PROFILE_POLICY_V1, resolveCharacterProfilePolicy, type CharacterProfilePolicyV1 } from './characterProfilePolicy';
+import { GAME_CALENDAR_RULESET_V1 } from './gameClockRules';
 import type { CharacterActivityTimeline, CharacterActivityTimelineEntry, CharacterPeriodSummary, CharacterProfileSnapshot } from './v216ModelExtensions';
 import { ensureCharacterProfileMemory, combineProfileText } from './characterProfileRules';
 
@@ -69,9 +70,15 @@ export function ensureCharacterActivityTimeline(character: Character, nowHours =
     }) as CharacterPeriodSummary[];
     const safeNow = Number.isFinite(nowHours) && nowHours < Number.MAX_SAFE_INTEGER ? Math.max(0, nowHours) : 0;
     const createdAtHours = Number.isFinite(raw.createdAtHours) ? Math.max(0, Math.min(nowHours, raw.createdAtHours)) : safeNow;
+    // Existing timelines without an explicit period retain their historical 365-day policy.
+    const annualPeriodHours = raw.annualPeriodHours === undefined ? policy.annualPeriodHours : raw.annualPeriodHours;
+    if (!Number.isSafeInteger(annualPeriodHours) || annualPeriodHours < 24 || annualPeriodHours > 24 * 366) {
+      throw new Error('人物活动时间线年度周期无效，拒绝静默重置历史总结游标');
+    }
     return {
       schemaVersion: 1, ruleId: 'character-activity-timeline-v1', policyId: 'character-profile-policy', policyVersion: 1,
       createdAtHours,
+      annualPeriodHours,
       droppedEvidenceCount: Number.isSafeInteger(raw.droppedEvidenceCount) ? Math.max(0, raw.droppedEvidenceCount) : 0,
       droppedEvidenceThroughHours: Number.isFinite(raw.droppedEvidenceThroughHours) ? Math.max(0, Math.min(nowHours, raw.droppedEvidenceThroughHours)) : 0,
       entries, summaries,
@@ -82,7 +89,7 @@ export function ensureCharacterActivityTimeline(character: Character, nowHours =
   const safeNow = Number.isFinite(nowHours) && nowHours < Number.MAX_SAFE_INTEGER ? Math.max(0, nowHours) : 0;
   const legacyMemoryHours = (character.npcAgent?.memories || []).map(row => row.occurredAtHours).filter(hour => Number.isFinite(hour) && hour >= 0 && hour <= safeNow);
   const createdAtHours = legacyMemoryHours.length ? Math.min(...legacyMemoryHours) : safeNow;
-  return { schemaVersion: 1, ruleId: 'character-activity-timeline-v1', policyId: 'character-profile-policy', policyVersion: 1, createdAtHours, droppedEvidenceCount: 0, droppedEvidenceThroughHours: 0, entries: [], summaries: [], lastAnnualSummaryAtHours: createdAtHours };
+  return { schemaVersion: 1, ruleId: 'character-activity-timeline-v1', policyId: 'character-profile-policy', policyVersion: 1, createdAtHours, annualPeriodHours: GAME_CALENDAR_RULESET_V1.hoursPerYear, droppedEvidenceCount: 0, droppedEvidenceThroughHours: 0, entries: [], summaries: [], lastAnnualSummaryAtHours: createdAtHours };
 }
 
 export function appendScheduleTimelineEntries(
@@ -289,14 +296,18 @@ export function advanceCharacterPeriodSummaries(input: {
   const policy = resolveCharacterProfilePolicy(input.policy);
   const timeline = input.timeline || ensureCharacterActivityTimeline(input.character, input.nowHours, policy);
   if (!Number.isFinite(input.nowHours) || input.nowHours < 0 || !Number.isFinite(input.startYear)) return timeline;
+  const annualPeriodHours = timeline.annualPeriodHours ?? policy.annualPeriodHours;
+  if (!Number.isSafeInteger(annualPeriodHours) || annualPeriodHours < 24 || annualPeriodHours > 24 * 366) {
+    throw new Error('人物活动时间线年度周期无效，拒绝生成不确定的年度/十年总结');
+  }
   let cursor = timeline.lastAnnualSummaryAtHours;
   const summaries = [...timeline.summaries];
   let generated = 0;
-  while (input.nowHours - cursor >= policy.annualPeriodHours && generated < policy.maxAnnualPeriodsPerTick) {
-    const fromHours = cursor, toHours = cursor + policy.annualPeriodHours;
-    const index = Math.floor(toHours / policy.annualPeriodHours);
-    const annualPeriodIndex = Math.max(1, Math.floor((toHours - timeline.createdAtHours) / policy.annualPeriodHours));
-    const year = input.startYear + Math.floor(fromHours / policy.annualPeriodHours);
+  while (input.nowHours - cursor >= annualPeriodHours && generated < policy.maxAnnualPeriodsPerTick) {
+    const fromHours = cursor, toHours = cursor + annualPeriodHours;
+    const index = Math.floor(toHours / annualPeriodHours);
+    const annualPeriodIndex = Math.max(1, Math.floor((toHours - timeline.createdAtHours) / annualPeriodHours));
+    const year = input.startYear + Math.floor(fromHours / annualPeriodHours);
     const evidence = summarizeEvidence(input.character, timeline, fromHours, toHours, policy);
     summaries.push({ id: `annual:${input.character.characterId || input.character.name}:${index}`, ruleId: 'character-period-summary-v1', policyVersion: 1,
       kind: 'annual', startYear: year, endYear: year, fromHours, toHours, generatedAtHours: input.nowHours,
@@ -305,14 +316,14 @@ export function advanceCharacterPeriodSummaries(input: {
       profileSnapshot: profileSnapshot(input.character), omittedEvidenceCount: evidence.omittedEvidenceCount });
     cursor = toHours; generated += 1;
     if (annualPeriodIndex % policy.decadeYears === 0) {
-      const annual = summaries.filter(row => row.kind === 'annual' && row.fromHours >= toHours - policy.decadeYears * policy.annualPeriodHours && row.toHours <= toHours).slice(-policy.decadeYears);
+      const annual = summaries.filter(row => row.kind === 'annual' && row.fromHours >= toHours - policy.decadeYears * annualPeriodHours && row.toHours <= toHours).slice(-policy.decadeYears);
       const decadeStartYear = annual[0]?.startYear ?? year - policy.decadeYears + 1;
       const decadeEvents = annual.flatMap(row => row.keyEvents).slice(0, policy.maxKeyEventsPerPeriod * 2);
       const decadeActivities = [...new Set(annual.flatMap(row => row.activityHighlights))].slice(0, policy.maxActivityHighlights * 2);
       const refs = annual.flatMap(row => row.evidenceRefs);
       summaries.push({ id: `decade:${input.character.characterId || input.character.name}:${decadeStartYear}-${year}`,
         ruleId: 'character-period-summary-v1', policyVersion: 1, kind: 'decade', startYear: decadeStartYear, endYear: year,
-        fromHours: Math.max(timeline.createdAtHours, toHours - policy.decadeYears * policy.annualPeriodHours), toHours, generatedAtHours: input.nowHours,
+        fromHours: Math.max(timeline.createdAtHours, toHours - policy.decadeYears * annualPeriodHours), toHours, generatedAtHours: input.nowHours,
         summaryText: `${decadeStartYear}—${year} 年${policy.decadeYears === 10 ? '十年' : `${policy.decadeYears}年`}人物架构总结：归纳了 ${annual.length} 个年度阶段。${decadeEvents.length ? `重要经历：${decadeEvents.join('；')}。` : '该阶段缺少足够的已记录经历，不补写未经证实的内容。'}`.slice(0, policy.maxSummaryTextLength),
         keyEvents: decadeEvents, activityHighlights: decadeActivities, evidenceRefs: [...new Set(refs)],
         profileSnapshot: profileSnapshot(input.character), omittedEvidenceCount: Math.max(0, refs.length - decadeEvents.length) });

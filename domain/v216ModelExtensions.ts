@@ -119,6 +119,8 @@ export interface CharacterActivityTimeline {
   entries: CharacterActivityTimelineEntry[];
   summaries: CharacterPeriodSummary[];
   lastAnnualSummaryAtHours: number;
+  /** Persisted cadence: new timelines use the 360-day game calendar; legacy timelines retain their 365-day basis. */
+  annualPeriodHours?: number;
 }
 
 declare module './v214ModelExtensions' {

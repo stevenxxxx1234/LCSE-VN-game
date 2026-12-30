@@ -2,15 +2,16 @@
  * Bounded daily orchestration for long-span story-mode cruise.
  * Every slice delegates to the existing authoritative world.advance command.
  */
+import { GAME_CALENDAR_RULESET_V1 } from './gameClockRules';
 export const STORY_CRUISE_RULESET_V1 = Object.freeze({
   id: 'story-cruise-v1',
   version: 1,
-  hoursPerDay: 24,
-  // Match the existing GameScreen calendar convention.
-  daysPerYear: 360,
+  hoursPerDay: GAME_CALENDAR_RULESET_V1.hoursPerDay,
+  // Cruise and new character timelines share the same game-calendar authority.
+  daysPerYear: GAME_CALENDAR_RULESET_V1.daysPerYear,
   maxDurationYears: 20,
-  maxDurationHours: 24 * 360 * 20,
-  maxTickSliceHours: 24,
+  maxDurationHours: GAME_CALENDAR_RULESET_V1.hoursPerYear * 20,
+  maxTickSliceHours: GAME_CALENDAR_RULESET_V1.hoursPerDay,
 } as const);
 
 export interface StoryCruiseTickSlice {

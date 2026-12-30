@@ -34,6 +34,7 @@ import { useJournalStore } from '../stores/useJournalStore';
 import { useInventoryStore } from '../stores/useInventoryStore';
 import { useWorldStore } from '../stores/useWorldStore';
 import { STORY_CRUISE_RULESET_V1 } from '../domain/storyCruiseRules';
+import { GAME_CALENDAR_RULESET_V1 } from '../domain/gameClockRules';
 
 type SortKey = 'affinity' | 'charm' | 'cultivation' | 'age';
 type SortOrder = 'asc' | 'desc';
@@ -373,8 +374,8 @@ const GameScreen: React.FC = () => {
         switch (timeUnit) {
             case 'hour': return val;
             case 'day': return val * 24;
-            case 'month': return val * 24 * 30; // Simplified
-            case 'year': return val * 24 * 360; // Simplified
+            case 'month': return val * GAME_CALENDAR_RULESET_V1.hoursPerMonth; // Simplified
+            case 'year': return val * GAME_CALENDAR_RULESET_V1.hoursPerYear; // Simplified
             default: return 0;
         }
     };

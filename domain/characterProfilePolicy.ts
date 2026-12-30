@@ -21,6 +21,7 @@ export interface CharacterProfilePolicyV1 {
 
 export const CHARACTER_PROFILE_POLICY_V1: Readonly<CharacterProfilePolicyV1> = Object.freeze({
   policyId: 'character-profile-policy', version: 1,
+  // Backward-compatible fallback for persisted timelines created before per-timeline calendar cadence was stored.
   annualPeriodHours: 365 * 24,
   decadeYears: 10,
   maxAnnualPeriodsPerTick: 24,

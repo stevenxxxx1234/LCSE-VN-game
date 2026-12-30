@@ -57,10 +57,26 @@ assert.equal(replacement.current.description.includes('初始简介'), false);
 
 let timeline = ensureCharacterActivityTimeline(base, 20000);
 assert.equal(timeline.policyVersion, 1);
+assert.equal(timeline.annualPeriodHours, 360 * 24, 'new character timelines use the canonical 360-day game calendar');
 assert.equal(timeline.droppedEvidenceCount, 0);
 assert.equal(timeline.lastAnnualSummaryAtHours, 20000, 'new/migrated timeline starts at the actual character record baseline, not world hour zero');
 const legacyTimeline = ensureCharacterActivityTimeline({ ...base, npcAgent: { memories: [{ id: 'legacy-memory', occurredAtHours: 1200, type: 'event', description: '旧档已有明确时间戳的经历', importance: 70 }] } }, 20000);
 assert.equal(legacyTimeline.createdAtHours, 1200, 'legacy timestamped memories provide the earliest safe history baseline');
+const legacyRawTimeline = { ...timeline, createdAtHours: 0, lastAnnualSummaryAtHours: 0, summaries: [] };
+delete legacyRawTimeline.annualPeriodHours;
+const legacyCalendarTimeline = ensureCharacterActivityTimeline({ ...base, activityTimeline: legacyRawTimeline }, 10 * 365 * 24);
+assert.equal(legacyCalendarTimeline.annualPeriodHours, 365 * 24,
+  'an existing timeline without a stored cadence keeps the historical 365-day summary policy');
+const legacyBeforeSolarYear = advanceCharacterPeriodSummaries({
+  character: base, timeline: legacyCalendarTimeline, nowHours: 360 * 24, startYear: 1,
+});
+assert.equal(legacyBeforeSolarYear.summaries.filter(row => row.kind === 'annual').length, 0,
+  'legacy timeline migration must not silently shorten an existing annual window');
+const legacyAtSolarYear = advanceCharacterPeriodSummaries({
+  character: base, timeline: legacyCalendarTimeline, nowHours: 365 * 24, startYear: 1,
+});
+assert.equal(legacyAtSolarYear.summaries.filter(row => row.kind === 'annual').length, 1);
+
 timeline = appendScheduleTimelineEntries(timeline, {
   characterId: 'char-1', fromHours: 0, toHours: 200,
   transitions: [
@@ -93,9 +109,9 @@ assert.equal(duplicate.entries.length, timeline.entries.length, 'schedule timeli
 
 const historicalTimeline = { ...timeline, createdAtHours: 0, lastAnnualSummaryAtHours: 0 };
 const decadeTimeline = advanceCharacterPeriodSummaries({
-  character: { ...base, profileMemory: migrated }, timeline: historicalTimeline, nowHours: 10 * 365 * 24, startYear: 1,
+  character: { ...base, profileMemory: migrated }, timeline: historicalTimeline, nowHours: 10 * 360 * 24, startYear: 1,
 });
-assert.equal(decadeTimeline.lastAnnualSummaryAtHours, 10 * 365 * 24);
+assert.equal(decadeTimeline.lastAnnualSummaryAtHours, 10 * 360 * 24);
 assert.equal(decadeTimeline.summaries.filter(row => row.kind === 'annual').length, 10);
 assert.equal(decadeTimeline.summaries.filter(row => row.kind === 'decade').length, 1);
 const decade = decadeTimeline.summaries.find(row => row.kind === 'decade');
@@ -104,7 +120,7 @@ assert.equal(decade.endYear, 10);
 assert.match(decade.summaryText, /十年人物架构总结/);
 assert.equal(decade.policyVersion, 1);
 assert.ok(decade.evidenceRefs.length >= 0);
-const emptySummary = advanceCharacterPeriodSummaries({ character: { ...base, profileMemory: migrated }, timeline: { ...historicalTimeline, entries: [], summaries: [], lastAnnualSummaryAtHours: 0 }, nowHours: 365 * 24, startYear: 1 });
+const emptySummary = advanceCharacterPeriodSummaries({ character: { ...base, profileMemory: migrated }, timeline: { ...historicalTimeline, entries: [], summaries: [], lastAnnualSummaryAtHours: 0 }, nowHours: 360 * 24, startYear: 1 });
 assert.match(emptySummary.summaries[0].summaryText, /不推断未记录经历/);
 
 const countries = [{ id: 'country-1', name: '甲国', cities: [{ id: 'city-1', name: '京城' }] }];
@@ -146,21 +162,21 @@ assert.equal(policy.decadeYears, 5);
 assert.equal(policy.maxAnnualPeriodsPerTick, 10);
 assert.equal(policy.maxTimelineEntries, CHARACTER_PROFILE_POLICY_V1.maxTimelineEntries);
 assert.equal(resolveCharacterProfilePolicy({ decadeYears: 0 }).decadeYears, CHARACTER_PROFILE_POLICY_V1.decadeYears, 'invalid config falls back to versioned default');
-const configurableTimeline = advanceCharacterPeriodSummaries({ character: { ...base, profileMemory: migrated }, timeline: { ...historicalTimeline, lastAnnualSummaryAtHours: 0, summaries: [] }, nowHours: 5 * 365 * 24, startYear: 1, policy });
+const configurableTimeline = advanceCharacterPeriodSummaries({ character: { ...base, profileMemory: migrated }, timeline: { ...historicalTimeline, lastAnnualSummaryAtHours: 0, summaries: [] }, nowHours: 5 * 360 * 24, startYear: 1, policy });
 assert.equal(configurableTimeline.summaries.filter(row => row.kind === 'decade').length, 1, 'decade interval is policy-configurable');
 const lateCreatedTimeline = advanceCharacterPeriodSummaries({
   character: { ...base, profileMemory: migrated },
   timeline: { ...ensureCharacterActivityTimeline(base, 100000), createdAtHours: 100000, lastAnnualSummaryAtHours: 100000 },
-  nowHours: 100000 + 10 * 365 * 24, startYear: 1,
+  nowHours: 100000 + 10 * 360 * 24, startYear: 1,
 });
 const lateDecade = lateCreatedTimeline.summaries.find(row => row.kind === 'decade');
 assert.equal(lateDecade.startYear, 12, 'decade windows are measured from the character timeline baseline, not forced to calendar multiples');
 assert.equal(lateDecade.endYear, 21);
 const boundedPolicy = resolveCharacterProfilePolicy({ maxAnnualPeriodsPerTick: 2 });
 const backlog = advanceCharacterPeriodSummaries({
-  character: { ...base, profileMemory: migrated }, timeline: { ...ensureCharacterActivityTimeline(base, 100 * 365 * 24), createdAtHours: 0, lastAnnualSummaryAtHours: 0 }, nowHours: 100 * 365 * 24, startYear: 1, policy: boundedPolicy,
+  character: { ...base, profileMemory: migrated }, timeline: { ...ensureCharacterActivityTimeline(base, 100 * 360 * 24), createdAtHours: 0, lastAnnualSummaryAtHours: 0 }, nowHours: 100 * 360 * 24, startYear: 1, policy: boundedPolicy,
 });
-assert.equal(backlog.lastAnnualSummaryAtHours, 2 * 365 * 24, 'summary work per tick respects the configured two-year catch-up budget');
+assert.equal(backlog.lastAnnualSummaryAtHours, 2 * 360 * 24, 'summary work per tick respects the configured two-year catch-up budget');
 
 // UI placement and map boundary source guards.
 import { readFileSync } from 'node:fs';
@@ -185,6 +201,10 @@ assert.match(actionHandler, /remainingSummaryBudget/);
 assert.match(actionHandler, /maxSummaryPeriodsPerWorldTick/);
 assert.match(actionHandler, /const updatedCharacters = useCharacterStore\.getState\(\)\.getAllCharacters\(\)/);
 assert.match(actionHandler, /timeline\.lastAnnualSummaryAtHours > memory\.lastProfileUpdateAtHours/);
+assert.match(actionHandler, /timeline\.annualPeriodHours/);
+const calendarSource = readFileSync('domain/gameClockRules.ts', 'utf8');
+assert.match(calendarSource, /GAME_CALENDAR_RULESET_V1/);
+assert.match(calendarSource, /daysPerYear: 360/);
 assert.match(actionHandler, /segment.charactersInScene.some/);
 assert.match(actionHandler, /slice\(-20\)/);
 assert.match(actionHandler, /advanceCharacterPeriodSummaries/);

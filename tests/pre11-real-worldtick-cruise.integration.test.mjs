@@ -13,6 +13,13 @@ await esbuild.build({
   outfile: '.test-build/pre11-techniqueRules.cjs',
 });
 await esbuild.build({
+  entryPoints: ['domain/characterRuntimeExtensions.ts'],
+  bundle: true,
+  platform: 'node',
+  format: 'cjs',
+  outfile: '.test-build/pre11-characterRuntimeExtensions.cjs',
+});
+await esbuild.build({
   entryPoints: ['domain/worldTickRuntime.ts'],
   bundle: true,
   platform: 'node',
@@ -65,7 +72,7 @@ function createCharacter({
   characterId, name, gender, annualSalary, annualIncome = 0,
   affinities = [], npcAgent, preferencesText = '', age = 20, enlightenmentAptitudeTier = 0,
 }) {
-  return {
+  const character = {
     characterId, entityVersion: 1, name, gender, lifeStatus: 'alive',
     age, ageInDays: age * 365, lifespanBonusDays: 0,
     charm: gender === '男性' ? 100 : 35,
@@ -119,6 +126,7 @@ function createCharacter({
     skills: [], abilities: [], activeTechniqueLoadout: [],
     equipment: {}, inventory: [], npcAgent,
   };
+  return { ...character, ...characterRuntimeExtensions.projectCharacterRuntimeExtensions(character, character, 0) };
 }
 
 function createHarness(label) {
@@ -654,6 +662,7 @@ Module._load = function patchedLoad(request, parent, isMain) {
 };
 
 const require = createRequire(import.meta.url);
+const characterRuntimeExtensions = require('../.test-build/pre11-characterRuntimeExtensions.cjs');
 const techniqueRules = require('../.test-build/pre11-techniqueRules.cjs');
 const worldTickRuntime = require('../.test-build/pre11-worldTickRuntime.cjs');
 const { ItemCategory, ItemType } = require('../.test-build/types.js');
@@ -951,6 +960,15 @@ assert.ok(tenYears.femaleAffinity > oneYear.femaleAffinity,
   'ten calendar years must accumulate more passive relationship evolution than one year');
 assert.ok(tenYears.annualSummaryCount >= oneYear.annualSummaryCount,
   'longer world simulation must not lose already-produced character period summaries');
+assert.equal(oneYear.annualSummaryCount, 1,
+  'one 360-day game year must produce exactly one annual character summary');
+assert.equal(oneYear.decadeSummaryCount, 0,
+  'a single game year must not produce a decade summary');
+assert.equal(tenYears.annualSummaryCount, 10,
+  'ten 360-day game years must produce ten annual character summaries');
+assert.equal(tenYears.decadeSummaryCount, 1,
+  'ten 360-day game years must produce one decade summary');
+
 
 globalThis.setTimeout = originalSetTimeout;
 Module._load = originalLoad;
