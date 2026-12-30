@@ -1,7 +1,7 @@
 import { MAX_CULTIVATION_TIER, MAX_ITEM_RARITY_TIER, MIN_ITEM_RARITY_TIER, MIN_PROGRESSION_TIER } from './numericRulePack';
 import { ItemType, SkillType, type Item, type Skill } from '../types';
 import { assertWorldTextAllowed } from './worldContentPolicy';
-import { createTechniqueEffectProfile, validateTechniqueEffectProfile } from './techniqueRules';
+import { createTechniqueEffectProfile, validateTechniqueEffectProfile, type TechniqueEffectKind } from './techniqueRules';
 import { appendLearningSource, compareAbilityMastery, createLearningSourceRecord, normalizeLearningSources, type LearningSourceRecord } from './learningSourceRules';
 import { migrateLegacyTechniqueForExplicitWrite, isTechniqueProgressionCategory, resolveTechniqueRuntimeState, type TechniqueCapabilityContext } from './techniqueProgressionRules';
 import {
@@ -73,6 +73,8 @@ export interface AbilityRecord extends Skill {
   requiresCultivation: boolean;
   prerequisiteAbilityIds: string[];
   effectProfile: Record<string, number | string | boolean>;
+  /** Canonical technique effect-kind projection used by immutable definition reference validation. */
+  techniqueEffectKind?: TechniqueEffectKind;
   taughtByCharacterId?: string;
   sourceFactionId?: string;
   damageMode?: AbilityDamageMode;
@@ -551,6 +553,7 @@ export function normalizeAbilityList(values: readonly unknown[], nowHours = 0): 
       requiresCultivation: categoryDefinition.requiresCultivation || raw.requiresCultivation === true,
       prerequisiteAbilityIds: Array.isArray(raw.prerequisiteAbilityIds) ? raw.prerequisiteAbilityIds.filter((v): v is string => typeof v === 'string').slice(0, 32) : [],
       effectProfile,
+      ...(typeof effectProfile.techniqueEffectKind === 'string' ? { techniqueEffectKind: effectProfile.techniqueEffectKind as TechniqueEffectKind } : {}),
       taughtByCharacterId: typeof raw.taughtByCharacterId === 'string' ? raw.taughtByCharacterId : undefined,
       sourceFactionId: typeof raw.sourceFactionId === 'string' ? raw.sourceFactionId : undefined,
       damageMode: ['physical', 'energy', 'dual'].includes(String(raw.damageMode)) ? raw.damageMode as AbilityDamageMode : undefined,
