@@ -224,6 +224,7 @@ try {
       transactionId,
       segmentId,
       sceneSnapshotPersisted: useStoryArchiveStore.getState().segments.some(segment => segment.id === segmentId && segment.dualCultivationScene?.rulesetId === 'dual-cultivation-scene-v1' && segment.dualCultivationScene?.participants?.length === 1),
+      sceneSnapshot: dualCultivationScene,
     };
   });
 
@@ -255,8 +256,76 @@ try {
       && !history.snapshots.some(snapshot => snapshot.id === expected.transactionId);
   }, interrupted, { timeout: 60_000 });
 
+
+  const committedScene = await page.evaluate(async sceneSnapshot => {
+    const [
+      { useGameStore },
+      { useStoryArchiveStore },
+      { beginTurnTransaction, commitTurnTransaction },
+      { flushPendingStorageWrites },
+    ] = await Promise.all([
+      import('/stores/useGameStore.ts'),
+      import('/stores/useStoryArchiveStore.ts'),
+      import('/services/turnTransaction.ts'),
+      import('/services/persistentStorage.ts'),
+    ]);
+    const transactionId = await beginTurnTransaction('story');
+    const segmentId = 'browser-committed-scene-' + transactionId;
+    const legacySegmentId = 'browser-legacy-story-' + transactionId;
+    const worldTimeHours = useGameStore.getState().gameTimeInHours;
+    const sceneSegment = {
+      id: segmentId,
+      story: 'PRE-04 committed scene snapshot readback fixture',
+      charactersInScene: [{ name: '主角', gender: '男性' }, { name: '女 NPC', gender: '女性' }],
+      dualCultivationScene: sceneSnapshot,
+    };
+    const legacySegment = {
+      id: legacySegmentId,
+      story: 'Legacy StorySegment without optional dual-cultivation metadata',
+    };
+    const participantIds = [
+      sceneSnapshot.protagonist.characterId,
+      ...sceneSnapshot.participants.map(row => row.characterId),
+    ];
+    useStoryArchiveStore.getState().queuePendingSegment(sceneSegment, participantIds, worldTimeHours);
+    useStoryArchiveStore.getState().queuePendingSegment(legacySegment, [], worldTimeHours);
+    await commitTurnTransaction(transactionId);
+    await flushPendingStorageWrites();
+    const archive = useStoryArchiveStore.getState();
+    const scene = archive.segments.find(segment => segment.id === segmentId);
+    const legacy = archive.segments.find(segment => segment.id === legacySegmentId);
+    return {
+      transactionId, segmentId, legacySegmentId, cursor: archive.cursor,
+      sceneSnapshotPersisted: scene?.dualCultivationScene?.rulesetId === 'dual-cultivation-scene-v1' && scene?.dualCultivationScene?.participants?.length === 1,
+      legacySegmentPersisted: legacy?.story === 'Legacy StorySegment without optional dual-cultivation metadata' && !legacy.dualCultivationScene,
+    };
+  }, interrupted.sceneSnapshot);
+  assert.equal(committedScene.sceneSnapshotPersisted, true,
+    'a committed PRE-04 scene snapshot must be stored in the authoritative archive generation');
+  assert.equal(committedScene.legacySegmentPersisted, true,
+    'legacy StorySegments without optional scene metadata remain readable');
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await waitForApplication(page);
+  await page.waitForFunction(async expected => {
+    const { useStoryArchiveStore } = await import('/stores/useStoryArchiveStore.ts');
+    const archive = useStoryArchiveStore.getState();
+    const scene = archive.segments.find(segment => segment.id === expected.segmentId);
+    const legacy = archive.segments.find(segment => segment.id === expected.legacySegmentId);
+    return archive.cursor === expected.cursor
+      && scene?.dualCultivationScene?.rulesetId === 'dual-cultivation-scene-v1'
+      && scene?.dualCultivationScene?.participants?.length === 1
+      && legacy?.story === 'Legacy StorySegment without optional dual-cultivation metadata'
+      && !legacy.dualCultivationScene;
+  }, committedScene, { timeout: 60_000 });
   assert.deepEqual(pageErrors, [],
     'browser startup/recovery must not produce uncaught page errors: ' + pageErrors.join('; '));
+  console.log(JSON.stringify({
+    status: 'PASS', browser: 'Chromium', database: 'vn_simulator_persist_v10',
+    recoveredGameTime: interrupted.beforeTime, restoredArchiveCursor: interrupted.beforeCursor,
+    removedInterruptedTransaction: interrupted.transactionId, removedUncommittedArchiveSegment: interrupted.segmentId,
+    committedSceneSegment: committedScene.segmentId, committedSceneCursor: committedScene.cursor,
+    committedLegacySegment: committedScene.legacySegmentId,
+  }));
   console.log(JSON.stringify({
     status: 'PASS',
     browser: 'Chromium',

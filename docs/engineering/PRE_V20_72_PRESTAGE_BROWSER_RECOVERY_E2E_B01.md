@@ -30,6 +30,10 @@ npx playwright install --with-deps chromium
 node tests/browser/prestage-turn-recovery.mjs
 ```
 
+## Shared PRE-04/V538 committed scene readback assertion
+
+After the V536 interrupted-scene rollback case, B01 now also queues a fresh production TurnTransaction containing the same server-authored scene snapshot and a legacy segment without optional scene metadata. A full browser refresh must preserve the scene ruleset/participant snapshot, the legacy story text and the committed archive cursor. The distinct V538 report tracks this committed-readback slice; it complements rather than repeats V536 rollback.
+
 ## Shared PRE-04/V537 dialog browser assertion
 
 The same browser workflow mounts the production `DualCultivationSceneDialog` in an isolated Chromium context and checks eligible female-NPC filtering, male/ordinary-female exclusion, active-main-heart default, auxiliary-ability opt-in, duration rejection and no game-time/world-version/interaction-target mutation. The distinct V537 unit and report are `PRE_V20_72_PRE04_DUAL_CULTIVATION_DIALOG_BROWSER_UI_V537.md`; it does not claim legacy scene migration is closed.
