@@ -7,6 +7,7 @@ import { validateUniqueItemOwnership, type ItemOwnerCharacter } from './itemOwne
 import { validateTurnSnapshotShape, type GameTurnSnapshot } from '../services/turnSnapshotContract';
 import { normalizeEroticStatusCards, normalizeJournalState, normalizeRelationEdges, normalizeSnapshotPersistentGraph, normalizeWorldEvents } from './persistentGraphPreflight';
 import { validateFactionOrganizationReferenceClosure } from './factionOrganizationStructureRules';
+import { validateFactionCohortWorldGraph } from './factionCohortRules';
 import { validateWorldTickRuntimeState } from './worldTickRuntime';
 import { createEmptyProfessionCourseOfferingStateV1 } from './professionCourseOfferingRuntime';
 import { validateProfessionCareerCourseReferenceClosureV1 } from './professionCareerCourseReferenceClosure';
@@ -201,6 +202,10 @@ function preflightMainSave(data: Record<string, string | null>): void {
     if (!organizationReferences.ok) {
       throw new Error(`完整存档势力组织引用预检失败：${organizationReferences.errors.join('；')}`);
     }
+    const cohortGraph = validateFactionCohortWorldGraph(worldEnvelope.state.countries as Country[]);
+    if (!cohortGraph.ok) {
+      throw new Error(`完整存档势力 Cohort 图谱预检失败：${cohortGraph.errors.join('；')}`);
+    }
   }
 
   if (characterEnvelope) {
@@ -301,6 +306,10 @@ function preflightTurnHistory(data: Record<string, string | null>): void {
     );
     if (!organizationReferences.ok) {
       throw new Error(`回合快照“${snapshot.id}”势力组织引用预检失败：${organizationReferences.errors.join('；')}`);
+    }
+    const cohortGraph = validateFactionCohortWorldGraph(snapshot.world.countries);
+    if (!cohortGraph.ok) {
+      throw new Error(`回合快照“${snapshot.id}”势力 Cohort 图谱预检失败：${cohortGraph.errors.join('；')}`);
     }
     const persistentGraph = normalizeSnapshotPersistentGraph(snapshot, `回合快照“${snapshot.id}”`);
 

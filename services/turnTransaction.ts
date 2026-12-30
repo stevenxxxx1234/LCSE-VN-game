@@ -14,6 +14,7 @@ import type { Character, StorySegment } from '../types';
 import { postcheckWorld } from '../execution/postcheck';
 import { assertValidTurnSnapshot, selectLatestCommittedSnapshot } from './turnSnapshotContract';
 import { validateFactionOrganizationReferenceClosure } from '../domain/factionOrganizationStructureRules';
+import { validateFactionCohortWorldGraph } from '../domain/factionCohortRules';
 import { createEmptyProfessionCourseOfferingStateV1 } from '../domain/professionCourseOfferingRuntime';
 import {
     createEmptyProfessionBookItemBindingStateV1,
@@ -378,6 +379,10 @@ async function applySnapshot(snapshot: GameTurnSnapshot, reloadPortraits = true)
     );
     if (!organizationReferences.ok) {
         throw new Error(`回退快照势力组织引用无效：${organizationReferences.errors.join('；')}`);
+    }
+    const cohortGraph = validateFactionCohortWorldGraph(snapshot.world.countries);
+    if (!cohortGraph.ok) {
+        throw new Error(`回退快照势力 Cohort 图谱无效：${cohortGraph.errors.join('；')}`);
     }
     const protagonistCharacter = snapshot.characters.protagonistId
         ? normalizedSnapshotCharacters.find(character => character.characterId === snapshot.characters.protagonistId || character.name === snapshot.characters.protagonistId)

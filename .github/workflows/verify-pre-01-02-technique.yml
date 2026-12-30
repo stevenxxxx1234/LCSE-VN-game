@@ -151,6 +151,8 @@ on:
       - tests/v492-profession-job-profile-candidate-eligibility.test.mjs
       - tests/v532-profession-uniqueness.test.mjs
       - tests/v532-profession-uniqueness-persistence.test.mjs
+      - tests/v534-faction-cohort-save-undo.test.mjs
+      - docs/engineering/PRE_V20_72_PRE07_COHORT_SAVE_UNDO_V534.md
       - domain/techniqueTemplateRules.ts
       - domain/abilityCatalog.ts
       - domain/abilityRules.ts
@@ -1008,6 +1010,9 @@ jobs:
 
       - name: Run V510 + PRE-07/V533 PRE-03 faction snapshot technique definition bundle
         run: npm run test:v510-faction-snapshot-technique-definition-bundle
+
+      - name: Run PRE-07/V534 Cohort SaveBundle, history and Undo restore validation
+        run: npm run test:v534-faction-cohort-save-undo
 
       - name: Run V442 TerritoryPopulation demographics and profile validation
         run: npm run test:v442-territory-population-model
