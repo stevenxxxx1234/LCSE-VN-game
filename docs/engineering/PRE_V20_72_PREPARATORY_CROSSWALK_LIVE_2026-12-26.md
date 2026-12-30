@@ -13,7 +13,7 @@
 - V450—V466 的 PRE-10 Node/source guard 在 Run #1475 steps 77—93 全部通过；V530-04 真实七轮面试接受薪酬后调用 `professionalService.hireCharacterToFaction` 的集成通过。V540 浏览器覆盖薪酬接受与不可自动雇佣边界，但尚不等同于完整 1—7 轮 UI 至 C 层正式审批的单条旅程。
 - V532-01/02 steps 157—158、V541 step 159、V533/V534/V535 steps 180—182 在 Run #1475 均通过。不要继续把这些已验证单元标为待验证或重复建立同目标门禁。
 - V543 已修复 legacy narrative validator 的过宽字符/比较标记匹配；完整原因与保护性回归见 `docs/engineering/PRE_V20_72_CORE_LEGACY_VALIDATOR_CONTEXT_PRECISION_V543.md`。V543 不放宽 canonical global policy 或双模式验证。
-- PRE-04 的 V542 单条真实点击确认→生产 dispatchGameAction→结算→归档提交/刷新读回仍在独立浏览器工作分支验收；目前所有 mock response 已通过 canonical world policy、dual-mode validator 和 legacy validator，浏览器请求返回 200。之前的失败定位为测试夹具执行上下文/轮询问题，已移除 route callback 内的 page.evaluate，改为 Node 编译模块预检和主世界轮询。最新 Run #52804774622 正在该工作分支验证，尚未通过。
+- PRE-04/V542 已在独立工作分支真实 Chromium Run #52807334792（HEAD `28bf01f...`）通过：生产 Dialog 确认、mock narrative 与状态卡请求、24h world.advance、权威双修 EP 结算、TurnTransaction/StoryArchive commit、刷新后完整 scene snapshot/EP/worldTime/cursor 读回均 PASS。V542 报告：`docs/engineering/PRE_V20_72_PRE04_PRODUCTION_SCENE_DISPATCH_E2E_V542.md`。PRE-04 单元现已 CLOSED；待完整 PRE workflow 与阶段级 RELEASE_ACCEPTED。
 - 本文是唯一实时 PRE-01—PRE-12 交叉核对入口，不是阶段验收。单元实现、专项测试、完整 CI、真实浏览器运行、存档恢复和阶段 RELEASE_ACCEPTED 必须分别标记。
 本文是 PRE-01—PRE-12 的实时源码交叉核对入口，不是 V20.72.0 前预备工程阶段验收；不得把单元 CI 通过误写为整个 PRE 阶段已完成。
 
@@ -31,7 +31,7 @@
 | PRE-01 功法模板、分类、数值与效果类型 | 核心模板矩阵、统一库、世界模拟/初始势力/模板快照引用门禁已实现；当前代码中的 NPC 功法生成入口审计闭合；阶段未验收 | `domain/techniqueTemplateRules.ts`、`domain/techniqueRules.ts`、`domain/abilityCatalog.ts`、`domain/techniqueTemplateExamples.ts`、`domain/generatedNpcTechniqueRules.ts`、`domain/factionSnapshotRules.ts`、`services/templateApplier.ts`、`services/genesisEngine.ts`；V389/V395/V400/V406/V410/V507/V510 | 已验证 20 个模板身份、22 个模板范例、类别×效果模式×作用域数值矩阵、版本化定义与旧档进度迁移。V507 对 `processSimulationAction` 返回的整批 NPC 功法在任何角色/世界写入前 canonicalize 并要求 immutable definition 引用；V510 对初始势力快照和模板人物快照按 definitionId/version 水合，且旧快照兼容；templateToCountries/初始世界模板在写入前已校验。进一步逐入口核对发现：普通 TemplateCharacter 的 `templateCharToPartial` 不生成 skills；`CharacterSpark` schema 仅包含人物资料/修为等 profile 字段，不包含 skills，`genesisEngine.forgeCharacterWithRelationshipCandidates` 也不注入技能；`_ensureCharacterExists` 和 startGame 无模板场景人物先建立无技能占位，随后仅补全人物资料；目前没有发现另一个能绕过 V507/V510 的技能/功法赋予入口。未来新建 NPC 功法生成路径必须复用同一 canonical gate。探查/屏蔽探查因缺少对应运行时消费者仍不注册空模板；数值平衡、特殊/普通战斗边界继续作为阶段验收项。V507/V510 已有历史 CI 通过证据；本次完整 Run #1475 后续 step 140+仍在运行。 |
 | PRE-02 潜力等阶、运行等阶、熟练度与掌握境界 | 已实现核心 V2 规则，阶段未验收 | `domain/techniqueProgressionRules.ts`、`domain/abilityRules.ts`；V387、V335—V337、NPC 修炼与学习回归 | V2 规则已有版本化基数、悟性加成、修为/精神上限、等级差加成和主动成功使用计入机制；系数的长期数值平衡、旧档迁移、所有获取/训练/战斗使用写回路径仍需作为整体验收，不应再重复造第二套进度计算器。 |
 | PRE-03 统一功法库、书籍/模板/编辑和世界内容生成 | 核心库、编辑/AI提案/批量/导入/范例/版本/存档已实现；世界模拟新 NPC 入口新增 V507 引用门禁；阶段未验收 | `domain/techniqueLibraryRules.ts`、`domain/techniqueLibraryImportRules.ts`、`domain/techniqueTemplateExamples.ts`、`components/TechniqueLibraryPanel.tsx`、`stores/useWorldStore.ts`、`domain/generatedNpcTechniqueRules.ts`、`domain/factionSnapshotRules.ts`、`services/templateApplier.ts`；V390—V410/V507/V510 | 已覆盖手动编辑、AI 文本建议（不自动改数值）、原子批量创建、JSON 导入、范例生命周期/多样性/来源/并发、书籍/势力课程/商店/悟道获取路径、引用扫描和 SaveBundle 兼容。V507 封闭 `processSimulationAction` 的 AI `newNpcs` 技法绕过路径；V510 关闭 InitialFactionSnapshot 成员功法引用在新世界丢失定义库的问题，支持旧快照兼容、精确版本导入和写入前水合。仍需审计其他 NPC/主角生成入口及浏览器端完整导入恢复；禁止另建平行功法库或重复实现已完成编辑器。V507 在 Run #985 完整 workflow 137/137 通过；V510 已增加初始势力快照 TechniqueDefinition 完整版本包和模板应用原子导入/水合；V510-R1 进一步确保跨时点快照合并只推进生命周期状态、不因旧快照重新激活 retired/superseded 定义。Run #1060（step 135）success，完整工作流 142/142 通过。 |
-| PRE-04 双修场景专用效果 | V496—V499 规则/请求/UI、V497 生产 actionHandler 调用边界、V504 结算服务与 TurnTransaction 回滚、V536—V538 场景归档回滚/对话框浏览器 UI/完整快照提交读回均已有实现；Run #28 Chromium 通过；阶段仍部分闭合 | `domain/dualCultivationSceneRules.ts`、`services/dualCultivationSettlementService.ts`、`components/DualCultivationSceneDialog.tsx`、`StorySegment.dualCultivationScene`；V496—V499/V504/V536—V538 | V536 验证待提交场景快照与 segment/cursor 一同回滚；V537 在真实 Chromium 挂载生产对话框，验证女性 NPC/女性专属双修功法筛选、默认主心法、辅助功法显式选择、十年上限与无效输入不推进时间/版本；V538 验证提交后完整 DualCultivationSceneSnapshot 深比较、刷新读回及无可选场景字段的旧 StorySegment 兼容。Run #28 全部通过。Run #1475 step 185 的 V538 失败仅为静态守卫沿用旧规则集字符串断言；当前活动 HEAD `6832a9a...` 已改为检查浏览器夹具实际使用的完整 scene snapshot deep equality，Run #52799040453 正在复验。仍未把用户点击确认、生产 dispatchGameAction/world.advance、真实叙事生成、V504 结算和归档重载组合成单条端到端浏览器流程；唯一后续单元为 V542，不重做规则/结算/回滚测试。双模式、女性 NPC、femaleOnly/femaleNpcOnly/dualCultivation、只作用于主角及普通交互原行为不变。 |
+| PRE-04 双修场景专用效果 | V496—V499 规则/请求/UI、V497 生产 actionHandler 调用边界、V504 结算服务与 TurnTransaction 回滚、V536—V538 场景归档回滚/对话框浏览器 UI/完整快照提交读回均已有实现；Run #28 Chromium 通过；阶段仍部分闭合 | `domain/dualCultivationSceneRules.ts`、`services/dualCultivationSettlementService.ts`、`components/DualCultivationSceneDialog.tsx`、`StorySegment.dualCultivationScene`；V496—V499/V504/V536—V538 | V536 验证待提交场景快照与 segment/cursor 一同回滚；V537 在真实 Chromium 挂载生产对话框，验证女性 NPC/女性专属双修功法筛选、默认主心法、辅助功法显式选择、十年上限与无效输入不推进时间/版本；V538 验证提交后完整 DualCultivationSceneSnapshot 深比较、刷新读回及无可选场景字段的旧 StorySegment 兼容。Run #28 全部通过。Run #1475 step 185 的 V538 失败仅为静态守卫沿用旧规则集字符串断言；当前活动 HEAD `6832a9a...` 已改为检查浏览器夹具实际使用的完整 scene snapshot deep equality，Run #52799040453 正在复验。V542 真实 Chromium E2E 已通过：生产 Dialog 点击→dispatchGameAction→24h world.advance→V504 权威结算→TurnTransaction/StoryArchive commit→刷新完整快照读回；PRE-04 单元 CLOSED。双模式、女性 NPC、femaleOnly/femaleNpcOnly/dualCultivation、只作用于主角及普通交互原行为不变。 |
 | PRE-05 女性专属物品/能力限制 | <badge> CLOSED </badge> V411 + V525-01 + V526-01 全生命周期与能力/物品交互矩阵通过；Run #1342 169/169 成功 | `domain/femaleOnlyRules.ts`、`domain/characterEquipmentSlotRules.ts`、`domain/equipmentRules.ts`、`domain/itemTransaction.ts`、`services/ecsManager.ts`、`stores/useCharacterStore.ts`、`domain/saveBundleContract.ts`、`services/turnSnapshotContract.ts`、`services/abilityService.ts`、`components/CharacterScreen.tsx`、`components/InventoryScreen.tsx`；V335/V411/V525-01/V526-01 | 非女性角色（含非女性主角）的“情爱内衣/情爱丝袜”两个键必须不存在，null own key 亦拒绝；Store水合、ECS、SaveBundle、Undo均有对应验证。女性专属能力学习/使用/装备/传授/战斗与悟道UI选项按性别及femaleNpcOnly限制；专属物品Equip操作对非女性持有人隐藏。转移/赠与/交易/出售语义与旧档缺少femaleOnly标记兼容保持。V367水合、V372真实Undo、V525结构、V526交互步骤均在Run #1342同一HEAD通过。通用消耗品执行机制不存在，不擅自发明。PRE-05 CLOSED；禁止重复建立同目标单元。 |
 | PRE-06 势力准入与职业准入分离 | 实现并有针对性测试 | `tests/v412-faction-profession-admission.test.mjs`、现有 Faction Admission / Profession 校验 | 维持“技能/修为门槛”与“职业身份/职业门槛”独立；仍需纳入跨系统入职和旧存档验收，不建立第三套准入权威。 |
 | PRE-07 领地身份、组织成员、雇佣、贡献与人口/队伍 Cohort | A/B/C 身份分离、MemberCohort/UnitTemplate/UnitCohort、V444 物化和 V445 只读 roster 已实现；V533/V534/V535 补齐快照、SaveBundle/Undo 与 WorldStore 写入图谱门禁；阶段准备层仍待完整 CI/范围验收 | `domain/factionMembershipRules.ts`、`domain/factionCohortRules.ts`、`services/factionCohortMaterializationService.ts`、`stores/useWorldStore.ts`；V413—V445/V533—V535 | V533 在初始势力快照捕获与 templateToCountries 两条路径校验完整 Cohort 图谱；V534 在主 SaveBundle、每个历史 TurnSnapshot 与 Undo applySnapshot 写入前校验；V535 在 `_internal_setCountries` 权威命令 preflight 与 commit callback 双重验证。Run #28 Chromium 验证 V535 无效图拒绝且 live countries/worldVersion 不变；Run #1475 steps 180—182 均通过。A 领地身份、B 组织成员、C 雇佣继续分离。UnitCohort 的军事招募、训练、军饷/维护、装备药品消耗、伤亡与战争运行属于 V20.77 后续阶段，不在 PRE 工程中伪造为已完成；V445 仍是只读 roster。 |
@@ -53,7 +53,7 @@
 ## 5. 阶段收尾的剩余工作队列（不重复已关闭单元）
 
 1. **PRE workflow**：等待 Run #52799040453 完成 step 140 和其余步骤；它针对活动 HEAD `6832a9a...`，只有所有后续 gates、既有回归和 artifact 成功后，才可记录完整 CI PASS。
-2. **PRE-04/V542**：只解决真实点击确认→生产 dispatchGameAction→AI narrative response→world.advance→settleCommittedDualCultivationScene→TurnTransaction commit→StoryArchive reload readback 的单条浏览器旅程。当前工作分支已确认 UI 可打开、选项/默认心法/时长设置可用、生产 Provider 请求到达 mock endpoint；mock payload 尚未通过生产 dispatch。下一步以 production `assertGeneratedWorldPayload`、`validateEroticTextCompliance` 和 legacy text validator 逐项预检 fixture，找出实际拒绝原因；不得放宽生产验证器、不得改写双模式或跳过真实 dispatch。仅当确定性 mock response 经现有生产验证器通过后，才继续浏览器端到端读回。
+2. **PRE-04**：只解决真实点击确认→生产 dispatchGameAction→AI narrative response→world.advance→settleCommittedDualCultivationScene→TurnTransaction commit→StoryArchive reload readback 的单条浏览器旅程。当前工作分支已确认 UI 可打开、选项/默认心法/时长设置可用、生产 Provider 请求到达 mock endpoint；mock payload 尚未通过生产 dispatch。下一步以 production `assertGeneratedWorldPayload`、`validateEroticTextCompliance` 和 legacy text validator 逐项预检 fixture，找出实际拒绝原因；不得放宽生产验证器、不得改写双模式或跳过真实 dispatch。仅当确定性 mock response 经现有生产验证器通过后，才继续浏览器端到端读回。
 3. **PRE-07/COHORT**：V533—V535 的初始快照、SaveBundle/Undo 与 WorldStore 权威写入图谱门禁在 Run #1475 steps 180—182 全部通过；不重复建立 Cohort gate。UnitCohort 军事招募/训练/装备/维护/伤亡属于 V20.77 后续阶段。
 4. **PRE-09/RESOURCE**：V532-01/02 在 Run #1475 steps 157—158 通过；RES-01—07 已有资源目录、实物 Book/Tool 绑定、Course 准入与 NPC 求职证据交接不重建。NPC 自主 Tool 获取/转移/绑定、选课/排程/学习属于 V20.72 后续 Employment Runtime；Facility 物理实例/访问等待 V20.74 Spatial Graph。
 5. **PRE-10/INTERVIEW**：V450—V466 Node/transaction/source guards 与 V530-04 正式雇佣集成已在 Run #1475 steps 77—93 通过，V540 浏览器薪酬接受通过 Run #28。只有当规划明确要求单条 1—7 轮 UI 至 C 层审批/雇佣浏览器旅程时才新建唯一 E2E 单元；不得重复面试策略/薪酬服务。
@@ -695,12 +695,13 @@
 ## 70. PRE-04/V542 — 生产双修场景点击确认端到端浏览器验收（2026-12-30）
 
 - 该单元只连接现有 V496—V504 规则/结算/事务、V536—V539 归档/浏览器机制和生产 `DualCultivationSceneDialog`，不重建其中任何系统。
-- 独立分支 `work/pre-v20.72-pre04-scene-e2e-r1` 已挂载真实生产对话框，选择合规女性 NPC 与默认主心法、设置一天并点击确认；生产 Provider 请求到达本地拦截的 OpenAI-compatible mock endpoint，返回 200。
-- V543 解决了 legacy validator 对“天使”字符拆分导致“一天”被误拒的问题；mock fixture 现在通过 `assertGeneratedWorldPayload`、`validateEroticTextCompliance` 和 `validateAndSanitize` 三项生产验证器预检。
-- 前几次浏览器失败定位为测试夹具问题：在 route callback 中调用 `page.evaluate` 与页面 in-flight request 发生上下文竞争；`waitForFunction` 对 app Zustand 状态的观察也不稳定。最新代码改为使用 V543 编译后的 Node 模块预检，并通过 `page.evaluate` 主页面上下文轮询真实 store 状态；没有绕过生产 dispatch、验证器或写入边界。
-- 最新工作分支 HEAD `62f1b9c...` 的 Run #52804774622 正在验证上述修正。只有在真实 Chromium 下确认 dialog 成功关闭、24h world advance、权威双修结算、Character EP 读回、TurnTransaction commit、StoryArchive cursor/segment 和刷新后完整 snapshot 一致，才可关闭 PRE-04。
-- **Status: IMPLEMENTED / BROWSER_CI_PENDING / NODE_VALIDATOR_PREFLIGHT + MAIN_WORLD_STATE_POLLING。**
-
+- 独立分支 `work/pre-v20.72-pre04-scene-e2e-r1` 的 HEAD `28bf01f...` 已通过真实 Chromium Run #52807334792。生产 Dialog 选择合规女性 NPC、默认主心法、一天（24 小时）并点击确认。
+- Narrative mock 和独立状态卡 mock 均经真实 Provider 请求返回 200；narrative payload 先通过 canonical world policy、双模式 validator 和 legacy validator。
+- 真实生产 `dispatchGameAction` 完成一次 24h world.advance、权威双修结算、TurnTransaction commit、StoryArchive segment/cursor commit；刷新后 live/archive 完整 `DualCultivationSceneSnapshot` 深比较一致。
+- 主角与选定女性 NPC 的 cultivation EP 增长高于普通被动增长；男性 NPC 与没有合规双修功法的普通女性 NPC没有场景奖励；原 interaction target list 不变。
+- 缺少可选语音配置只产生 presentation warning，不阻断已提交场景、世界推进、权威结算或归档。测试也通过 V543、V537、V540、V541、Chromium 中断恢复及 SaveBundle 导入/导出。
+- 详细证据见 `docs/engineering/PRE_V20_72_PRE04_PRODUCTION_SCENE_DISPATCH_E2E_V542.md`。
+- **Status: CLOSED / REAL_CHROMIUM_CI_VERIFIED (Run #52807334792)。**
 
 ## 71. PRE-CORE/V543 — legacy narrative validator 精度修正（2026-12-30）
 
@@ -710,3 +711,12 @@
 - Run #52802645573（active HEAD `b92c035...`）的 PRE-CORE/V543 targeted test、V537/V540/V541 contract guards、真实 Chromium recovery 和 SaveBundle export/import 全部 PASS；当前 active HEAD `3f1e8ef...` 的完整 PRE workflow Run #52804700191 等待执行 V543 并做全量复验。
 - 详细变更、根因、命令与边界见 `docs/engineering/PRE_V20_72_CORE_LEGACY_VALIDATOR_CONTEXT_PRECISION_V543.md`。
 - **Status: IMPLEMENTED / TARGETED_BROWSER_CI_VERIFIED / FULL_PRE_CI_PENDING。**
+
+
+## 72. PRE-04/V542 — 生产场景端到端闭合验收（2026-12-30）
+
+- Run #52807334792 / `28bf01f...` 在真实 Chromium、Vite、IndexedDB 下通过；同一 workflow 的 V543、V537、V540、V541、interrupted-turn recovery、SaveBundle export/import 全部通过。
+- 生产路径证据：Dialog 点击确认 → OpenAI-compatible narrative response → production `dispatchGameAction` → TurnTransaction story commit → 单次 24h `world.advance` → 权威双修 settlement → StoryArchive cursor/segment commit → browser reload 完整读回。
+- 验收断言：单一合规女性参与者；scene snapshot duration=24h；protagonist 与选定女性 NPC 的 EP 有场景增量；male NPC 与 ordinary female NPC 没有场景奖励；交互目标列表不变；archive pendingSegments=0；live/archive snapshot 完全一致；刷新后 worldTime/worldVersion/cursor/EP 一致。
+- 缺少可选语音配置只产生独立提示，已提交文本与世界推进照常完成，不影响交易或对话框关闭。
+- **PRE-04: CLOSED。** 完整 PRE-01—PRE-12 阶段仍需完成其他单元与最终 release gate，不得由此单项通过推断阶段整体通过。
