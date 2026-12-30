@@ -554,8 +554,9 @@ try {
     await sceneDialog.getByRole('button', { name: '确认并开始双修' }).click();
     await scenePage.waitForFunction(async () => {
       const { useGameStore } = await import('/stores/useGameStore.ts');
-      return window.__v537DialogCancelled === true
-        || Boolean(useGameStore.getState().error);
+      const error = useGameStore.getState().error;
+      if (error) (window).__v542ErrorSeen = error;
+      return window.__v537DialogCancelled === true || Boolean(error);
     }, null, { timeout: 120_000 });
     const dispatchStatus = await scenePage.evaluate(async () => {
       const { useGameStore } = await import('/stores/useGameStore.ts');
@@ -563,6 +564,7 @@ try {
         dialogCancelled: window.__v537DialogCancelled === true,
         dialogPresent: Boolean(document.querySelector('#v537-dual-cultivation-dialog-root')),
         gameError: useGameStore.getState().error || null,
+        errorSeen: (window).__v542ErrorSeen || null,
         dialogText: document.querySelector('#v537-dual-cultivation-dialog-root')?.textContent || '',
       };
     });
