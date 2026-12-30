@@ -296,12 +296,15 @@ try {
     const legacy = archive.segments.find(segment => segment.id === legacySegmentId);
     return {
       transactionId, segmentId, legacySegmentId, cursor: archive.cursor,
-      sceneSnapshotPersisted: scene?.dualCultivationScene?.rulesetId === 'dual-cultivation-scene-v1' && scene?.dualCultivationScene?.participants?.length === 1,
+      sceneSnapshot: scene?.dualCultivationScene ?? null,
+      sceneSnapshotPersisted: JSON.stringify(scene?.dualCultivationScene) === JSON.stringify(sceneSnapshot),
       legacySegmentPersisted: legacy?.story === 'Legacy StorySegment without optional dual-cultivation metadata' && !legacy.dualCultivationScene,
     };
   }, interrupted.sceneSnapshot);
   assert.equal(committedScene.sceneSnapshotPersisted, true,
     'a committed PRE-04 scene snapshot must be stored in the authoritative archive generation');
+  assert.deepEqual(committedScene.sceneSnapshot, interrupted.sceneSnapshot,
+    'the committed PRE-04 scene snapshot must preserve every participant, identity, technique, duration and ruleset field exactly');
   assert.equal(committedScene.legacySegmentPersisted, true,
     'legacy StorySegments without optional scene metadata remain readable');
   await page.reload({ waitUntil: 'domcontentloaded' });
@@ -312,8 +315,7 @@ try {
     const scene = archive.segments.find(segment => segment.id === expected.segmentId);
     const legacy = archive.segments.find(segment => segment.id === expected.legacySegmentId);
     return archive.cursor === expected.cursor
-      && scene?.dualCultivationScene?.rulesetId === 'dual-cultivation-scene-v1'
-      && scene?.dualCultivationScene?.participants?.length === 1
+      && JSON.stringify(scene?.dualCultivationScene) === JSON.stringify(expected.sceneSnapshot)
       && legacy?.story === 'Legacy StorySegment without optional dual-cultivation metadata'
       && !legacy.dualCultivationScene;
   }, committedScene, { timeout: 60_000 });
