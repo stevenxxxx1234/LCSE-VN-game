@@ -28,9 +28,11 @@ Date: 2026-12-31
 ## Tests and CI
 
 - Unit/integration contract: `tests/v550-initial-protagonist-technique-bootstrap.test.mjs`.
+- Real Chromium opening-world readback: `tests/browser/prestage-initial-technique-bootstrap.mjs`; it intercepts the opening AI transport, calls production `startGame`, and verifies the protagonist's linked definition in the actual WorldStore library and the deterministic runtime/effect values.
 - Production helper: `domain/initialTechniqueBootstrapRules.ts`.
 - Definition builder eligibility preservation: `domain/techniqueInsightDefinitionRules.ts`.
 - World initialization integration: `services/actionHandler.ts`.
 - Provider candidate contract: `services/openAICompatibleProvider.ts`, `services/geminiProvider.ts`.
 - Runner: `npm run test:v550-initial-protagonist-technique-bootstrap`; wired as a dedicated step before PRE-11 long-span cruise in `.github/workflows/verify-pre-01-02-technique.yml`, and included in the artifact.
-- **Status: IMPLEMENTED / FULL_PRE_CI_PENDING.** Close only after the dedicated V550 step passes on the new Full PRE run. A browser opening-world readback remains an additional acceptance check.
+- Browser runner: added as a dedicated step in `.github/workflows/prestage-browser-acceptance.yml`.
+- **Status: IMPLEMENTED / FULL_PRE_CI_PENDING / BROWSER_CI_PENDING.** Close only after both the dedicated V550 Full PRE step and the real Chromium opening-world readback pass on their exact triggering commits.
