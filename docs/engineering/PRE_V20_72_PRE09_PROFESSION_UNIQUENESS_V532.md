@@ -34,4 +34,4 @@ The V532-01 fixture originally supplied only the terminal ability while its pinn
 - The current active-branch full workflow Run #1469 (`52751801586`) passed the 3,600-day WorldTick step and 158 steps before failing at V532-01 on the ordinary legacy opening case; the focused diagnostic run isolated the failure to the over-broad category/subcategory fallback, not the unique-owner candidate case.
 - Focused SHA-256-aware V532 candidate workflow Run #6 (`52764705837`) passed on diagnostic branch commit `3d2f321...`; the active branch now carries the same production/test correction and awaits its full PRE workflow.
 
-**Status:** IMPLEMENTED / TARGETED_TEST_PASS / FULL_CI_PENDING.
+**Status at 2026-12-30:** IMPLEMENTED / TARGETED_TEST_PASS / FULL_PRE_CI_RUNNING. Active full workflow Run #1475 (`52780218396`) is on the same source HEAD; it has passed 139 steps and is currently executing PRE-11/V529-01 step 140. V532-01/02 remain pending later steps 157–158. No full-CI acceptance is claimed yet.
