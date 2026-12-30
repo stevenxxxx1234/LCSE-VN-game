@@ -64,7 +64,7 @@ assert.equal(ability.creditedUseCount, 0);
 assert.equal(ability.masteryRealm, 1);
 assert.deepEqual(ability.effectProfile, definition.effectProfile,
   'deterministic template effect replaces all AI-authored numeric effect payload');
-assert.equal(resolveAndValidateTechniqueAbilityReference([definition], ability), true);
+assert.equal(resolveAndValidateTechniqueAbilityReference([definition], ability)?.definitionId, definition.definitionId);
 assert.equal(input.skills[0].tier, 4, 'bootstrap must not mutate the AI candidate object');
 assert.equal(input.skills[0].proficiency, 88, 'bootstrap must not mutate the AI candidate object');
 
