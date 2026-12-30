@@ -13,7 +13,7 @@ const MAX_MEMORIES = 200;
 
 function isValidMemorySourceTransactionId(value: unknown): value is string {
   return typeof value === 'string' && value.length > 0 && value.length <= 256
-    && value.trim() === value && !/[\\s\\u0000-\\u001f\\u007f]/u.test(value);
+    && value.trim() === value && !/[\s\u0000-\u001f\u007f]/u.test(value);
 }
 
 function stableId(prefix: string, parts: readonly (string | number)[]): string {
