@@ -775,7 +775,16 @@ assert.equal(rebound.jobApplications[0].employerReview, undefined, 'world-templa
 assert.equal(rebound.jobApplications[0].interviewInvitation, undefined, 'world-template identity remapping clears stale interview invitations');
 assert.equal(rebound.enrollments[0].characterId, 'char_new_0001');
 assert.throws(() => snapshots.remapInitialFactionSnapshotReferences(snapshot, [newCharacter, { ...newCharacter, characterId: 'char_new_0002' }]), /无法唯一绑定/u);
-assert.throws(() => snapshots.createInitialFactionSnapshot({ faction: { ...sourceFaction, members: ['缺失成员'] }, characters: [sourceCharacter], capturedAtHours: 240, capturedWorldVersion: 17 }), /无法唯一解析/u);
+const missingMemberWorldCountries = structuredClone(sourceWorldCountries);
+missingMemberWorldCountries[0].cities[0].factions[0].members = ['缺失成员'];
+assert.throws(() => snapshots.createInitialFactionSnapshot({
+  faction: missingMemberWorldCountries[0].cities[0].factions[0],
+  characters: [sourceCharacter],
+  worldCountries: missingMemberWorldCountries,
+  capturedAtHours: 240,
+  capturedWorldVersion: 17,
+}), /无法唯一解析/u,
+  'the complete authoritative world graph must be present before testing missing member identity resolution');
 const revokedRecord = snapshots.revokeInitialFactionSnapshotBinding({ template: { factions: [{ name: '青云剑宗', initialSnapshot: snapshot }, { name: '其他势力', initialSnapshot: { snapshotId: 'keep' } }] } }, snapshot.snapshotId);
 assert.equal(revokedRecord.template.factions[0].initialSnapshot, undefined);
 assert.equal(revokedRecord.template.factions[1].initialSnapshot.snapshotId, 'keep');
