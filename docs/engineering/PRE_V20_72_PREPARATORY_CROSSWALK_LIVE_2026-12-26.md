@@ -777,8 +777,8 @@
 - 重新核对 V545 测试源码后确认，测试本身直接导入 `.test-build/domain/npcAgentRules.js` 与 `npcMemoryEvidenceRules.js`，而原 npm script 仅运行 Node 测试，没有先准备/编译测试产物。Run #1496 在最终 regression matrix 报缺少 `npcMemoryEvidenceRules.js`，这是测试脚本构建依赖遗漏，不是生产规则模块缺失。
 - 已在活动分支提交 `208e104`：V545 script 先运行 `tests/prepare-test-build.mjs`，再用严格 TypeScript 配置编译 `domain/npcAgentRules.ts` 与 `domain/npcMemoryEvidenceRules.ts` 及其依赖闭包，`--noEmitOnError` 防止错误产物进入测试，最后执行既有 V545 回归测试。
 - 随后提交 `5e7909f` 更新本单元报告。未修改生产代码、NPC 记忆语义、TurnTransaction、StoryArchive、双模式、内容策略或世界推进机制。
-- 新 package commit `208e104dde4c1465beff2e26ace5ea9e72d6aee8a8e7f43171c99e8175d3faa9` 已触发 Full PRE Run `52848076168` 与 Browser/IndexedDB Run `52848076298`。两项仍需实际通过；旧 Run #1499 对应的触发 SHA 不含此脚本修复，不能替代新 run 验收。
-- **Status: TEST_RUNNER_FIXED / NEW_FULL_PRE_CI_PENDING / BROWSER_RECOVERY_PENDING。** V545 不得提前标记 CI_ACCEPTED。
+- Full PRE Run #1500 (`52848076168`, HEAD `208e104`) 已包含脚本修复，目前在 PRE-11/V529-01 3,600-day cruise step 141 运行且无失败，尚未到达最终 V545 regression gate。Full PRE Run #1518 (`52855535018`, HEAD `d0bb23e5`) 排队等待 #1500 结束，额外包含 V550/V551 接受步骤。Browser Run #81 成功验证 B01/V550/B02/V549，但不代替 V545 的 Full PRE 单元测试。
+- **Status: TEST_RUNNER_FIXED / FULL_PRE_CI_PENDING.** V545 不得提前标记 CI_ACCEPTED，必须等当前或后续 Full PRE run 实际通过 V545 和所有后续 gates.
 
 
 ## 80. PRE-12/V548 — Ten-year archive manifest/chunk and browser SaveBundle acceptance (2026-12-31)
