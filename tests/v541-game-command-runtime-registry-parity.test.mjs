@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const source = readFileSync(new URL('../domain/gameCommand.ts', import.meta.url), 'utf8');
-const union = source.match(/export type GameCommandType\\s*=\\s*([\\s\\S]*?);/)?.[1] || '';
-const registry = source.match(/export const GAME_COMMAND_TYPES:[\\s\\S]*?=\\s*\\[([\\s\\S]*?)\\];/)?.[1] || '';
+const union = source.match(/export type GameCommandType\s*=\s*([\s\S]*?);/)?.[1] || '';
+const registry = source.match(/export const GAME_COMMAND_TYPES:[\s\S]*?=\s*\[([\s\S]*?)\];/)?.[1] || '';
 const declaredTypes = [...union.matchAll(/'([^']+)'/g)].map(match => match[1]);
 const registeredTypes = [...registry.matchAll(/'([^']+)'/g)].map(match => match[1]);
 
