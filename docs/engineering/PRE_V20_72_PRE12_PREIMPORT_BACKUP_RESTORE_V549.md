@@ -36,4 +36,4 @@ Date: 2026-12-31
 
 ## Status
 
-**IMPLEMENTED / REAL_BROWSER_CI_PENDING.** Close only after a successful Chromium run on a commit containing this exact test change and after its log confirms the restored pre-import world time, cursor and final scene.
+**CLOSED / REAL_BROWSER_RUNTIME_VERIFIED.** Chromium Browser Run #73 (`52850282025`, HEAD `9e26bd210a02520b0e6db73dc97fc2d48d6cee287ade785a4f8ea386fb4585fd`) passed. Its log confirms the imported state at time 0/cursor 3,600, then successful backup restoration to the exact pre-import time 48/cursor 3,600 with final scene `pre12-archive-day-3600` restored.
