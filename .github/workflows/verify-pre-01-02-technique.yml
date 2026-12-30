@@ -964,6 +964,8 @@ jobs:
 
       - name: Run V510 + PRE-07/V533 PRE-03 faction snapshot technique definition bundle
         run: npm run test:v510-faction-snapshot-technique-definition-bundle
+      - name: Run PRE-03/V550 initial protagonist technique library bootstrap
+        run: npm run test:v550-initial-protagonist-technique-bootstrap
 
       - name: Run PRE-07/V534 Cohort SaveBundle, history and Undo restore validation
         run: npm run test:v534-faction-cohort-save-undo
@@ -1011,7 +1013,6 @@ jobs:
             test:v371-faction-membership-confirmation-ui
             test:v375-story-archive-generations
             test:v545-npc-memory-source-evidence
-            test:v550-initial-protagonist-technique-bootstrap
             test:v376-lcse-l0-authoritative-boundary
             test:v382-legacy-idb-archive-object-compatibility
             test:v383-persistent-storage-legacy-object-runtime
