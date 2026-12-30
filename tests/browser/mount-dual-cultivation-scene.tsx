@@ -27,7 +27,7 @@ function makeAbility(id: string, name: string, subCategory: string, flags: { fem
 function makeCharacter(name: string, gender: string, skills: any[], activeCultivationMethodId?: string) {
   const characterId = createCharacterId();
   return {
-    characterId, name, gender, age: 20, ageInDays: 20 * 365, lifespanDays: 100 * 365,
+    characterId, entityVersion: 0, name, gender, age: 20, ageInDays: 20 * 365, lifespanDays: 100 * 365,
     description: '这是用于浏览器界面验收的完整人物背景资料，满足人物资料完整性要求。', height: '170', bodyType: '标准', location: { city: '测试城' },
     personalityTraitsText: '沉稳、专注、谨慎。', motivation: '', charm: 50, stats: [], attributes: [],
     assets: { currency: 0 }, skills, professions: [],
