@@ -185,3 +185,29 @@ This section records source-confirmed status for continuity. It supplements the 
 - `V20.72.0-BASELINE-AUDIT.md` and `V20.72.0-FINAL-ACCEPTANCE.md` describe an older source/package candidate and its limited validation boundary. Their statements about protected files, missing full-project typecheck or absent browser/IndexedDB acceptance are historical evidence only; they do not establish the current branch's pre-stage status.
 - Current acceptance must be determined from the active branch's source, exact tests, current GitHub Actions runs and the live PRE crosswalk. A stale status document, package version or historical release note cannot close a unit.
 - The pre-stage is not released until every required PRE unit is individually closed and the combined Full PRE/browser acceptance gates pass. No local proof or bounded adapter may be promoted to global completeness.
+
+
+### 14.5 Core technical T0–T8 implementation boundary
+
+The `VN_Simulator_LCSE_Core_Technical_Implementation_Detail_V1.0` describes a broader target than the current V20.72.0 pre-stage. Current source evidence should be read as follows:
+
+| Core target | Current code status |
+|---|---|
+| T0 GoalContract / EventTask / TransitionSpecification / ContextEnvelope | Partial: the `profession.hire` vertical slice has GoalContract/EventTask/TransitionSpecification and a canonical snapshot; no universal cross-domain contract/context-envelope layer. |
+| T1 QuickAssessment / fast-slow routing | Partial domain scheduling/LOD and action budgets exist; no universal complexity router or reusable QuickAssessment contract across NPC/domain operations. |
+| T2 SIU / ContextGraph / evidence aggregation | Partial: EvidenceGraph and StructureSnapshot exist in the hire slice; no general multi-domain SIU/ContextGraph runtime. |
+| T3 B_path / Pareto route selection | Domain-specific deterministic planners exist for selected jobs/organizations; no universal B_path/Pareto planner. |
+| T4 bounded silent background cognition | Not a general production capability. WorldTick task lifecycle exists, but only `world.signal.publish` has a generic executor. |
+| T5 Policy Lab / strategy evaluation | Not implemented as a general runtime. |
+| T6 SCDS research-data pipeline | Not implemented. StoryArchive/SaveBundle are gameplay history and persistence, not SCDS research data. |
+| T7 LCSE structural computation and execution | Partial: L0, structural modes, evidence/SIR/Permit/readback and the hire vertical slice exist; the newer DomainOperationKernel remains shadow-only. |
+| T8 NPC cognitive closed loop | Partial: NPC goals/memories, scheduling, work/study/insight/practice/social paths and long cruise exist; this is not a universal autonomous virtual-consciousness runtime. |
+
+Do not promote a local implementation into a general T0–T8 capability. The V20.72.0 pre-stage PRE-01—PRE-12 closes its specified technique, employment, organization, resource, cruise and archive prerequisites; it does not silently absorb the entire T0–T8 program. Future implementation should be staged, typed, evidence-backed and attached to a concrete game-domain operation.
+
+### 14.6 Architecture-source priority and superseded assumptions
+
+- `VN_Simulator_LCSE_Virtual_World_Architecture_V2.0` describes a 12-layer logical architecture. The optimization-order document's 8/9-layer view is a different engineering granularity; do not collapse or treat them as competing layer counts.
+- V2.0 contains a statement that the system is not an adult-game system and does not design adult-content modules. That statement conflicts with the user's separately designated highest-priority `双模式完整规则.docx`. Preserve the existing dual-mode architecture and its hard rules; do not use the V2.0 statement to delete, weaken or split those systems.
+- V2.0's older Windows/UE5 client timeline is superseded by the user's latest direction: Godot is the intermediate client and UE5 the final client. The simulation/domain core must remain engine-independent; Godot/UE5 are presentation clients, not duplicate world simulators.
+- These priority decisions are constraints on future work, not permission to change the highest-priority dual-mode rules or existing mature gameplay mechanisms.
