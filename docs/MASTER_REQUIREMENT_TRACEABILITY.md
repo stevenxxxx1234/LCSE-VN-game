@@ -118,5 +118,7 @@ A single checkbox must never collapse multiple evidence layers. Each requirement
 - **V20.73.0:** the broader six-category memory and virtual-consciousness program is later scope. V545 only establishes transaction-bound source provenance for the currently supported NPC memory evidence; it is not a complete memory/awareness system.
 - **V20.74–V20.76:** spatial nodes, strategic spatial graph, travel and exploration. Current Country→City→Faction is an administrative/territorial/organization graph, not a spatial world map.
 - **V20.77:** military UnitCohort recruitment/training/payroll/equipment/supplies/casualties/war execution. PRE-07's UnitCohort/UnitTemplate materialization and read-only roster do not implement those military operations.
-- **Client roadmap:** the latest user direction is Godot as intermediate client and UE5 as final client. Keep the simulation/domain core engine-independent; clients are presentation adapters, not duplicate world simulators.
+- **V20.78:** market and production-chain simulation (materials, manufacturing, medicine/refining, supply and trade). PRE-09 resource/qualification/tool/blueprint foundations are not a completed production economy.
+- **V20.79:** population, household, labor, education and social-structure simulation. Any future household/consumption model must preserve the highest content constraints: no hunger/food/rest needs or food industry, and no prohibited animal/monster/supernatural content.
+- **V20.80:** client/platform adaptation and performance/scale work. The latest user direction is Godot as intermediate client and UE5 as final client. Keep the simulation/domain core engine-independent; clients are presentation adapters, not duplicate world simulators.
 
