@@ -16,6 +16,7 @@ on:
       - services/storyArchiveRepository.ts
       - stores/useStoryArchiveStore.ts
       - tests/browser/prestage-turn-recovery.mjs
+      - tests/v537-dual-cultivation-dialog-browser-ui.test.mjs
       - docs/engineering/PRE_V20_72_PRE04_DUAL_CULTIVATION_DIALOG_BROWSER_UI_V537.md
       - docs/engineering/PRE_V20_72_PRE04_SCENE_ARCHIVE_READBACK_V538.md
       - stores/useGameStore.ts
@@ -67,6 +68,8 @@ jobs:
           node-version: 22
       - name: Install application dependencies
         run: npm install --no-audit --no-fund --package-lock=false
+      - name: Run V537 dual-cultivation dialog dispatch contract guard
+        run: npm run test:v537-dual-cultivation-dialog-browser-ui
       - name: Install pinned browser test runtime
         run: npm install --no-save --no-audit --no-fund playwright@1.55.0
       - name: Install Chromium
