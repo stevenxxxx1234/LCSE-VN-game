@@ -57,18 +57,35 @@ export function inspectProfessionJobProfileCandidateEligibilityV1(input: {
         const uniqueDefinitions = resolveCurrentProfessionDefinitionCatalogV1(input.professionDefinitionLibrary, { includeRetired: true })
           .filter(definition => definition.uniquenessPolicy?.scope !== 'repeatable');
         const titleKey = normalizeProfessionDisplayName(opening.title);
+        const titleMatches = uniqueDefinitions.filter(definition =>
+          !!titleKey && normalizeProfessionDisplayName(definition.displayName) === titleKey);
+        if (titleMatches.length > 1) return { status: 'UNKNOWN', openingId, reasons: ['UNIQUE_PROFESSION_LEGACY_TITLE_MATCH_AMBIGUOUS'] };
+        if (titleMatches.length === 1) return { status: 'BLOCKED', openingId,
+          professionDefinitionId: titleMatches[0].id, professionDefinitionVersion: titleMatches[0].definitionVersion,
+          reasons: ['UNIQUE_PROFESSION_REQUIRES_PINNED_JOB_PROFILE'] };
+
+        // A shared skill category/subcategory is not proof that an ordinary
+        // legacy vacancy belongs to one unique profession. Generated-profile
+        // vacancies with that partial match remain UNKNOWN until an exact
+        // Job Profile identity/version is pinned; never silently treat partial
+        // evidence as either a confirmed identity or an ordinary profession.
         const skillMatches = uniqueDefinitions.filter(definition => {
           const uniqueAbilityIds = new Set(definition.uniquenessPolicy?.uniqueAbilityDefinitionIds || []);
-          return (titleKey && normalizeProfessionDisplayName(definition.displayName) === titleKey)
-            || (Array.isArray(definition.skillTree?.nodes) && definition.skillTree.nodes.some(node =>
-              typeof node.abilityDefinitionId === 'string' && uniqueAbilityIds.has(node.abilityDefinitionId)
-              && normalizeProfessionDisplayName(node.skillCategory) === normalizeProfessionDisplayName(opening.requiredSkillCategory)
-              && normalizeProfessionDisplayName(node.skillSubCategory) === normalizeProfessionDisplayName(opening.requiredSkillSubCategory)));
+          return Array.isArray(definition.skillTree?.nodes) && definition.skillTree.nodes.some(node =>
+            typeof node.abilityDefinitionId === 'string' && uniqueAbilityIds.has(node.abilityDefinitionId)
+            && normalizeProfessionDisplayName(node.skillCategory) === normalizeProfessionDisplayName(opening.requiredSkillCategory)
+            && normalizeProfessionDisplayName(node.skillSubCategory) === normalizeProfessionDisplayName(opening.requiredSkillSubCategory));
         });
-        if (skillMatches.length > 1) return { status: 'UNKNOWN', openingId, reasons: ['UNIQUE_PROFESSION_LEGACY_OPENING_MATCH_AMBIGUOUS'] };
-        if (skillMatches.length === 1) return { status: 'BLOCKED', openingId,
-          professionDefinitionId: skillMatches[0].id, professionDefinitionVersion: skillMatches[0].definitionVersion,
-          reasons: ['UNIQUE_PROFESSION_REQUIRES_PINNED_JOB_PROFILE'] };
+        const isGeneratedOpening = opening.source === 'generated_profile'
+          || (opening.source === undefined && typeof opening.profileHash === 'string' && !!opening.profileHash.trim());
+        if (isGeneratedOpening && skillMatches.length > 1) {
+          return { status: 'UNKNOWN', openingId, reasons: ['UNIQUE_PROFESSION_GENERATED_OPENING_MATCH_AMBIGUOUS'] };
+        }
+        if (isGeneratedOpening && skillMatches.length === 1) {
+          return { status: 'UNKNOWN', openingId, professionDefinitionId: skillMatches[0].id,
+            professionDefinitionVersion: skillMatches[0].definitionVersion,
+            reasons: ['UNIQUE_PROFESSION_GENERATED_OPENING_REQUIRES_PINNED_JOB_PROFILE'] };
+        }
       } catch {
         return { status: 'UNKNOWN', openingId, reasons: ['PROFESSION_UNIQUENESS_LIBRARY_UNKNOWN'] };
       }
