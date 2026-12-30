@@ -548,6 +548,8 @@ try {
       mockAiRequests += 1;
       const requestPayload = request.postDataJSON();
       const requestMessages = Array.isArray(requestPayload.messages) ? requestPayload.messages : [];
+      const lastUserPrompt = requestMessages.filter(message => message.role === 'user').at(-1)?.content || '';
+      const isStatusCardRequest = String(lastUserPrompt).includes('【上一张状态卡JSON】');
       mockAiRequestDetails.push({
         method: request.method(),
         url: request.url(),
@@ -570,8 +572,6 @@ try {
         },
         protagonist: sceneFixture.protagonist,
       };
-      const lastUserPrompt = requestPayload.messages.filter(message => message.role === 'user').at(-1)?.content || '';
-      const isStatusCardRequest = String(lastUserPrompt).includes('【上一张状态卡JSON】');
       const statusCardMock = {
         identity: '初识，关系未定义',
         appearance: '外貌资料保持中性记录。',
