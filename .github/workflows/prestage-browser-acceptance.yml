@@ -5,6 +5,7 @@ on:
     branches:
       - work/pre-v20.72-browser-acceptance-r1
       - work/pre-v20.72-browser-acceptance-r2
+      - work/pre-v20.72-pre04-scene-e2e-r1
       - feature/pre-01-02-technique-progression
     paths:
       - App.tsx
