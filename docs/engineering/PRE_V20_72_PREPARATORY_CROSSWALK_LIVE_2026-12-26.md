@@ -754,3 +754,11 @@
 - 新增 `FactionOrganizationOverviewPanel` 并挂载于现有 FactionScreen 详情页。地理登记位置单独呈现；parent 不推断控制权，majority equity 不推断管理权限。编辑仍由既有 FactionOrganizationEditor + `saveFactionOrganization` 负责。
 - 新增 V547 domain/source test、package script、blocking workflow step 与 artifact report。
 - **Status: IMPLEMENTED / TARGETED_TEST_AND_FULL_PRE_CI_PENDING。** PRE-08 与 PRE 阶段仍未 RELEASE_ACCEPTED。
+
+
+## 77. PRE-08/V431 — Authoritative organization structure editor (2026-12-31)
+
+- V431 already existed in code as `FactionOrganizationEditor` and `saveFactionOrganization`; this report restores the missing per-unit traceability document, not a new editor implementation.
+- The editor clones organization state locally and supports explicit node kind, parent FactionId, control mode/controllers and faction/character equity holders. Saving reuses `withOrganizationTransaction`, validates the complete graph and CharacterId equity references before WorldStore mutation, then verifies committed readback.
+- The dedicated `test:v431-faction-organization-editor-persistence` gate checks editor fields, local clone isolation, omitted-vs-explicit structure semantics, validation-before-save and readback. Browser-level editor interaction remains a final acceptance item; V547 separately adds read-only organization hierarchy overview.
+- **Status: IMPLEMENTED / FULL_PRE_WORKFLOW_GATE_WIRED / FINAL_CI_PENDING。**
