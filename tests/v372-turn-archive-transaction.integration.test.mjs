@@ -115,6 +115,12 @@ const characterWriteCalls = [];
 
 let professionDefinitions = [];
 const stubs = {
+  '../domain/factionCohortRules': {
+    validateFactionCohortWorldGraph: countries => ({
+      ok: Array.isArray(countries) && countries.length === 0,
+      errors: Array.isArray(countries) && countries.length === 0 ? [] : ['V372 fixture expects an empty world Cohort graph'],
+    }),
+  },
   '../domain/factionOrganizationStructureRules': {
     validateFactionOrganizationReferenceClosure: () => ({ ok: true, errors: [], factionCount: 0, structureCount: 0 }),
   },

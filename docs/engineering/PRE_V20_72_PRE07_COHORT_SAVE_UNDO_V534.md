@@ -15,6 +15,7 @@ V441 defines the MemberCohort, UnitTemplate and UnitCohort graph validator, but 
 ## Verification
 
 - Dedicated test covers valid and legacy graphs, malformed MemberCohort/UnitTemplate/UnitCohort in the main SaveBundle, malformed history snapshots, and the Undo pre-write ordering guard.
+- The existing V372 transaction harness now stubs the Cohort validator only for its intentionally empty world fixture; the dedicated V534 test exercises the real validator and all malformed graph cases.
 - The test also asserts the ordinary TurnSnapshot shape contract remains free of the full-world scan.
 - Full TypeScript check and the PRE workflow execute the new test.
 
