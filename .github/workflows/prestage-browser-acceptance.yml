@@ -13,6 +13,8 @@ on:
       - services/storyArchiveRepository.ts
       - stores/useStoryArchiveStore.ts
       - tests/browser/prestage-turn-recovery.mjs
+      - tests/browser/prestage-save-bundle-roundtrip.mjs
+      - docs/engineering/PRE_V20_72_PRESTAGE_BROWSER_SAVE_BUNDLE_ROUNDTRIP_B02.md
       - .github/workflows/prestage-browser-acceptance.yml
       - docs/engineering/PRE_V20_72_PRESTAGE_BROWSER_RECOVERY_E2E_B01.md
   workflow_dispatch:
@@ -55,3 +57,5 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Run real browser startup and interrupted-turn recovery
         run: node tests/browser/prestage-turn-recovery.mjs
+      - name: Run real browser SaveBundle export/import round-trip
+        run: node tests/browser/prestage-save-bundle-roundtrip.mjs
