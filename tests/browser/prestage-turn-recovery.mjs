@@ -317,6 +317,140 @@ try {
       && legacy?.story === 'Legacy StorySegment without optional dual-cultivation metadata'
       && !legacy.dualCultivationScene;
   }, committedScene, { timeout: 60_000 });
+
+  // PRE-11/V539: exercise the real cruise plan and production daily world.advance
+  // inside one pending cruise TurnTransaction, then simulate browser loss between
+  // the first and second 24-hour slices.
+  const cruiseInterrupted = await page.evaluate(async () => {
+    const [
+      { useGameStore },
+      { useWorldStore },
+      { useStoryArchiveStore },
+      { useTurnHistoryStore },
+      { beginTurnTransaction },
+      { flushPendingStorageWrites },
+      { advanceTimeAndWorld },
+      { planStoryCruiseTickSlices, executeStoryCruiseTickPlan },
+    ] = await Promise.all([
+      import('/stores/useGameStore.ts'),
+      import('/stores/useWorldStore.ts'),
+      import('/stores/useStoryArchiveStore.ts'),
+      import('/stores/useTurnHistoryStore.ts'),
+      import('/services/turnTransaction.ts'),
+      import('/services/persistentStorage.ts'),
+      import('/services/actionHandler.ts'),
+      import('/domain/storyCruiseRules.ts'),
+    ]);
+
+    const beforeGame = useGameStore.getState();
+    const beforeTime = beforeGame.gameTimeInHours;
+    const beforeWorldVersion = beforeGame.worldVersion || 0;
+    const beforeWorldTickRuntime = JSON.stringify(useWorldStore.getState().worldTickRuntime);
+    const beforeCursor = useStoryArchiveStore.getState().cursor;
+    if (!Number.isFinite(beforeTime) || !Number.isSafeInteger(beforeCursor)) {
+      throw new Error('V539 browser fixture did not hydrate authoritative time/archive state.');
+    }
+
+    const transactionId = await beginTurnTransaction('cruise');
+    const requestId = 'browser-cruise-' + transactionId;
+    const segmentId = 'browser-cruise-segment-' + transactionId;
+    useGameStore.getState()._setStoryCruising(true);
+    useStoryArchiveStore.getState().queuePendingSegment({
+      id: segmentId,
+      story: 'PRE-11 production cruise Tick interruption fixture',
+      charactersInScene: [],
+      choices: [],
+      isInteractionSegment: false,
+    }, [], beforeTime);
+
+    const slices = planStoryCruiseTickSlices(48);
+    const executedCommandIds = [];
+    let interruptionMessage = null;
+    try {
+      await executeStoryCruiseTickPlan(slices, requestId, async (slice, commandId) => {
+        if (slice.index === 1) {
+          throw new Error('SIMULATED_BROWSER_CRASH_BETWEEN_CRUISE_SLICES');
+        }
+        await advanceTimeAndWorld(slice.hours, {
+          commandId,
+          emitNarrativeWorldEvents: slice.emitNarrativeWorldEvents,
+        });
+        executedCommandIds.push(commandId);
+      });
+    } catch (error) {
+      interruptionMessage = error instanceof Error ? error.message : String(error);
+    }
+    await flushPendingStorageWrites();
+
+    const afterGame = useGameStore.getState();
+    const afterWorld = useWorldStore.getState();
+    const archive = useStoryArchiveStore.getState();
+    const history = useTurnHistoryStore.getState();
+    return {
+      transactionId, requestId, segmentId,
+      beforeTime, beforeWorldVersion, beforeWorldTickRuntime, beforeCursor,
+      afterTime: afterGame.gameTimeInHours,
+      afterWorldVersion: afterGame.worldVersion || 0,
+      afterWorldTickRuntime: JSON.stringify(afterWorld.worldTickRuntime),
+      afterCursor: archive.cursor,
+      pendingSegmentQueued: archive.pendingSegments.some(segment => segment.id === segmentId),
+      pendingTransactionPresent: history.snapshots.some(snapshot => snapshot.id === transactionId),
+      isStoryCruising: afterGame.isStoryCruising,
+      interruptionMessage,
+      executedCommandIds,
+      expectedFirstCommandId: 'world.advance:cruise:' + requestId + ':0',
+    };
+  });
+
+  assert.equal(cruiseInterrupted.interruptionMessage, 'SIMULATED_BROWSER_CRASH_BETWEEN_CRUISE_SLICES',
+    'the browser interruption must occur only after the first real production cruise slice');
+  assert.deepEqual(cruiseInterrupted.executedCommandIds, [cruiseInterrupted.expectedFirstCommandId],
+    'the first stable cruise command must complete before interruption and the second slice must never execute');
+  assert.equal(cruiseInterrupted.afterTime, cruiseInterrupted.beforeTime + 24,
+    'the first production world.advance Tick must durably advance exactly one daily slice');
+  assert.ok(cruiseInterrupted.afterWorldVersion > cruiseInterrupted.beforeWorldVersion,
+    'the first production world.advance command must advance the authoritative world version');
+  assert.notEqual(cruiseInterrupted.afterWorldTickRuntime, cruiseInterrupted.beforeWorldTickRuntime,
+    'the first production Tick must update the authoritative WorldTickRuntime projection');
+  assert.equal(cruiseInterrupted.afterCursor, cruiseInterrupted.beforeCursor,
+    'queued cruise narrative remains pending and does not advance the append-only archive before outer commit');
+  assert.equal(cruiseInterrupted.pendingSegmentQueued, true,
+    'the cruise StorySegment must remain in the pending batch before outer transaction commit');
+  assert.equal(cruiseInterrupted.pendingTransactionPresent, true,
+    'the enclosing cruise TurnTransaction must remain pending at the simulated interruption boundary');
+  assert.equal(cruiseInterrupted.isStoryCruising, true,
+    'the in-flight cruise flag must be active immediately before simulated browser loss');
+
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await waitForApplication(page);
+  await page.waitForFunction(async expected => {
+    const [
+      { useGameStore },
+      { useWorldStore },
+      { useStoryArchiveStore },
+      { useTurnHistoryStore },
+    ] = await Promise.all([
+      import('/stores/useGameStore.ts'),
+      import('/stores/useWorldStore.ts'),
+      import('/stores/useStoryArchiveStore.ts'),
+      import('/stores/useTurnHistoryStore.ts'),
+    ]);
+    const game = useGameStore.getState();
+    const world = useWorldStore.getState();
+    const archive = useStoryArchiveStore.getState();
+    const history = useTurnHistoryStore.getState();
+    return game.gameTimeInHours === expected.beforeTime
+      && (game.worldVersion || 0) === expected.beforeWorldVersion
+      && JSON.stringify(world.worldTickRuntime) === expected.beforeWorldTickRuntime
+      && archive.cursor === expected.beforeCursor
+      && !archive.pendingSegments.some(segment => segment.id === expected.segmentId)
+      && !archive.segments.some(segment => segment.id === expected.segmentId)
+      && !history.snapshots.some(snapshot => snapshot.id === expected.transactionId)
+      && game.isStoryCruising === false;
+  }, cruiseInterrupted, { timeout: 60_000 });
+
+  console.log('PRE-11/V539 production cruise plan + daily WorldTick + Chromium/IndexedDB interruption rollback — PASS');
+
   assert.deepEqual(pageErrors, [],
     'browser startup/recovery must not produce uncaught page errors: ' + pageErrors.join('; '));
   console.log(JSON.stringify({

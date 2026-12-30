@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - work/pre-v20.72-browser-acceptance-r1
+      - work/pre-v20.72-browser-acceptance-r2
       - feature/pre-01-02-technique-progression
     paths:
       - App.tsx
@@ -31,6 +32,7 @@ on:
       - docs/engineering/PRE_V20_72_PRESTAGE_BROWSER_RECOVERY_E2E_B01.md
       - docs/engineering/PRE_V20_72_PRE07_COHORT_WORLD_WRITE_GATE_V535.md
       - docs/engineering/PRE_V20_72_PRE04_SCENE_ARCHIVE_RECOVERY_V536.md
+      - docs/engineering/PRE_V20_72_PRE11_CRUISE_BROWSER_RECOVERY_V539.md
   workflow_dispatch:
 
 permissions:
