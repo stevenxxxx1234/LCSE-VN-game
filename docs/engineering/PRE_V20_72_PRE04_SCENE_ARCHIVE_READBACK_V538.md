@@ -21,7 +21,7 @@ V536 proves that an uncommitted dual-cultivation scene snapshot is rolled back w
 
 This closes the PRE-04 current-format committed scene snapshot readback and optional-field legacy-segment compatibility slice. It does not claim migration of hypothetical pre-V1 scene payloads or replace the existing V497/V504 settlement and V537 UI tests.
 
-**Status:** WORK_BRANCH_BROWSER_CI_PASS (Run #16 `52765765193`) / ACTIVE_BRANCH_INTEGRATION_PENDING.
+**Status at 2026-12-30:** ACTIVE_BRANCH_BROWSER_CI_VERIFIED (Chromium Run #28 `52772329180`, full snapshot deep-equality and legacy StorySegment readback) / FULL_PRE_CI_RUNNING (Run #1475; V538 source guard step 185 pending).
 
 ## Exact readback hardening
 
