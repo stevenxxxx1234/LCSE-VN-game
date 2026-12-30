@@ -6,7 +6,7 @@
 
 - 仓库：`stevenxxxx1234/LCSE-VN-game`
 - 活动开发分支：`feature/pre-01-02-technique-progression`
-- 当前代码 HEAD：`f31ce9d3bfd5d304ce5433d18dd53ecffea3ba4cd3657ea4336c22b6c5fe41ca`（2026-12-30T15:24:34Z）。该次 API 核对 `pushed_at=2026-12-30T15:24:34Z`；后续恢复必须重新查询 repo pushed_at 与 branch ref，不得复用本 SHA。
+- 当前活动分支代码 HEAD：`f31ce9d3bfd5d304ce5433d18dd53ecffea3ba4cd3657ea4336c22b6c5fe41ca`（commit timestamp 2026-12-30T15:24:34Z）。最新 repo API `pushed_at=2026-12-30T15:41:38Z`，该推送时间包含独立文档整理分支 `work/pre-v20.72-crosswalk-reconcile-20261230` 的后续文档提交，不代表活动分支 HEAD 时间。恢复时必须分别重新查询 repo pushed_at 与 active branch ref，不得把两者混为一谈或复用本 SHA。
 - 最新完整 PRE workflow：Run #1475 / `52780218396`，针对上述代码 HEAD。TypeScript 全量检查（step 5）与 Vite production build（step 6）已通过；截至本次文档更新，139/191 steps 成功、无失败，当前在 step 140 `PRE-11/V529-01` 真实 360/3,600 日生产 WorldTick 巡航集成。此步骤仍运行中，不能提前写成全量 CI 通过。
 - Run #1475 中 PRE-10 V450—V466 相关步骤 77—93 已全部通过，涵盖候选面板、持久化、选择、物化、策略、1—7 轮场景、薪酬绑定与申请者薪酬接受回执。V450—V466 旧静态守卫已统一改为共享 `tests/game-command-registration-assertions.mjs`，逐项验证命令同时存在于 `GameCommandType` 与 `GAME_COMMAND_TYPES`，不再依赖旧的逗号连续排版。
 - 活动分支 Chromium workflow Run #28 / `52772329180` 已成功，执行 HEAD `e39dcf7970cd1e4d5cab793fd74722f0584354e5c120c2ba770c713e84a34b4b`。其后至当前 HEAD 的变更只涉及 V450—V466 测试守卫，不改变被浏览器验证的生产代码。Run #28 在真实 Chromium/Vite/IndexedDB 下通过 B01/B02、V535 WorldStore Cohort 写入拒绝、V536 场景归档中断回滚、V537 双修对话框 UI、V538 场景快照完整提交读回、V539 生产巡航 Tick 中断恢复、V540 薪酬接受和 V541 命令注册 parity。
