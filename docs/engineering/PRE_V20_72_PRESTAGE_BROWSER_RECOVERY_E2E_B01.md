@@ -48,4 +48,4 @@ The same real Chromium/IndexedDB harness also invokes the production `useWorldSt
 
 ## Status
 
-**IMPLEMENTED / CI_PENDING** — acceptance requires the dedicated Chromium workflow to pass on this branch and then on the active engineering branch after fast-forward integration.
+**IMPLEMENTED / WORK_BRANCH_BROWSER_CI_PASS** — the dedicated Chromium workflow Run #16 (`52765765193`, HEAD `3d6401c...`) passed B01 recovery, exact V538 committed scene readback, V539 production cruise Tick recovery and B02 SaveBundle round-trip. Active engineering branch integration and its full PRE CI remain pending.

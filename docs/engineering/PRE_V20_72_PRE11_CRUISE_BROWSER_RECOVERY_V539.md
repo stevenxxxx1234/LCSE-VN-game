@@ -23,6 +23,7 @@ V539 extends the existing PRE-STAGE/BROWSER-01 Chromium + IndexedDB harness. It 
 ## Verification
 
 - Executed by `.github/workflows/prestage-browser-acceptance.yml` in real headless Chromium with the production IndexedDB database.
+- Work-branch Run #15 (`52765471178`, commit `8760de8...`) passed the production cruise Tick interruption/recovery assertions; Run #16 (`52765765193`, commit `3d6401c...`) passed again with the V538 exact snapshot readback hardening.
 - Shares the existing B01 recovery harness and browser workflow; no duplicate harness or second transaction simulator.
 
-**Status:** IMPLEMENTED / BROWSER_CI_PENDING.
+**Status:** WORK_BRANCH_BROWSER_CI_PASS / ACTIVE_BRANCH_INTEGRATION_PENDING.
