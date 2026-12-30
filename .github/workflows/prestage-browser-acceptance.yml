@@ -33,6 +33,14 @@ on:
       - tests/v543-legacy-validator-context-precision.test.mjs
       - package.json
       - tests/v545-npc-memory-source-evidence.test.mjs
+      - tests/v550-initial-protagonist-technique-bootstrap.test.mjs
+      - tests/v551-technique-progression-calibration.test.mjs
+      - domain/initialTechniqueBootstrapRules.ts
+      - domain/techniqueInsightDefinitionRules.ts
+      - domain/techniqueProgressionRules.ts
+      - domain/numericRulePack.ts
+      - domain/abilityCatalog.ts
+      - domain/generatedNpcTechniqueRules.ts
       - domain/npcAgentRules.ts
       - domain/npcMemoryEvidenceRules.ts
       - domain/v213ModelExtensions.ts
@@ -100,6 +108,10 @@ jobs:
         run: npm install --no-audit --no-fund --package-lock=false
       - name: Run PRE-12/V545 NPC memory evidence build preflight
         run: npm run test:v545-npc-memory-source-evidence
+      - name: Run PRE-03/V550 initial protagonist technique bootstrap contract preflight
+        run: npm run test:v550-initial-protagonist-technique-bootstrap
+      - name: Run PRE-01/02/V551 technique progression calibration preflight
+        run: npm run test:v551-technique-progression-calibration
       - name: Run PRE-CORE/V543 legacy narrative validator context precision
         run: npm run test:v543-legacy-validator-context-precision
       - name: Run V537 dual-cultivation dialog dispatch contract guard
