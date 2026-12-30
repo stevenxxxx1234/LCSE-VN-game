@@ -28,8 +28,8 @@ function makeCharacter(name: string, gender: string, skills: any[], activeCultiv
   const characterId = createCharacterId();
   return {
     characterId, name, gender, age: 20, ageInDays: 20 * 365, lifespanDays: 100 * 365,
-    description: '浏览器界面验收人物', height: '170', bodyType: '标准', location: { city: '测试城' },
-    personalityTraitsText: '', motivation: '', charm: 50, stats: [], attributes: [],
+    description: '这是用于浏览器界面验收的完整人物背景资料，满足人物资料完整性要求。', height: '170', bodyType: '标准', location: { city: '测试城' },
+    personalityTraitsText: '沉稳、专注、谨慎。', motivation: '', charm: 50, stats: [], attributes: [],
     assets: { currency: 0 }, skills, professions: [],
     combatStats: {
       cultivationLevel: { tier: 1, subTier: 1 }, spirit: { tier: 1, subTier: 1 },
