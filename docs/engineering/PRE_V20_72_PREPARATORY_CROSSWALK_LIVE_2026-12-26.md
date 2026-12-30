@@ -774,11 +774,11 @@
 
 ## 79. PRE-12/V545 — Self-contained regression build correction (2026-12-31)
 
-- 重新核对 V545 测试源码后确认，测试本身直接导入 `.test-build/domain/npcAgentRules.js` 与 `npcMemoryEvidenceRules.js`，而原 npm script 仅运行 Node 测试，没有先准备/编译测试产物。Run #1496 在最终 regression matrix 报缺少 `npcMemoryEvidenceRules.js`，这是测试脚本构建依赖遗漏，不是生产规则模块缺失。
-- 已在活动分支提交 `208e104`：V545 script 先运行 `tests/prepare-test-build.mjs`，再用严格 TypeScript 配置编译 `domain/npcAgentRules.ts` 与 `domain/npcMemoryEvidenceRules.ts` 及其依赖闭包，`--noEmitOnError` 防止错误产物进入测试，最后执行既有 V545 回归测试。
-- 随后提交 `5e7909f` 更新本单元报告。未修改生产代码、NPC 记忆语义、TurnTransaction、StoryArchive、双模式、内容策略或世界推进机制。
-- Full PRE Run #1500 (`52848076168`, HEAD `208e104`) 已包含脚本修复，目前在 PRE-11/V529-01 3,600-day cruise step 141 运行且无失败，尚未到达最终 V545 regression gate。Full PRE Run #1518 (`52855535018`, HEAD `d0bb23e5`) 排队等待 #1500 结束，额外包含 V550/V551 接受步骤。Browser Run #81 成功验证 B01/V550/B02/V549，但不代替 V545 的 Full PRE 单元测试。
-- **Status: TEST_RUNNER_FIXED / FULL_PRE_CI_PENDING.** V545 不得提前标记 CI_ACCEPTED，必须等当前或后续 Full PRE run 实际通过 V545 和所有后续 gates.
+- V545 test imports the compiled `.test-build/domain/npcAgentRules.js` and `npcMemoryEvidenceRules.js`. The original script omitted the build; commit `208e104` added a compile step, but Full PRE Run #1500 (`52848076168`, HEAD `208e104`) reached 190/193 steps and then failed at the final regression gate because the isolated TypeScript entrypoint omitted ambient `Character` augmentations from `domain/v213ModelExtensions.ts` (notably `lifeStatus`). Imported NPC practice/insight/book-study rules therefore failed static compilation.
+- Commit `a3859f312fc78c57d0dccaf22f98a859971f1a7c24dfc377c24e97e2652d7724` expanded the V545 build inputs to match the authoritative type augmentation/dependency set already used by V336/V338/V340: `types.ts`, V213/V214/V216/V217 extensions, world policy, numeric/learning/technique/ability/character-profile rules, NPC practice/insight/book-study/agent and memory-evidence rules. It uses `--noEmitOnError`.
+- Full PRE Run #1519 (`52857146542`, HEAD `a3859f3`) stopped earlier at the repository-wide TypeScript check due to V550's separately discovered `preparedRaw`/raw lookup type inference errors; it did not reach V545. Commit `eedef9a6f095046c749f9655e8084777bf8a7da408e7d6fe481b8c98c518d3e4` fixes those V550 static types.
+- Full PRE Run #1520 (`52857442253`, HEAD `eedef9a6`) is now running with both fixes and the V550/V551 gates. Browser Run #85 (`52857442224`) is queued with a fast V545 build preflight before B01/V550/B02, so the runner correction is tested before the long PRE-11 cruise. Browser Run #81 previously passed B01/V550/B02/V549 but did not execute V545.
+- **Status: V545_RUNNER_FIX_COMMITTED / PRE-FLIGHT_PENDING / FULL_PRE_CI_PENDING.** Do not mark CI_ACCEPTED until the V545 preflight and Full PRE V545/final gates pass.
 
 
 ## 80. PRE-12/V548 — Ten-year archive manifest/chunk and browser SaveBundle acceptance (2026-12-31)
