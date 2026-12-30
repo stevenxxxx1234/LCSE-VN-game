@@ -6,12 +6,11 @@
 
 - 仓库：`stevenxxxx1234/LCSE-VN-game`
 - 开发分支：`feature/pre-01-02-technique-progression`
-- 最新已提交的源代码/测试检查点：`245209fc498797a68f0826edcf8417ea3cb577b5923d4bf58250ff4637d95202`；该检查点推送前仓库 API `pushed_at`：`2026-12-30T01:08:32Z`。随后仅有本交叉表的文档同步提交，不改变该源代码/测试检查点。
-- 该代码验证检查点的仓库 API `pushed_at`：`2026-12-29T05:00:00Z`
-- 最近完整成功验证：Run #1416 / `52452976415`: success, 176/176 steps, 0 failures, 0 skipped; tested source HEAD `acbb291ed5996c24fe97698ced60d470bb7727cf87c1e72ff59da40454ebccbc`.
-- Run #1416 完成全仓 TypeScript 检查、生产构建、V492 Job Profile Tool possession candidate gate（step 116，RES-07-G）、V514-03 Course Offering mutation and Facility fail-closed evidence（step 143，RES-08-A）、V525-01 structural slot invariant（step 33）、PRE-11/V529-03 360/3,600-day NPC book-study integration（step 136）、既有 PRE-01—PRE-12、NPC、双模式和持久化回归；V514-03 同时覆盖 RES-07-D，V492 同时覆盖 RES-07-F。
-- V521 与 RES-06 的历史闭合证据仍保留在后续章节；Run #1416 在同一完整工作流中再次回归 V521-01/02/03（steps 150—152）与 RES-06-R2/R3/R4/R5（steps 161—164），均通过。
-- Run #1416 之后的分支提交仅同步工程报告/交叉核对文本，没有改动已验证的生产代码或测试；因此代码验证基线仍为 `acbb291e…`。若后续代码或测试发生变更，必须以新的实时分支 HEAD 和新 CI 运行重新建立验证基线。
+- 最新已提交的源代码/测试检查点：`44c71862b1decd13cd9e0e7df7e29b907cdf65b846464374f0a7e3b6d3e992ee`；提交时间 `2026-12-30T02:06:15Z`，仓库 API 最后推送时间 `2026-12-30T02:06:17Z`。
+- 当前提交修复 PRE-10/V530-04 的最终雇佣重验：初始预检与权威 `beforeExecute` 重验共用同一公开岗位文本 NFKC 规范化函数，避免最终读回阶段重新引入全角标点误拒；薪酬、岗位、技能、组织等级、工资承诺与名额约束均未放宽。
+- 最新完整验证：Run #1447 / `52660006928`，head SHA 与上述检查点一致，`success`；verify job 全部步骤成功，包括全仓 TypeScript、生产构建、PRE-01—PRE-12 既有专项回归、V530-04 真实 `professionalService.hireCharacterToFaction` 集成、NPC、双模式、事务和存档回归。
+- Run #1447 的工作流步骤包含 V530-04 真实七轮面试接受薪酬后调用正式雇佣服务、合同回读、岗位名额单次扣减、A/B/C 身份不重复创建和雇主资金不提前扣薪；本次修复同时覆盖初始预检和最终权威重验。
+- 此 CI 结果证明该精确 HEAD 的自动化工作流通过，不等于浏览器端完整交互、真实 IndexedDB 中断恢复或整个 PRE 阶段验收完成。任何后续代码/测试变化必须以新分支 HEAD 和匹配 CI 重新建立验证基线。
 - 本文是 PRE-01—PRE-12 的实时源码交叉核对入口，不是 V20.72.0 前预备工程阶段验收；不得把单元 CI 通过误写为整个 PRE 阶段已完成。
 
 ## 2. 状态定义
