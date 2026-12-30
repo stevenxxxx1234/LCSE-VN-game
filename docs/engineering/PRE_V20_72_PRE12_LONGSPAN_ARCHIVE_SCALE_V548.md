@@ -38,4 +38,4 @@ Date: 2026-12-31
 
 ## Status
 
-**IMPLEMENTED / REAL_BROWSER_CI_PENDING.** Do not mark V548 CLOSED until the browser workflow passes on the exact triggering commit and the run's artifact/readback evidence is recorded.
+**CLOSED / REAL_BROWSER_RUNTIME_VERIFIED.** Chromium Browser Run #70 (`52849643224`, HEAD `4f7ef17064d83782fbd05e50d626d1974675562f18b7def75e3c98f7a9ebdfc1`) passed the actual IndexedDB export/import path. The final log readback reports `archiveScenes: 3600`, `archiveChunks: 225`, `rejectedTamperedArchive: true`, `restoredFinalSceneId: pre12-archive-day-3600`, and `restoredArchiveCursor: 3600`.
