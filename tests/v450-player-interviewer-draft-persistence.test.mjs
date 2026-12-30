@@ -54,7 +54,7 @@ const commandRegistry = registryStart >= 0 && registryEnd > registryOpen ? comma
 assert.ok(commandUnion, 'GameCommandType union must be discoverable');
 assert.ok(commandRegistry, 'GAME_COMMAND_TYPES runtime registry must be discoverable');
 for (const command of interviewCommands) {
-  assert.ok(commandUnion.includes(`'| ${command}'`), `interview command missing from GameCommandType: ${command}`);
+  assert.ok(commandUnion.includes(`| '${command}'`), `interview command missing from GameCommandType: ${command}`);
   assert.ok(commandRegistry.includes(`'${command}'`), `interview command missing from GAME_COMMAND_TYPES: ${command}`);
 }
 assert.ok(persistence.includes('_internal_setCountries(nextCountries)'));
