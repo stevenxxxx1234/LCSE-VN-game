@@ -36,7 +36,7 @@ export function buildInitialProtagonistTechniqueBootstrap(
     throw new Error('INITIAL_PROTAGONIST_TECHNIQUE_CONTEXT_INVALID');
   }
   const rawSkills = Array.isArray(protagonist.skills) ? protagonist.skills as unknown[] : [];
-  const preparedRaw = rawSkills.map((value, index) => {
+  const preparedRaw: Array<Record<string, unknown> & { id: string }> = rawSkills.map((value, index) => {
     if (!value || typeof value !== 'object' || Array.isArray(value)) {
       throw new Error(`INITIAL_PROTAGONIST_SKILL_ROW_INVALID:${index}`);
     }
@@ -58,10 +58,10 @@ export function buildInitialProtagonistTechniqueBootstrap(
   if (normalized.length !== preparedRaw.length) {
     throw new Error('INITIAL_PROTAGONIST_SKILL_NORMALIZATION_DROPPED_ROW');
   }
-  const rawById = new Map(preparedRaw.map(row => [String(row.id), row]));
+  const rawById = new Map<string, Record<string, unknown> & { id: string }>(preparedRaw.map(row => [String(row.id), row]));
   const definitions: TechniqueDefinitionRecord[] = [];
   const linkedSkills: AbilityRecord[] = normalized.map((ability, index) => {
-    const raw = rawById.get(ability.id) || {};
+    const raw: Record<string, unknown> = rawById.get(ability.id) || {};
     if (!isTechniqueProgressionCategory(ability.category)) return ability;
     if (ability.techniqueMetadataInvalid === true) {
       throw new Error(`INITIAL_PROTAGONIST_TECHNIQUE_METADATA_INVALID:${ability.id}`);
