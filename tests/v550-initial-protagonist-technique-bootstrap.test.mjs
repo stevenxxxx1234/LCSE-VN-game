@@ -62,6 +62,8 @@ assert.equal(ability.currentEP, 0);
 assert.equal(ability.uses, 0);
 assert.equal(ability.creditedUseCount, 0);
 assert.equal(ability.masteryRealm, 1);
+assert.equal(ability.techniqueEffectKind, definition.techniqueEffectKind,
+  'the canonical effect kind must be carried on the ability reference snapshot');
 assert.deepEqual(ability.effectProfile, definition.effectProfile,
   'deterministic template effect replaces all AI-authored numeric effect payload');
 assert.equal(resolveAndValidateTechniqueAbilityReference([definition], ability)?.definitionId, definition.definitionId);
