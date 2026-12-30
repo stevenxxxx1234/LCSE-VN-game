@@ -1,0 +1,20 @@
+name: Diagnostic PRE-09 V532 candidate gate
+on:
+  push:
+    branches:
+      - debug/pre09-v532-candidate-diagnostic-20261230
+    paths:
+      - tests/v532-profession-uniqueness.test.mjs
+      - .github/workflows/debug-v532.yml
+jobs:
+  v532:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run test:v532-profession-uniqueness

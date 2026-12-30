@@ -107,7 +107,9 @@ const worldRun = (allCharacters = [applicant, protagonist]) => evaluator.inspect
   character: applicant, opening: worldProfile.opening, professionJobProfileLibrary: worldProfile.profiles,
   professionDefinitionLibrary: worldUnique.definitions, allCharacters, protagonistCharacterId: protagonistId, nowWorldHours: 3,
 });
-assert.equal(worldRun().status, 'ELIGIBLE', 'a world-unique profession is available while this applicant is its only current owner');
+const worldUniqueEligibility = worldRun();
+assert.equal(worldUniqueEligibility.status, 'ELIGIBLE',
+  'a world-unique profession is available while this applicant is its only current owner: ' + JSON.stringify(worldUniqueEligibility));
 const duplicateAbilityOwner = character('char_v532_othernpc0001', '另一 NPC', worldUnique.abilityId);
 assert.equal(worldRun([applicant, protagonist, duplicateAbilityOwner]).status, 'BLOCKED',
   'another character holding the unique ability blocks a second profession owner');
