@@ -12,6 +12,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: debug/pre09-v532-candidate-diagnostic-20261230
       - uses: actions/setup-node@v4
         with:
           node-version: 22
