@@ -1,0 +1,35 @@
+# PRE-STAGE/BROWSER-01 — Real Chromium IndexedDB and interrupted-turn recovery
+
+## Why this unit exists
+
+The PRE-04, PRE-10, PRE-11 and PRE-12 acceptance crosswalk still requires a real browser/IndexedDB recovery boundary. Existing Node integration tests exercise production services and transaction contracts, but they do not boot the React application in a browser with a real IndexedDB database. This unit adds one shared browser acceptance harness instead of four overlapping browser test projects.
+
+## Scope
+
+- Starts the actual Vite application and boots `App` under its existing React StrictMode.
+- Waits for the production startup barrier to finish and verifies the version-isolated `vn_simulator_persist_v10` IndexedDB database is present.
+- Dynamically imports the production Zustand stores, `beginTurnTransaction`, and persistence barrier through the running Vite app.
+- Creates a real pending production TurnTransaction, persists a +24-hour GameStore mutation and a StoryArchive append, then reloads the browser without committing or rolling back.
+- Verifies startup recovery restores the pre-turn world time, restores the append-only archive cursor, removes the uncommitted scene and removes the interrupted pending snapshot.
+
+## Architectural boundaries preserved
+
+- Reuses `App` startup recovery, `TurnTransaction`, the existing IndexedDB adapter, and StoryArchive generation/cursor rollback. No parallel save manager, transaction engine, archive model, or test-only production hook is introduced.
+- The test simulates process/page interruption only after the authoritative rollback point and the deliberately interrupted writes have been persisted.
+- No dual-mode, relationship, character identity, game-rule, content-policy, or NPC behavior semantics are changed.
+- This is a targeted browser recovery acceptance unit; it does not claim the entire PRE stage or all SaveBundle import/export UX is accepted.
+
+## Reproduction
+
+CI uses Ubuntu 24.04 (supported by the pinned Playwright 1.55.0 browser runtime) and installs the Playwright runtime transiently (without changing the application dependency lock) and runs:
+
+```sh
+npm install --no-audit --no-fund --package-lock=false
+npm install --no-save --no-audit --no-fund playwright@1.55.0
+npx playwright install --with-deps chromium
+node tests/browser/prestage-turn-recovery.mjs
+```
+
+## Status
+
+**IMPLEMENTED / CI_PENDING** — acceptance requires the dedicated Chromium workflow to pass on this branch and then on the active engineering branch after fast-forward integration.
