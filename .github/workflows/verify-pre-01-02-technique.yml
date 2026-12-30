@@ -125,6 +125,12 @@ on:
       - services/npcJobSearchService.ts
       - services/npcJobApplicationService.ts
       - services/npcJobEmployerReviewService.ts
+      - domain/worldContentPolicy.ts
+      - domain/worldTerritory.ts
+      - stores/useGameStore.ts
+      - stores/useInventoryStore.ts
+      - stores/useCharacterInventoryStore.ts
+      - stores/useSystemInventoryStore.ts
       - tests/v356-npc-job-search.test.mjs
       - tests/v357-npc-job-application.test.mjs
       - tests/v365-npc-employer-review.test.mjs
