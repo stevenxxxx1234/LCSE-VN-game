@@ -36,6 +36,8 @@ export interface NpcMemoryRecord {
   occurredAtHours: number;
   relatedCharacterIds: string[];
   importance: number;
+  /** Committed TurnTransaction that produced this memory; absent only on legacy records. */
+  sourceTransactionId?: string;
 }
 export interface NpcAgentProfile {
   schemaVersion: 1;
