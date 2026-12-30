@@ -35,3 +35,10 @@ jobs:
       - run: npm run test:v510-faction-snapshot-technique-definition-bundle
       - run: npm run test:v534-faction-cohort-save-undo
       - run: npm run test:v535-faction-cohort-world-store-write-gate
+      - run: npm run test:v496-dual-cultivation-scene-rules
+      - run: npm run test:v497-dual-cultivation-authoritative-settlement
+      - run: npm run test:v498-dual-cultivation-scene-ui
+      - run: npm run test:v499-dual-cultivation-passive-offset
+      - run: npm run test:v536-dual-cultivation-scene-archive-recovery
+      - run: npm run test:v537-dual-cultivation-dialog-browser-ui
+      - run: npm run test:v538-dual-cultivation-scene-archive-readback
