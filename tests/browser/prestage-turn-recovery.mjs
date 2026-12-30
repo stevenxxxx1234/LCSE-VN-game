@@ -2,6 +2,12 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { setTimeout as delay } from 'node:timers/promises';
 import { chromium } from 'playwright';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+const { assertGeneratedWorldPayload } = require('../../.test-build/domain/worldContentPolicy.js');
+const { validateEroticTextCompliance } = require('../../.test-build/services/dualModeValidator.js');
+const { validateAndSanitize } = require('../../.test-build/services/validatorService.js');
 
 const origin = 'http://127.0.0.1:5173';
 const server = spawn(process.execPath, [
@@ -563,20 +569,12 @@ try {
         },
         protagonist: sceneFixture.protagonist,
       };
-      const mockPayloadValidation = await scenePage.evaluate(async ({ payload, femaleName }) => {
-        const [{ assertGeneratedWorldPayload }, { validateEroticTextCompliance }, { validateAndSanitize }] = await Promise.all([
-          import('/domain/worldContentPolicy.ts'),
-          import('/services/dualModeValidator.ts'),
-          import('/services/validatorService.ts'),
-        ]);
-        const storyText = [payload.storySegment.story, ...(payload.storySegment.choices || []), ...(payload.storySegment.interactionChoices || [])].join('\\n');
-        const result = { world: null, dualMode: null, legacyStory: null };
-        try { assertGeneratedWorldPayload(payload, 'PRE-04/V542 mock fixture'); result.world = { ok: true }; }
-        catch (error) { result.world = { ok: false, fieldPath: error.fieldPath, hits: error.hits, message: error.message }; }
-        result.dualMode = validateEroticTextCompliance(storyText, [femaleName]);
-        result.legacyStory = validateAndSanitize(payload.storySegment.story);
-        return result;
-      }, { payload: generated, femaleName: sceneFixture.eligibleFemaleName });
+      const storyText = [generated.storySegment.story, ...(generated.storySegment.choices || []), ...(generated.storySegment.interactionChoices || [])].join('\\n');
+      const mockPayloadValidation = { world: null, dualMode: null, legacyStory: null };
+      try { assertGeneratedWorldPayload(generated, 'PRE-04/V542 mock fixture'); mockPayloadValidation.world = { ok: true }; }
+      catch (error) { mockPayloadValidation.world = { ok: false, fieldPath: error.fieldPath, hits: error.hits, message: error.message }; }
+      mockPayloadValidation.dualMode = validateEroticTextCompliance(storyText, [sceneFixture.eligibleFemaleName]);
+      mockPayloadValidation.legacyStory = validateAndSanitize(generated.storySegment.story);
       console.log('PRE-04/V542 mock payload preflight', mockPayloadValidation);
       assert.equal(mockPayloadValidation.world?.ok, true, `mock payload must pass canonical world policy: ${JSON.stringify(mockPayloadValidation.world)}`);
       assert.equal(mockPayloadValidation.dualMode?.ok, true, `mock narrative must pass the active erotic-mode validator: ${JSON.stringify(mockPayloadValidation.dualMode)}`);
