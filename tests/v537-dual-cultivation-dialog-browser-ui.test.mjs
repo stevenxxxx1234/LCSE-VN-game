@@ -20,6 +20,12 @@ assert.ok(browser.includes('持续时间必须是正整数，且不能超过十�
 assert.ok(browser.includes('interactionTargets'), 'browser test verifies interaction targets are not rewritten');
 assert.ok(browser.includes('cleanupDualCultivationSceneDialogFixture()'));
 assert.ok(component.includes('isEligibleDualAbility'), 'the mounted dialog still uses the production eligibility predicate');
-assert.ok(component.includes("dispatchGameAction('开始双修'"), 'the existing action dispatch route is preserved');
+assert.ok(component.includes('await dispatchGameAction({'), 'the dialog submits through the existing authoritative action dispatcher');
+assert.ok(component.includes("mode: 'erotic'"), 'dual-cultivation scene submission remains in erotic interaction mode');
+assert.ok(component.includes("source: 'erotic-panel-action'"), 'the existing erotic panel action source is preserved');
+assert.ok(component.includes('hoursToAdvance: durationHours'), 'the validated scene duration is passed to the authoritative world-time command');
+assert.ok(component.includes('targetNames,'), 'the selected target identities are passed without rewriting the interaction target list');
+assert.ok(component.includes('dualCultivationScene: { durationHours, participants }'), 'the exact participant/ability selection is passed as the authoritative scene payload');
+assert.ok(component.includes('generateText: true'), 'the scene still uses the existing narrative generation path');
 
 console.log('PRE-04/V537 real dialog fixture and browser interaction coverage guard — PASS');
