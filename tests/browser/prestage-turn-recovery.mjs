@@ -453,6 +453,47 @@ try {
 
   console.log('PRE-11/V539 production cruise plan + daily WorldTick + Chromium/IndexedDB interruption rollback — PASS');
 
+
+  // PRE-10/V540: accept a completed interview's exact salary quote through the
+  // production applicant panel, without creating an employment contract.
+  const interviewFixture = await page.evaluate(async () => {
+    const fixture = await import('/tests/browser/mount-player-job-interview-panel.tsx');
+    return fixture.mountPlayerJobInterviewSalaryAcceptanceFixture();
+  });
+  await page.getByRole('button', { name: '确认接受全部薪酬报价' }).click();
+  await page.getByText('已接受本轮面试对应的全部岗位薪酬报价。正式入职仍须通过 C 层授权审批；当前未建立雇佣合同。').waitFor({ timeout: 30_000 });
+  const interviewAcceptance = await page.evaluate(async () => {
+    const fixture = await import('/tests/browser/mount-player-job-interview-panel.tsx');
+    return fixture.readPlayerJobInterviewSalaryAcceptanceFixtureState();
+  });
+  assert.ok(interviewAcceptance.salaryAcceptance, 'the applicant UI must persist a source-bound salary acceptance receipt');
+  assert.equal(interviewAcceptance.salaryAcceptance.acceptedByCharacterId, interviewFixture.applicantCharacterId);
+  assert.equal(interviewAcceptance.salaryAcceptance.quotes.length, 1);
+  assert.equal(interviewAcceptance.salaryAcceptance.quotes[0].baseAnnualSalary, interviewFixture.baseSalary);
+  assert.equal(interviewAcceptance.salaryAcceptance.quotes[0].quotedAnnualSalary, interviewFixture.expectedQuote);
+  assert.equal(interviewAcceptance.applicationStatus, 'pending');
+  assert.equal(interviewAcceptance.dimensionCStatus, 'pending',
+    'salary acceptance must not approve the C-layer application');
+  assert.equal(interviewAcceptance.factionMembers.includes(interviewFixture.applicantCharacterId), false,
+    'salary acceptance must not create faction membership');
+  assert.equal(interviewAcceptance.openingRemaining, 1,
+    'salary acceptance must not consume a vacancy before authorized hire');
+  assert.deepEqual(interviewAcceptance.applicantProfessions, [],
+    'salary acceptance must not create an employment contract');
+  assert.equal(interviewAcceptance.applicantCurrency, 100000,
+    'salary acceptance must not transfer money to the applicant');
+  assert.equal(interviewAcceptance.factionCurrency, 100000,
+    'salary acceptance must not debit faction assets');
+  assert.equal(interviewAcceptance.gameTimeInHours, interviewFixture.beforeTime,
+    'salary acceptance must not advance world time');
+  assert.ok(interviewAcceptance.worldVersion > interviewFixture.beforeWorldVersion,
+    'the acceptance receipt must be committed through the authoritative world command');
+  await page.evaluate(async () => {
+    const fixture = await import('/tests/browser/mount-player-job-interview-panel.tsx');
+    fixture.cleanupPlayerJobInterviewSalaryAcceptanceFixture();
+  });
+  console.log('PRE-10/V540 applicant salary acceptance, source-bound quote, no-auto-hire C-layer boundary — PASS');
+
   assert.deepEqual(pageErrors, [],
     'browser startup/recovery must not produce uncaught page errors: ' + pageErrors.join('; '));
   console.log(JSON.stringify({
