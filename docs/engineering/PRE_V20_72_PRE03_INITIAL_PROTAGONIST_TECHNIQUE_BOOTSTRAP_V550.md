@@ -25,6 +25,11 @@ Date: 2026-12-31
 - Female-only and female-NPC-only/dual-cultivation rules remain strict; the bootstrap cannot grant protagonist access to female-NPC-only content.
 - No changes to the dual-mode validator, content policy, relationship SSOT, NPC simulation, world time, or mature-mode rules.
 
+## Strict TypeScript gate follow-up
+
+- Full PRE Run #1519 (`52857146542`, HEAD `a3859f3`) stopped at the repository-wide TypeScript check before any V550/V551 test steps. It reported only the initial-candidate map inference in this helper: the prepared row was inferred as `{ id: string }` and the fallback raw row as `{}`, so definition-reference/potential fields were not visible to the compiler. The real Chromium runtime test had already passed; this was a strict static typing gap, not a runtime failure.
+- Commit `eedef9a6f095046c749f9655e8084777bf8a7da408e7d6fe481b8c98c518d3e4` explicitly types prepared rows and the raw lookup as `Record<string, unknown>` with an ID. The next Full PRE run must pass the full TypeScript check and dedicated V550 step before this unit can close.
+
 ## Tests and CI
 
 - Unit/integration contract: `tests/v550-initial-protagonist-technique-bootstrap.test.mjs`.
@@ -35,4 +40,4 @@ Date: 2026-12-31
 - Provider candidate contract: `services/openAICompatibleProvider.ts`, `services/geminiProvider.ts`.
 - Runner: `npm run test:v550-initial-protagonist-technique-bootstrap`; wired as a dedicated step before PRE-11 long-span cruise in `.github/workflows/verify-pre-01-02-technique.yml`, and included in the artifact.
 - Browser runner: added as a dedicated step in `.github/workflows/prestage-browser-acceptance.yml`.
-- **Status: IMPLEMENTED / BROWSER_RUNTIME_VERIFIED / FULL_PRE_CI_PENDING.** Chromium Browser Run #81 (`52855502406`, HEAD `095dfab1c822af8be77c32ec87b696683408a2c7039fbe6760800c9977d45a7b`) passed (and Run #80 also passed). Its log confirms one opening AI fixture call, one cultivation-map fixture call, one authoritative WorldStore technique definition, the protagonist reference, runtime tier 1, potential tier 4 and zero initial proficiency. The dedicated V550 Full PRE test remains pending in Run #1518.
+- **Status: IMPLEMENTED / BROWSER_RUNTIME_VERIFIED / TYPECHECK_FIX_COMMITTED / FULL_PRE_CI_PENDING.** Chromium Browser Run #81 (`52855502406`, HEAD `095dfab1c822af8be77c32ec87b696683408a2c7039fbe6760800c9977d45a7b`) passed (and Run #80 also passed). Its log confirms one opening AI fixture call, one cultivation-map fixture call, one authoritative WorldStore technique definition, the protagonist reference, runtime tier 1, potential tier 4 and zero initial proficiency. The dedicated V550 Full PRE test remains pending in Run #1518.
