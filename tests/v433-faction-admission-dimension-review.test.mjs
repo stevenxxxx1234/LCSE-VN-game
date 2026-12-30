@@ -18,6 +18,7 @@ const position = require('../.test-build/domain/factionPositionRules.js');
 const professionRules = require('../.test-build/domain/professionRules.js');
 const admissionRules = require('../.test-build/domain/factionAdmissionRules.js');
 const salaryPolicy = require('../domain/playerJobInterviewSalaryPolicy.ts');
+const { assertWorldTextAllowed } = require('../domain/worldContentPolicy.ts');
 
 const factionId = 'f:v433:government';
 const armedId = 'f:v433:armed-forces';
@@ -320,7 +321,9 @@ try {
       };
     }),
   };
-  const salaryAcceptance = salaryPolicy.createPlayerInterviewSalaryAcceptanceV1({
+  assert.notEqual(opening.description, assertWorldTextAllowed(opening.description),
+  'the real-hire fixture must cover full-width public job text normalized by the content-policy boundary');
+const salaryAcceptance = salaryPolicy.createPlayerInterviewSalaryAcceptanceV1({
     requestId: 'salary-acceptance:v433:001',
     sourceFingerprint,
     acceptedByCharacterId: applicantId,

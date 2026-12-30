@@ -208,7 +208,13 @@ export async function hireCharacterToFaction(input: {
     const salaryBindingValid = input.interviewSalaryQuote
       ? isValidInterviewSalaryQuoteForHire(input.interviewSalaryQuote, jobOpening, input.annualSalary, input.jobOpeningId)
       : jobOpening.annualSalary === input.annualSalary;
-    if (jobOpening.title !== name || jobOpening.description !== description || !salaryBindingValid
+    // Both sides must pass through the same content-policy normalization before
+    // exact binding comparison. assertWorldTextAllowed applies NFKC (e.g. full-width
+    // punctuation); comparing its normalized input to the raw stored opening would
+    // reject a legitimate accepted offer even when every public field is unchanged.
+    const normalizedOpeningTitle = assertWorldTextAllowed(jobOpening.title.trim(), '公开招聘岗位名称');
+    const normalizedOpeningDescription = assertWorldTextAllowed(jobOpening.description.trim(), '公开招聘岗位说明');
+    if (normalizedOpeningTitle !== name || normalizedOpeningDescription !== description || !salaryBindingValid
       || jobOpening.positionTier !== input.tier || jobOpening.requiredSkillCategory !== requiredSkillCategory
       || jobOpening.requiredSkillSubCategory !== requiredSkillSubCategory) throw new Error('岗位合同参数与公开招聘条件或已接受薪酬报价不一致。');
     initialProfileEligibility=assertProfessionJobProfileCandidateEligible(employee,jobOpening);

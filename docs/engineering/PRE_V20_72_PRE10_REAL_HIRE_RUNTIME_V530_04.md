@@ -4,26 +4,25 @@ Date: 2026-12-30
 
 ## Scope
 
-Strengthen the existing V433 A/B/C admission-dimension runtime test rather than create a parallel admission harness. The C-layer approval now invokes the production professionalService.hireCharacterToFaction implementation; the test no longer substitutes a fake hire writer.
+Extend the existing V433 A/B/C admission-dimension runtime test to call the real `professionalService.hireCharacterToFaction` implementation. No parallel hiring service or duplicate admission test is introduced.
 
-## Integration path
+## Run #1445 failure and source finding
 
-- A real seven-round passed PlayerInterview progress record is assembled with a final-round finish-now decision.
-- The applicant-accepted salary receipt is created by createPlayerInterviewSalaryAcceptanceV1 and fingerprinted against the live application selection, selected job options, authoritative opening and applicant identity.
-- factionAdmissionService.approveFactionAdmissionDimension resolves that accepted receipt, then calls the real professionalService.hireCharacterToFaction.
-- The real hire service revalidates the opening, skill, salary quote, employer one-month payroll capacity and position policy; it decrements the opening quota in its authoritative beforeExecute phase, then writes the active Profession contract through Character Store readback.
+Run #1445 (`52658351778`) reached V433 and failed inside the real hire service with `岗位合同参数与公开招聘条件或已接受薪酬报价不一致。` The salary acceptance receipt itself was present and correctly passed the admission service's source, final-round and opening binding checks.
 
-## Assertions
+The defect was in the hire service's final exact-text comparison. `assertWorldTextAllowed` normalizes input text using NFKC; the submitted position description therefore became normalized, while the authoritative opening retained its original full-width punctuation. Comparing the normalized submitted description against the raw stored description falsely reported that the public opening had changed. This was a false-negative contract binding, not an invalid accepted salary or a real opening mutation.
 
-- The exact accepted quote and quoted annual salary reach the real hire service.
-- The resulting Profession contract id is deterministically linked to the admission application and job opening; its employer, opening, active status and annual salary read back.
-- The opening quota is decremented exactly once and closes at zero.
-- Existing layer-B membership and student enrollment records are unchanged by the layer-C hire; employment does not duplicate either relationship.
-- Hiring checks employer payroll capacity but does not prematurely deduct salary.
-- The accepted salary receipt remains attached to the admission application for audit.
+## Change
 
-## Transaction boundary
+- `professionalService.hireCharacterToFaction` now validates and NFKC-normalizes the authoritative opening title and description through the same `assertWorldTextAllowed` boundary before comparing them with the already-normalized submitted contract fields.
+- Salary quote, opening ID, base salary, accepted salary, skill category/subcategory, position tier, organization role/grade, payroll capacity and vacancy checks remain unchanged.
+- V433 now explicitly asserts that the fixture description changes under content-policy normalization, then runs the real hire path and verifies the resulting contract, vacancy decrement and independent membership/enrollment state.
 
-The test uses a deterministic authoritative-mutation adapter with snapshot rollback for its store fixture. Production TurnTransaction failure/recovery semantics remain covered by PRE-11/V503 and this unit does not claim browser/IndexedDB or real database acceptance.
+## Acceptance
 
-Status: IMPLEMENTED / CI_PENDING. This extends the existing V433 test and workflow step; no duplicate admission or salary-acceptance runner is introduced.
+- Seven-round interview and finish-now decision produce a deterministic accepted salary receipt bound to the current C-layer application and live opening.
+- C-layer approval calls the real professional hire service, writes one active Profession contract, and reads back the exact accepted salary and opening identity.
+- Vacancy is decremented exactly once; existing B-layer membership and student enrollment remain unchanged; employer cash is not prematurely deducted.
+- Full PRE workflow must pass before this unit is marked CI_VERIFIED.
+
+Status: IMPLEMENTED / CI_PENDING. Run #1445 exposed the NFKC comparison defect; the corrective source/test change is committed separately and requires a fresh full workflow.
