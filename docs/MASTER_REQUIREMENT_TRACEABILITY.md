@@ -100,3 +100,13 @@ For each ID, the implementation record must carry:
 - Commit/patch ID and rollback point.
 
 A single checkbox must never collapse multiple evidence layers. Each requirement may be IMPLEMENTED but not TESTED, TESTED but not RUNTIME_VERIFIED, or runtime-verified while the stage remains unaccepted.
+
+
+## LCSE integration boundary (source-verified 2026-12-31)
+
+- Global L0 meta-logic is wired to GameCommand; structural computation supports FINITE_CLOSED/LOCAL_OPEN/OPEN_DOMAIN and always preserves `globalCompleteness=false`.
+- The existing `services/lcse/kernel.ts` production path has a bounded `profession.hire` vertical slice through RuleProtocol/EvidenceGraph/SIR/independent check/local one-shot Permit, the existing authoritative hire transaction and committed readback.
+- The newer `domain/lcse/domainOperationKernel.ts` remains shadow-only; its trusted registry has one `profession.hire` descriptor with `SHADOW_ONLY` and `productionWriteEnabled=false`. It is not the production writer.
+- `worldTickRuntime` has only `world.signal.publish` as a generic executor; NPC work/study/insight/practice/social still use concrete actionHandler/abilityService domain paths. Do not claim a universal LCSE/WorldTick executor or global open-world proof.
+- Full source boundary and historical-doc caveats are recorded in `docs/LCSE_THEORY_TO_GAME_ENGINEERING.md` section 14. These are cross-cutting architecture constraints, not a new duplicate PRE unit.
+
