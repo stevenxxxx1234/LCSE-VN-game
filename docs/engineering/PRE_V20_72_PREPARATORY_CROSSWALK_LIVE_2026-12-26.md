@@ -6,13 +6,14 @@
 
 - 仓库：`stevenxxxx1234/LCSE-VN-game`
 - 活动开发分支：`feature/pre-01-02-technique-progression`
-- 最新生产代码 HEAD：`b3d6ecfc8bc5dff1ec970f65cb899d71c2833f63c4465679f378c5f7bbd1b90f`（2026-12-30T19:30:19Z，V545 最后一次代码修复）。随后 `e0070ed`、`ad3d349` 是报告同步提交，不改生产代码。本次更新前 repo API `pushed_at=2026-12-30T19:30:20Z`；每次恢复必须重新查询 repo pushed_at 和活动 ref，二者不可混为一谈。
-- 最新代码 HEAD 完整 PRE workflow Run #1494 / `52823917592` 已排队，触发 SHA 为 `b3d6ecf...`。Run #1485 / `52820927953` 正在旧代码 HEAD `ebc4a0b...` 的最终 regression matrix（step 190）；该运行已通过 step 140 的真实 360/3,600 日 WorldTick 集成，以及此前 PRE-07/09/10 gates，但不包含 V545 最后提交，不能作为 V545 的 CI 证据。
-- Run #1484 / `52809611414` 曾在 step 190 的 V335 technique runtime fixture 因缺少 `worldCountries` 而失败。V544 只修复旧测试夹具以符合 V533 已有完整 Cohort world graph 前置条件，并新增缺图 fail-closed 断言；未放宽生产门禁。Run #1485 已在修正后的代码上运行到 step 190。
-- Run #1475 / `52780218396` 曾在 step 185 的 V538 静态守卫失败；根因是旧断言检查旧字段表达式，而真实浏览器夹具已经改为完整 scene snapshot deep equality。V538 守卫已修正；V542 另在真实 Chromium Run #52807334792 完成生产 Dialog→dispatch→24h world.advance→权威结算→StoryArchive 刷新读回。
-- 活动分支 Chromium Run #63 / `52823356114`（HEAD `e0a1eef...`）成功，12 个 job steps 全部通过：V543、V537、V540、V541、真实 Chromium 启动/中断恢复、SaveBundle 导出/导入。日志明确确认 V540 实际点击“确认接受全部薪酬报价”后写入来源绑定收据，C 层仍 pending，未创建成员/合同、未扣岗位名额、未转账、未推进时间。该浏览器运行早于 V545 最后提交，不代表 V545 浏览器级验收。
-- PRE-10 V450—V466 的 Node/source guards 与 V530-04 真实雇佣服务集成已在 Run #1475 对应 steps 77—93 通过；V540 现已由 Run #63 完成真实浏览器薪酬接受切片。完整 PRE-10 仍按各轮策略/场景/结果/决策和最终 C 层审批边界逐项验收，不把薪酬接受收据误当作雇佣合同。
-- V545 已加入 `package.json` aggregate test sequence、完整 PRE workflow 最终 regression matrix及 artifact；当前 Run #1494 将在最新代码 HEAD 验证。V545 报告状态为 `IMPLEMENTED / FULL_PRE_WORKFLOW_WIRED / LATEST_HEAD_CI_PENDING`，不得提前标记 CI_VERIFIED。
+- 当前活动分支 HEAD：`c6620f6bebff9e6179a5a3426da6403ab6afec654b49fcef57803aa9ec4c2ed4`；最新生产代码变更为 `87d2948...`（V544 测试夹具第二处负向断言修复），其后的 `c6620f6` 仅同步报告。当前 repo API `pushed_at=2026-12-30T20:08:02Z`；恢复时仍需分别查询 repo pushed_at 与 branch ref。
+- 完整 PRE workflow Run #1494 / `52823917592` 在代码 HEAD `b3d6ecf...` 执行中；该 HEAD 尚未包含 V544 第二处负向夹具修复，且 V335 step 190 尚未到达。Run #1495 / `52830230053` 已排队，触发 SHA `87d2948...` 包含两处 V544 fixture corrections，是当前有效的最新完整 PRE 验收候选。
+- Run #1485 / `52820927953` 已结束 FAILURE，step 190 V335 technique runtime 负向断言失败：测试只给 `input.faction.members=['缺失成员']`，却未把该错误成员写入权威 `worldCountries` 图谱；生产服务正确优先使用图谱中的权威 faction，且完整 graph 是 V533 的强制前置条件。V544 第二处修复已把图谱内 faction.members 改为缺失成员，再在完整 graph 下执行 `无法唯一解析` 断言。不是生产逻辑回归。
+- Run #1484 / `52809611414` 首次暴露成功快照 fixture 缺失 `worldCountries`；V544 首次修复已补齐 country→city→faction Cohort 图谱与缺图 fail-closed 断言。Run #1485 证明仅修复成功 fixture 不够，第二处负向 fixture 也必须遵循同一权威 graph contract。
+- Run #1475 / `52780218396` 曾在 V538 静态守卫失败；V538 守卫已修正。V542 的生产双修场景 E2E 在真实 Chromium Run #52807334792 通过。
+- 活动分支 Chromium Run #63 / `52823356114`（HEAD `e0a1eef...`）成功，12 个 job steps 全部通过：V543、V537、V540、V541、真实 Chromium 启动/中断恢复、SaveBundle 导出/导入。Run #64 / `52829794417`（HEAD `ad3d349...`）也成功；均未覆盖 V545 最后代码提交，不能用作 V545 浏览器证据。
+- PRE-10 V450—V466 Node/source guards 与 V530-04 真实雇佣服务集成已在 Run #1475 对应 steps 77—93 通过；V540 真实 Chromium 薪酬接受切片已通过 Run #63/#64。PRE-04/V542 已 CLOSED。
+- V545 已加入 `package.json` aggregate test sequence、完整 PRE workflow final regression matrix及 artifact。Run #1495 将验证 V545 和当前 V544 修复；在最新 HEAD 的 TypeScript/build、V545 regression、V335 negative fixture 与全部剩余回归通过前，不标记相关单元或 PRE 阶段 RELEASE_ACCEPTED。
 - 本文仍是唯一实时 PRE-01—PRE-12 交叉核对入口，不是阶段验收。单元实现、专项测试、完整 CI、真实浏览器运行、存档恢复和阶段 RELEASE_ACCEPTED 必须分别标记。
 
 ## 2. 状态定义
@@ -41,25 +42,25 @@
 
 ## 4. 当前可认定的检查点
 
-1. 当前活动分支最新生产代码 HEAD 为 `b3d6ecf...`；之后的 `e0070ed` 与 `ad3d349` 仅同步 V545/V540 报告。最新 repo `pushed_at` 应在每次恢复时重新查询。
-2. Run #1475 的 PRE-11 360/3,600 日生产 WorldTick step 140 通过；该 run 唯一失败是 V538 旧静态守卫。V538 已修正，V542 的生产双修场景端到端 Chromium Run #52807334792 通过，PRE-04 CLOSED。
-3. Run #1484 的 V335 失败是旧测试夹具缺失完整 worldCountries graph；V544 已补齐 fixture 并增加缺图 fail-closed 断言，不改生产行为。Run #1485 已在修正后代码上通过 step 140，当前在 step 190 regression matrix。
-4. Run #1475 PRE-10 steps 77—93、PRE-09 V532/V541 steps 157—159、PRE-07 V533—V535 steps 180—182 全部通过。PRE-10 V540 在浏览器 Run #63 的真实薪酬接受 UI/收据/无自动雇佣边界也通过。
-5. 浏览器 Run #63 的 12 个 job steps 全部成功；覆盖 V543/V537/V540/V541、真实 Chromium 启动/中断恢复、SaveBundle 导出/导入。该 run 早于 V545 最后代码提交，不能用作 V545 浏览器或最新 HEAD 的全量证据。
-6. V545 已完整接入 full PRE workflow 的最终 regression matrix、package aggregate 与 workflow artifact；Run #1494 针对 HEAD `b3d6ecf...` 排队，尚未取得当前 HEAD CI 结果。
-7. PRE-05 CLOSED；PRE-04 CLOSED；PRE-08 FactionId/CharacterId 引用闭合已有历史完整 CI 证据。除非出现具体回归，不重建这些已关闭单元。
+1. 当前活动分支 HEAD `c6620f6...`；最新生产测试修复为 `87d2948...`，其后仅文档同步。repo `pushed_at` 为本次 API 核对值 `2026-12-30T20:08:02Z`。
+2. Run #1485 已失败于 step 190 的 V335 negative fixture：第二处缺失成员断言未提供完整 worldCountries，导致测试提前命中 V533 graph gate。V544 第二次修复已在完整权威图谱内构造 missing-member fixture；Run #1495 排队验证。
+3. Run #1494 仍在执行旧 HEAD `b3d6ecf...`，尚未包含 V544 第二处修复；不要用它作为最新 V544 验收结果。Run #1495 的触发 SHA `87d2948...` 是当前候选。
+4. Run #1475 的 PRE-11 360/3,600 日生产 WorldTick step 140 通过；Run #1485 也已越过 step 140。V539 真实 24h Chromium/IndexedDB 中断恢复通过。
+5. PRE-10 V450—V466、V530-04 在 Run #1475 steps 77—93 通过；V540 在 Run #63/#64 真实 Chromium 通过薪酬接受 UI/收据/无自动雇佣边界。
+6. PRE-09 V532/V541、PRE-07 V533—V535 在 Run #1475 对应 steps 157—182 通过；PRE-04/V542 真实 Chromium E2E CLOSED。
+7. V545 已 wired 到 full PRE workflow/aggregate/artifact；当前最新 HEAD 验证仍待 Run #1495。PRE-05 CLOSED；PRE-04 CLOSED；PRE-08 既有引用闭合已有完整 CI 证据。
 
 ## 5. 阶段收尾的剩余工作队列（不重复已关闭单元）
 
-1. **PRE workflow**：Run #1485（旧于 V545）正在 step 190；Run #1494（当前生产代码 HEAD b3d6ecf）排队。等待并核对两次运行最终结果与 artifact；不为同一代码重复启动长跨度 soak。
-2. **PRE-01/02**：保留现有模板矩阵与 V2 进度计算器；剩余是数值平衡、特殊/普通战斗作用域、技能消费者覆盖，以及所有读取/写入/训练/学习/战斗路径和旧档兼容的联合验收。NPC 技法生成入口审计已闭合，不再新增重复 gate。
+1. **PRE workflow/V544**：Run #1495（SHA `87d2948...`）是包含两处 fixture corrections 的最新完整候选；等待它执行 step 190 和其余 gates。Run #1494 的旧 SHA 不含第二处修复；Run #1485 的失败已定位，不重跑同一旧 fixture。
+2. **PRE-01/02**：保留现有模板矩阵与 V2 进度计算器；剩余是数值平衡、特殊/普通战斗作用域、技能消费者覆盖，以及所有读取/写入/训练/学习/战斗路径和旧档兼容联合验收。NPC 技法生成入口审计已闭合，不再新增重复 gate。
 3. **PRE-03**：统一库、编辑/AI提案/批量/JSON导入/版本/引用扫描及 V507/V510 生成入口已实现；剩余仅主角初始技能生成/获取路径和浏览器完整导入/恢复验收。
 4. **PRE-04**：V542 真实 Chromium 生产旅程已 CLOSED；只在具体回归时修复，不重复 V496—V504/V536—V542。
 5. **PRE-06/08**：准入分层与组织身份/成员/职位/控制/股权引用保护已有实现；完成跨域、旧档/Undo/主存档恢复验收，不建立第三套准入权威、组织图或股权/控制模型。
-6. **PRE-07**：V533—V535 初始快照、SaveBundle/Undo 与 WorldStore 权威写入 Cohort 图谱门禁在 Run #1475 对应 steps 180—182 通过；Run #1485 已越过这些步骤。只做最终身份/批量物化/读回范围验收。UnitCohort 军事招募/训练/装备/维护/伤亡属于 V20.77 后续阶段。
-7. **PRE-09**：V532-01/02 与 RES-01—07 的 Book/Tool 绑定、Course 准入和 NPC 求职证据交接已有代码/CI；剩余关注 NPC 自主工具获取/转移/绑定与课程参与是否属于预备工程必要范围，Facility 物理实例/访问明确等待 V20.74 Spatial Graph。缺失证据继续 UNKNOWN，不建立平行课程/资格账本。
-8. **PRE-10**：V446—V466 负责 1—7 轮状态/策略/场景/结果/决策，V530-04 负责真实授权 hire service，V540 已通过真实 Chromium 薪酬接受。最终联合验收检查女性面试官情爱分支仍走原双模式、AI 心声不具权威写入权、薪酬收据不等于雇佣合同、C 层审批只调用唯一 hire service；不重复造面试或雇佣引擎。
-9. **PRE-11**：Run #1475/#1485 step 140 的 360/3,600 日生产 WorldTick 均通过，V539 真实 24h 中断恢复通过；剩余是阶段级跨域归档/记忆/重试恢复和多年 soak 的最终证据。招聘/雇佣/产业闭环属于 V20.72 后续阶段。
+6. **PRE-07**：V533—V535 初始快照、SaveBundle/Undo 与 WorldStore 权威写入 Cohort 图谱门禁在 Run #1475 对应 steps 180—182 通过；军事招募/训练/装备/维护/伤亡属于 V20.77 后续阶段。
+7. **PRE-09**：V532-01/02 与 RES-01—07 的 Book/Tool 绑定、Course 准入和 NPC 求职证据交接已有代码/CI；剩余关注 NPC 自主工具获取/转移/绑定与课程参与是否属于预备工程必要范围，Facility 物理实例/访问明确等待 V20.74 Spatial Graph。缺失证据继续 UNKNOWN。
+8. **PRE-10**：V446—V466 负责 1—7 轮状态/策略/场景/结果/决策，V530-04 负责真实授权 hire service，V540 已通过真实 Chromium 薪酬接受。最终联合验收检查女性面试官情爱分支仍走原双模式、AI 心声不具权威写入权、薪酬收据不等于雇佣合同、C 层审批只调用唯一 hire service。
+9. **PRE-11**：Run #1475/#1485 step 140 的 360/3,600 日生产 WorldTick 均通过，V539 真实 24h 中断恢复通过；剩余是阶段级跨域归档/记忆/重试恢复证据。招聘/雇佣/产业闭环属于 V20.72 后续阶段。
 10. **PRE-12**：B01/B02/V536/V538/V539 与 V545 覆盖归档、回滚、导入/导出、巡航恢复和 NPC 记忆来源追溯；仍需核对多年 archive chunk/manifest、损坏导入 fail-closed、备份恢复、旧档迁移。V545 仅关闭来源证据子单元，不等于 V20.73 完整记忆认知系统。
 11. **最终 RELEASE_ACCEPTED**：按 `docs/RELEASE_GATES.md` 生成版本号与 Roadmap Stage 分离的完整交付材料（CHANGELOG、Feature Inventory、Domain Authority Matrix、Migration/Save Compatibility、Test/Replay/Regression/Build、Baseline Hash、Release Acceptance、源码包与恢复说明）；全部门禁通过前不得标记阶段完成。
 
@@ -726,11 +727,11 @@
 
 ## 73. PRE-CORE/V544 — V335 fixture 对齐 V533 Cohort world graph（2026-12-30）
 
-- Run #1484 的 V335 regression 在旧 fixture 未提供 `worldCountries` 时失败。当前生产 `createInitialFactionSnapshot` 明确要求完整 world graph，并调用 V533 的 `validateFactionCohortWorldGraph`；不得放宽生产 gate 来迎合旧 fixture。
-- V544 只补齐测试 fixture 的 country→city→faction 图谱及空 `memberCohorts/unitTemplates/unitCohorts`，并增加缺图 fail-closed 断言。没有生产代码变更。
-- Run #1485 已在 V544 修复后的代码上通过长跨度 step 140，目前执行 step 190 regression matrix；当前最新 HEAD 的 Run #1494 仍排队。
-- **Status: FIXTURE_CLOSED / LATEST_FULL_CI_PENDING。** 不建立第二个 Cohort graph 单元。
-
+- Run #1484 的 V335 regression 在成功 snapshot fixture 未提供 `worldCountries` 时失败。V544 首次修复补齐 country→city→faction Cohort graph，并新增无 graph fail-closed 断言。
+- Run #1485 进一步发现同一测试的第二处负向断言也遗漏 `worldCountries`：它只在 `input.faction.members` 写入“缺失成员”，但生产规则从完整 `worldCountries` 按 FactionId 读取权威 faction，故先拒绝缺 graph，而未进入成员身份解析。
+- 第二次修复 `87d2948...` 在完整克隆图谱的权威 faction row 中设置 `members=['缺失成员']`，再执行 `无法唯一解析` 断言。此改动只校正测试夹具，保留 V533 生产 graph gate。
+- Run #1495（SHA `87d2948...`）已排队验证第二次修复；未通过前不标记 V544 CI_VERIFIED。
+- **Status: FIXTURE_CORRECTED / LATEST_FULL_CI_PENDING。** 不建立第二个 Cohort graph 单元。
 ## 74. PRE-12/V545 — NPC memory source transaction provenance（2026-12-30）
 
 - 规划锚点：V20.72 目标数据流要求 NPC 运行只保留有界记忆摘要和证据引用，历史正文留在 append-only Archive Generation，按需通过来源引用取证；不把完整档案加载进每个 NPC/每轮推演。
