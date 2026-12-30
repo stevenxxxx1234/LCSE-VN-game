@@ -110,3 +110,13 @@ A single checkbox must never collapse multiple evidence layers. Each requirement
 - `worldTickRuntime` has only `world.signal.publish` as a generic executor; NPC work/study/insight/practice/social still use concrete actionHandler/abilityService domain paths. Do not claim a universal LCSE/WorldTick executor or global open-world proof.
 - Full source boundary and historical-doc caveats are recorded in `docs/LCSE_THEORY_TO_GAME_ENGINEERING.md` section 14. These are cross-cutting architecture constraints, not a new duplicate PRE unit.
 
+
+
+## Roadmap boundary after the PRE stage
+
+- **V20.72.0 actual stage:** the per-NPC historical timeline panel under the character portrait is a concrete UI requirement; the PRE-12 StoryArchive/SaveBundle work is its data/persistence prerequisite, not completion of the timeline UI. V20.72 also owns the next employment/production/world-evolution runtime expansion; PRE-09 resources and PRE-10 interviews are prerequisites, not proof that autonomous tool acquisition, course scheduling, physical facilities or a full payroll/production loop are already delivered.
+- **V20.73.0:** the broader six-category memory and virtual-consciousness program is later scope. V545 only establishes transaction-bound source provenance for the currently supported NPC memory evidence; it is not a complete memory/awareness system.
+- **V20.74–V20.76:** spatial nodes, strategic spatial graph, travel and exploration. Current Country→City→Faction is an administrative/territorial/organization graph, not a spatial world map.
+- **V20.77:** military UnitCohort recruitment/training/payroll/equipment/supplies/casualties/war execution. PRE-07's UnitCohort/UnitTemplate materialization and read-only roster do not implement those military operations.
+- **Client roadmap:** the latest user direction is Godot as intermediate client and UE5 as final client. Keep the simulation/domain core engine-independent; clients are presentation adapters, not duplicate world simulators.
+
