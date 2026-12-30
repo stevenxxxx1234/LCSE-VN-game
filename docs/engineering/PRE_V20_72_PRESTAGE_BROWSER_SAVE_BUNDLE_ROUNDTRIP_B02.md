@@ -54,3 +54,14 @@ This extends the existing B02 browser harness; it creates no second archive mode
 - Actual browser log: `archiveScenes: 3600`, `archiveChunks: 225`, `rejectedTamperedArchive: true`, `restoredFinalSceneId: pre12-archive-day-3600`, `restoredArchiveCursor: 3600`.
 - B01 interrupted-turn recovery and B02 ten-year SaveBundle export/import both passed in the same workflow run.
 - **V548: CLOSED / REAL_BROWSER_RUNTIME_VERIFIED.** PRE-12 as a whole remains open pending its remaining archive/backup/migration matrix and the full PRE release gate.
+
+
+## PRE-12/V549 — Pre-import backup restoration (2026-12-31)
+
+The same B02 browser test now verifies the other side of the import transaction. Before a valid import it durably changes GameStore time by 48 hours while keeping the ten-year archive. The production `importFullSave` captures the previous state in `visualNovelPreImportBackup_v2`; after the imported SaveBundle has been read back, the test invokes the production `restoreLatestPreImportBackup` path, reloads Chromium and verifies that the exact pre-import GameStore time (+48 hours), archive cursor (3,600) and final daily scene are restored.
+
+This extends the existing browser harness and uses the production backup, SaveBundle validator, archive activation, IndexedDB and startup hydration paths. It does not add a backup implementation or another runner.
+
+- Test: `tests/browser/prestage-save-bundle-roundtrip.mjs`.
+- Triggering test commit: `6515c7b`.
+- **Status: IMPLEMENTED / REAL_BROWSER_CI_PENDING.** Requires a new Chromium workflow pass on the exact code/test commit.
