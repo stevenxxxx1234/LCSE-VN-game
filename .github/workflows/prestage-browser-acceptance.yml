@@ -19,6 +19,9 @@ on:
       - tests/browser/prestage-turn-recovery.mjs
       - tests/browser/prestage-initial-technique-bootstrap.mjs
       - domain/initialTechniqueBootstrapRules.ts
+      - domain/abilityCatalog.ts
+      - domain/generatedNpcTechniqueRules.ts
+      - tests/v550-initial-protagonist-technique-bootstrap.test.mjs
       - domain/techniqueInsightDefinitionRules.ts
       - tests/browser/mount-player-job-interview-panel.tsx
       - tests/v537-dual-cultivation-dialog-browser-ui.test.mjs
