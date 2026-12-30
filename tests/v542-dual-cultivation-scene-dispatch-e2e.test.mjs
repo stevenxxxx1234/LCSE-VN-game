@@ -13,7 +13,7 @@ assert.match(dialog, /dispatchGameAction\(\{[\s\S]*mode:\s*'erotic'/,
   'the real dual-cultivation dialog must submit through the erotic-mode GameCommand entry point');
 assert.match(dialog, /source:\s*'erotic-panel-action'/);
 assert.match(dialog, /dualCultivationScene:\s*\{\s*durationHours/);
-assert.match(actionHandler, /processNarrativeAction\(prompt, true, options\)/,
+assert.match(actionHandler, /processNarrativeAction\(prompt, isInteraction, options\)/,
   'the accepted dialog request must enter the production interaction narrative path');
 assert.match(actionHandler, /advanceWorldAfterCommittedNarrative/,
   'the accepted narrative must advance through the production world.advance path');
