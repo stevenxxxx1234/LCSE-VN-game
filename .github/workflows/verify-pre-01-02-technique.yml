@@ -620,7 +620,7 @@ jobs:
       - name: Run V432 unified A/B/C admission application submission
         run: npm run test:v432-faction-admission-submission
 
-      - name: Run V433 authorized A/B/C dimension review and approval
+      - name: Run V433/V530-04 real interview-accepted salary to employment contract integration
         run: npm run test:v433-faction-admission-dimension-review
 
       - name: Run V434 awaited asynchronous GameCommand transaction boundary
