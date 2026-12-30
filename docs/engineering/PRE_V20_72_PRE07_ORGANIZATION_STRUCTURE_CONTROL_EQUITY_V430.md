@@ -52,12 +52,12 @@ getFactionOrganizationStructure 提供只读快照；世界组织关系校验未
 
 ## 5. 尚未完成项
 
-- V430 建立数据模型和领域校验，尚未提供总部/分支编辑 UI 或事务服务；不能宣称作者已能在游戏内完成集团结构配置。
+- V431 已在既有 FactionOrganizationEditor 中提供总部/分支/子公司节点、父级、显式控制者和股权编辑，并通过 saveFactionOrganization 的完整引用闭合验证、权威保存与 readback；V547 进一步在 Faction 详情面板提供只读 parent/direct-child/control/equity overview。
 - 尚未提供完整的股东投票权、董事会席位、表决阈值、控制权合同、委托管理期限或争议解决机制。
-- 尚未接入 Faction 删除/移动/合并、快照导入/恢复等所有路径的 parent/controller/equity dangling-reference 级联保护。
+- V502 已阻断 parent/controller/equity/headquarters/diplomacy 的悬空 FactionId 删除；V506/V508 已闭合 SaveBundle/Undo 中 FactionId/CharacterId 引用；V509 已闭合初始模板快照中的 Character 股东身份重绑定。仍需仅对未来新增的合并/股权转让能力单独建立规则，不能推断当前存在这些功能。
 - 尚未把组织结构变更连接到经济、税务、工作岗位、人员调动或区域治理影响；不以新增结构字段暗中改写现有世界运行。
 - V430 不替代 A/B/C 准入选择和实际审批；V429 目前仍是纯计划/选择校验，没有统一 UI/提交事务。
-- 真实浏览器 IndexedDB、旧存档兼容、长时间巡航和 Windows 实机验证仍待完成。
+- V431/V547 当前有专项 source/domain tests，真实浏览器下组织编辑/保存/刷新读回与旧档混合组织图仍需纳入最终阶段验收；不把纯规则测试等同于浏览器验收。
 
 ## 6. CI 状态
 

@@ -8,6 +8,7 @@ import { allWorldFactions, findWorldRegion, moveWorldRegionSubtree, renameWorldR
 import { useInteractionStore } from '../stores/useInteractionStore';
 import CharacterScreen from './CharacterScreen';
 import FactionOrganizationEditor from './FactionOrganizationEditor';
+import FactionOrganizationOverviewPanel from './FactionOrganizationOverviewPanel';
 import { FactionAdmissionPanel } from './FactionAdmissionPanel';
 import { FactionAdmissionReviewPanel } from './FactionAdmissionReviewPanel';
 import TerritorialGovernancePanel from './TerritorialGovernancePanel';
@@ -44,6 +45,7 @@ const FactionScreen: React.FC<FactionScreenProps> = ({ onClose }) => {
     const countries = useWorldStore(s => s.countries);
     const characterVersion = useCharacterStore(s => s.version);
     const { getAllCharacters } = useCharacterStore.getState();
+    const allCharacters = useMemo(() => getAllCharacters(), [characterVersion]);
     const { toggleStoryInteractionTarget, storyInteractionTargets } = useInteractionStore();
 
     const [selectedFaction, setSelectedFaction] = useState<FlatFaction | null>(null);
@@ -689,6 +691,7 @@ const FactionScreen: React.FC<FactionScreenProps> = ({ onClose }) => {
                                     </div>
                                 </div>
                                 <p className="text-xs text-indigo-300">登记位置：{selectedFaction.regionPath}</p>
+                                <FactionOrganizationOverviewPanel factionId={selectedFaction.id} worldCountries={countries || []} worldCharacters={allCharacters} />
                                 {!selectedFaction.cityId && selectedFaction.organizationType === 'government' && (
                                     <TerritorialGovernancePanel
                                         countryId={selectedFaction.countryId}

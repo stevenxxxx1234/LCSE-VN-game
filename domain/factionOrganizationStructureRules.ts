@@ -437,3 +437,152 @@ export function findCharacterOrganizationReferenceBlockers(
   }
   return blockers.sort((a, b) => a.sourceFactionId.localeCompare(b.sourceFactionId));
 }
+
+
+export type FactionOrganizationOverviewStatusV1 = 'READY' | 'UNCONFIGURED' | 'INVALID' | 'NOT_FOUND';
+
+export interface FactionOrganizationOverviewHoldingV1 {
+  holderKind: 'faction' | 'character';
+  holderId: string;
+  holderName: string;
+  shareBasisPoints: number;
+}
+
+export interface FactionOrganizationOverviewControllerV1 {
+  factionId: string;
+  factionName: string;
+}
+
+export interface FactionOrganizationOverviewChildV1 {
+  factionId: string;
+  factionName: string;
+  nodeKind: FactionOrganizationNodeKind;
+  controlMode: FactionOrganizationControlMode;
+  controllers: FactionOrganizationOverviewControllerV1[];
+  equityHoldings: FactionOrganizationOverviewHoldingV1[];
+  isControlledByCurrentFaction: boolean;
+}
+
+export interface FactionOrganizationOverviewV1 {
+  status: FactionOrganizationOverviewStatusV1;
+  factionId: string;
+  errors: string[];
+  nodeKind?: FactionOrganizationNodeKind;
+  parent?: {
+    factionId: string;
+    factionName: string;
+    nodeKind: FactionOrganizationNodeKind;
+    isExplicitController: boolean;
+  };
+  controlMode?: FactionOrganizationControlMode;
+  controllers: FactionOrganizationOverviewControllerV1[];
+  equityHoldings: FactionOrganizationOverviewHoldingV1[];
+  children: FactionOrganizationOverviewChildV1[];
+}
+
+function organizationOverviewHolding(
+  holding: FactionOrganizationEquityHolding,
+  factions: Map<string, Faction>,
+  characters: Map<string, Pick<Character, 'characterId' | 'name'>>,
+): FactionOrganizationOverviewHoldingV1 {
+  const holderName = holding.holderKind === 'faction'
+    ? factions.get(holding.holderId)?.name
+    : characters.get(holding.holderId)?.name;
+  return {
+    holderKind: holding.holderKind,
+    holderId: holding.holderId,
+    holderName: holderName || holding.holderId,
+    shareBasisPoints: holding.shareBasisPoints,
+  };
+}
+
+/**
+ * Build a read-only organization overview from authoritative stable IDs.
+ * It deliberately does not infer command authority from parentage or equity.
+ * An invalid graph is returned as INVALID with no partial/guessed relationships.
+ */
+export function getFactionOrganizationOverviewV1(input: {
+  worldCountries: readonly Country[];
+  worldCharacters: readonly Pick<Character, 'characterId' | 'name'>[];
+  factionId: string;
+}): FactionOrganizationOverviewV1 {
+  const empty = (status: FactionOrganizationOverviewStatusV1, errors: string[] = []): FactionOrganizationOverviewV1 => ({
+    status,
+    factionId: input.factionId,
+    errors,
+    controllers: [],
+    equityHoldings: [],
+    children: [],
+  });
+  if (!Array.isArray(input.worldCountries) || !Array.isArray(input.worldCharacters)
+    || typeof input.factionId !== 'string' || !input.factionId.trim()) {
+    return empty('INVALID', ['FACTION_ORGANIZATION_OVERVIEW_INPUT_INVALID']);
+  }
+  const validation = validateFactionOrganizationReferenceClosure(input.worldCountries, input.worldCharacters);
+  if (!validation.ok) return empty('INVALID', validation.errors);
+  let factions: Map<string, Faction>;
+  try {
+    factions = collectFactionMap(normalizeWorldGraphIds([...input.worldCountries]));
+  } catch {
+    return empty('INVALID', ['FACTION_ORGANIZATION_WORLD_GRAPH_INVALID']);
+  }
+  const faction = factions.get(input.factionId);
+  if (!faction) return empty('NOT_FOUND', ['FACTION_ORGANIZATION_OVERVIEW_FACTION_NOT_FOUND']);
+  const structure = (faction as Faction & { organizationStructure?: FactionOrganizationStructureV1 }).organizationStructure;
+  if (!structure) return empty('UNCONFIGURED');
+
+  const characters = new Map<string, Pick<Character, 'characterId' | 'name'>>();
+  for (const character of input.worldCharacters) {
+    if (typeof character.characterId === 'string' && character.characterId.trim()) {
+      characters.set(character.characterId, character);
+    }
+  }
+  const controllersFor = (ids: readonly string[]): FactionOrganizationOverviewControllerV1[] => ids
+    .map(id => factions.get(id))
+    .filter((row): row is Faction => !!row)
+    .map(row => ({ factionId: row.id, factionName: row.name }))
+    .sort((a, b) => a.factionName.localeCompare(b.factionName, 'zh-Hans') || a.factionId.localeCompare(b.factionId));
+  const holdingsFor = (rows: readonly FactionOrganizationEquityHolding[]): FactionOrganizationOverviewHoldingV1[] => rows
+    .map(row => organizationOverviewHolding(row, factions, characters))
+    .sort((a, b) => a.holderName.localeCompare(b.holderName, 'zh-Hans')
+      || a.holderKind.localeCompare(b.holderKind) || a.holderId.localeCompare(b.holderId));
+
+  const parentFaction = structure.parentFactionId ? factions.get(structure.parentFactionId) : undefined;
+  const parentStructure = parentFaction
+    ? (parentFaction as Faction & { organizationStructure?: FactionOrganizationStructureV1 }).organizationStructure
+    : undefined;
+  const children = [...factions.values()]
+    .filter(row => (row as Faction & { organizationStructure?: FactionOrganizationStructureV1 }).organizationStructure?.parentFactionId === faction.id)
+    .map(row => {
+      const childStructure = (row as Faction & { organizationStructure?: FactionOrganizationStructureV1 }).organizationStructure!;
+      return {
+        factionId: row.id,
+        factionName: row.name,
+        nodeKind: childStructure.nodeKind,
+        controlMode: childStructure.controlMode,
+        controllers: controllersFor(childStructure.controllerFactionIds),
+        equityHoldings: holdingsFor(childStructure.equityHoldings),
+        isControlledByCurrentFaction: childStructure.controllerFactionIds.includes(faction.id),
+      };
+    })
+    .sort((a, b) => a.factionName.localeCompare(b.factionName, 'zh-Hans') || a.factionId.localeCompare(b.factionId));
+
+  return {
+    status: 'READY',
+    factionId: faction.id,
+    errors: [],
+    nodeKind: structure.nodeKind,
+    ...(parentFaction && parentStructure ? {
+      parent: {
+        factionId: parentFaction.id,
+        factionName: parentFaction.name,
+        nodeKind: parentStructure.nodeKind,
+        isExplicitController: structure.controllerFactionIds.includes(parentFaction.id),
+      },
+    } : {}),
+    controlMode: structure.controlMode,
+    controllers: controllersFor(structure.controllerFactionIds),
+    equityHoldings: holdingsFor(structure.equityHoldings),
+    children,
+  };
+}
