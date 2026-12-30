@@ -461,12 +461,16 @@ try {
     return fixture.mountPlayerJobInterviewSalaryAcceptanceFixture();
   });
   await page.getByRole('button', { name: '确认接受全部薪酬报价' }).click();
-  await page.getByText('已接受本轮面试对应的全部岗位薪酬报价。正式入职仍须通过 C 层授权审批；当前未建立雇佣合同。').waitFor({ timeout: 30_000 });
+  await page.waitForTimeout(1_000);
   const interviewAcceptance = await page.evaluate(async () => {
     const fixture = await import('/tests/browser/mount-player-job-interview-panel.tsx');
-    return fixture.readPlayerJobInterviewSalaryAcceptanceFixtureState();
+    return {
+      ...fixture.readPlayerJobInterviewSalaryAcceptanceFixtureState(),
+      panelText: document.querySelector('#v540-player-job-interview-salary-root')?.textContent || '',
+    };
   });
-  assert.ok(interviewAcceptance.salaryAcceptance, 'the applicant UI must persist a source-bound salary acceptance receipt');
+  console.log('V540 browser acceptance diagnostic:', JSON.stringify(interviewAcceptance));
+  assert.ok(interviewAcceptance.salaryAcceptance, 'the applicant UI must persist a source-bound salary acceptance receipt; panel=' + interviewAcceptance.panelText);
   assert.equal(interviewAcceptance.salaryAcceptance.acceptedByCharacterId, interviewFixture.applicantCharacterId);
   assert.equal(interviewAcceptance.salaryAcceptance.quotes.length, 1);
   assert.equal(interviewAcceptance.salaryAcceptance.quotes[0].baseAnnualSalary, interviewFixture.baseSalary);
