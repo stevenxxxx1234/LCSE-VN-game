@@ -120,8 +120,15 @@ on:
       - tests/v493-character-profession-credential-ledger.test.mjs
       - domain/techniqueProgressionRules.ts
       - domain/npcJobSearchRules.ts
+      - domain/npcJobApplicationRules.ts
+      - domain/npcJobEmployerReviewRules.ts
       - services/npcJobSearchService.ts
       - services/npcJobApplicationService.ts
+      - services/npcJobEmployerReviewService.ts
+      - tests/v356-npc-job-search.test.mjs
+      - tests/v357-npc-job-application.test.mjs
+      - tests/v365-npc-employer-review.test.mjs
+      - tests/v365-npc-employer-review-runtime.test.mjs
       - tests/v492-profession-job-profile-candidate-eligibility.test.mjs
       - domain/techniqueTemplateRules.ts
       - domain/abilityCatalog.ts
@@ -628,6 +635,15 @@ jobs:
 
       - name: Run V433/V530-04 real interview-accepted salary to employment contract integration
         run: npm run test:v433-faction-admission-dimension-review
+
+      - name: Run PRE-11/V531-01 NPC job discovery rules and source integration guards
+        run: npm run test:v356-npc-job-search
+
+      - name: Run PRE-11/V531-01 NPC job application authority and idempotency guards
+        run: npm run test:v357-npc-job-application
+
+      - name: Run PRE-11/V531-01 NPC employer review and scheduled interview invitation runtime
+        run: npm run test:v365-npc-employer-review
 
       - name: Run V434 awaited asynchronous GameCommand transaction boundary
         run: npm run test:v434-game-command-async-transaction
