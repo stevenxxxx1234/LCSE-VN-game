@@ -6,14 +6,14 @@
 
 - 仓库：`stevenxxxx1234/LCSE-VN-game`
 - 活动开发分支：`feature/pre-01-02-technique-progression`
-- 当前活动分支 HEAD：`c6620f6bebff9e6179a5a3426da6403ab6afec654b49fcef57803aa9ec4c2ed4`；最新生产代码变更为 `87d2948...`（V544 测试夹具第二处负向断言修复），其后的 `c6620f6` 仅同步报告。当前 repo API `pushed_at=2026-12-30T20:08:02Z`；恢复时仍需分别查询 repo pushed_at 与 branch ref。
-- 完整 PRE workflow Run #1494 / `52823917592` 在代码 HEAD `b3d6ecf...` 执行中；该 HEAD 尚未包含 V544 第二处负向夹具修复，且 V335 step 190 尚未到达。Run #1495 / `52830230053` 已排队，触发 SHA `87d2948...` 包含两处 V544 fixture corrections，是当前有效的最新完整 PRE 验收候选。
-- Run #1485 / `52820927953` 已结束 FAILURE，step 190 V335 technique runtime 负向断言失败：测试只给 `input.faction.members=['缺失成员']`，却未把该错误成员写入权威 `worldCountries` 图谱；生产服务正确优先使用图谱中的权威 faction，且完整 graph 是 V533 的强制前置条件。V544 第二处修复已把图谱内 faction.members 改为缺失成员，再在完整 graph 下执行 `无法唯一解析` 断言。不是生产逻辑回归。
-- Run #1484 / `52809611414` 首次暴露成功快照 fixture 缺失 `worldCountries`；V544 首次修复已补齐 country→city→faction Cohort 图谱与缺图 fail-closed 断言。Run #1485 证明仅修复成功 fixture 不够，第二处负向 fixture 也必须遵循同一权威 graph contract。
-- Run #1475 / `52780218396` 曾在 V538 静态守卫失败；V538 守卫已修正。V542 的生产双修场景 E2E 在真实 Chromium Run #52807334792 通过。
-- 活动分支 Chromium Run #63 / `52823356114`（HEAD `e0a1eef...`）成功，12 个 job steps 全部通过：V543、V537、V540、V541、真实 Chromium 启动/中断恢复、SaveBundle 导出/导入。Run #64 / `52829794417`（HEAD `ad3d349...`）也成功；均未覆盖 V545 最后代码提交，不能用作 V545 浏览器证据。
-- PRE-10 V450—V466 Node/source guards 与 V530-04 真实雇佣服务集成已在 Run #1475 对应 steps 77—93 通过；V540 真实 Chromium 薪酬接受切片已通过 Run #63/#64。PRE-04/V542 已 CLOSED。
-- V545 已加入 `package.json` aggregate test sequence、完整 PRE workflow final regression matrix及 artifact。Run #1495 将验证 V545 和当前 V544 修复；在最新 HEAD 的 TypeScript/build、V545 regression、V335 negative fixture 与全部剩余回归通过前，不标记相关单元或 PRE 阶段 RELEASE_ACCEPTED。
+- 最新生产/测试代码 HEAD：`7e6bffd40278f5731c08ad38de8581dbd4d9b7dfd3d830df844d8693af5fad1b`（V545 引入 active transaction getter 后，对 PRE-11 cruise harness 的 mock module 补齐同名 getter）。随后 `3048738`、`24e5d1d` 为报告同步提交，不改生产/测试代码。本次 API 核对 repo `pushed_at=2026-12-30T20:09:54Z`；恢复时重新查询 pushed_at 与 active ref。
+- Run #1494 / `52823917592` 在旧 HEAD `b3d6ecf...` 失败于 PRE-11 step 140：`actionHandler.ts` 新增的 `getActiveTurnTransactionId()` 在生产 `turnTransaction.ts` 中真实导出，但 PRE-11 integration harness 的 `./turnTransaction` mock 缺少该导出，导致运行时 `TypeError: getActiveTurnTransactionId is not a function`。这是测试 harness API parity 缺口，不是生产事务服务错误。
+- Run #1495 / `52830230053`（SHA `87d2948...`）包含 V544 第二处 V335 negative fixture 修正，但不包含 PRE-11 mock getter 修复；它不是最终验收候选。Run #1496 / `52830597917`（SHA `7e6bffd...`）包含 V544 两处 fixture corrections 与 PRE-11 mock getter 修复，当前排队，是最新完整 PRE 验收候选。
+- V544：测试负向 fixture 必须在完整 `worldCountries` 图谱中的权威 faction row 设置缺失成员，才能真正进入 member identity resolver；不能只修改传给函数的 faction 参数而遗漏权威图谱。生产代码保持 V533 完整 Cohort graph gate。
+- PRE-11/V545：WorldTick 的三种 NPC memory 写入需要当前 active TurnTransaction ID。生产 getter 本身存在且有完整实现；PRE-11 测试 harness 现在通过 `getActiveTurnTransactionId() { return activeTransactionId; }` 暴露相同契约。
+- Run #1475 与 #1485 的 360/3,600 日生产 WorldTick step 140 曾通过；Run #1494 证明 V545 新增调用必须同步到所有测试 doubles。Run #1496 将重新验证 360/3,600 日运行。
+- PRE-10 V450—V466 Node/source guards 与 V530-04 真实雇佣服务集成已在 Run #1475 steps 77—93 通过；V540 真实 Chromium 薪酬接受切片在 Run #63/#64 通过。PRE-04/V542 真实 Chromium E2E CLOSED。
+- V545 已加入 `package.json` aggregate test sequence、完整 PRE workflow final regression matrix及 artifact。Run #1496 必须通过 TypeScript/build、PRE-11、V335、V545 与全部后续回归/artifact 才可标记 CI_VERIFIED。
 - 本文仍是唯一实时 PRE-01—PRE-12 交叉核对入口，不是阶段验收。单元实现、专项测试、完整 CI、真实浏览器运行、存档恢复和阶段 RELEASE_ACCEPTED 必须分别标记。
 
 ## 2. 状态定义
@@ -37,22 +37,22 @@
 | PRE-08 多层组织、总部/分支/子公司、控制权和股权 | 组织身份/成员/职位、parent/control/equity 规则与编辑持久化已实现；V502/V506 完成 FactionId 引用闭合；V508 补充 CharacterId 股权持有人引用闭合（Run #1060 step 133 通过）；V509 初始快照身份重绑定已在 Run #1060（step 134）通过；非成员股权持有人身份、组织引用和存档恢复继续保持 fail-closed | `domain/factionOrganizationStructureRules.ts`、`domain/factionMembershipRules.ts`、`domain/factionPositionRules.ts`、`domain/factionAdmissionRules.ts`、`services/factionIdentityService.ts`、`components/FactionOrganizationEditor.tsx`；V430/V431/V433/V436/V438/V440/V442/V443/V451/V502/V506/V508/V509 | V20.72 的组织身份、成员、职位/位阶分离、组织加入与运营职责由现有 Faction/Membership/Position/Admission 域共同承载；V502 删除前检查 parent/controller/equity-holder/headquarters/diplomacy 五类入边；V506 统一验证这些 FactionId 引用并覆盖组织写入、主存档导入、Undo 历史导入和 applySnapshot 恢复，Run #950 全量通过。V508 进一步验证 character equity holder 的 CharacterId 在组织编辑、人物删除、主存档导入、Undo 历史导入和 applySnapshot 恢复中真实存在；V228 回归扩展了主存档/Undo 负例，V508 专项测试覆盖删除阻断和统一验证器调用，Run #1060 step 133 success；同一完整 workflow 142/142 通过。V509 进一步将非成员 character equity holder 纳入 InitialFactionSnapshot 捕获、验证与新世界 ID 重绑定；Run #1060（step 134）success，完整工作流 142/142 通过。稳定 FactionId 搬迁不重写组织图，股权不推导控制权。组织财务/产业/招聘/薪酬/长期目标的跨系统验收分别归 PRE-09/PRE-10/PRE-11，不在 PRE-08 重复建模；V20.72 未要求独立“组织合并服务”，不把后续 V20.77 势力兼并提前混入本单元。 |
 | PRE-09 职业定义、Job Profile、资格、课程/书籍/工具/设施资源 | 职业/资格/课程/Book/Tool/Facility Blueprint/Job Profile 目录、资格与学习证据、RES-01—07 实物资源绑定证据及 V532 唯一职业候选/全局不变量已有实现；PRE-09 仍待完整 CI 与准备层边界验收 | `professionDefinitionLibrary`、`professionJobProfileLibrary`、`professionQualificationLibrary`、Course/Book/Tool/Facility Catalog、`professionToolItemBindingRules.ts`、`professionJobProfileCandidateEligibility.ts`；V467—V495/V511—V523/V528-01/02/RES-01—07/V532 | V532-R2 按精确规范化职业标题判断未绑定旧岗位的世界唯一职业身份；共享技能类别/子类不足以证明职业身份，普通旧岗位保持 NOT_REQUIRED，生成岗位只有部分技能证据时保持 UNKNOWN，直到绑定精确 Job Profile ID/version。V532-02 将同一唯一性规则接入 TurnTransaction commit、TurnSnapshot/Undo、主存档和历史快照 preflight。Run #1475 steps 157—158 均通过。RES-07-A—G 已闭合便携实物 Tool 账本、持有/绑定/解绑、Course 准入、Job Profile 候选/雇佣及 NPC Job Search/Application 证据交接。NPC 自主获取/转移/绑定工具、NPC 自主选课/排程/出席/学习属于 V20.72 后续 Employment Runtime；Facility 目前明确只是 Blueprint，物理空间实例与访问等待 V20.74 Spatial Graph。缺失证据继续 UNKNOWN，不另建 Course/Offering/Receipt/Career Grade/Issuer 引擎。 |
 | PRE-10 多面试官、1—7 轮、策略评估、薪酬接受与雇佣 | V446—V466 面试候选、选择、人物物化、策略、评估、1—7 轮、薪酬报价/接受回执均有针对性实现；V530-04 真实 hire 集成通过；V540 真实 Chromium 薪酬接受切片 CLOSED；完整 PRE-10 仍待阶段联合验收 | `services/factionAdmissionInterviewService.ts`、`components/FactionAdmissionInterviewPanel.tsx`、Player Job Interview Rules/Panel；V446—V466/V530-04/V540 | Run #1475 steps 77—93 已通过 V450—V466，包含 1—7 轮 round state/strategy/scene/decision gates；V530-04 调用真实 `professionalService.hireCharacterToFaction` 验证正式 C 层雇佣；V540 Run #63 在真实 Chromium 点击薪酬接受并验证来源绑定 receipt 与无自动雇佣副作用。V540 只关闭薪酬接受 UI 切片，不把接受报价当成 hire。仍需阶段验收完整检查策略文本、物品/资金提案仅作受权命令输入、女性面试官情爱分支仍走原双模式、AI 心声为非权威假设、C 层授权与合同写入唯一归属；不因尚无一条全流程浏览器脚本就重复建立 V446—V466/V530-04/V540。 |
-| PRE-11 多年巡航与 NPC/世界同步 | V500/V501/V503、V529-01—06、V530-02/03、V531-01/02 已接入生产巡航与 NPC 工作/学习/修炼/悟道/社交；V539 真实 Chromium/IndexedDB 24h 中断恢复通过；Run #1475 与 #1485 step 140 的 360/3,600 日生产 WorldTick 均 PASS；阶段边界验收待闭合 | `domain/storyCruiseRules.ts`、`components/GameScreen.tsx`、`services/actionHandler.ts`、`domain/worldScheduler.ts`、`domain/worldTickRuntime.ts`；V500/V501/V503/V529-01—06/V530-02/03/V531-01/02/V539 | Run #1475 与 #1485 step 140 的 360 天与 3,600 天生产 WorldTick 集成均通过；V539 复用 B01 Chromium/IndexedDB harness，验证真实 `TurnTransaction('cruise')`、`planStoryCruiseTickSlices(48)`、`executeStoryCruiseTickPlan` 在 24h Tick 中断后回滚 GameStore 时间/worldVersion、WorldTickRuntime、archive cursor/pending segment、TurnSnapshot 与 cruise 标志。360 天新历/365 天旧档兼容、3,600 天摘要、NPC 生产执行器已有单元覆盖。完整 NPC 招聘/雇佣/排班/工资/产业闭环属于 V20.72 第 3.3/3.4 阶段，不提前混入 PRE。最新 HEAD b3d6 的 Run #1494 仍待重新执行全量门禁。 |
+| PRE-11 多年巡航与 NPC/世界同步 | V500/V501/V503、V529-01—06、V530-02/03、V531-01/02 已接入生产巡航与 NPC 工作/学习/修炼/悟道/社交；V539 真实 Chromium/IndexedDB 24h 中断恢复通过；Run #1475/#1485 step 140 的 360/3,600 日生产 WorldTick 均 PASS；Run #1494 暴露 V545 新 getter 与测试 mock 不同步，已修正 mock，Run #1496 待验证 | `domain/storyCruiseRules.ts`、`components/GameScreen.tsx`、`services/actionHandler.ts`、`services/turnTransaction.ts`、`domain/worldScheduler.ts`、`domain/worldTickRuntime.ts`；V500/V501/V503/V529-01—06/V530-02/03/V531-01/02/V539/V545 | Run #1475 与 #1485 的 360/3,600 日生产 WorldTick 集成通过；Run #1494 在 V545 新增 `getActiveTurnTransactionId()` 依赖后暴露 PRE-11 harness 的 `./turnTransaction` mock 未导出该 getter，导致 TypeError，而非生产 transaction getter 缺失。Commit `7e6bffd...` 已在 mock 中返回同一 activeTransactionId；Run #1496 将重新跑完整 360/3,600 日生产 Tick。V539 真实 Chromium/IndexedDB 验证 24h Tick 中断回滚。完整招聘/雇佣/排班/工资/产业闭环属于 V20.72 后续阶段，不提前混入 PRE。 |
 | PRE-12 追加式完整场景历史仓库 | append-only Generation/Cursor、CAS 原子激活、SaveBundle embedded archive、回滚/迁移与浏览器恢复有实现和测试；B01/B02、V536/V538/V539 真实浏览器边界通过；V545 已实现 NPC 记忆来源事务绑定与按需证据解析，最新 HEAD CI 待验证 | `domain/storyArchiveRules.ts`、`services/storyArchiveRepository.ts`、`stores/useStoryArchiveStore.ts`、`domain/npcMemoryEvidenceRules.ts`、`services/npcMemoryEvidenceService.ts`；V370/V372/V374/V375/V378—V382/B01/B02/V536/V538/V539/V545 | B01 在真实 IndexedDB 验证 pending TurnTransaction 中断后 Generation/Cursor 回滚；B02 验证 SaveBundle + embedded StoryArchive 导出、生产校验、File 导入、预导入备份、原子替换与刷新读回；V536/V538 验证双修 scene snapshot rollback/commit；V539 验证生产 Cruise Tick 中断恢复。V545 为所有三类现有 WorldTick NPC memory 写入（economy/life-support/death）绑定同一 active TurnTransaction ID，并复用 StoryArchive TRANSACTION source index、DomainEvent journal 和 TurnHistory 做有界 read-only resolution；旧记忆显式返回 LEGACY_UNLINKED，不伪造来源。V545 的 test 已接入完整 PRE workflow/aggregate/artifact，Run #1494 pending。仍需多年 archive chunk/manifest 恢复、损坏导入 fail-closed、预导入备份恢复、旧档迁移与记忆生命周期阶段验收；不得将 V545 的来源追溯误写为 V20.73 完整六类认知记忆系统。 |
 
 ## 4. 当前可认定的检查点
 
-1. 当前活动分支 HEAD `c6620f6...`；最新生产测试修复为 `87d2948...`，其后仅文档同步。repo `pushed_at` 为本次 API 核对值 `2026-12-30T20:08:02Z`。
-2. Run #1485 已失败于 step 190 的 V335 negative fixture：第二处缺失成员断言未提供完整 worldCountries，导致测试提前命中 V533 graph gate。V544 第二次修复已在完整权威图谱内构造 missing-member fixture；Run #1495 排队验证。
-3. Run #1494 仍在执行旧 HEAD `b3d6ecf...`，尚未包含 V544 第二处修复；不要用它作为最新 V544 验收结果。Run #1495 的触发 SHA `87d2948...` 是当前候选。
-4. Run #1475 的 PRE-11 360/3,600 日生产 WorldTick step 140 通过；Run #1485 也已越过 step 140。V539 真实 24h Chromium/IndexedDB 中断恢复通过。
+1. 最新生产/测试代码 HEAD `7e6bffd...`；其后的 `3048738`、`24e5d1d` 仅更新报告。repo `pushed_at` 本次核对为 `2026-12-30T20:09:54Z`。
+2. Run #1494 失败于 PRE-11 step 140，根因是测试 harness mock 未导出生产代码新增的 active transaction getter。生产 `turnTransaction.ts` 已有该导出；commit `7e6bffd` 修复 PRE-11 mock API parity。
+3. Run #1495 包含 V544 第二处 V335 fixture 修复，但不包含 PRE-11 mock getter 修复；Run #1496 包含两者，是最新 full PRE 候选，目前排队。
+4. Run #1475/#1485 的 PRE-11 360/3,600 日 production WorldTick step 140 曾通过；V539 真实 24h Chromium/IndexedDB 中断恢复通过。最新 V545 引入的 getter 必须由 Run #1496 重新验证。
 5. PRE-10 V450—V466、V530-04 在 Run #1475 steps 77—93 通过；V540 在 Run #63/#64 真实 Chromium 通过薪酬接受 UI/收据/无自动雇佣边界。
 6. PRE-09 V532/V541、PRE-07 V533—V535 在 Run #1475 对应 steps 157—182 通过；PRE-04/V542 真实 Chromium E2E CLOSED。
-7. V545 已 wired 到 full PRE workflow/aggregate/artifact；当前最新 HEAD 验证仍待 Run #1495。PRE-05 CLOSED；PRE-04 CLOSED；PRE-08 既有引用闭合已有完整 CI 证据。
+7. V545 已 wired 到 full PRE workflow/aggregate/artifact；Run #1496 尚未完成。PRE-05 CLOSED；PRE-04 CLOSED；PRE-08 既有引用闭合已有完整 CI 证据。
 
 ## 5. 阶段收尾的剩余工作队列（不重复已关闭单元）
 
-1. **PRE workflow/V544**：Run #1495（SHA `87d2948...`）是包含两处 fixture corrections 的最新完整候选；等待它执行 step 190 和其余 gates。Run #1494 的旧 SHA 不含第二处修复；Run #1485 的失败已定位，不重跑同一旧 fixture。
+1. **PRE workflow**：Run #1496（SHA `7e6bffd...`）是同时包含 V544 fixture 修正与 PRE-11 mock getter 修正的最新候选；等待完整执行。不要再用 Run #1494/#1495 的旧 HEAD 重复做工。
 2. **PRE-01/02**：保留现有模板矩阵与 V2 进度计算器；剩余是数值平衡、特殊/普通战斗作用域、技能消费者覆盖，以及所有读取/写入/训练/学习/战斗路径和旧档兼容联合验收。NPC 技法生成入口审计已闭合，不再新增重复 gate。
 3. **PRE-03**：统一库、编辑/AI提案/批量/JSON导入/版本/引用扫描及 V507/V510 生成入口已实现；剩余仅主角初始技能生成/获取路径和浏览器完整导入/恢复验收。
 4. **PRE-04**：V542 真实 Chromium 生产旅程已 CLOSED；只在具体回归时修复，不重复 V496—V504/V536—V542。
@@ -60,7 +60,7 @@
 6. **PRE-07**：V533—V535 初始快照、SaveBundle/Undo 与 WorldStore 权威写入 Cohort 图谱门禁在 Run #1475 对应 steps 180—182 通过；军事招募/训练/装备/维护/伤亡属于 V20.77 后续阶段。
 7. **PRE-09**：V532-01/02 与 RES-01—07 的 Book/Tool 绑定、Course 准入和 NPC 求职证据交接已有代码/CI；剩余关注 NPC 自主工具获取/转移/绑定与课程参与是否属于预备工程必要范围，Facility 物理实例/访问明确等待 V20.74 Spatial Graph。缺失证据继续 UNKNOWN。
 8. **PRE-10**：V446—V466 负责 1—7 轮状态/策略/场景/结果/决策，V530-04 负责真实授权 hire service，V540 已通过真实 Chromium 薪酬接受。最终联合验收检查女性面试官情爱分支仍走原双模式、AI 心声不具权威写入权、薪酬收据不等于雇佣合同、C 层审批只调用唯一 hire service。
-9. **PRE-11**：Run #1475/#1485 step 140 的 360/3,600 日生产 WorldTick 均通过，V539 真实 24h 中断恢复通过；剩余是阶段级跨域归档/记忆/重试恢复证据。招聘/雇佣/产业闭环属于 V20.72 后续阶段。
+9. **PRE-11**：V539 真实 24h 中断恢复通过；Run #1475/#1485 360/3,600 日 Tick 曾通过，Run #1494 暴露测试 mock 对 V545 新 transaction getter 未同步，已修正，等待 Run #1496 重验。剩余是阶段级跨域归档/记忆/重试恢复证据。
 10. **PRE-12**：B01/B02/V536/V538/V539 与 V545 覆盖归档、回滚、导入/导出、巡航恢复和 NPC 记忆来源追溯；仍需核对多年 archive chunk/manifest、损坏导入 fail-closed、备份恢复、旧档迁移。V545 仅关闭来源证据子单元，不等于 V20.73 完整记忆认知系统。
 11. **最终 RELEASE_ACCEPTED**：按 `docs/RELEASE_GATES.md` 生成版本号与 Roadmap Stage 分离的完整交付材料（CHANGELOG、Feature Inventory、Domain Authority Matrix、Migration/Save Compatibility、Test/Replay/Regression/Build、Baseline Hash、Release Acceptance、源码包与恢复说明）；全部门禁通过前不得标记阶段完成。
 
@@ -738,9 +738,8 @@
 - `NpcMemoryRecord.sourceTransactionId` 为新增可选字段；仅旧档可缺失。生产 WorldTick 的 economy/life-support/death 三种现有 memory 写入都要求同一个 active TurnTransaction ID，缺失时 fail-closed。
 - `resolveNpcMemoryEvidenceV1` 区分 LEGACY_UNLINKED、ARCHIVE_LINKED、TRANSACTION_ONLY、SOURCE_PENDING、SOURCE_ROLLED_BACK、SOURCE_NOT_FOUND 与 SOURCE_INTEGRITY_CONFLICT；服务只读复用 StoryArchive TRANSACTION 索引、DomainEvent journal 和 TurnHistory，最大 500 条，返回 segment/hash/参与者/时间等引用元数据，不返回全文。
 - 审计确认 `addNpcMemory` 的生产调用仅在 `services/actionHandler.ts` 的上述三处；没有遗漏另一个 NPC memory writer。NPC 记忆继续最多 200 条，source reference 不创建第二套 archive/memory store。
-- V545 test 已注册于 package aggregate、完整 PRE workflow final regression matrix 和 artifact。Run #1494 针对代码 HEAD `b3d6ecf...` pending；TypeScript/build、V545 regression 与后续回归通过前不标记 CI_VERIFIED。
-- 这只关闭 PRE-12 的来源追溯子单元，不提前实现/宣称 V20.73 的六类完整记忆、认知层级、记忆生命周期与人生时间线。
-
+- V545 已接入 package aggregate、完整 PRE workflow final regression matrix 与 artifact。Run #1494 暴露 PRE-11 integration harness 的 `./turnTransaction` mock 缺少新增 getter；生产导出真实存在。Commit `7e6bffd` 已同步 mock getter，Run #1496 将验证。
+- **Status: IMPLEMENTED / FULL_PRE_WORKFLOW_WIRED / LATEST_HEAD_CI_PENDING。** 这只关闭 PRE-12 的来源追溯子单元，不提前实现/宣称 V20.73 的完整六类记忆、认知层级、记忆生命周期与人生时间线。
 ## 75. PRE-10/V540 — applicant salary acceptance browser acceptance（2026-12-30）
 
 - Run #63 / `52823356114` 在真实 Chromium/Vite/IndexedDB 下通过 V540 contract guard 与实际 UI click。浏览器日志确认薪酬报价与申请、岗位、轮次、结果指纹绑定；应聘者接受后 C 层仍 pending，没有提前创建成员/合同、扣减岗位名额、转移资金或推进世界时间。
