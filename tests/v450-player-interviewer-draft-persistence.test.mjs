@@ -29,7 +29,29 @@ assert.ok(persistence.includes('const playerInterview: FactionAdmissionPlayerInt
 assert.ok(persistence.includes('selectedCandidateIds: []'));
 assert.ok(persistence.includes('PLAYER_JOB_INTERVIEW_DRAFTS_READBACK_MISMATCH'));
 assert.ok(commands.includes("| 'faction.admission.interview.prepare'"));
-assert.ok(commands.includes("'faction.admission.interview.prepare', 'faction.admission.interview.select', 'faction.admission.interview.materialize', 'faction.admission.interview.strategy.configure', 'faction.admission.interview.evaluate', 'faction.admission.interview.scene.commit', 'faction.admission.interview.result.record', 'faction.admission.interview.round.decision', 'faction.cohort.member.materialize'"));
+// GameCommandType is intentionally a pipe-delimited union while GAME_COMMAND_TYPES
+// is the runtime registry. Assert each interview command in both representations;
+// do not couple this persistence test to a legacy comma-separated formatting layout.
+const interviewCommands = [
+  'faction.admission.interview.prepare',
+  'faction.admission.interview.select',
+  'faction.admission.interview.materialize',
+  'faction.admission.interview.strategy.configure',
+  'faction.admission.interview.evaluate',
+  'faction.admission.interview.scene.commit',
+  'faction.admission.interview.result.record',
+  'faction.admission.interview.round.decision',
+  'faction.admission.interview.salary.accept',
+  'faction.cohort.member.materialize',
+];
+const commandUnion = commands.match(/export type GameCommandType\\s*=\\s*([\\s\\S]*?);/)?.[1] || '';
+const commandRegistry = commands.match(/export const GAME_COMMAND_TYPES:[\\s\\S]*?=\\s*\\[([\\s\\S]*?)\\];/)?.[1] || '';
+assert.ok(commandUnion, 'GameCommandType union must be discoverable');
+assert.ok(commandRegistry, 'GAME_COMMAND_TYPES runtime registry must be discoverable');
+for (const command of interviewCommands) {
+  assert.ok(commandUnion.includes(`'| ${command}'`), `interview command missing from GameCommandType: ${command}`);
+  assert.ok(commandRegistry.includes(`'${command}'`), `interview command missing from GAME_COMMAND_TYPES: ${command}`);
+}
 assert.ok(persistence.includes('_internal_setCountries(nextCountries)'));
 assert.ok(admission.includes('structuredClone(record.playerInterview)'));
 assert.ok(preview.includes('export async function preparePlayerJobInterviewerCharacterDrafts('));
