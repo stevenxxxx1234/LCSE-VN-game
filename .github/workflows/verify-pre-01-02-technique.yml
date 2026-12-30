@@ -970,6 +970,9 @@ jobs:
       - name: Run PRE-09/V532-02 profession uniqueness transaction and persistence invariants
         run: npm run test:v532-profession-uniqueness-persistence
 
+      - name: Run PRE-CORE/V541 GameCommand type/runtime whitelist parity
+        run: npm run test:v541-game-command-runtime-registry-parity
+
       - name: Run PRE-09/V520-01 issuer lifecycle, SaveBundle fail-closed and rollback acceptance
         run: npm run test:v520-profession-qualification-issuer-registry
       - name: Run PRE-09/V521-01 authoritative qualification assessment ledger and reviewer authority
