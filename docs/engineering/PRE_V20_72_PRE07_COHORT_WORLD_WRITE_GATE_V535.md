@@ -22,4 +22,4 @@ V533 validates Cohort graphs before initial-faction snapshot capture and templat
 
 This closes the PRE-07 Cohort graph's authoritative WorldStore write boundary. It does not implement V20.77 military recruitment, training, salary/maintenance, equipment/medicine consumption, casualties, battle contribution or war runtime; those remain later-stage requirements.
 
-**Status:** IMPLEMENTED / CI_PENDING.
+**Status at 2026-12-30:** IMPLEMENTED / BROWSER_CI_VERIFIED (active-branch Chromium Run #28 `52772329180` exercises the production WorldStore write gate in the shared B01 harness) / FULL_PRE_CI_RUNNING. Run #1475 is currently at step 140; the V535 full workflow gate is step 182 and remains pending.
