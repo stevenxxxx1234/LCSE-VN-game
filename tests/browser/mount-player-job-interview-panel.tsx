@@ -8,7 +8,7 @@ import { ecsManager } from '../../services/ecsManager';
 import { useCharacterStore } from '../../stores/useCharacterStore';
 import { useGameStore } from '../../stores/useGameStore';
 import { useWorldStore } from '../../stores/useWorldStore';
-import { SkillType } from '../../types';
+import { GamePhase, SkillType } from '../../types';
 
 function makeCharacter(name: string, gender: string, skills: any[] = []) {
   const characterId = createCharacterId();
@@ -55,7 +55,7 @@ export function mountPlayerJobInterviewSalaryAcceptanceFixture() {
   ecsManager.addEntity({ id: applicant.characterId, components: { character: applicant as any } });
   ecsManager.addEntity({ id: interviewer.characterId, components: { character: interviewer as any } });
   useCharacterStore.setState({ protagonistId: applicant.characterId });
-  useGameStore.setState({ gameTimeInHours: 480.5, worldVersion: 10 });
+  useGameStore.setState({ gameTimeInHours: 480.5, worldVersion: 10, gamePhase: GamePhase.PLAYING });
 
   const opening = {
     id: openingId, title: '法务岗位', description: '负责合同审阅与合规事务。',
