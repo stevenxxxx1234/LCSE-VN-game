@@ -505,6 +505,16 @@ try {
     const scenePage = await sceneE2EContext.newPage();
     const scenePageErrors = [];
     scenePage.on('pageerror', error => scenePageErrors.push(error.message));
+    scenePage.on('console', message => console.log('PRE-04/V542 browser console', message.type(), message.text()));
+    scenePage.on('response', response => {
+      if (response.url().includes('v542.mock')) console.log('PRE-04/V542 mock response status', response.status(), response.url());
+    });
+    scenePage.on('requestfailed', request => {
+      if (request.url().includes('v542.mock')) console.log('PRE-04/V542 mock request failed', request.failure()?.errorText || 'unknown');
+    });
+    scenePage.on('framenavigated', frame => {
+      if (frame === scenePage.mainFrame()) console.log('PRE-04/V542 main frame navigated', frame.url());
+    });
     await scenePage.goto(origin, { waitUntil: 'domcontentloaded' });
     await waitForApplication(scenePage);
     await scenePage.waitForFunction(async () => {
@@ -576,6 +586,7 @@ try {
         headers: { ...corsHeaders, 'content-type': 'application/json' },
         body: JSON.stringify({ choices: [{ message: { content: JSON.stringify(generated) } }] }),
       });
+      console.log('PRE-04/V542 mock response fulfilled');
     });
     const sceneDialog = scenePage.locator('#v537-dual-cultivation-dialog-root');
     await sceneDialog.getByText('双修参与者、功法与持续时间', { exact: true }).waitFor();
@@ -586,7 +597,7 @@ try {
       const { useGameStore } = await import('/stores/useGameStore.ts');
       const error = useGameStore.getState().error;
       if (error) (window).__v542ErrorSeen = error;
-      return window.__v537DialogCancelled === true || Boolean(error);
+      return window.__v537DialogCancelled === true || !useGameStore.getState().isLoading;
     }, null, { timeout: 120_000 });
     const dispatchStatus = await scenePage.evaluate(async () => {
       const { useGameStore } = await import('/stores/useGameStore.ts');
