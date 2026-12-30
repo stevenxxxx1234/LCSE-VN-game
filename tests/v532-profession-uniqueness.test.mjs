@@ -158,6 +158,17 @@ assert.equal(evaluator.inspectProfessionJobProfileCandidateEligibilityV1({
     minimumSkillTier: 1, positionTier: 1, annualSalary: 10000, openingsRemaining: 1, active: true },
   professionDefinitionLibrary: worldUnique.definitions,
 }).status, 'NOT_REQUIRED', 'ordinary legacy openings keep their existing path');
+const generatedLegacyUnique = evaluator.inspectProfessionJobProfileCandidateEligibilityV1({
+  character: applicant,
+  opening: { id: 'opening.v532.generated-legacy', title: '普通岗位', description: 'generated legacy opening',
+    requiredSkillCategory: node.skillCategory, requiredSkillSubCategory: node.skillSubCategory,
+    minimumSkillTier: 1, positionTier: 1, annualSalary: 10000, openingsRemaining: 1, active: true,
+    source: 'generated_profile', profileHash: 'profile-hash-v532' },
+  professionDefinitionLibrary: worldUnique.definitions,
+});
+assert.equal(generatedLegacyUnique.status, 'UNKNOWN',
+  'generated legacy vacancies with only a shared skill-category match need an exact pinned profession identity');
+assert.ok(generatedLegacyUnique.reasons.includes('UNIQUE_PROFESSION_GENERATED_OPENING_REQUIRES_PINNED_JOB_PROFILE'));
 
 assert.equal(uniqueness.inspectProfessionUniquenessForCandidateV1({
   definition: worldUnique.definition, candidateCharacterId: applicantId, protagonistCharacterId: protagonistId,
