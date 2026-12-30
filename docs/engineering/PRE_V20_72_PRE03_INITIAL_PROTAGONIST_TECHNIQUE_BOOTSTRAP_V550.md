@@ -28,7 +28,7 @@ Date: 2026-12-31
 ## Strict TypeScript gate follow-up
 
 - Full PRE Run #1519 (`52857146542`, HEAD `a3859f3`) stopped at the repository-wide TypeScript check before any V550/V551 test steps. It reported only the initial-candidate map inference in this helper: the prepared row was inferred as `{ id: string }` and the fallback raw row as `{}`, so definition-reference/potential fields were not visible to the compiler. The real Chromium runtime test had already passed; this was a strict static typing gap, not a runtime failure.
-- Commit `eedef9a6f095046c749f9655e8084777bf8a7da408e7d6fe481b8c98c518d3e4` explicitly types prepared rows and the raw lookup as `Record<string, unknown>` with an ID. The next Full PRE run must pass the full TypeScript check and dedicated V550 step before this unit can close.
+- Commit `eedef9a6f095046c749f9655e8084777bf8a7da408e7d6fe481b8c98c518d3e4` explicitly types prepared rows and the raw lookup as `Record<string, unknown>` with an ID. Full PRE Run #1520 (`52857442253`, HEAD `eedef9a6`) is now running with the corrected types; Browser Run #85 (`52857442224`) is queued for V545 preflight plus B01/V550/B02. Close only after #1520 passes full TypeScript, the dedicated V550 step and all later gates.
 
 ## Tests and CI
 
