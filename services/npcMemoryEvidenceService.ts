@@ -1,7 +1,7 @@
 import { resolveNpcMemoryEvidenceV1 } from '../domain/npcMemoryEvidenceRules';
 import { useCharacterStore } from '../stores/useCharacterStore';
 import { useTurnHistoryStore } from '../stores/useTurnHistoryStore';
-import { getDomainEventJournalSnapshot } from './domainEventJournal';
+import { getDomainEventJournalSnapshot, hydrateDomainEventJournal } from './domainEventJournal';
 import * as storyArchiveRepository from './storyArchiveRepository';
 
 /** Read-only, on-demand resolver. NPC cognition stores only the bounded reference, never the full archive. */
@@ -20,6 +20,8 @@ export async function resolveNpcMemoryEvidence(characterId: string, memoryId: st
   if (!memory.sourceTransactionId) {
     return resolveNpcMemoryEvidenceV1({ characterId, memory, archiveEntries: [], domainEventIds: [] });
   }
+  await hydrateDomainEventJournal();
+  if (!useTurnHistoryStore.persist.hasHydrated()) await useTurnHistoryStore.persist.rehydrate();
   const manifest = await storyArchiveRepository.getActiveStoryArchiveManifest();
   const entries = await storyArchiveRepository.getStoryArchiveEntriesBySourceReference(
     manifest.activeGenerationId, 'TRANSACTION', memory.sourceTransactionId, safeLimit,
