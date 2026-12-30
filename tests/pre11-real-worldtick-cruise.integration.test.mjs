@@ -895,6 +895,17 @@ async function runCruiseScenario(days, label) {
     || [];
   const decadeSummaries = annualSummaries.filter(row =>
     row.kind === 'decade' || row.periodKind === 'decade');
+  const profileUpdatedCharacters = current.characters.filter(character =>
+    Number.isFinite(character.profileMemory?.lastProfileUpdateAtHours)
+      && character.profileMemory.lastProfileUpdateAtHours > 0);
+  if (days >= 3600) {
+    assert.ok(current.aiProfileCalls > 0,
+      'ten calendar years must reach the bounded AI-assisted annual profile consolidation path');
+    assert.ok(protagonist.profileMemory?.lastProfileUpdateAtHours > 0,
+      'the protagonist annual profile consolidation timestamp must be authoritatively read back');
+    assert.ok(profileUpdatedCharacters.some(character => character.characterId === protagonist.characterId),
+      'profile consolidation must persist through the authoritative Character Store');
+  }
   console.log(JSON.stringify({
     label, days, hoursToAdvance,
     worldAdvanceCount: current.worldAdvanceCount,
@@ -907,6 +918,8 @@ async function runCruiseScenario(days, label) {
     annualSummaryCount: annualSummaries.length,
     decadeSummaryCount: decadeSummaries.length,
     aiProfileCalls: current.aiProfileCalls,
+    profileUpdatedCharacterCount: profileUpdatedCharacters.length,
+    protagonistProfileUpdateAtHours: protagonist.profileMemory?.lastProfileUpdateAtHours ?? null,
     npcWorkAttendanceReceipts: current.workAttendanceReceiptIds.size,
     npcWorkShiftInvocations: current.workShiftInvocations.length,
     npcBookStudyInvocations: current.bookStudyInvocations.length,
