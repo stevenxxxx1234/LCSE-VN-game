@@ -554,7 +554,8 @@ try {
         bodyLength: request.postData()?.length || 0,
         roles: requestMessages.map(message => message.role),
         responseFormat: requestPayload.response_format || null,
-        lastUserPromptTail: String(requestMessages.filter(message => message.role === 'user').at(-1)?.content || '').slice(-1800),
+        kind: isStatusCardRequest ? 'status-card' : 'narrative',
+        lastUserPromptTail: String(lastUserPrompt).slice(-1800),
       });
       console.log('PRE-04/V542 mock provider request', mockAiRequestDetails[mockAiRequestDetails.length - 1]);
       const generated = {
@@ -569,6 +570,27 @@ try {
         },
         protagonist: sceneFixture.protagonist,
       };
+      const lastUserPrompt = requestPayload.messages.filter(message => message.role === 'user').at(-1)?.content || '';
+      const isStatusCardRequest = String(lastUserPrompt).includes('【上一张状态卡JSON】');
+      const statusCardMock = {
+        identity: '初识，关系未定义',
+        appearance: '外貌资料保持中性记录。',
+        attire: '日常衣着整洁。',
+        personality: '沉稳、专注、谨慎。',
+        fetishes: '暂无明确性癖',
+        currentMood: '平静，专注于当前修炼。',
+        currentThought: '继续按约定完成当前修炼。',
+        desireValue: 20,
+        bodyDetails: {
+          lips: '未有特别变化',
+          breasts: '未作具体描述',
+          vagina: '未作具体描述',
+          hips: '未作具体描述',
+          anus: '未作具体描述',
+          legs: '自然站立',
+          pose: '静坐调息',
+        },
+      };
       const storyText = [generated.storySegment.story, ...(generated.storySegment.choices || []), ...(generated.storySegment.interactionChoices || [])].join('\\n');
       const mockPayloadValidation = { world: null, dualMode: null, legacyStory: null };
       try { assertGeneratedWorldPayload(generated, 'PRE-04/V542 mock fixture'); mockPayloadValidation.world = { ok: true }; }
@@ -582,7 +604,7 @@ try {
       await route.fulfill({
         status: 200,
         headers: { ...corsHeaders, 'content-type': 'application/json' },
-        body: JSON.stringify({ choices: [{ message: { content: JSON.stringify(generated) } }] }),
+        body: JSON.stringify({ choices: [{ message: { content: JSON.stringify(isStatusCardRequest ? statusCardMock : generated) } }] }),
       });
       console.log('PRE-04/V542 mock response fulfilled');
     });
@@ -614,7 +636,9 @@ try {
           lastStorySegment: useGameStore.getState().storyHistory.at(-1) || null,
         };
       });
-      if (dispatchStatus.dialogCancelled || dispatchStatus.gameError) break;
+      // Optional post-commit voice configuration warnings are non-blocking; wait for
+      // the production dialog's completion callback, not a presentation warning.
+      if (dispatchStatus.dialogCancelled) break;
       await delay(250);
     } while (Date.now() < dispatchDeadline);
     const persistenceStatus = await scenePage.evaluate(async () => {
@@ -646,18 +670,25 @@ try {
       maleNpcCharacterId: sceneFixture.maleNpcCharacterId,
       ordinaryFemaleCharacterId: sceneFixture.ordinaryFemaleCharacterId,
     };
-    await scenePage.waitForFunction(async expected => {
-      const [{ useGameStore }, { useStoryArchiveStore }] = await Promise.all([
-        import('/stores/useGameStore.ts'),
-        import('/stores/useStoryArchiveStore.ts'),
-      ]);
-      const game = useGameStore.getState();
-      const archive = useStoryArchiveStore.getState();
-      return archive.hydrated
-        && game.gameTimeInHours === expected.beforeTime + 24
-        && archive.cursor === expected.beforeCursor + 1
-        && archive.pendingSegments.length === 0;
-    }, { beforeTime: sceneFixture.before.gameTimeInHours, beforeCursor: sceneFixture.beforeArchiveCursor }, { timeout: 120_000 });
+    let committedStateReady = false;
+    const commitDeadline = Date.now() + 120_000;
+    do {
+      committedStateReady = await scenePage.evaluate(async expected => {
+        const [{ useGameStore }, { useStoryArchiveStore }] = await Promise.all([
+          import('/stores/useGameStore.ts'),
+          import('/stores/useStoryArchiveStore.ts'),
+        ]);
+        const game = useGameStore.getState();
+        const archive = useStoryArchiveStore.getState();
+        return archive.hydrated
+          && game.gameTimeInHours === expected.beforeTime + 24
+          && archive.cursor === expected.beforeCursor + 1
+          && archive.pendingSegments.length === 0;
+      }, { beforeTime: sceneFixture.before.gameTimeInHours, beforeCursor: sceneFixture.beforeArchiveCursor });
+      if (committedStateReady) break;
+      await delay(250);
+    } while (Date.now() < commitDeadline);
+    assert.equal(committedStateReady, true, 'production world advance and archive commit must finish before readback');
     const committedScene = await scenePage.evaluate(async ids => {
       const helper = await import('/tests/browser/mount-dual-cultivation-scene.tsx');
       return helper.readDualCultivationSceneDispatchFixtureState(ids);
@@ -685,18 +716,25 @@ try {
 
     await scenePage.reload({ waitUntil: 'domcontentloaded' });
     await waitForApplication(scenePage);
-    await scenePage.waitForFunction(async expected => {
-      const [{ useGameStore }, { useStoryArchiveStore }] = await Promise.all([
-        import('/stores/useGameStore.ts'),
-        import('/stores/useStoryArchiveStore.ts'),
-      ]);
-      const game = useGameStore.getState();
-      const archive = useStoryArchiveStore.getState();
-      return archive.hydrated
-        && game.gameTimeInHours === expected.gameTimeInHours
-        && archive.cursor === expected.archiveCursor
-        && archive.segments.some(segment => segment.dualCultivationScene);
-    }, committedScene, { timeout: 60_000 });
+    let restoredStateReady = false;
+    const restoreDeadline = Date.now() + 60_000;
+    do {
+      restoredStateReady = await scenePage.evaluate(async expected => {
+        const [{ useGameStore }, { useStoryArchiveStore }] = await Promise.all([
+          import('/stores/useGameStore.ts'),
+          import('/stores/useStoryArchiveStore.ts'),
+        ]);
+        const game = useGameStore.getState();
+        const archive = useStoryArchiveStore.getState();
+        return archive.hydrated
+          && game.gameTimeInHours === expected.gameTimeInHours
+          && archive.cursor === expected.archiveCursor
+          && archive.segments.some(segment => segment.dualCultivationScene);
+      }, committedScene);
+      if (restoredStateReady) break;
+      await delay(250);
+    } while (Date.now() < restoreDeadline);
+    assert.equal(restoredStateReady, true, 'refreshed browser must restore the committed scene and archive cursor');
     const restoredScene = await scenePage.evaluate(async ids => {
       const helper = await import('/tests/browser/mount-dual-cultivation-scene.tsx');
       return helper.readDualCultivationSceneDispatchFixtureState(ids);
