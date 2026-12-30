@@ -21,6 +21,7 @@ import { canonicalizeGeneratedNpcTechniqueReferences } from '../domain/generated
 import { mergeTechniqueDefinitionSnapshotBundle } from '../domain/techniqueLibraryRules';
 import { mapWorldFactions } from '../domain/worldTerritory';
 import { placeTemplateFactionsOnce } from '../domain/factionOrganizationRules';
+import { validateFactionCohortWorldGraph } from '../domain/factionCohortRules';
 
 function clampTier(n: unknown, fallback = 1): number {
     const v = typeof n === 'number' ? n : parseInt(String(n ?? ''), 10);
@@ -148,6 +149,11 @@ export function templateCharToPartial(tc: TemplateCharacter, cultivationSystemMa
  * 地图区域 + 势力 → countries 树
  * 顶层区域 = Country；其子区域/城市 = City；地理树建立完成后，每个势力只登记到一个明确位置。
  */
+function assertInitialTemplateCohortGraph(countries: Country[]): Country[] {
+    const validation = validateFactionCohortWorldGraph(countries);
+    if (!validation.ok) throw new Error('初始世界势力 Cohort 图谱无效：' + validation.errors.join('；'));
+    return countries;
+}
 export function templateToCountries(template: InitialWorldTemplate): Country[] {
     // The Country row is the actual top-level geographic identity. Every
     // descendant is retained as a City projection with a stable parent link;
@@ -218,7 +224,7 @@ export function templateToCountries(template: InitialWorldTemplate): Country[] {
         };
         root.cities[0].parentRegionId = root.id;
         root.factions = factionsFromTpl.map(makeFaction);
-        return [root];
+        return assertInitialTemplateCohortGraph([root]);
     }
 
     const byId = new Map<string, typeof sourceRows[number]>();
@@ -271,10 +277,11 @@ export function templateToCountries(template: InitialWorldTemplate): Country[] {
         })),
     }));
 
-    return placeTemplateFactionsOnce(countries, factionsFromTpl.map(factionTemplate => ({
+    const placedCountries = placeTemplateFactionsOnce(countries, factionsFromTpl.map(factionTemplate => ({
         faction: makeFaction(factionTemplate),
         territoryText: String(factionTemplate.territory || '').trim(),
     })));
+    return assertInitialTemplateCohortGraph(placedCountries);
 }
 
 export function ranksToCultivationMap(ranks: string[]): Record<string, number> {

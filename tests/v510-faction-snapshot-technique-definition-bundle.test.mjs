@@ -8,6 +8,14 @@ const snapshots = require('../.test-build/domain/factionSnapshotRules.js');
 const abilities = require('../.test-build/domain/abilityCatalog.js');
 const generated = require('../.test-build/domain/generatedNpcTechniqueRules.js');
 const { SkillType } = require('../.test-build/types.js');
+function captureSnapshot(input) {
+  const worldCountries = input.worldCountries || [{
+    id: 'country:v510:snapshot-world', name: '初始势力快照测试世界', description: '',
+    factions: [input.faction], cities: [],
+  }];
+  return snapshots.createInitialFactionSnapshot({ ...input, worldCountries });
+}
+
 
 const definition = library.buildTechniqueDefinition({
   definitionId: 'technique-definition:v510:0001',
@@ -55,7 +63,7 @@ const faction = {
   diplomacy: [],
 };
 
-const snapshot = snapshots.createInitialFactionSnapshot({
+const snapshot = captureSnapshot({
   faction,
   characters: [member],
   techniqueLibrary: [definitionV1, definitionV2],
@@ -114,7 +122,7 @@ const legacyMember = {
   }],
 };
 const legacyFaction = { ...faction, id: 'faction:v510:legacy', name: '旧版模板势力', leader: legacyMember.name, members: [legacyMember.name], memberCharacterIds: [legacyMember.characterId] };
-const legacySnapshot = snapshots.createInitialFactionSnapshot({
+const legacySnapshot = captureSnapshot({
   faction: legacyFaction,
   characters: [legacyMember],
   capturedAtHours: 120,
@@ -129,7 +137,7 @@ assert.deepEqual(
   'template restore preserves unreferenced legacy technique rows instead of falsely rejecting old saves',
 );
 assert.throws(
-  () => snapshots.createInitialFactionSnapshot({
+  () => captureSnapshot({
     faction,
     characters: [member],
     capturedAtHours: 120,
@@ -139,7 +147,7 @@ assert.throws(
   'a snapshot with a referenced technique cannot be captured without its authoritative library',
 );
 assert.throws(
-  () => snapshots.createInitialFactionSnapshot({
+  () => captureSnapshot({
     faction: {
       ...faction,
       id: 'faction:v510:partial-ref',
@@ -156,7 +164,44 @@ assert.throws(
   'a partial immutable definition reference cannot be downgraded into a legacy skill row',
 );
 
+
+const cohortFaction = {
+  ...faction,
+  id: 'faction:v533:cohort-snapshot',
+  name: '含 Cohort 的模板势力',
+  memberCohorts: [],
+  unitTemplates: [],
+  unitCohorts: [],
+};
+const cohortSnapshot = captureSnapshot({
+  faction: cohortFaction,
+  characters: [member],
+  techniqueLibrary: [definitionV1, definitionV2],
+  capturedAtHours: 121,
+  capturedWorldVersion: 12,
+});
+assert.deepEqual(cohortSnapshot.faction.memberCohorts, []);
+assert.deepEqual(cohortSnapshot.faction.unitTemplates, []);
+assert.deepEqual(cohortSnapshot.faction.unitCohorts, []);
+assert.equal(snapshots.validateInitialFactionSnapshot(cohortSnapshot).ok, true,
+  'the immutable faction snapshot preserves the existing aggregate cohort fields without generating soldier Characters');
+assert.throws(() => captureSnapshot({
+  faction: { ...cohortFaction, unitCohorts: [null] },
+  characters: [member],
+  techniqueLibrary: [definitionV1, definitionV2],
+  capturedAtHours: 121,
+  capturedWorldVersion: 12,
+}), /Cohort 图谱无效/u, 'malformed UnitCohort data fails before snapshot locking');
+assert.throws(() => captureSnapshot({
+  faction: { ...cohortFaction, memberCohorts: null },
+  characters: [member],
+  techniqueLibrary: [definitionV1, definitionV2],
+  capturedAtHours: 121,
+  capturedWorldVersion: 12,
+}), /Cohort 图谱无效/u, 'malformed MemberCohort collections fail before snapshot locking');
 const factionScreen = readFileSync('components/FactionScreen.tsx', 'utf8');
+assert.ok(factionScreen.includes('worldCountries: next'),
+  'snapshot capture validates the complete edited world graph');
 assert.ok(factionScreen.includes('techniqueLibrary: useWorldStore.getState().techniqueLibrary || []'),
   'snapshot capture receives the authoritative current technique library');
 const templateApplier = readFileSync('services/templateApplier.ts', 'utf8');
@@ -165,6 +210,13 @@ const importAt = templateApplier.indexOf('importTechniqueDefinitionSnapshots(');
 const countriesWriteAt = templateApplier.indexOf('_internal_setCountries(reconciledCountries)');
 assert.ok(mergeAt >= 0 && importAt > mergeAt && countriesWriteAt > importAt,
   'template apply preflights and imports the definition bundle before mutating world countries');
+assert.ok(templateApplier.includes("import { validateFactionCohortWorldGraph } from '../domain/factionCohortRules';"));
+assert.ok(templateApplier.includes('function assertInitialTemplateCohortGraph('));
+assert.ok(templateApplier.includes('return assertInitialTemplateCohortGraph([root]);'));
+assert.ok(templateApplier.includes('return assertInitialTemplateCohortGraph(placedCountries);'));
+const cohortGateAt = templateApplier.indexOf('return assertInitialTemplateCohortGraph(placedCountries);');
+assert.ok(cohortGateAt >= 0 && cohortGateAt < mergeAt,
+  'template Cohort graph validation runs before immutable library merge and world-store writes');
 assert.ok(templateApplier.includes('canonicalizeGeneratedNpcTechniqueReferences('),
   'captured member skill snapshots are hydrated from immutable definitions before character writes');
 
@@ -175,4 +227,4 @@ const commandSource = readFileSync('domain/gameCommand.ts', 'utf8');
 assert.ok(commandSource.includes("'world.technique-library.snapshot-import'"),
   'the immutable library import is recorded as a typed world command');
 
-console.log('PRE-03/V510 faction snapshot technique-definition bundle, immutable merge, legacy compatibility and pre-write template hydration — PASS');
+console.log('PRE-03/V510 immutable technique snapshot bundle + PRE-07/V533 Cohort snapshot graph integrity and legacy compatibility — PASS');

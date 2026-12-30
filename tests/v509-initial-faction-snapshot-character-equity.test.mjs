@@ -3,6 +3,14 @@ import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 const snapshots = require('../.test-build/domain/factionSnapshotRules.js');
+function captureSnapshot(input) {
+  const worldCountries = input.worldCountries || [{
+    id: 'country:v509:snapshot-world', name: '初始势力快照测试世界', description: '',
+    factions: [input.faction], cities: [],
+  }];
+  return snapshots.createInitialFactionSnapshot({ ...input, worldCountries });
+}
+
 
 const member = {
   characterId: 'char_v509_member',
@@ -41,7 +49,7 @@ const faction = {
   },
 };
 
-const snapshot = snapshots.createInitialFactionSnapshot({
+const snapshot = captureSnapshot({
   faction,
   characters: [member, shareholder],
   capturedAtHours: 120,
@@ -69,7 +77,7 @@ assert.equal(
 assert.equal(remappedFaction.organizationStructure.equityHoldings[0].shareBasisPoints, 2_500);
 
 assert.throws(
-  () => snapshots.createInitialFactionSnapshot({
+  () => captureSnapshot({
     faction,
     characters: [member],
     capturedAtHours: 120,
@@ -79,7 +87,7 @@ assert.throws(
   'snapshot creation fails closed if an equity holder character is absent',
 );
 assert.throws(
-  () => snapshots.createInitialFactionSnapshot({
+  () => captureSnapshot({
     faction: { ...faction, members: [] },
     characters: [member, { ...shareholder, name: member.name }],
     capturedAtHours: 120,

@@ -1,10 +1,12 @@
-import type { Character, Faction } from '../types';
+import type { Character, Country, Faction } from '../types';
 import type { InitialFactionSnapshotV1 } from './v217ModelExtensions';
 import type { FactionRoleAssignment } from './factionIdentityRules';
 type SnapshotFactionRoleAssignment = FactionRoleAssignment;
 import { normalizeAbilityList } from './abilityCatalog';
 import { isTechniqueProgressionCategory } from './techniqueProgressionRules';
 import { resolveAndValidateTechniqueAbilityReference, validateTechniqueDefinitionRecord, type TechniqueDefinitionRecord } from './techniqueLibraryRules';
+import { validateFactionCohortWorldGraph } from './factionCohortRules';
+import { allWorldFactions } from './worldTerritory';
 
 export const INITIAL_FACTION_SNAPSHOT_LIBRARY_KEY = 'vnSimulatorInitialFactionSnapshots_v1';
 export const INITIAL_WORLD_TEMPLATE_LIBRARY_KEY = 'visualNovelSetupTemplateLibrary_v1';
@@ -27,11 +29,17 @@ function hash(value: unknown): string {
 }
 
 export function createInitialFactionSnapshot(input: {
-  faction: Faction; characters: readonly Character[]; capturedAtHours: number; capturedWorldVersion: number;
+  faction: Faction; characters: readonly Character[]; worldCountries: readonly Country[];
+  capturedAtHours: number; capturedWorldVersion: number;
   techniqueLibrary?: readonly TechniqueDefinitionRecord[];
 }): InitialFactionSnapshotV1 {
-  const { faction, characters } = input;
-  if (!faction?.id?.trim()) throw new Error('初始势力快照缺少稳定 FactionId。');
+  if (!input.faction?.id?.trim()) throw new Error('初始势力快照缺少稳定 FactionId。');
+  if (!Array.isArray(input.worldCountries)) throw new Error('初始势力快照缺少完整世界势力图谱。');
+  const cohortGraph = validateFactionCohortWorldGraph(input.worldCountries);
+  if (!cohortGraph.ok) throw new Error('初始势力 Cohort 图谱无效，快照未创建：' + cohortGraph.errors.join('；'));
+  const faction = allWorldFactions(input.worldCountries).find(row => row.id === input.faction.id);
+  if (!faction) throw new Error('初始势力 ' + input.faction.id + ' 不存在于当前世界，快照未创建。');
+  const characters = input.characters;
   if (!Number.isSafeInteger(input.capturedAtHours) || input.capturedAtHours < 0
     || !Number.isSafeInteger(input.capturedWorldVersion) || input.capturedWorldVersion < 0) throw new Error('初始势力快照的世界时间或版本无效。');
   const organizationStructure = (faction as Faction & { organizationStructure?: { equityHoldings?: unknown } }).organizationStructure;

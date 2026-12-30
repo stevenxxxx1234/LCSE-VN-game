@@ -213,7 +213,7 @@ const FactionScreen: React.FC<FactionScreenProps> = ({ onClose }) => {
                 target.admissionPolicy = target.admissionPolicy || createDefaultFactionAdmissionPolicy({ organizationType, factionName: target.name || '组织', tier: target.tier || 1, administrativeLevel: target.administrativeLevel || 3 });
                 target.jobOpenings = Array.isArray(target.jobOpenings) && target.jobOpenings.length ? target.jobOpenings
                     : createDefaultFactionJobOpenings({ idPrefix, organizationType, factionName: target.name || '组织', factionDescription: target.description || '', factionTier: target.tier || 1 });
-                const snapshot = createInitialFactionSnapshot({ faction: target as Faction, characters: getAllCharacters(),
+                const snapshot = createInitialFactionSnapshot({ faction: target as Faction, worldCountries: next, characters: getAllCharacters(),
                     capturedAtHours: useGameStore.getState().gameTimeInHours, capturedWorldVersion: useGameStore.getState().worldVersion || 0,
                     techniqueLibrary: useWorldStore.getState().techniqueLibrary || [] });
                 target.initialSnapshot = snapshot;

@@ -352,6 +352,7 @@ on:
       - tests/v442-territory-population-model.test.mjs
       - docs/engineering/PRE_V20_72_PRE07_TERRITORY_POPULATION_V442.md
       - docs/engineering/PRE_V20_72_PRE07_MEMBER_MILITARY_COHORT_MODELS_V441.md
+      - docs/engineering/PRE_V20_72_PRE07_COHORT_SNAPSHOT_INTEGRITY_V533.md
       - docs/engineering/PRE_V20_72_PRE07_TERRITORY_POLITICAL_IDENTITY_HANDOVER_V440.md
       - docs/engineering/PRE_V20_72_PRE07_TERRITORY_STATE_CLAIM_LIFECYCLE_V439.md
       - tests/v437-territorial-governance-charter-delegation.test.mjs
@@ -1005,7 +1006,7 @@ jobs:
       - name: Run RES-07-E PRE-09 physical Tool binding UI authority boundary
         run: npm run test:pre09-res07-tool-binding-ui
 
-      - name: Run V510 PRE-03 faction snapshot technique definition bundle
+      - name: Run V510 + PRE-07/V533 PRE-03 faction snapshot technique definition bundle
         run: npm run test:v510-faction-snapshot-technique-definition-bundle
 
       - name: Run V442 TerritoryPopulation demographics and profile validation
