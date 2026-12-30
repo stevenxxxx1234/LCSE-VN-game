@@ -20,6 +20,7 @@ on:
       - .github/workflows/prestage-browser-acceptance.yml
       - docs/engineering/PRE_V20_72_PRESTAGE_BROWSER_RECOVERY_E2E_B01.md
       - docs/engineering/PRE_V20_72_PRE07_COHORT_WORLD_WRITE_GATE_V535.md
+      - docs/engineering/PRE_V20_72_PRE04_SCENE_ARCHIVE_RECOVERY_V536.md
   workflow_dispatch:
 
 permissions:

@@ -91,11 +91,15 @@ try {
       { useStoryArchiveStore },
       { beginTurnTransaction },
       { flushPendingStorageWrites },
+      { resolveDualCultivationScenePlan },
+      { createTechniqueEffectProfile },
     ] = await Promise.all([
       import('/stores/useGameStore.ts'),
       import('/stores/useStoryArchiveStore.ts'),
       import('/services/turnTransaction.ts'),
       import('/services/persistentStorage.ts'),
+      import('/domain/dualCultivationSceneRules.ts'),
+      import('/domain/techniqueRules.ts'),
     ]);
 
     const beforeTime = useGameStore.getState().gameTimeInHours;
@@ -108,10 +112,50 @@ try {
     // browser crash after world-time and append-only archive writes but before commit.
     const transactionId = await beginTurnTransaction('story');
     const segmentId = 'browser-recovery-scene-' + transactionId;
+    const maleHeart = {
+      id: 'browser-v536-male-heart', name: '主角主修心法', category: 'technique', subCategory: '主修心法',
+      tier: 2, qualityTier: 3, proficiency: 50,
+      effectProfile: createTechniqueEffectProfile({ category: 'technique', subCategory: '主修心法', tier: 2, qualityTier: 3, proficiency: 50 }),
+    };
+    const femaleHeart = {
+      id: 'browser-v536-female-heart', name: '女性双修主心法', category: 'technique', subCategory: '主修心法',
+      tier: 2, qualityTier: 3, proficiency: 50, femaleOnly: true, femaleNpcOnly: true, dualCultivation: true,
+      effectProfile: createTechniqueEffectProfile({ category: 'technique', subCategory: '主修心法', tier: 2, qualityTier: 3, proficiency: 50, dualCultivation: true }),
+    };
+    const femaleAux = {
+      id: 'browser-v536-female-aux', name: '女性双修辅助功法', category: 'technique', subCategory: '辅助功法',
+      tier: 2, qualityTier: 3, proficiency: 50, femaleOnly: true, femaleNpcOnly: true, dualCultivation: true,
+      effectProfile: createTechniqueEffectProfile({ category: 'technique', subCategory: '辅助功法', tier: 2, qualityTier: 3, proficiency: 50, techniqueEffectKind: 'dualCultivation' }),
+    };
+    const makeCharacter = (characterId, name, gender, skills, cultivationEP, activeCultivationMethodId) => ({
+      characterId, name, gender, age: 20, ageInDays: 20 * 365, lifespanDays: 100 * 365,
+      description: '', height: '170', bodyType: '标准', location: { city: '测试城' },
+      personalityTraitsText: '', motivation: '', charm: 50, stats: [], attributes: [],
+      assets: { currency: 0 }, skills, professions: [],
+      combatStats: {
+        cultivationLevel: { tier: 1, subTier: 1 }, spirit: { tier: 1, subTier: 1 },
+        enlightenment: { tier: 1, subTier: 1 }, cultivationEP, spiritEP: 0,
+        cultivationAptitude: { tier: 3 }, spiritAptitude: { tier: 1 },
+      },
+      affinities: [], preferences: { text: '', isLocked: false }, relationships: [],
+      equipment: {}, isFollowed: true, activeCultivationMethodId,
+    });
+    const protagonist = makeCharacter('char_browser_v536_male_0001', '主角', '男性', [maleHeart], 2, maleHeart.id);
+    const femaleNpc = makeCharacter('char_browser_v536_female_0001', '女 NPC', '女性', [femaleHeart, femaleAux], 10, femaleHeart.id);
+    const scenePlan = resolveDualCultivationScenePlan({
+      protagonist,
+      participants: [{ characterId: femaleNpc.characterId, abilityIds: [femaleAux.id] }],
+      characters: [protagonist, femaleNpc],
+      durationHours: 24,
+      charmByCharacterId: { [protagonist.characterId]: 85, [femaleNpc.characterId]: 110 },
+    });
+    const dualCultivationScene = { schemaVersion: 1, ...scenePlan };
     useGameStore.setState({ gameTimeInHours: beforeTime + 24 });
     await useStoryArchiveStore.getState().appendSegments([{
       id: segmentId,
       story: 'PRE-STAGE browser interruption recovery fixture',
+      charactersInScene: [{ name: protagonist.name, gender: protagonist.gender }, { name: femaleNpc.name, gender: femaleNpc.gender }],
+      dualCultivationScene,
     }], {
       mode: 'story',
       worldTimeHours: beforeTime + 24,
@@ -128,6 +172,7 @@ try {
       afterCursor: useStoryArchiveStore.getState().cursor,
       transactionId,
       segmentId,
+      sceneSnapshotPersisted: useStoryArchiveStore.getState().segments.some(segment => segment.id === segmentId && segment.dualCultivationScene?.rulesetId === 'dual-cultivation-scene-v1' && segment.dualCultivationScene?.participants?.length === 1),
     };
   });
 
@@ -135,6 +180,8 @@ try {
     'the simulated uncommitted world-time mutation must be durable before reload');
   assert.equal(interrupted.afterCursor, interrupted.beforeCursor + 1,
     'the simulated archive append must be durable before reload');
+  assert.equal(interrupted.sceneSnapshotPersisted, true,
+    'the browser archive must durably store the server-authored PRE-04 scene snapshot before interruption');
 
   await page.reload({ waitUntil: 'domcontentloaded' });
   await waitForApplication(page);

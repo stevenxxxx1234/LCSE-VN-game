@@ -30,6 +30,10 @@ npx playwright install --with-deps chromium
 node tests/browser/prestage-turn-recovery.mjs
 ```
 
+## Shared PRE-04/V536 scene-archive assertion
+
+The interrupted archive segment now contains a real V1 scene snapshot produced by the production `resolveDualCultivationScenePlan` rule, with a male protagonist, one female NPC and the selected female-only dual-cultivation ability. The browser test confirms this snapshot is durably present before reload and removed together with the uncommitted segment when the TurnTransaction cursor is restored. This verifies archive rollback of PRE-04 scene metadata; it does not claim the full dialog UI or legacy-scene migration is closed.
+
 ## Shared PRE-07/V535 browser assertion
 
 The same real Chromium/IndexedDB harness also invokes the production `useWorldStore._internal_setCountries` boundary with a malformed Cohort graph and verifies fail-closed rejection without changing the live country graph or WorldStore version. The distinct V535 unit, Node guard and acceptance report are tracked in `PRE_V20_72_PRE07_COHORT_WORLD_WRITE_GATE_V535.md`; this does not expand B01's TurnTransaction/StoryArchive recovery claim.
