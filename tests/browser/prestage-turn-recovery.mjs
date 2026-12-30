@@ -516,6 +516,7 @@ try {
       return helper.mountDualCultivationSceneDispatchFixture();
     });
     let mockAiRequests = 0;
+    const mockAiRequestDetails = [];
     await scenePage.route('https://v542.mock/**', async route => {
       const request = route.request();
       const corsHeaders = {
@@ -529,6 +530,8 @@ try {
         return;
       }
       mockAiRequests += 1;
+      mockAiRequestDetails.push({ method: request.method(), url: request.url(), bodyLength: request.postData()?.length || 0 });
+      console.log('PRE-04/V542 mock provider request', mockAiRequestDetails[mockAiRequestDetails.length - 1]);
       const generated = {
         storySegment: {
           story: '主角与' + sceneFixture.eligibleFemaleName + '在静室中按既有心法完成一天的双修修炼，双方保持专注与协调。',
@@ -566,10 +569,36 @@ try {
         gameError: useGameStore.getState().error || null,
         errorSeen: (window).__v542ErrorSeen || null,
         dialogText: document.querySelector('#v537-dual-cultivation-dialog-root')?.textContent || '',
+        isLoading: useGameStore.getState().isLoading,
+        loadingMessage: useGameStore.getState().loadingMessage,
+        gameTimeInHours: useGameStore.getState().gameTimeInHours,
+        worldVersion: useGameStore.getState().worldVersion,
+        storyHistoryLength: useGameStore.getState().storyHistory.length,
+        lastStorySegment: useGameStore.getState().storyHistory.at(-1) || null,
+      };
+    });
+    const persistenceStatus = await scenePage.evaluate(async () => {
+      const [{ useStoryArchiveStore }, { useCharacterStore }, { useWorldStore }] = await Promise.all([
+        import('/stores/useStoryArchiveStore.ts'),
+        import('/stores/useCharacterStore.ts'),
+        import('/stores/useWorldStore.ts'),
+      ]);
+      const archive = useStoryArchiveStore.getState();
+      return {
+        archiveHydrated: archive.hydrated,
+        archiveCursor: archive.cursor,
+        archiveSegments: archive.segments.length,
+        pendingArchiveSegments: archive.pendingSegments.length,
+        characters: useCharacterStore.getState().getAllCharacters().map(character => ({
+          name: character.name,
+          cultivationEP: character.combatStats?.cultivationEP,
+        })),
+        countries: useWorldStore.getState().countries.length,
+        worldTickTasks: useWorldStore.getState().worldTickRuntime.tasks.length,
       };
     });
     assert.equal(dispatchStatus.dialogCancelled, true,
-      'valid dialog confirmation must complete production dispatch; diagnostic=' + JSON.stringify({ ...dispatchStatus, mockAiRequests }));
+      'valid dialog confirmation must complete production dispatch; diagnostic=' + JSON.stringify({ ...dispatchStatus, persistenceStatus, mockAiRequests, mockAiRequestDetails }));
     assert.ok(mockAiRequests >= 1, 'the production narrative provider must be invoked through the intercepted test endpoint');
     const sceneIds = {
       protagonistId: sceneFixture.protagonistId,
