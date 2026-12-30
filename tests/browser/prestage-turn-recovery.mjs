@@ -33,7 +33,7 @@ async function waitForServer() {
 async function waitForApplication(page) {
   await page.waitForFunction(() => {
     const text = document.body?.innerText || '';
-    return !text.includes('正在检查存档并恢复未完成的游戏操作...');
+    return text.trim().length > 0 && !text.includes('正在检查存档并恢复未完成的游戏操作...');
   }, null, { timeout: 60_000 });
   const blocked = await page.getByRole('alert').filter({ hasText: '存档恢复检查未通过，游戏已锁定' }).count();
   assert.equal(blocked, 0, 'browser startup must complete recovery rather than render the fail-closed recovery screen');
