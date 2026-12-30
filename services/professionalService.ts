@@ -134,6 +134,10 @@ export function validateProfessionSchedule(schedule: unknown): unknown {
   return { ...schedule as object, blocks: normalized };
 }
 
+function normalizePublicJobOpeningText(value: string, fieldName: string): string {
+  return assertWorldTextAllowed(value.trim(), fieldName);
+}
+
 function isValidInterviewSalaryQuoteForHire(
   quote: InterviewSalaryQuoteBoundV1 | undefined,
   opening: { id: string; annualSalary: number },
@@ -212,8 +216,8 @@ export async function hireCharacterToFaction(input: {
     // exact binding comparison. assertWorldTextAllowed applies NFKC (e.g. full-width
     // punctuation); comparing its normalized input to the raw stored opening would
     // reject a legitimate accepted offer even when every public field is unchanged.
-    const normalizedOpeningTitle = assertWorldTextAllowed(jobOpening.title.trim(), '公开招聘岗位名称');
-    const normalizedOpeningDescription = assertWorldTextAllowed(jobOpening.description.trim(), '公开招聘岗位说明');
+    const normalizedOpeningTitle = normalizePublicJobOpeningText(jobOpening.title, '公开招聘岗位名称');
+    const normalizedOpeningDescription = normalizePublicJobOpeningText(jobOpening.description, '公开招聘岗位说明');
     if (normalizedOpeningTitle !== name || normalizedOpeningDescription !== description || !salaryBindingValid
       || jobOpening.positionTier !== input.tier || jobOpening.requiredSkillCategory !== requiredSkillCategory
       || jobOpening.requiredSkillSubCategory !== requiredSkillSubCategory) throw new Error('岗位合同参数与公开招聘条件或已接受薪酬报价不一致。');
@@ -294,9 +298,12 @@ export async function hireCharacterToFaction(input: {
         : !!latestOpening && (input.interviewSalaryQuote
           ? isValidInterviewSalaryQuoteForHire(input.interviewSalaryQuote, latestOpening, input.annualSalary, input.jobOpeningId)
           : latestOpening.annualSalary === input.annualSalary);
+      const latestOpeningTextMatches = !!latestOpening
+        && normalizePublicJobOpeningText(latestOpening.title, '公开招聘岗位名称') === name
+        && normalizePublicJobOpeningText(latestOpening.description, '公开招聘岗位说明') === description;
       const openingInvalid = !!input.jobOpeningId && (!latestOpening || validateFactionJobOpening(latestOpening).length > 0
-        || !latestOpening.active || latestOpening.openingsRemaining <= 0 || latestOpening.title !== name
-        || latestOpening.description !== description || !latestSalaryBindingValid
+        || !latestOpening.active || latestOpening.openingsRemaining <= 0 || !latestOpeningTextMatches
+        || !latestSalaryBindingValid
         || latestOpening.positionTier !== input.tier || latestSkill?.tier < latestOpening.minimumSkillTier
         || latestOpening.requiredSkillCategory !== requiredSkillCategory
         || latestOpening.requiredSkillSubCategory !== requiredSkillSubCategory

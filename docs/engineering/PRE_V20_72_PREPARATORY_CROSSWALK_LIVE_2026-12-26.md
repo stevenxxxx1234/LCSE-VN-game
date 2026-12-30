@@ -589,6 +589,6 @@
 
 - V530-04 extends the existing V433 A/B/C integration test; no duplicate interview or hiring harness.
 - Run #1445 (`52658351778`) proved the real `professionalService.hireCharacterToFaction` was reached, but it rejected a legitimate accepted offer because submitted text had been NFKC-normalized while the stored public job description retained full-width punctuation.
-- The hire service now normalizes the authoritative opening title/description through the same content-policy function before exact comparison. The source fix does not relax text policy or any salary/skill/opening/grade/payroll constraint.
+- The hire service now normalizes the authoritative opening title/description through one shared content-policy helper in both initial preflight and final `beforeExecute` revalidation. The source fix does not relax text policy or any salary/skill/opening/grade/payroll constraint.
 - The test explicitly asserts that the fixture description exercises NFKC normalization, then checks the real active contract, accepted annual salary, single vacancy decrement, unchanged B-layer membership/enrollment, and no premature salary debit.
-- **Status: IMPLEMENTED / CI_PENDING.** Run #1445 is the failed pre-fix evidence; a new full PRE workflow is required before CI_VERIFIED.
+- **Status: IMPLEMENTED / CI_PENDING.** Runs #1445/#1446 identified the same NFKC false rejection in the initial and final revalidation stages respectively; both now use the shared normalizer. A new full PRE workflow is required before CI_VERIFIED.

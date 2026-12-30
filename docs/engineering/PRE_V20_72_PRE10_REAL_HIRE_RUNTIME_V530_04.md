@@ -14,7 +14,7 @@ The defect was in the hire service's final exact-text comparison. `assertWorldTe
 
 ## Change
 
-- `professionalService.hireCharacterToFaction` now validates and NFKC-normalizes the authoritative opening title and description through the same `assertWorldTextAllowed` boundary before comparing them with the already-normalized submitted contract fields.
+- `professionalService.hireCharacterToFaction` now validates and NFKC-normalizes the authoritative opening title and description through one shared helper in both the initial preflight and the authoritative `beforeExecute` revalidation. Both sides are compared in the same normalized representation; the latest readback cannot reintroduce the raw-text false rejection.
 - Salary quote, opening ID, base salary, accepted salary, skill category/subcategory, position tier, organization role/grade, payroll capacity and vacancy checks remain unchanged.
 - V433 now explicitly asserts that the fixture description changes under content-policy normalization, then runs the real hire path and verifies the resulting contract, vacancy decrement and independent membership/enrollment state.
 
