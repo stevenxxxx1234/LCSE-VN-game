@@ -365,7 +365,8 @@
     "test:v535-faction-cohort-world-store-write-gate": "node tests/prepare-test-build.mjs && npx tsc --target ES2022 --module commonjs --moduleResolution node --lib ES2022,DOM --strict --skipLibCheck --rootDir . --outDir .test-build domain/factionCohortRules.ts && node tests/v535-faction-cohort-world-store-write-gate.test.mjs",
     "test:v536-dual-cultivation-scene-archive-recovery": "node tests/v536-dual-cultivation-scene-archive-recovery.test.mjs",
     "test:v537-dual-cultivation-dialog-browser-ui": "node tests/v537-dual-cultivation-dialog-browser-ui.test.mjs",
-    "test:v538-dual-cultivation-scene-archive-readback": "node tests/v538-dual-cultivation-scene-archive-readback.test.mjs"
+    "test:v538-dual-cultivation-scene-archive-readback": "node tests/v538-dual-cultivation-scene-archive-readback.test.mjs",
+    "test:v541-game-command-runtime-registry-parity": "node tests/v541-game-command-runtime-registry-parity.test.mjs"
   },
   "dependencies": {
     "@google/genai": "^1.16.0",

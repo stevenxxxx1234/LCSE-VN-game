@@ -155,7 +155,9 @@ on:
       - tests/v346-npc-schedule-location-authority.test.mjs
       - tests/v492-profession-job-profile-candidate-eligibility.test.mjs
       - tests/v532-profession-uniqueness.test.mjs
+      - tests/v541-game-command-runtime-registry-parity.test.mjs
       - docs/engineering/PRE_V20_72_PRE09_PROFESSION_UNIQUENESS_V532.md
+      - docs/engineering/PRE_V20_72_CORE_GAME_COMMAND_RUNTIME_REGISTRY_PARITY_V541.md
       - tests/v532-profession-uniqueness-persistence.test.mjs
       - tests/v534-faction-cohort-save-undo.test.mjs
       - tests/v535-faction-cohort-world-store-write-gate.test.mjs
