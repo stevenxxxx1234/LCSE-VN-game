@@ -2765,7 +2765,9 @@ async function processNarrativeAction(prompt: string, isInteraction: boolean, op
     const repairFieldRoot = '剧情行动提交前完整响应';
     let lastNarrativeError: Error | null = null;
     for (let attempt = 1; attempt <= 5; attempt++) {
+        console.log('[PRE-04/V542 trace] narrative generation start');
         let candidate = await aiService.generateNextGameData(currentStoryTextHistory, prompt, protagonist, followedNPCs, storyDirectives, isNsfw, webSearchEnabled, aiConfig, targets, isInteraction, options.trackedGoal, options.hoursToAdvance, storyInteractionTargetChars, `${protocolPrefix}\n${repairContext}`);
+        console.log('[PRE-04/V542 trace] narrative generation done');
         if (repairBaseCandidate) {
             if (repairFieldPath) {
                 const singleFieldRepair = prepareSingleFieldTextRepair(repairBaseCandidate, candidate, repairFieldPath, repairFieldRoot);
@@ -2798,6 +2800,7 @@ async function processNarrativeAction(prompt: string, isInteraction: boolean, op
             continue;
         }
         const report = getStorySegmentDualModeReport(candidate.storySegment, isInteraction);
+        console.log('[PRE-04/V542 trace] narrative validators passed', { dualMode: report.result.step });
         if (!report.result.ok) {
             lastNarrativeError = new Error(`剧情行动文本未通过双模式规则校验（${report.result.step}）：${report.result.message}${report.result.hits?.length ? `；命中：${report.result.hits.join('、')}` : ''}`);
             repairBaseCandidate = candidate;
@@ -2855,12 +2858,16 @@ async function processNarrativeAction(prompt: string, isInteraction: boolean, op
     const sceneNames: string[] = [];
     for (const charInfo of validCharactersInScene) {
         const g = canonicalizeGender(charInfo.gender || inferGenderFromText(charInfo.name, (nextSegment?.story || validationResult?.sanitizedText || '')));
+        console.log('[PRE-04/V542 trace] ensure character start', charInfo.name);
         await _ensureCharacterExists(charInfo.name, g);
+        console.log('[PRE-04/V542 trace] ensure character done', charInfo.name);
         sceneNames.push(charInfo.name);
     }
     const pro = useCharacterStore.getState().getProtagonist();
     if (pro) sceneNames.push(pro.name);
+    console.log('[PRE-04/V542 trace] markCharactersAsMet start', sceneNames);
     await markCharactersAsMet(sceneNames);
+    console.log('[PRE-04/V542 trace] markCharactersAsMet done');
     // 将在场已关注角色登记进名称匹配的势力成员名单
     try {
         const followed = useCharacterStore.getState().getFollowedNPCs().map(c => c.name);
@@ -2952,6 +2959,7 @@ async function processNarrativeAction(prompt: string, isInteraction: boolean, op
         selectedTargetNames,
     );
     useStoryArchiveStore.getState().queuePendingSegment(segmentWithId, archivedParticipantIds, useGameStore.getState().gameTimeInHours);
+    console.log('[PRE-04/V542 trace] archive queued', { archivedParticipantIds, segmentId: segmentWithId.id });
     // Commit the narrative without waiting for optional TTS. Speech is generated
     // only after the authoritative game turn has committed, so a slow/failing
     // speech provider can never roll back already accepted story text.
