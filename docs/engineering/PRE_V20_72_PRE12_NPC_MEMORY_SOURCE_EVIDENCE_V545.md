@@ -36,7 +36,7 @@ The PRE-12 planning requirement is not satisfied by a bounded memory list alone:
 
 ## Acceptance status
 
-**IMPLEMENTED / CI_PENDING.** The targeted test is added but not yet wired into the full PRE workflow. The full PRE workflow run #1485 is still validating the preceding V544 fixture correction. Add the V545 test to the package test registry and PRE workflow, then require TypeScript, production build, the V545 test and the full PRE workflow to pass before closing this unit.
+**IMPLEMENTED / FULL_PRE_WORKFLOW_WIRED / LATEST_HEAD_CI_PENDING.** The V545 test is already registered in the `package.json` aggregate test sequence and the full PRE workflow's final existing regression matrix (`test:v545-npc-memory-source-evidence`); its test file and report are included in the workflow artifact. The current active HEAD is `b3d6ecfc8bc5dff1ec970f65cb899d71c2833f63c4465679f378c5f7bbd1b90f`; full PRE workflow Run #1494 (`52823917592`) is queued for this exact HEAD. Run #1485 (`52820927953`) is still executing the final existing technique/NPC/mode/persistence regression matrix on the earlier pre-V545 HEAD `ebc4a0b...`; it is not evidence for V545. TypeScript and production build must pass on the current HEAD, and the V545 step plus remaining regression/artifact steps must pass before marking this unit CI_ACCEPTED.
 
 ## Compatibility and invariants
 
