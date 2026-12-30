@@ -1,84 +1,67 @@
+import { findForbiddenFemaleDescriptionTerms, findForbiddenWorldTerms } from '../domain/worldContentPolicy';
+
 export interface ValidationResult {
     isValid: boolean;
     sanitizedText: string;
     errors: string[];
 }
 
-// Rule: Forbid '神' as a standalone entity, but allow in specific compound words.
-// (?<!...) is a negative lookbehind. It asserts that the preceding characters do not match the given pattern.
-// (?!...) is a negative lookahead. It asserts that the following characters do not match the given pattern.
-// This regex will match '神' unless it is preceded by '眼' or '精', or followed by '经' or '态'.
+// Keep the legacy standalone-"神" rule, while the canonical world policy owns
+// all non-human phrases and character-level global bans.
 const FORBIDDEN_GOD_REGEX = /(?<![眼精])神(?![经态])/g;
 
-// Rule: Forbid characters representing animals and non-human entities.
-// This list is curated from the user's rules. '神' is removed and handled by its specific regex.
-// Object/plant words are removed because the rule is about *metaphors*, not the words themselves.
-const FORBIDDEN_ENTITY_CHARS_REGEX = /[龙蛇马虎豹猿猫狗猪牛羊鼠狐狸妖魔鬼怪仙佛天使]/g;
-
-// Rule: Forbid specific metaphor-implying words when used for comparison, but allow them in common idioms.
-// The regex for '似' allows it within '相似' and '似曾相识'.
-const FORBIDDEN_METAPHOR_SIMILAR_REGEX = /(?<![相曾])似(?!曾)/g;
-const FORBIDDEN_METAPHOR_WORDS_REGEX = /(像|如|仿佛)/g;
-
-// Rule: Forbid specific descriptive words that are tied to non-human concepts.
-const FORBIDDEN_DESCRIPTIVE_WORDS: string[] = [
-    '妖艳',
-    '慵懒',
-    '魔鬼身材',
-    '天使容颜',
-    '缠',
-];
+// These two characters were historically included as fragments of the phrases
+// “狐狸” and “仙佛”. Preserve their legacy exclusion without treating the
+// unrelated characters in “天使” as globally forbidden (e.g. “一天”).
+const LEGACY_ENTITY_CHARS_REGEX = /[狸仙佛]/g;
+const FEMALE_CONTEXT_REGEX = /她|女人|女性|女子|少女|女修|女NPC|女角色/u;
 
 /**
- * Validates and actively sanitizes AI-generated text based on the user's strict rules.
- * Instead of relying on AI to retry, this function directly removes/replaces forbidden content.
- * @param text The raw text from the AI.
- * @returns A ValidationResult object containing the outcome and the purified text.
+ * Validates and actively sanitizes AI-generated narrative text.
+ *
+ * Global content checks are delegated to the same canonical policy used by
+ * structured payload validation. Female-only comparison/metaphor checks run
+ * only in female-context sentences; mode-specific target-name checks remain
+ * enforced by dualModeValidator at the authoritative narrative boundary.
  */
 export function validateAndSanitize(text: string): ValidationResult {
     const errors: string[] = [];
     let sanitizedText = text;
     const replacement = '[内容修正]';
 
-    // 1. Sanitize '神' in forbidden contexts.
+    const replaceHits = (hits: string[], message: (hit: string) => string) => {
+        for (const hit of [...new Set(hits)].sort((a, b) => b.length - a.length)) {
+            if (!sanitizedText.includes(hit)) continue;
+            errors.push(message(hit));
+            sanitizedText = sanitizedText.replaceAll(hit, replacement);
+        }
+    };
+
+    // 1. Preserve the established standalone deity-character rule.
     if (FORBIDDEN_GOD_REGEX.test(sanitizedText)) {
+        FORBIDDEN_GOD_REGEX.lastIndex = 0;
         errors.push("包含违禁词 '神' (在非 '眼神'/'精神'/'神态' 等允许的语境中)");
         sanitizedText = sanitizedText.replace(FORBIDDEN_GOD_REGEX, replacement);
     }
+    FORBIDDEN_GOD_REGEX.lastIndex = 0;
 
-    // 2. Sanitize forbidden animal/entity characters.
-    const entityMatch = sanitizedText.match(FORBIDDEN_ENTITY_CHARS_REGEX);
-    if (entityMatch) {
-        const uniqueChars = [...new Set(entityMatch)];
-        errors.push(`包含违禁实体字符: ${uniqueChars.join(', ')}`);
-        sanitizedText = sanitizedText.replace(FORBIDDEN_ENTITY_CHARS_REGEX, replacement);
-    }
+    // 2. Use the canonical global policy rather than a second, narrower and
+    // over-broad character set. This keeps “天使” prohibited without banning
+    // ordinary uses of “天” or “使”.
+    replaceHits(findForbiddenWorldTerms(sanitizedText), hit => `包含全局禁用内容：'${hit}'`);
+    replaceHits(sanitizedText.match(LEGACY_ENTITY_CHARS_REGEX) || [], hit => `包含历史禁用实体字：'${hit}'`);
 
-    // 3. Sanitize forbidden metaphor words.
-    // 3.1. Specific check for '似' to allow common idioms.
-    if (FORBIDDEN_METAPHOR_SIMILAR_REGEX.test(sanitizedText)) {
-        errors.push(`检测到潜在的违规比喻 (使用 '似')`);
-        sanitizedText = sanitizedText.replace(FORBIDDEN_METAPHOR_SIMILAR_REGEX, replacement);
-    }
-    // 3.2. General check for other common metaphor words.
-    const metaphorMatch = sanitizedText.match(FORBIDDEN_METAPHOR_WORDS_REGEX);
-    if (metaphorMatch) {
-        const uniqueWords = [...new Set(metaphorMatch)];
-        errors.push(`检测到潜在的违规比喻 (使用: ${uniqueWords.join(', ')})`);
-        sanitizedText = sanitizedText.replace(FORBIDDEN_METAPHOR_WORDS_REGEX, replacement);
-    }
-
-    // 4. Sanitize forbidden descriptive words.
-    for (const word of FORBIDDEN_DESCRIPTIVE_WORDS) {
-        if (sanitizedText.includes(word)) {
-            errors.push(`包含违禁描述词: '${word}'`);
-            sanitizedText = sanitizedText.replace(new RegExp(word, 'g'), replacement);
-        }
-    }
+    // 3. Comparison markers and female-description vocabulary are contextual.
+    // In particular, 例如/比如/如期/如实/如果/似乎/相似 are not comparisons.
+    const femaleSentences = sanitizedText
+        .split(/(?<=[。！？!?；;\\n])/u)
+        .filter(sentence => FEMALE_CONTEXT_REGEX.test(sentence));
+    const femaleHits = femaleSentences.flatMap(sentence => findForbiddenFemaleDescriptionTerms(sentence));
+    replaceHits(femaleHits, hit => `检测到女性描述禁用词或比喻：'${hit}'`);
 
     return {
         isValid: errors.length === 0,
-        sanitizedText: sanitizedText,
-        errors: [...new Set(errors)], // Return unique errors
+        sanitizedText,
+        errors: [...new Set(errors)],
     };
 }
