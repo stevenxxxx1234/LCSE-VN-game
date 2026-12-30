@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { assertGameCommandsDeclaredAndRegistered } from './game-command-registration-assertions.mjs';
 
 const preview = readFileSync(new URL('../services/playerJobInterviewCandidateService.ts', import.meta.url), 'utf8');
 const persistence = readFileSync(new URL('../services/factionAdmissionInterviewService.ts', import.meta.url), 'utf8');
@@ -29,34 +30,7 @@ assert.ok(persistence.includes('const playerInterview: FactionAdmissionPlayerInt
 assert.ok(persistence.includes('selectedCandidateIds: []'));
 assert.ok(persistence.includes('PLAYER_JOB_INTERVIEW_DRAFTS_READBACK_MISMATCH'));
 assert.ok(commands.includes("| 'faction.admission.interview.prepare'"));
-// GameCommandType is intentionally a pipe-delimited union while GAME_COMMAND_TYPES
-// is the runtime registry. Assert each interview command in both representations;
-// do not couple this persistence test to a legacy comma-separated formatting layout.
-const interviewCommands = [
-  'faction.admission.interview.prepare',
-  'faction.admission.interview.select',
-  'faction.admission.interview.materialize',
-  'faction.admission.interview.strategy.configure',
-  'faction.admission.interview.evaluate',
-  'faction.admission.interview.scene.commit',
-  'faction.admission.interview.result.record',
-  'faction.admission.interview.round.decision',
-  'faction.admission.interview.salary.accept',
-  'faction.cohort.member.materialize',
-];
-const unionStart = commands.indexOf('export type GameCommandType');
-const registryStart = commands.indexOf('export const GAME_COMMAND_TYPES');
-const unionEnd = commands.indexOf(';', unionStart);
-const registryOpen = commands.indexOf('[', registryStart);
-const registryEnd = commands.indexOf('];', registryOpen);
-const commandUnion = unionStart >= 0 && unionEnd > unionStart ? commands.slice(unionStart, unionEnd) : '';
-const commandRegistry = registryStart >= 0 && registryEnd > registryOpen ? commands.slice(registryOpen + 1, registryEnd) : '';
-assert.ok(commandUnion, 'GameCommandType union must be discoverable');
-assert.ok(commandRegistry, 'GAME_COMMAND_TYPES runtime registry must be discoverable');
-for (const command of interviewCommands) {
-  assert.ok(commandUnion.includes(`| '${command}'`), `interview command missing from GameCommandType: ${command}`);
-  assert.ok(commandRegistry.includes(`'${command}'`), `interview command missing from GAME_COMMAND_TYPES: ${command}`);
-}
+assertGameCommandsDeclaredAndRegistered(commands, ["faction.admission.interview.prepare","faction.admission.interview.select","faction.admission.interview.materialize","faction.admission.interview.strategy.configure","faction.admission.interview.evaluate","faction.admission.interview.scene.commit","faction.admission.interview.result.record","faction.admission.interview.round.decision","faction.admission.interview.salary.accept","faction.cohort.member.materialize"]);
 assert.ok(persistence.includes('_internal_setCountries(nextCountries)'));
 assert.ok(admission.includes('structuredClone(record.playerInterview)'));
 assert.ok(preview.includes('export async function preparePlayerJobInterviewerCharacterDrafts('));

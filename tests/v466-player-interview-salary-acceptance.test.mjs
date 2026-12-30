@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
+import { assertGameCommandsDeclaredAndRegistered } from './game-command-registration-assertions.mjs';
 
 const require = createRequire(import.meta.url);
 const { createPlayerInterviewSalaryAcceptanceV1: create } =
@@ -82,5 +83,5 @@ assert.ok(hire.includes('latestSalaryBindingValid'));
 assert.ok(hire.includes('latestOpening.annualSalary === input.annualSalary'));
 assert.ok(panel.includes('确认接受全部薪酬报价'));
 assert.ok(panel.includes('acceptPlayerInterviewSalaryQuoteForAdmission'));
-assert.ok(command.includes("'faction.admission.interview.salary.accept'"));
+assertGameCommandsDeclaredAndRegistered(command, ["faction.admission.interview.salary.accept"]);
 console.log('V466 applicant-accepted final-round/job salary receipt and authorized C-layer hire binding — PASS');

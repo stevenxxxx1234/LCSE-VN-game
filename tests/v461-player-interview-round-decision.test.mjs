@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { assertGameCommandsDeclaredAndRegistered } from './game-command-registration-assertions.mjs';
 
 const domain=readFileSync(new URL('../domain/factionAdmissionRules.ts',import.meta.url),'utf8');
 const service=readFileSync(new URL('../services/factionAdmissionInterviewService.ts',import.meta.url),'utf8');
@@ -31,6 +32,5 @@ assert.ok(panel.includes('第七轮仍未达到面试通过阈值'));
 assert.ok(panel.includes('C 层授权审核决定'));
 assert.ok(panel.includes('roundProgress.nextRoundNumber'));
 assert.ok(panel.includes('&& roundProgress.rounds[roundProgress.rounds.length - 1]?.result'));
-assert.ok(command.includes("| 'faction.admission.interview.round.decision'"));
-assert.ok(command.includes("'faction.admission.interview.result.record', 'faction.admission.interview.round.decision', 'faction.cohort.member.materialize'"));
+assertGameCommandsDeclaredAndRegistered(command, ["faction.admission.interview.result.record","faction.admission.interview.round.decision","faction.cohort.member.materialize"]);
 console.log('V461 persisted interview round continue/finish state machine, seven-round terminal failure, idempotent decision audit and no-hire/no-settlement boundary — PASS');

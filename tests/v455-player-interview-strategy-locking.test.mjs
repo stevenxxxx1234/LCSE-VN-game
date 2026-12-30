@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { assertGameCommandsDeclaredAndRegistered } from './game-command-registration-assertions.mjs';
 
 const domain = readFileSync(new URL('../domain/factionAdmissionRules.ts', import.meta.url), 'utf8');
 const service = readFileSync(new URL('../services/factionAdmissionInterviewService.ts', import.meta.url), 'utf8');
@@ -44,7 +45,7 @@ assert.ok(panel.includes('锁定资金分支'));
 assert.ok(panel.includes('锁定情爱交互分支'));
 assert.ok(panel.includes('锁定总策略'));
 assert.ok(panel.includes('情爱交互模式'));
-assert.ok(commands.includes("'faction.admission.interview.strategy.configure'"));
+assertGameCommandsDeclaredAndRegistered(commands, ["faction.admission.interview.strategy.configure"]);
 assert.ok(ownership.includes('export function validateUniqueItemOwnership('));
 assert.ok(inventoryStore.includes("name: SAVE_GAME_KEY"));
 assert.ok(tx.includes('world: {'));

@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { assertGameCommandsDeclaredAndRegistered } from './game-command-registration-assertions.mjs';
 
 const interviewService = readFileSync(new URL('../services/factionAdmissionInterviewService.ts', import.meta.url), 'utf8');
 const commands = readFileSync(new URL('../domain/gameCommand.ts', import.meta.url), 'utf8');
 const admissionRules = readFileSync(new URL('../domain/factionAdmissionRules.ts', import.meta.url), 'utf8');
 const candidateRules = readFileSync(new URL('../domain/playerJobInterviewRules.ts', import.meta.url), 'utf8');
 
-assert.ok(commands.includes("| 'faction.admission.interview.select'"));
-assert.ok(commands.includes("'faction.admission.interview.prepare', 'faction.admission.interview.select'"));
+assertGameCommandsDeclaredAndRegistered(commands, ["faction.admission.interview.prepare","faction.admission.interview.select"]);
 assert.ok(admissionRules.includes("'candidate-drafts-ready' | 'interviewers-selected'"));
 assert.ok(admissionRules.includes('revision: number;'));
 assert.ok(interviewService.includes('export async function selectPlayerJobInterviewersForAdmission('));

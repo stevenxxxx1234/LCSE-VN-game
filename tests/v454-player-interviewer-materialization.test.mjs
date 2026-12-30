@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { assertGameCommandsDeclaredAndRegistered } from './game-command-registration-assertions.mjs';
 const service=readFileSync(new URL('../services/factionAdmissionInterviewService.ts',import.meta.url),'utf8');
 const preview=readFileSync(new URL('../services/playerJobInterviewCandidateService.ts',import.meta.url),'utf8');
 const panel=readFileSync(new URL('../components/FactionAdmissionInterviewPanel.tsx',import.meta.url),'utf8');
@@ -8,8 +9,7 @@ const commands=readFileSync(new URL('../domain/gameCommand.ts',import.meta.url),
 const characters=readFileSync(new URL('../stores/useCharacterStore.ts',import.meta.url),'utf8');
 const tx=readFileSync(new URL('../services/turnTransaction.ts',import.meta.url),'utf8');
 const identity=readFileSync(new URL('../domain/characterIdentityRules.ts',import.meta.url),'utf8');
-assert.ok(commands.includes("| 'faction.admission.interview.materialize'"));
-assert.ok(commands.includes("'faction.admission.interview.prepare', 'faction.admission.interview.select', 'faction.admission.interview.materialize'"));
+assertGameCommandsDeclaredAndRegistered(commands, ["faction.admission.interview.prepare","faction.admission.interview.select","faction.admission.interview.materialize"]);
 assert.ok(domain.includes('materializedCharacterId?: string'));
 assert.ok(domain.includes("'interviewers-materialized'"));
 assert.ok(domain.includes('materializedAtWorldHours?: number'));
