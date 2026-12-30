@@ -593,28 +593,32 @@ try {
     await sceneDialog.locator('input[type="number"]').fill('1');
     await sceneDialog.locator('select').selectOption('days');
     await sceneDialog.getByRole('button', { name: '确认并开始双修' }).click();
-    await scenePage.waitForFunction(async () => {
-      const { useGameStore } = await import('/stores/useGameStore.ts');
-      const error = useGameStore.getState().error;
-      if (error) (window).__v542ErrorSeen = error;
-      return window.__v537DialogCancelled === true || !useGameStore.getState().isLoading;
-    }, null, { timeout: 120_000 });
-    const dispatchStatus = await scenePage.evaluate(async () => {
-      const { useGameStore } = await import('/stores/useGameStore.ts');
-      return {
-        dialogCancelled: window.__v537DialogCancelled === true,
-        dialogPresent: Boolean(document.querySelector('#v537-dual-cultivation-dialog-root')),
-        gameError: useGameStore.getState().error || null,
-        errorSeen: (window).__v542ErrorSeen || null,
-        dialogText: document.querySelector('#v537-dual-cultivation-dialog-root')?.textContent || '',
-        isLoading: useGameStore.getState().isLoading,
-        loadingMessage: useGameStore.getState().loadingMessage,
-        gameTimeInHours: useGameStore.getState().gameTimeInHours,
-        worldVersion: useGameStore.getState().worldVersion,
-        storyHistoryLength: useGameStore.getState().storyHistory.length,
-        lastStorySegment: useGameStore.getState().storyHistory.at(-1) || null,
-      };
-    });
+    let dispatchStatus;
+    const dispatchDeadline = Date.now() + 120_000;
+    do {
+      // Poll through page.evaluate so the test reads the app's main-world Zustand
+      // store and fixture globals, not a separate waitForFunction execution realm.
+      dispatchStatus = await scenePage.evaluate(async () => {
+        const { useGameStore } = await import('/stores/useGameStore.ts');
+        const error = useGameStore.getState().error;
+        if (error) (window).__v542ErrorSeen = error;
+        return {
+          dialogCancelled: window.__v537DialogCancelled === true,
+          dialogPresent: Boolean(document.querySelector('#v537-dual-cultivation-dialog-root')),
+          gameError: useGameStore.getState().error || null,
+          errorSeen: (window).__v542ErrorSeen || null,
+          dialogText: document.querySelector('#v537-dual-cultivation-dialog-root')?.textContent || '',
+          isLoading: useGameStore.getState().isLoading,
+          loadingMessage: useGameStore.getState().loadingMessage,
+          gameTimeInHours: useGameStore.getState().gameTimeInHours,
+          worldVersion: useGameStore.getState().worldVersion,
+          storyHistoryLength: useGameStore.getState().storyHistory.length,
+          lastStorySegment: useGameStore.getState().storyHistory.at(-1) || null,
+        };
+      });
+      if (dispatchStatus.dialogCancelled || !dispatchStatus.isLoading) break;
+      await delay(250);
+    } while (Date.now() < dispatchDeadline);
     const persistenceStatus = await scenePage.evaluate(async () => {
       const [{ useStoryArchiveStore }, { useCharacterStore }, { useWorldStore }] = await Promise.all([
         import('/stores/useStoryArchiveStore.ts'),
