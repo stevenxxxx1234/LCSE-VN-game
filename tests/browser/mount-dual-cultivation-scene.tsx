@@ -107,10 +107,10 @@ export function mountDualCultivationSceneDispatchFixture() {
       temperature: 0,
     },
   });
-  const protagonist = fixtureCharacters[0];
-  const eligibleFemale = fixtureCharacters[1];
-  const maleNpc = fixtureCharacters[2];
-  const ordinaryFemale = fixtureCharacters[3];
+  const protagonist = fixtureCharacters[0] as any;
+  const eligibleFemale = fixtureCharacters[1] as any;
+  const maleNpc = fixtureCharacters[2] as any;
+  const ordinaryFemale = fixtureCharacters[3] as any;
   const archive = useStoryArchiveStore.getState();
   return {
     ...base,
