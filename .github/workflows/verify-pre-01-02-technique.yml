@@ -55,6 +55,8 @@ on:
       - tests/v523-profession-qualification-credential-issuance-ui.test.mjs
       - tests/v524-profession-course-offering-ui.test.mjs
       - .github/workflows/verify-pre-01-02-technique.yml
+      - services/validatorService.ts
+      - tests/v543-legacy-validator-context-precision.test.mjs
       - docs/engineering/PRE_V20_72_PRE04_DUAL_CULTIVATION_SCENE_RULESET_V1_V496.md
       - services/actionHandler.ts
       - domain/generatedNpcTechniqueRules.ts
