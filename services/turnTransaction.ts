@@ -544,6 +544,10 @@ export async function beginTurnTransaction(
 }
 
 
+export function getActiveTurnTransactionId(): string | null {
+    return activeTransactionId;
+}
+
 export function assertActiveTurnTransaction(id: string): void {
     const snapshot = useTurnHistoryStore.getState().snapshots.find(item => item.id === id);
     if (!snapshot || snapshot.status !== 'pending' || activeTransactionId !== id) {
