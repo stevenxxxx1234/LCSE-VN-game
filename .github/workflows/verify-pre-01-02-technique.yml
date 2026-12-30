@@ -131,6 +131,8 @@ on:
       - tests/v365-npc-employer-review-runtime.test.mjs
       - services/characterLifecycle.ts
       - domain/npcWorkRules.ts
+      - domain/v214ModelExtensions.ts
+      - domain/v216ModelExtensions.ts
       - domain/worldScheduler.ts
       - domain/spatialBindingRules.ts
       - domain/domainEvent.ts
