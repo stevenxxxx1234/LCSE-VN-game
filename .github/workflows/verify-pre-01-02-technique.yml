@@ -420,7 +420,8 @@ concurrency:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    # The ordered PRE-01..PRE-12 regression matrix exceeds one hour; keep the complete gate in one uninterrupted run.
+    timeout-minutes: 120
     steps:
       - name: Checkout triggering commit and immutable R1 parent
         shell: bash
