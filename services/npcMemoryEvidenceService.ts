@@ -11,6 +11,7 @@ export async function resolveNpcMemoryEvidence(characterId: string, memoryId: st
     throw new Error('NPC 记忆证据查询身份无效。');
   }
   const safeLimit = Number.isFinite(limit) ? Math.max(1, Math.min(500, Math.floor(limit))) : 100;
+  if (!useCharacterStore.persist.hasHydrated()) await useCharacterStore.persist.rehydrate();
   const characters = useCharacterStore.getState().getAllCharacters()
     .filter(character => character.characterId === characterId);
   if (characters.length !== 1) throw new Error('NPC 记忆证据查询角色身份不存在或不唯一。');
