@@ -21,7 +21,7 @@ The PRE-04, PRE-10, PRE-11 and PRE-12 acceptance crosswalk still requires a real
 
 ## Reproduction
 
-CI installs the pinned Playwright runtime transiently (without changing the application dependency lock) and runs:
+CI uses Ubuntu 24.04 (supported by the pinned Playwright 1.55.0 browser runtime) and installs the Playwright runtime transiently (without changing the application dependency lock) and runs:
 
 ```sh
 npm install --no-audit --no-fund --package-lock=false
