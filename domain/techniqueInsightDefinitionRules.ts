@@ -17,7 +17,7 @@ export interface InsightTechniqueDefinitionContext {
   learnedAtWorldHours: number;
   definitionId?: string;
   definitionVersion?: number;
-  source?: 'insight' | 'book';
+  source?: 'insight' | 'book' | 'world';
   createdBy?: string;
 }
 
@@ -108,7 +108,11 @@ export function buildInsightTechniqueDefinition(
     femaleOnly: ability.femaleOnly === true,
     dualCultivation: ability.dualCultivation === true,
     femaleNpcOnly: ability.femaleNpcOnly === true,
+    minimumCultivationTier: ability.minimumCultivationTier,
+    minimumEnlightenmentTier: ability.minimumEnlightenmentTier,
     minimumAptitudeTier: ability.minimumAptitudeTier,
+    requiredProfessionCategory: ability.requiredProfessionCategory,
+    minimumProfessionTier: ability.minimumProfessionTier,
     elementalAffinity: ability.elementalAffinity,
     damageMode,
     combatChannel: isActiveCombat ? combatChannel as TechniqueDefinitionRecord['combatChannel'] : undefined,
