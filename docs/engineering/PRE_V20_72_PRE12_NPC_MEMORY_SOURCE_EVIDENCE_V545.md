@@ -44,3 +44,11 @@ The PRE-12 planning requirement is not satisfied by a bounded memory list alone:
 - New WorldTick-generated memories fail closed if no active TurnTransaction exists.
 - Source transaction references are causal/audit links; they do not claim that every narrative sentence is proven by the transaction.
 - Evidence retrieval is on-demand and bounded (maximum 500 archive entries); NPC profiles continue to store only structured memory plus the transaction reference.
+
+
+## V545 test-runner correction (2026-12-31)
+
+- The first active-branch full PRE run exposed a second, independent harness issue: the V545 test imports compiled CommonJS modules from `.test-build/domain/`, but its npm script invoked the test directly without preparing or compiling those modules. This caused a missing `npcMemoryEvidenceRules.js` failure despite the production source being present.
+- Commit `208e104` makes the existing V545 test script self-contained: it prepares the isolated test build, compiles `domain/npcAgentRules.ts` and `domain/npcMemoryEvidenceRules.ts` (including their TypeScript dependency closure) with `--noEmitOnError`, then runs the existing regression test. No production code, memory semantics, archive behavior, or world rules changed.
+- The change is committed to the active branch and triggered new full-PRE and browser/IndexedDB workflows at commit `208e104dde4c1465beff2e26ace5ea9e72d6aee8a8e7f43171c99e8175d3faa9` (runs `52848076168` and `52848076298`). The earlier run on `c47a518...` does not include this fix and must not be used as acceptance evidence for it.
+- **Status: TEST_RUNNER_FIXED / TARGETED_AND_FULL_CI_PENDING.** Do not mark PRE-12/V545 CI_ACCEPTED until the new run passes the focused V545 gate and all later workflow gates.
