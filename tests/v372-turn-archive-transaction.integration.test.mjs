@@ -37,6 +37,15 @@ try {
   Module._load = originalCruiseDependencyLoad;
 }
 const { planStoryCruiseTickSlices, executeStoryCruiseTickPlan } = cruiseRulesModule.exports;
+const uniquenessRulesPath = path.resolve('domain/professionUniquenessRules.ts');
+const uniquenessRulesCompiled = ts.transpileModule(fs.readFileSync(uniquenessRulesPath, 'utf8'), {
+  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true },
+}).outputText;
+const uniquenessRulesModule = new Module(uniquenessRulesPath);
+uniquenessRulesModule.filename = uniquenessRulesPath;
+uniquenessRulesModule.paths = Module._nodeModulePaths(path.dirname(uniquenessRulesPath));
+uniquenessRulesModule._compile(uniquenessRulesCompiled, uniquenessRulesPath);
+
 const id = 'char_12345678';
 const protagonist = { characterId: id, name: '主角', portraitUrl: null, fullBodyPortraitUrl: null };
 const ecsState = {
@@ -104,6 +113,7 @@ let ecsCurrent = structuredClone(ecsState);
 let failAuthoritativeCharacterId = null;
 const characterWriteCalls = [];
 
+let professionDefinitions = [];
 const stubs = {
   '../domain/factionOrganizationStructureRules': {
     validateFactionOrganizationReferenceClosure: () => ({ ok: true, errors: [], factionCount: 0, structureCount: 0 }),
@@ -123,10 +133,11 @@ const stubs = {
   },
   '../domain/professionJobProfileRules': { resolveProfessionDefinitionSnapshotForJobProfileV1: () => null },
   '../domain/professionCareerCourseReferenceClosure': { validateProfessionCareerCourseReferenceClosureV1: () => ({ ok: true, errors: [] }) },
+  '../domain/professionUniquenessRules': uniquenessRulesModule.exports,
   '../domain/professionDefinitionLibrary': {
     createEmptyProfessionDefinitionLibraryStateV1: () => ({ schemaVersion: 1, revision: 0, records: [] }),
     validateProfessionDefinitionLibraryStateV1: () => [],
-    resolveCurrentProfessionDefinitionCatalogV1: () => [],
+    resolveCurrentProfessionDefinitionCatalogV1: () => professionDefinitions,
   },
   '../domain/professionQualificationLibrary': {
     createEmptyProfessionQualificationLibraryStateV1: () => ({ schemaVersion: 1, revision: 0, records: [] }),
@@ -539,6 +550,39 @@ try {
     'retrying the corrected checkpoint restores the exact canonical ECS image');
   assert.equal(hasActiveTurnTransaction(), false,
     'successful retry releases the retained Undo recovery lock');
+
+  // PRE-09/V532-02: every authoritative TurnTransaction commit checks the
+  // world-unique profession/ability invariant before append-only archive side effects.
+  const uniqueProfessionDefinition = {
+    id: 'profession.v532.world-unique',
+    displayName: '唯一职业',
+    uniquenessPolicy: {
+      scope: 'world-unique',
+      uniqueKey: 'profession.v532.world-unique',
+      uniqueAbilityDefinitionIds: ['ability.v532.world-unique'],
+    },
+  };
+  professionDefinitions = [uniqueProfessionDefinition];
+  const beforeUniqueProfessionEcs = structuredClone(ecsCurrent);
+  const uniqueProfessionTransaction = await beginTurnTransaction('story');
+  ecsCurrent[id].components.character.skills = [{ id: 'ability.v532.world-unique' }];
+  const duplicateOwnerId = 'char_v532_othernpc0001';
+  ecsCurrent[duplicateOwnerId] = {
+    id: duplicateOwnerId,
+    components: { character: {
+      characterId: duplicateOwnerId, name: '唯一能力重复者',
+      skills: [{ id: 'ability.v532.world-unique' }], professions: [],
+    } },
+  };
+  await assert.rejects(
+    commitTurnTransaction(uniqueProfessionTransaction),
+    /PROFESSION_UNIQUENESS_WORLD_UNIQUE_MULTIPLE_OWNERS/u,
+    'transaction commit must reject duplicate world-unique ability ownership',
+  );
+  await rollbackTurnTransaction(uniqueProfessionTransaction);
+  assert.deepEqual(ecsCurrent, beforeUniqueProfessionEcs,
+    'failed uniqueness postcondition must roll back every Character write before the next turn');
+  professionDefinitions = [];
 
   console.log('PRE-04/V504 dual-cultivation settlement: authoritative per-Character writes, stable child keys, EP readback and second-participant failure rollback — PASS.');
   console.log('PRE-11/V503 cruise transaction recovery: failed second daily Tick stops the plan and restores world time, Tick state, GameStore, archive cursor, pending scenes and transaction lock.');

@@ -20,6 +20,7 @@ import {
     validateProfessionBookItemBindingStateV1,
 } from '../domain/professionBookItemBindingRules';
 import { validateProfessionCareerCourseReferenceClosureV1 } from '../domain/professionCareerCourseReferenceClosure';
+import { validateProfessionUniquenessAcrossWorldV1 } from '../domain/professionUniquenessRules';
 import {
     createEmptyProfessionDefinitionLibraryStateV1, validateProfessionDefinitionLibraryStateV1,
     resolveCurrentProfessionDefinitionCatalogV1,
@@ -384,6 +385,14 @@ async function applySnapshot(snapshot: GameTurnSnapshot, reloadPortraits = true)
     if (snapshot.characters.protagonistId && !protagonistCharacter) {
         throw new Error('回退快照缺少主角实体，已拒绝恢复');
     }
+    const restoredUniqueness = validateProfessionUniquenessAcrossWorldV1({
+        definitions: resolveCurrentProfessionDefinitionCatalogV1(restoredProfessionDefinitionLibrary, { includeRetired: true }),
+        characters: normalizedSnapshotCharacters,
+        protagonistCharacterId: protagonistCharacter?.characterId,
+    });
+    if (!restoredUniqueness.ok) {
+        throw new Error('回合快照职业唯一性恢复校验失败：' + restoredUniqueness.errors.join('|'));
+    }
     const migratedInventories = migrateCharacterInventoryOwnerKeys(
         cloneSerializable(snapshot.characterInventories?.inventories || {}, 'character-inventories'),
         normalizedSnapshotCharacters,
@@ -541,6 +550,19 @@ export async function commitTurnTransaction(id: string): Promise<void> {
     const snapshot = useTurnHistoryStore.getState().snapshots.find(item => item.id === id);
     if (!snapshot || snapshot.status !== 'pending' || activeTransactionId !== id) {
         throw new Error('游戏回合快照不存在或不再处于待提交状态');
+    }
+
+    // Unique profession/ability ownership is a world invariant, not a UI-only
+    // hiring rule. Check it after all nested writes and before any commit side effect.
+    const currentCharacterState = useCharacterStore.getState();
+    const uniqueness = validateProfessionUniquenessAcrossWorldV1({
+        definitions: resolveCurrentProfessionDefinitionCatalogV1(
+            useWorldStore.getState().professionDefinitionLibrary, { includeRetired: true }),
+        characters: currentCharacterState.getAllCharacters(),
+        protagonistCharacterId: currentCharacterState.protagonistId,
+    });
+    if (!uniqueness.ok) {
+        throw new Error('职业唯一性事务提交校验失败：' + uniqueness.errors.join('|'));
     }
 
     // The append-only transcript repository stores only page metadata/cache in RAM.

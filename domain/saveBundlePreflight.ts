@@ -10,6 +10,8 @@ import { validateFactionOrganizationReferenceClosure } from './factionOrganizati
 import { validateWorldTickRuntimeState } from './worldTickRuntime';
 import { createEmptyProfessionCourseOfferingStateV1 } from './professionCourseOfferingRuntime';
 import { validateProfessionCareerCourseReferenceClosureV1 } from './professionCareerCourseReferenceClosure';
+import { resolveCurrentProfessionDefinitionCatalogV1 } from './professionDefinitionLibrary';
+import { validateProfessionUniquenessAcrossWorldV1 } from './professionUniquenessRules';
 
 function isRecord(value: unknown): value is Record<string, any> {
   return !!value && typeof value === 'object' && !Array.isArray(value);
@@ -94,6 +96,9 @@ function preflightOwnershipGraph(input: {
       characterId,
       name: sourceCharacter.name,
       equipment: (sourceCharacter.equipment || {}) as ItemOwnerCharacter['equipment'],
+      skills: sourceCharacter.skills,
+      abilities: sourceCharacter.abilities,
+      professions: sourceCharacter.professions,
       professionCareerProgressions: sourceCharacter.professionCareerProgressions,
       professionCourseCompletionReceipts: sourceCharacter.professionCourseCompletionReceipts,
     });
@@ -129,6 +134,7 @@ function preflightOwnershipGraph(input: {
     migratedOwnerKeys: migrated.migratedKeys,
     characters: characters.map(character => ({
       characterId: character.characterId, name: character.name,
+      skills: character.skills, abilities: character.abilities, professions: character.professions,
       professionCareerProgressions: character.professionCareerProgressions,
       professionCourseCompletionReceipts: character.professionCourseCompletionReceipts,
     })),
@@ -167,6 +173,13 @@ function preflightMainSave(data: Record<string, string | null>): void {
     systemInventory: systemInventoryEnvelope?.state.inventory ?? [],
     label: '完整存档',
   });
+
+  const uniqueness = validateProfessionUniquenessAcrossWorldV1({
+    definitions: resolveCurrentProfessionDefinitionCatalogV1(worldEnvelope?.state.professionDefinitionLibrary, { includeRetired: true }),
+    characters: result.characters,
+    protagonistCharacterId: result.protagonistId,
+  });
+  if (!uniqueness.ok) throw new Error('完整存档职业唯一性预检失败：' + uniqueness.errors.join('|'));
 
   const careerCourseClosure = validateProfessionCareerCourseReferenceClosureV1({
     characters: result.characters,
@@ -263,6 +276,15 @@ function preflightTurnHistory(data: Record<string, string | null>): void {
       systemInventory: snapshot.systemInventory?.inventory ?? [],
       label: `回合快照“${snapshot.id}”`,
     });
+    const uniqueness = validateProfessionUniquenessAcrossWorldV1({
+      definitions: resolveCurrentProfessionDefinitionCatalogV1(
+        snapshot.world.professionDefinitionLibrary ?? worldEnvelope?.state.professionDefinitionLibrary, { includeRetired: true }),
+      characters: ownership.characters,
+      protagonistCharacterId: ownership.protagonistId,
+    });
+    if (!uniqueness.ok) {
+      throw new Error(`回合快照“${snapshot.id}”职业唯一性预检失败：` + uniqueness.errors.join('|'));
+    }
     const careerCourseClosure = validateProfessionCareerCourseReferenceClosureV1({
       characters: ownership.characters,
       professionDefinitionLibrary: worldEnvelope?.state.professionDefinitionLibrary,

@@ -2,8 +2,10 @@ import type { Country, GamePhase, Goal, Item, StorySegment, WorldEvent, EroticSt
 import type { LcseRuntimeSnapshot } from '../domain/lcse/persistence';
 import { validateLcseRuntimeSnapshot } from '../domain/lcse/persistence';
 import { validateFemaleOnlyEquipmentSlotShape } from '../domain/characterEquipmentSlotRules';
+import { createLegacyCharacterId } from '../domain/characterIdentity';
 import { validateWorldTickRuntimeState, type WorldTickRuntimeState } from '../domain/worldTickRuntime';
 import { validateTechniqueDefinitionRecord, type TechniqueDefinitionRecord } from '../domain/techniqueLibraryRules';
+import { validateProfessionUniquenessAcrossWorldV1 } from '../domain/professionUniquenessRules';
 import { validateTechniqueTemplateExampleRecord, type TechniqueTemplateExampleRecord } from '../domain/techniqueTemplateExamples';
 import type { ProfessionCourseOfferingStateV1 } from '../domain/professionCourseOfferingRuntime';
 import {
@@ -229,6 +231,32 @@ export function validateTurnSnapshotShape(value: unknown): value is GameTurnSnap
             professionToolLibrary: toolLibrary,
             professionJobProfileLibrary: jobProfileLibrary,
         }).length > 0) return false;
+
+        const snapshotCharacterEntries = Object.entries(characters.ecsState as Record<string, any>);
+        const snapshotCharacterRows = snapshotCharacterEntries.map(([entityKey, entity]) => {
+            const character = entity?.components?.character as Record<string, any>;
+            const characterId = typeof character.characterId === 'string' && character.characterId.trim()
+                ? character.characterId
+                : createLegacyCharacterId(entityKey, character.name);
+            return { ...character, characterId };
+        });
+        const protagonistRef = typeof characters.protagonistId === 'string' ? characters.protagonistId : undefined;
+        const protagonistEntry = protagonistRef
+            ? snapshotCharacterEntries.find(([entityKey, entity]) => {
+                const character = entity?.components?.character;
+                return character?.characterId === protagonistRef || entityKey === protagonistRef || character?.name === protagonistRef;
+            })
+            : undefined;
+        const protagonistCharacterId = protagonistEntry
+            ? (protagonistEntry[1].components.character.characterId
+                || createLegacyCharacterId(protagonistEntry[0], protagonistEntry[1].components.character.name))
+            : undefined;
+        const uniqueness = validateProfessionUniquenessAcrossWorldV1({
+            definitions: professions,
+            characters: snapshotCharacterRows,
+            protagonistCharacterId,
+        });
+        if (!uniqueness.ok) return false;
     }
 
     // Optional for snapshots created before PRE-03 introduced the canonical
