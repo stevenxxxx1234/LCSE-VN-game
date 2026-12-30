@@ -536,7 +536,9 @@ try {
         method: request.method(),
         url: request.url(),
         bodyLength: request.postData()?.length || 0,
-        messagePreview: requestMessages.map(message => String(message.content || '')).join('\\n').slice(0, 700),
+        roles: requestMessages.map(message => message.role),
+        responseFormat: requestPayload.response_format || null,
+        lastUserPromptTail: String(requestMessages.filter(message => message.role === 'user').at(-1)?.content || '').slice(-1800),
       });
       console.log('PRE-04/V542 mock provider request', mockAiRequestDetails[mockAiRequestDetails.length - 1]);
       const generated = {
