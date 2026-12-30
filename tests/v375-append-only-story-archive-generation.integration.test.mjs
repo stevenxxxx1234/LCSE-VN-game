@@ -187,7 +187,18 @@ async function main() {
   assert.equal((await repo.getStoryArchivePage(preparedSlot.reference.generationId, 0, 10)).length, 3);
 
   // Standalone export is the only operation that materializes the full transcript payload.
-  await repo.appendStoryArchiveSegments([scene('scene-new-1', 'new world first scene')], { participantCharacterIds: ['char-new'], worldTimeHours: 1 });
+  await repo.appendStoryArchiveSegments([scene('scene-new-1', 'new world first scene')], {
+    participantCharacterIds: ['char-new'],
+    worldTimeHours: 1,
+    sourceRefs: [{ sourceType: 'TRANSACTION', ref: 'turn-new-world', scope: 'turn', title: 'Committed turn' }],
+    sourceRefsBySegmentId: {
+      'scene-new-1': [
+        { sourceType: 'NPC_REPORT', ref: 'npc-memory-001', scope: 'segment', title: 'Bounded NPC memory' },
+        { sourceType: 'AI_HYPOTHESIS', ref: 'hypothesis-001', scope: 'segment', title: 'Unverified narrative hypothesis' },
+        { sourceType: 'DOMAIN_EVENT', ref: 'evt-new-1', scope: 'turn', title: 'Authoritative world event' },
+      ],
+    },
+  });
   const embedded = await repo.getStoryArchiveEmbeddedPayload();
   assert.equal(embedded.mode, 'embedded');
   assert.equal(embedded.generation.cursor, 1);
@@ -201,6 +212,26 @@ async function main() {
   const imported = await repo.hydrateStoryArchiveRepository();
   assert.equal(imported.manifest.cursor, 1);
   assert.equal((await repo.getStoryArchiveSceneById(imported.manifest.activeGenerationId, 'scene-new-1'))?.story, 'new world first scene');
+
+  // Source-reference indexes survive embedded export/import and support
+  // evidence lookup by transaction, authoritative event, NPC memory and AI
+  // hypothesis without treating the hypothesis as an authoritative fact.
+  for (const [sourceType, reference] of [
+    ['TRANSACTION', 'turn-new-world'],
+    ['DOMAIN_EVENT', 'evt-new-1'],
+    ['NPC_REPORT', 'npc-memory-001'],
+    ['AI_HYPOTHESIS', 'hypothesis-001'],
+  ]) {
+    const evidence = await repo.getStoryArchiveEntriesBySourceReference(
+      imported.manifest.activeGenerationId, sourceType, reference, 10,
+    );
+    assert.deepEqual(evidence.map(entry => entry.segment.id), ['scene-new-1'], `source index lookup failed for ${sourceType}:${reference}`);
+  }
+  const sourceIndexedEntry = await repo.getStoryArchiveEntryById(imported.manifest.activeGenerationId, 'scene-new-1');
+  assert.equal(sourceIndexedEntry.metadata.sourceRefs.find(source => source.sourceType === 'NPC_REPORT')?.scope, 'segment');
+  assert.equal(sourceIndexedEntry.metadata.sourceRefs.find(source => source.sourceType === 'TRANSACTION')?.scope, 'turn');
+  assert.equal(sourceIndexedEntry.metadata.sourceRefs.find(source => source.sourceType === 'NPC_REPORT')?.title, 'Bounded NPC memory');
+  assert.deepEqual(await repo.getStoryArchiveEntriesBySourceReference(imported.manifest.activeGenerationId, 'NPC_REPORT', 'missing-memory-ref', 10), []);
 
   // A local world slot must prove its referenced parent page exists and hashes
   // correctly before activation; a valid-looking cursor cannot hide a corrupt page.
