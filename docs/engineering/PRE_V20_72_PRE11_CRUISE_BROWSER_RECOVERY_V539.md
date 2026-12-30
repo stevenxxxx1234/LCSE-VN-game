@@ -26,4 +26,4 @@ V539 extends the existing PRE-STAGE/BROWSER-01 Chromium + IndexedDB harness. It 
 - Work-branch Run #15 (`52765471178`, commit `8760de8...`) passed the production cruise Tick interruption/recovery assertions; Run #16 (`52765765193`, commit `3d6401c...`) passed again with the V538 exact snapshot readback hardening.
 - Shares the existing B01 recovery harness and browser workflow; no duplicate harness or second transaction simulator.
 
-**Status:** WORK_BRANCH_BROWSER_CI_PASS / ACTIVE_BRANCH_INTEGRATION_PENDING.
+**Status at 2026-12-30:** ACTIVE_BRANCH_BROWSER_CI_VERIFIED (Chromium Run #28 `52772329180`, real production 24h WorldTick + interrupted cruise TurnTransaction recovery) / FULL_PRE_CI_RUNNING (Run #1475; long-span V529-01 step 140 currently running).
