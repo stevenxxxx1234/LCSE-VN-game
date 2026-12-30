@@ -568,6 +568,9 @@ try {
         return result;
       }, { payload: generated, femaleName: sceneFixture.eligibleFemaleName });
       console.log('PRE-04/V542 mock payload preflight', mockPayloadValidation);
+      assert.equal(mockPayloadValidation.world?.ok, true, `mock payload must pass canonical world policy: ${JSON.stringify(mockPayloadValidation.world)}`);
+      assert.equal(mockPayloadValidation.dualMode?.ok, true, `mock narrative must pass the active erotic-mode validator: ${JSON.stringify(mockPayloadValidation.dualMode)}`);
+      assert.equal(mockPayloadValidation.legacyStory?.isValid, true, `legacy text validator must preserve valid one-day narrative: ${JSON.stringify(mockPayloadValidation.legacyStory)}`);
       await route.fulfill({
         status: 200,
         headers: { ...corsHeaders, 'content-type': 'application/json' },
