@@ -22,6 +22,7 @@ on:
       - tests/v540-pre10-player-interview-browser.test.mjs
       - tests/v541-game-command-runtime-registry-parity.test.mjs
       - services/validatorService.ts
+      - services/actionHandler.ts
       - domain/worldContentPolicy.ts
       - tests/v543-legacy-validator-context-precision.test.mjs
       - package.json
