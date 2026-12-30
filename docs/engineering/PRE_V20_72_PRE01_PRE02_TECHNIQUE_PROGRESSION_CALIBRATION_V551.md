@@ -62,4 +62,4 @@ This is a PRE-stage coefficient acceptance, not a claim that all future V20.74â€
 - It compares the production technique progression against `PASSIVE_EP_GROWTH_V1` and `TIER_ENERGY_VALUES`; no duplicate formula implementation is used for assertions.
 - Runner: `npm run test:v551-technique-progression-calibration`.
 - Dedicated Full PRE workflow step runs V551 after V550 and before the expensive PRE-11 long-span cruise.
-- **Status: CALIBRATION_ACCEPTED / FULL_PRE_CI_RUNNING.** Dedicated V551 gate is queued in Full PRE Run #1520 (`52857442253`, HEAD `eedef9a6`) after the full TypeScript check and V550 step; mark CLOSED only after it and all later gates pass.
+- **Status: CALIBRATION_ACCEPTED / FULL_TYPECHECK_VERIFIED / FULL_PRE_CI_RUNNING.** Dedicated V551 gate is queued in Full PRE Run #1520 (`52857442253`, HEAD `eedef9a6`) after the full TypeScript check and V550 step; mark CLOSED only after it and all later gates pass.
