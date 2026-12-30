@@ -46,3 +46,11 @@ This extends the existing B02 browser harness; it creates no second archive mode
 - Test: `tests/browser/prestage-save-bundle-roundtrip.mjs`.
 - Triggering code/test commit: `a5ce321`.
 - **Status: IMPLEMENTED / REAL_BROWSER_CI_PENDING.** Close only after the new browser workflow passes on the exact triggering SHA.
+
+
+### V548 runtime acceptance result
+
+- Chromium Browser Run #70: `52849643224`, conclusion `success`, triggering HEAD `4f7ef17064d83782fbd05e50d626d1974675562f18b7def75e3c98f7a9ebdfc1`.
+- Actual browser log: `archiveScenes: 3600`, `archiveChunks: 225`, `rejectedTamperedArchive: true`, `restoredFinalSceneId: pre12-archive-day-3600`, `restoredArchiveCursor: 3600`.
+- B01 interrupted-turn recovery and B02 ten-year SaveBundle export/import both passed in the same workflow run.
+- **V548: CLOSED / REAL_BROWSER_RUNTIME_VERIFIED.** PRE-12 as a whole remains open pending its remaining archive/backup/migration matrix and the full PRE release gate.
