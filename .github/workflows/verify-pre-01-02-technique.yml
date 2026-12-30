@@ -25,10 +25,14 @@ on:
       - services/professionToolItemBindingService.ts
       - tests/pre09-res07-tool-binding-service.test.mjs
       - services/turnSnapshotContract.ts
+      - domain/npcAgentRules.ts
+      - domain/npcMemoryEvidenceRules.ts
+      - domain/v214ModelExtensions.ts
+      - services/npcMemoryEvidenceService.ts
+      - tests/v545-npc-memory-source-evidence.test.mjs
       - services/turnTransaction.ts
       - stores/useWorldStore.ts
       - components/ProfessionResourceLibraryPanel.tsx
-      - docs/engineering/PRE_V20_72_PRE09_PHYSICAL_BOOK_ITEM_BINDING_LEDGER_RES06.md
       - domain/dualCultivationSceneRules.ts
       - domain/gameActionContract.ts
       - tests/v496-dual-cultivation-scene-rules.test.mjs
@@ -57,9 +61,6 @@ on:
       - .github/workflows/verify-pre-01-02-technique.yml
       - services/validatorService.ts
       - tests/v543-legacy-validator-context-precision.test.mjs
-      - docs/engineering/PRE_V20_72_PREPARATORY_CROSSWALK_LIVE_2026-12-26.md
-      - docs/engineering/PRE_V20_72_PRE04_DUAL_CULTIVATION_SCENE_DISPATCH_E2E_V542.md
-      - docs/engineering/PRE_V20_72_PRE04_DUAL_CULTIVATION_SCENE_RULESET_V1_V496.md
       - services/actionHandler.ts
       - domain/generatedNpcTechniqueRules.ts
       - domain/factionOrganizationStructureRules.ts
@@ -92,12 +93,9 @@ on:
       - components/DualCultivationSceneDialog.tsx
       - components/EroticShortcutPanel.tsx
       - tests/v498-dual-cultivation-scene-ui.test.mjs
-      - docs/engineering/PRE_V20_72_PRE04_DUAL_CULTIVATION_DIALOG_BROWSER_UI_V537.md
       - tests/v537-dual-cultivation-dialog-browser-ui.test.mjs
-      - docs/engineering/PRE_V20_72_PRE04_SCENE_ARCHIVE_READBACK_V538.md
       - tests/v538-dual-cultivation-scene-archive-readback.test.mjs
       - tests/browser/mount-dual-cultivation-scene.tsx
-      - docs/engineering/PRE_V20_72_PRE04_DUAL_CULTIVATION_PASSIVE_OFFSET_V499.md
       - tests/v499-dual-cultivation-passive-offset.test.mjs
       - tests/v500-story-cruise-simulation.test.mjs
       - tests/v501-story-cruise-executor.test.mjs
@@ -108,7 +106,6 @@ on:
       - domain/characterTimelineRules.ts
       - domain/characterProfilePolicy.ts
       - tests/v332-character-profile-timeline.test.mjs
-      - docs/engineering/PRE_V20_72_PRE04_DUAL_CULTIVATION_AUTHORITATIVE_SETTLEMENT_V497.md
       - domain/professionPrivateServiceRules.ts
       - domain/v495ModelExtensions.ts
       - tests/v494-profession-qualification-candidate-gate.test.mjs
@@ -127,9 +124,6 @@ on:
       - tests/v513-profession-career-store-integration.test.mjs
       - tests/v514-profession-course-world-persistence.test.mjs
       - tests/v512-profession-course-offering-runtime.test.mjs
-      - docs/engineering/PRE_V20_72_PRE09_PROFESSION_COURSE_COMPLETION_LEDGER_V511.md
-      - docs/engineering/PRE_V20_72_PRE09_RUNTIME_UNIT_INDEX.md
-      - docs/engineering/PRE_V20_72_PREPARATORY_CROSSWALK_LIVE_2026-12-26.md
       - tests/v493-character-profession-credential-ledger.test.mjs
       - domain/techniqueProgressionRules.ts
       - domain/npcJobSearchRules.ts
@@ -163,15 +157,10 @@ on:
       - tests/v492-profession-job-profile-candidate-eligibility.test.mjs
       - tests/v532-profession-uniqueness.test.mjs
       - tests/v541-game-command-runtime-registry-parity.test.mjs
-      - docs/engineering/PRE_V20_72_PRE09_PROFESSION_UNIQUENESS_V532.md
-      - docs/engineering/PRE_V20_72_CORE_GAME_COMMAND_RUNTIME_REGISTRY_PARITY_V541.md
       - tests/v532-profession-uniqueness-persistence.test.mjs
       - tests/v534-faction-cohort-save-undo.test.mjs
       - tests/v535-faction-cohort-world-store-write-gate.test.mjs
       - tests/v536-dual-cultivation-scene-archive-recovery.test.mjs
-      - docs/engineering/PRE_V20_72_PRE07_COHORT_SAVE_UNDO_V534.md
-      - docs/engineering/PRE_V20_72_PRE07_COHORT_WORLD_WRITE_GATE_V535.md
-      - docs/engineering/PRE_V20_72_PRE04_SCENE_ARCHIVE_RECOVERY_V536.md
       - domain/techniqueTemplateRules.ts
       - domain/abilityCatalog.ts
       - domain/abilityRules.ts
@@ -248,7 +237,6 @@ on:
       - domain/v438ModelExtensions.ts
       - domain/territoryStateRules.ts
       - tests/v438-territory-state-separation.test.mjs
-      - docs/engineering/PRE_V20_72_PRE07_TERRITORY_STATE_SEPARATION_V438.md
       - components/TerritorialGovernancePanel.tsx
       - components/FactionUnitCohortPanel.tsx
       - tests/v445-unit-cohort-readonly-ui.test.mjs
@@ -259,54 +247,37 @@ on:
       - services/openAICompatibleProvider.ts
       - services/playerJobInterviewCandidateService.ts
       - tests/v454-player-interviewer-materialization.test.mjs
-      - docs/engineering/PRE_V20_72_PRE10_INTERVIEWER_MATERIALIZATION_V454.md
       - services/factionAdmissionInterviewService.ts
       - domain/playerJobInterviewSalaryPolicy.ts
       - tests/v466-player-interview-salary-acceptance.test.mjs
-      - docs/engineering/PRE_V20_72_PRE10_INTERVIEW_SALARY_ACCEPTANCE_AND_HIRE_BINDING_V466.md
       - domain/professionDefinitionCatalog.ts
       - tests/v467-profession-definition-catalog.test.mjs
-      - docs/engineering/PRE_V20_72_PRE09_PROFESSION_DEFINITION_CATALOG_V467.md
       - domain/professionDefinitionLibrary.ts
       - tests/v468-profession-definition-library.test.mjs
-      - docs/engineering/PRE_V20_72_PRE09_PROFESSION_DEFINITION_LIBRARY_V468.md
       - tests/v469-profession-library-world-store-and-save.test.mjs
-      - docs/engineering/PRE_V20_72_PRE09_PROFESSION_LIBRARY_WORLD_STORE_SAVE_V469.md
       - components/ProfessionDefinitionLibraryPanel.tsx
       - tests/v470-profession-definition-library-editor.test.mjs
-      - docs/engineering/PRE_V20_72_PRE09_PROFESSION_DEFINITION_EDITOR_V470.md
       - tests/v471-profession-skill-tree-editor.test.mjs
       - tests/v472-profession-requirement-and-resource-editor.test.mjs
       - tests/v473-profession-career-and-contract-policy-editor.test.mjs
       - domain/professionDefinitionAiProposalRules.ts
       - tests/v474-profession-ai-proposals.test.mjs
-      - docs/engineering/PRE_V20_72_PRE09_PROFESSION_AI_PROPOSALS_V474.md
       - domain/professionQualificationRules.ts
       - tests/v475-profession-qualification-rules.test.mjs
-      - docs/engineering/PRE_V20_72_PRE09_PROFESSION_QUALIFICATION_RULES_V475.md
       - domain/professionQualificationLibrary.ts
       - tests/v476-profession-qualification-library.test.mjs
-      - docs/engineering/PRE_V20_72_PRE09_PROFESSION_QUALIFICATION_LIBRARY_V476.md
       - tests/v477-profession-qualification-world-store-save.test.mjs
-      - docs/engineering/PRE_V20_72_PRE09_PROFESSION_QUALIFICATION_WORLD_STORE_SAVE_V477.md
       - components/ProfessionQualificationLibraryPanel.tsx
       - tests/v478-profession-qualification-library-ui.test.mjs
-      - docs/engineering/PRE_V20_72_PRE09_PROFESSION_QUALIFICATION_LIBRARY_UI_V478.md
       - domain/professionCourseCatalog.ts
       - tests/v479-profession-course-catalog.test.mjs
-      - docs/engineering/PRE_V20_72_PRE09_PROFESSION_COURSE_CATALOG_V479.md
       - tests/v480-profession-course-library-world-store-save.test.mjs
-      - docs/engineering/PRE_V20_72_PRE09_PROFESSION_COURSE_LIBRARY_STORE_SAVE_V480.md
       - tests/v481-profession-course-library-ui.test.mjs
-      - docs/engineering/PRE_V20_72_PRE09_PROFESSION_COURSE_LIBRARY_UI_V481.md
       - domain/professionFacilityCatalog.ts
       - tests/v482-profession-facility-catalog.test.mjs
-      - docs/engineering/PRE_V20_72_PRE09_PROFESSION_FACILITY_CATALOG_V482.md
       - tests/v483-profession-facility-library-world-store-save.test.mjs
-      - docs/engineering/PRE_V20_72_PRE09_PROFESSION_FACILITY_LIBRARY_STORE_SAVE_V483.md
       - domain/professionJobProfileRules.ts
       - tests/v484-profession-job-profile-rules.test.mjs
-      - docs/engineering/PRE_V20_72_PRE09_PROFESSION_JOB_PROFILE_RULES_V484.md
       - domain/professionJobProfileLibrary.ts
       - domain/professionResourceCatalogCore.ts
       - domain/professionBookCatalog.ts
@@ -316,49 +287,29 @@ on:
       - tests/pre09-res03-job-profile-book-tool-bindings.test.mjs
       - tests/pre09-res04-resource-library-ui.test.mjs
       - tests/pre09-res05-resource-consumer-bindings.test.mjs
-      - docs/engineering/PRE_V20_72_PRE09_RES05_RESOURCE_CONSUMER_BINDINGS.md
-      - docs/engineering/PRE_V20_72_PRE09_RES04_BOOK_TOOL_UI.md
-      - docs/engineering/PRE_V20_72_PRE09_RES03_JOB_PROFILE_BOOK_TOOL_BINDINGS.md
       - domain/professionJobProfileReferenceBindings.ts
-      - docs/engineering/PRE_V20_72_PRE09_RES02_BOOK_TOOL_STORE_SAVE.md
-      - docs/engineering/PRE_V20_72_PRE09_BOOK_TOOL_RESOURCE_CATALOGS_RES01.md
       - tests/v485-profession-job-profile-library.test.mjs
-      - docs/engineering/PRE_V20_72_PRE09_PROFESSION_JOB_PROFILE_LIBRARY_V485.md
       - tests/v486-profession-job-profile-library-world-store-save.test.mjs
-      - docs/engineering/PRE_V20_72_PRE09_PROFESSION_JOB_PROFILE_LIBRARY_STORE_SAVE_V486.md
       - components/ProfessionJobProfileLibraryPanel.tsx
       - tests/v487-profession-job-profile-library-ui.test.mjs
-      - docs/engineering/PRE_V20_72_PRE09_PROFESSION_JOB_PROFILE_LIBRARY_UI_V487.md
       - tests/v488-profession-job-profile-reference-bindings.test.mjs
-      - docs/engineering/PRE_V20_72_PRE09_JOB_PROFILE_RESOURCE_REFERENCE_BINDINGS_V488.md
       - domain/v215ModelExtensions.ts
       - domain/professionRules.ts
       - domain/professionJobProfileVacancyBinding.ts
       - tests/v489-profession-job-profile-vacancy-binding.test.mjs
-      - docs/engineering/PRE_V20_72_PRE09_JOB_PROFILE_VACANCY_BINDING_V489.md
       - tests/v490-job-profile-vacancy-editor.test.mjs
-      - docs/engineering/PRE_V20_72_PRE09_PROFESSION_JOB_PROFILE_VACANCY_EDITOR_V490.md
       - tests/v491-profession-job-profile-vacancy-activation.test.mjs
       - tests/v491b-profession-job-profile-vacancy-activation-integration.test.mjs
-      - docs/engineering/PRE_V20_72_PRE09_JOB_PROFILE_VACANCY_ACTIVATION_RUNTIME_V491B.md
-      - docs/engineering/PRE_V20_72_PRE09_JOB_PROFILE_VACANCY_ACTIVATION_V491.md
       - tests/v447-player-job-interviewer-ai-provider.test.mjs
       - tests/v448-player-job-interviewer-character-drafts.test.mjs
-      - docs/engineering/PRE_V20_72_PRE10_INTERVIEWER_DRAFT_PERSISTENCE_V450.md
       - tests/v451-player-interviewer-selection-transaction.test.mjs
-      - docs/engineering/PRE_V20_72_PRE10_INTERVIEWER_SELECTION_V451.md
       - tests/v450-player-interviewer-draft-persistence.test.mjs
-      - docs/engineering/PRE_V20_72_CI_FIX_V448_V450_SERVICE_BOUNDARY_SPLIT_2026-12-25.md
-      - docs/engineering/PRE_V20_72_PRE10_INTERVIEWER_CHARACTER_DRAFTS_V448.md
       - tests/v446-player-job-interviewer-generation.test.mjs
-      - docs/engineering/PRE_V20_72_PRE10_INTERVIEWER_CANDIDATE_GENERATION_V446.md
-      - docs/engineering/PRE_V20_72_PRE07_UNIT_COHORT_READONLY_UI_V445.md
       - services/territorialGovernanceService.ts
       - services/territoryPopulationService.ts
       - services/factionCohortMaterializationService.ts
       - domain/v444ModelExtensions.ts
       - tests/v444-member-cohort-materialization.test.mjs
-      - docs/engineering/PRE_V20_72_PRE07_MEMBER_COHORT_MATERIALIZATION_V444.md
       - tests/v442-territory-population-service.test.mjs
       - services/territoryGovernanceOperationsService.ts
       - tests/v439-territory-governance-operations.test.mjs
@@ -367,17 +318,10 @@ on:
       - domain/v441ModelExtensions.ts
       - tests/v441-member-military-cohort-models.test.mjs
       - tests/v443-cohort-individualization-selector.test.mjs
-      - docs/engineering/PRE_V20_72_PRE07_COHORT_JOINT_PROFILE_SELECTION_V443.md
       - domain/territoryPopulationRules.ts
       - domain/v442ModelExtensions.ts
       - tests/v442-territory-population-model.test.mjs
-      - docs/engineering/PRE_V20_72_PRE07_TERRITORY_POPULATION_V442.md
-      - docs/engineering/PRE_V20_72_PRE07_MEMBER_MILITARY_COHORT_MODELS_V441.md
-      - docs/engineering/PRE_V20_72_PRE07_COHORT_SNAPSHOT_INTEGRITY_V533.md
-      - docs/engineering/PRE_V20_72_PRE07_TERRITORY_POLITICAL_IDENTITY_HANDOVER_V440.md
-      - docs/engineering/PRE_V20_72_PRE07_TERRITORY_STATE_CLAIM_LIFECYCLE_V439.md
       - tests/v437-territorial-governance-charter-delegation.test.mjs
-      - docs/engineering/PRE_V20_72_PRE07_TERRITORIAL_GOVERNANCE_CHARTER_V437.md
       - tests/v425-territorial-authority-policy.test.mjs
       - services/territorialAffiliationService.ts
       - tests/v426-territorial-affiliation-authoritative-service.test.mjs
@@ -388,29 +332,18 @@ on:
       - tests/v427-faction-position-five-tier.test.mjs
       - tests/v428-profession-position-work-shift-attendance.test.mjs
       - tests/v455-player-interview-strategy-locking.test.mjs
-      - docs/engineering/PRE_V20_72_PRE10_INTERVIEW_STRATEGY_LOCKING_V455.md
       - tests/v460-player-interview-round-result-hypotheses.test.mjs
       - domain/playerJobInterviewRoundResultRules.ts
-      - docs/engineering/PRE_V20_72_PRE10_POST_SCENE_ROUND_RESULT_V460.md
       - tests/v459-player-interview-round-scene-transaction.test.mjs
-      - docs/engineering/PRE_V20_72_PRE10_FIRST_ROUND_SCENE_TRANSACTION_V459.md
       - tests/v458-interview-scene-dispatch-extension.test.mjs
-      - docs/engineering/PRE_V20_72_PRE10_INTERVIEW_SCENE_DISPATCH_EXTENSION_V458.md
       - tests/v457-player-interview-threshold-compensation.test.mjs
-      - docs/engineering/PRE_V20_72_PRE10_INTERVIEW_THRESHOLD_COMPENSATION_V457.md
       - tests/v456-player-interview-strategy-assessment.test.mjs
       - domain/playerJobInterviewAssessmentRules.ts
-      - docs/engineering/PRE_V20_72_PRE10_INTERVIEW_STRATEGY_ASSESSMENT_V456.md
       - tests/v461-player-interview-round-decision.test.mjs
-      - docs/engineering/PRE_V20_72_PRE10_INTERVIEW_ROUND_DECISION_V461.md
       - tests/v462a-player-interview-round-strategy-storage.test.mjs
-      - docs/engineering/PRE_V20_72_PRE10_ROUND_STRATEGY_STORAGE_V462A.md
       - tests/v462b-player-interview-round-strategy-assessment.test.mjs
-      - docs/engineering/PRE_V20_72_PRE10_ROUND_STRATEGY_ASSESSMENT_V462B.md
       - tests/v463-player-interview-round-scene-dispatch.test.mjs
-      - docs/engineering/PRE_V20_72_PRE10_MULTIROUND_SCENE_DISPATCH_V463.md
       - domain/factionAdmissionRules.ts
-      - docs/engineering/PRE_V20_72_PRE10_INTERVIEWER_PREFERENCE_INPUT_V449.md
       - tests/v429-faction-explicit-admission-plan.test.mjs
       - domain/v430ModelExtensions.ts
       - tests/v430-faction-organization-structure.test.mjs
@@ -421,29 +354,12 @@ on:
       - tests/v433-faction-admission-dimension-review.test.mjs
       - services/authoritativeMutation.ts
       - tests/v434-game-command-async-transaction.test.mjs
-      - docs/engineering/PRE_V20_72_PRE07_ASYNC_COMMAND_COMMIT_BOUNDARY_V434.md
       - components/FactionAdmissionInterviewPanel.tsx
       - tests/v453-player-interviewer-panel.test.mjs
-      - docs/engineering/PRE_V20_72_PRE10_INTERVIEWER_PANEL_UI_V453.md
       - components/FactionAdmissionPanel.tsx
       - components/FactionAdmissionReviewPanel.tsx
       - tests/v435-faction-admission-ui-integration.test.mjs
-      - docs/engineering/PRE_V20_72_PRE07_ADMISSION_UI_REVIEW_V435.md
       - tests/v436-professional-service-contribution.test.mjs
-      - docs/engineering/PRE_V20_72_PRE07_VERIFIED_SERVICE_CONTRIBUTION_V436.md
-      - docs/engineering/PRE_V20_72_PRE07_UNIFIED_A_B_C_ADMISSION_V432.md
-      - docs/engineering/PRE_V20_72_PRE07_ORGANIZATION_STRUCTURE_EDITOR_V431.md
-      - docs/engineering/PRE_V20_72_PRE07_ORGANIZATION_STRUCTURE_CONTROL_EQUITY_V430.md
-      - docs/engineering/PRE_V20_72_PRE07_EXPLICIT_A_B_C_ADMISSION_V429.md
-      - docs/engineering/PRE_V20_72_PRE07_C_LAYER_WORK_ATTENDANCE_V428.md
-      - docs/engineering/PRE_V20_72_PRE07_C_LAYER_FIVE_TIER_POSITION_POLICY_V427.md
-      - docs/engineering/PRE_V20_72_PRE07_TERRITORIAL_AFFILIATION_TRANSACTION_V426.md
-      - docs/engineering/PRE_V20_72_PRE07_TERRITORIAL_ISSUER_POLICY_V425.md
-      - docs/engineering/PRE_V20_72_PRE07_TERRITORIAL_REFERENCE_INTEGRITY_V424.md
-      - docs/engineering/PRE_V20_72_PRE07_TERRITORIAL_AFFILIATION_MODEL_V423.md
-      - docs/engineering/PRE_V20_72_PRE07_WORK_SHIFT_MEMBERSHIP_ATTENDANCE_V422.md
-      - docs/engineering/PRE_V20_72_PRE07_COURSE_PURCHASE_MEMBERSHIP_CONTRIBUTION_V420.md
-      - docs/engineering/PRE_V20_72_PRE07_MEMBERSHIP_CONTRIBUTION_READ_MODEL_V421.md
       - domain/factionMembershipLifecycleRules.ts
       - components/OrganizationAffiliationPanel.tsx
       - domain/factionMembershipApplicationRules.ts
@@ -1081,6 +997,7 @@ jobs:
             test:v360-spirit-progression
             test:v371-faction-membership-confirmation-ui
             test:v375-story-archive-generations
+            test:v545-npc-memory-source-evidence
             test:v376-lcse-l0-authoritative-boundary
             test:v382-legacy-idb-archive-object-compatibility
             test:v383-persistent-storage-legacy-object-runtime
@@ -1102,4 +1019,6 @@ jobs:
             package.json
             tests/v387-technique-progression.test.mjs
             tests/v507-generated-npc-technique-library-gate.test.mjs
+            tests/v545-npc-memory-source-evidence.test.mjs
+            docs/engineering/PRE_V20_72_PRE12_NPC_MEMORY_SOURCE_EVIDENCE_V545.md
           retention-days: 30
