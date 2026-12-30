@@ -24,6 +24,7 @@ import { beginTurnTransaction, commitTurnTransaction, rollbackTurnTransaction, d
 import { executeAuthoritativeMutation } from './authoritativeMutation';
 import { flushPendingStorageWrites } from './persistentStorage';
 import { GAME_CALENDAR_RULESET_V1 } from '../domain/gameClockRules';
+import { buildInitialProtagonistTechniqueBootstrap } from '../domain/initialTechniqueBootstrapRules';
 import * as storyArchiveRepository from './storyArchiveRepository';
 import { updateCharacterAuthoritatively } from './authoritativeCharacterService';
 import * as characterLifecycle from './characterLifecycle';
@@ -2246,6 +2247,11 @@ export async function startGame(characterDesc: string, worldDesc: string, templa
             return next;
         };
         initialProtagonist = overrideProtagonistFromDesc(characterDesc, initialProtagonist);
+        // The AI may propose initial technique identities/text, but runtime rank,
+        // effect numbers and definition references are owned by the registered
+        // world technique templates and are committed in the same world.initialize transaction.
+        const initialTechniqueBootstrap = buildInitialProtagonistTechniqueBootstrap(initialProtagonist, 0);
+        initialProtagonist = initialTechniqueBootstrap.protagonist;
 
         const sceneCharacterNames = (storySegment.charactersInScene || [])
             .filter((entry: any) => entry && typeof entry.name === 'string' && entry.name.trim())
@@ -2267,6 +2273,7 @@ export async function startGame(characterDesc: string, worldDesc: string, templa
                 sceneCharacterNames,
                 templateCharacterNames,
                 worldTitle: template?.worldTitle || '',
+                initialTechniqueDefinitionIds: initialTechniqueBootstrap.definitions.map(definition => definition.definitionId),
             },
             allowWhileLoading: true,
             beforeExecute: async () => {
@@ -2289,6 +2296,9 @@ export async function startGame(characterDesc: string, worldDesc: string, templa
                 useCharacterInventoryStore.getState().reset();
                 useSystemInventoryStore.setState({ inventory: [] });
                 await useWorldStore.getState().reset();
+                if (initialTechniqueBootstrap.definitions.length > 0) {
+                    await useWorldStore.getState().importTechniqueDefinitionSnapshots(initialTechniqueBootstrap.definitions);
+                }
                 await useWorldStore.getState()._internal_setCultivationSystemMap(cultivationMap);
 
                 // ========== 模板优先写入（玩家确认的数值/势力必须落地） ==========
@@ -2423,7 +2433,11 @@ export async function startGame(characterDesc: string, worldDesc: string, templa
                     || game.storyHistory.length !== 1 || game.storyHistory[0]?.id !== initializedSegmentId) {
                     throw new Error('开局世界初始化未能完整建立主角、首段剧情与游戏阶段，已回滚全部初始化数据。');
                 }
-                return { protagonistId: protagonist.characterId, storySegmentId: initializedSegmentId };
+                return {
+                    protagonistId: protagonist.characterId,
+                    storySegmentId: initializedSegmentId,
+                    initialTechniqueDefinitionIds: initialTechniqueBootstrap.definitions.map(definition => definition.definitionId),
+                };
             },
         });
         // The new world has committed. Remove character-image rows whose stable
