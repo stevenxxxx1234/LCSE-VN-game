@@ -44,8 +44,13 @@ const interviewCommands = [
   'faction.admission.interview.salary.accept',
   'faction.cohort.member.materialize',
 ];
-const commandUnion = commands.match(/export type GameCommandType\\s*=\\s*([\\s\\S]*?);/)?.[1] || '';
-const commandRegistry = commands.match(/export const GAME_COMMAND_TYPES:[\\s\\S]*?=\\s*\\[([\\s\\S]*?)\\];/)?.[1] || '';
+const unionStart = commands.indexOf('export type GameCommandType');
+const registryStart = commands.indexOf('export const GAME_COMMAND_TYPES');
+const unionEnd = commands.indexOf(';', unionStart);
+const registryOpen = commands.indexOf('[', registryStart);
+const registryEnd = commands.indexOf('];', registryOpen);
+const commandUnion = unionStart >= 0 && unionEnd > unionStart ? commands.slice(unionStart, unionEnd) : '';
+const commandRegistry = registryStart >= 0 && registryEnd > registryOpen ? commands.slice(registryOpen + 1, registryEnd) : '';
 assert.ok(commandUnion, 'GameCommandType union must be discoverable');
 assert.ok(commandRegistry, 'GAME_COMMAND_TYPES runtime registry must be discoverable');
 for (const command of interviewCommands) {
