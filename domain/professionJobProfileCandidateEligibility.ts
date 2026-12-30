@@ -7,6 +7,8 @@ import type { FactionJobOpening } from './v215ModelExtensions';
 import type { ProfessionDefinitionLibraryStateV1 } from './professionDefinitionLibrary';
 import type { ProfessionJobProfileLibraryStateV1 } from './professionJobProfileLibrary';
 import { resolveProfessionDefinitionSnapshotForJobProfileV1 } from './professionJobProfileRules';
+import { resolveCurrentProfessionDefinitionCatalogV1 } from './professionDefinitionLibrary';
+import { inspectProfessionUniquenessForCandidateV1, type ProfessionUniquenessCharacterSnapshotV1 } from './professionUniquenessRules';
 import { inspectProfessionJobProfileVacancyBindingV1 } from './professionJobProfileVacancyBinding';
 import { validateProfessionRoleSkill } from './professionRules';
 import type { Item } from '../types';
@@ -25,6 +27,9 @@ export interface ProfessionJobProfileCandidateEligibilityV1 {
   reasons: string[];
 }
 const unique = (values: readonly string[]) => [...new Set(values)];
+function normalizeProfessionDisplayName(value: unknown): string {
+  return typeof value === 'string' ? value.normalize('NFKC').trim().toLocaleLowerCase('en-US') : '';
+}
 function genderMatches(gender: string, required: 'female-only' | 'male-only'): boolean {
   return required === 'female-only' ? /女|female|woman/iu.test(gender) : /男|^male$|^man$/iu.test(gender.trim());
 }
@@ -40,10 +45,34 @@ export function inspectProfessionJobProfileCandidateEligibilityV1(input: {
   ownedItems?: readonly Item[];
   allItems?: readonly Item[];
   nowWorldHours?: number;
+  allCharacters?: readonly ProfessionUniquenessCharacterSnapshotV1[];
+  protagonistCharacterId?: string | null;
 }): ProfessionJobProfileCandidateEligibilityV1 {
   const opening = input?.opening;
   const openingId = typeof opening?.id === 'string' && opening.id.trim() ? opening.id : '*';
-  if (!opening || (opening.professionJobProfileId === undefined && opening.professionJobProfileVersion === undefined)) {
+  if (!opening) return { status: 'NOT_REQUIRED', openingId, reasons: ['LEGACY_OPENING_UNBOUND'] };
+  if (opening.professionJobProfileId === undefined && opening.professionJobProfileVersion === undefined) {
+    if (input.professionDefinitionLibrary) {
+      try {
+        const uniqueDefinitions = resolveCurrentProfessionDefinitionCatalogV1(input.professionDefinitionLibrary, { includeRetired: true })
+          .filter(definition => definition.uniquenessPolicy?.scope !== 'repeatable');
+        const titleKey = normalizeProfessionDisplayName(opening.title);
+        const skillMatches = uniqueDefinitions.filter(definition => {
+          const uniqueAbilityIds = new Set(definition.uniquenessPolicy?.uniqueAbilityDefinitionIds || []);
+          return (titleKey && normalizeProfessionDisplayName(definition.displayName) === titleKey)
+            || (Array.isArray(definition.skillTree?.nodes) && definition.skillTree.nodes.some(node =>
+              typeof node.abilityDefinitionId === 'string' && uniqueAbilityIds.has(node.abilityDefinitionId)
+              && normalizeProfessionDisplayName(node.skillCategory) === normalizeProfessionDisplayName(opening.requiredSkillCategory)
+              && normalizeProfessionDisplayName(node.skillSubCategory) === normalizeProfessionDisplayName(opening.requiredSkillSubCategory)));
+        });
+        if (skillMatches.length > 1) return { status: 'UNKNOWN', openingId, reasons: ['UNIQUE_PROFESSION_LEGACY_OPENING_MATCH_AMBIGUOUS'] };
+        if (skillMatches.length === 1) return { status: 'BLOCKED', openingId,
+          professionDefinitionId: skillMatches[0].id, professionDefinitionVersion: skillMatches[0].definitionVersion,
+          reasons: ['UNIQUE_PROFESSION_REQUIRES_PINNED_JOB_PROFILE'] };
+      } catch {
+        return { status: 'UNKNOWN', openingId, reasons: ['PROFESSION_UNIQUENESS_LIBRARY_UNKNOWN'] };
+      }
+    }
     return { status: 'NOT_REQUIRED', openingId, reasons: ['LEGACY_OPENING_UNBOUND'] };
   }
   const base = { openingId,
@@ -68,6 +97,14 @@ export function inspectProfessionJobProfileCandidateEligibilityV1(input: {
     ? resolveProfessionDefinitionSnapshotForJobProfileV1(input.professionDefinitionLibrary,
       profile.professionDefinitionId, profile.professionDefinitionVersion) : null;
   if (!owner) return { ...base, status: 'UNKNOWN', reasons: ['PINNED_PROFESSION_SNAPSHOT_NOT_MATERIALIZED'] };
+
+  const uniqueness = inspectProfessionUniquenessForCandidateV1({
+    definition: owner, candidateCharacterId: character.characterId,
+    protagonistCharacterId: input.protagonistCharacterId, allCharacters: input.allCharacters,
+  });
+  const definitionBase = { ...base, professionDefinitionId: owner.id, professionDefinitionVersion: owner.definitionVersion };
+  if (uniqueness.status === 'BLOCKED') return { ...definitionBase, status: 'BLOCKED', reasons: uniqueness.reasons };
+  if (uniqueness.status === 'UNKNOWN') return { ...definitionBase, status: 'UNKNOWN', reasons: uniqueness.reasons };
 
   const blocked: string[] = [], unknown: string[] = [];
   const gender = String(character.gender || '');

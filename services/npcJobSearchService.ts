@@ -39,5 +39,6 @@ export function discoverNpcJobOpenings(characterId: string): NpcJobSearchResult 
     professionToolItemBindingState: world.professionToolItemBindingState,
     ownedItems: [...ownerBag, ...ownerEquipment], allItems,
     nowWorldHours: useGameStore.getState().gameTimeInHours,
+    protagonistCharacterId: characterState.protagonistId,
   });
 }

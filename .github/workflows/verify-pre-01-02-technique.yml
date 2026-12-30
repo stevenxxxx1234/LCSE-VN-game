@@ -109,6 +109,7 @@ on:
       - tests/v513-profession-career-progression.test.mjs
       - domain/v513ModelExtensions.ts
       - domain/professionJobProfileCandidateEligibility.ts
+      - domain/professionUniquenessRules.ts
       - services/professionCareerProgressionService.ts
       - services/professionalService.ts
       - tests/v513-profession-career-store-integration.test.mjs
@@ -148,6 +149,7 @@ on:
       - tests/v345-npc-work-attendance-transaction.test.mjs
       - tests/v346-npc-schedule-location-authority.test.mjs
       - tests/v492-profession-job-profile-candidate-eligibility.test.mjs
+      - tests/v532-profession-uniqueness.test.mjs
       - domain/techniqueTemplateRules.ts
       - domain/abilityCatalog.ts
       - domain/abilityRules.ts
@@ -945,6 +947,9 @@ jobs:
 
       - name: Run PRE-09/V519-01 Profession catalog snapshot closure and null-corruption gates
         run: npm run test:v519-profession-catalog-turn-snapshot
+
+      - name: Run PRE-09/V532-01 profession uniqueness candidate gate
+        run: npm run test:v532-profession-uniqueness
 
       - name: Run PRE-09/V520-01 issuer lifecycle, SaveBundle fail-closed and rollback acceptance
         run: npm run test:v520-profession-qualification-issuer-registry

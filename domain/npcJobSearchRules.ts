@@ -53,6 +53,7 @@ export function discoverNpcJobOpeningCandidates(input: {
   ownedItems?: readonly Item[];
   allItems?: readonly Item[];
   nowWorldHours?: number;
+  protagonistCharacterId?: string | null;
 }): NpcJobSearchResult {
   const character = input.character;
   if (!character || !character.characterId || !Array.isArray(character.skills)
@@ -101,6 +102,8 @@ export function discoverNpcJobOpeningCandidates(input: {
         ownedItems: input.ownedItems,
         allItems: input.allItems,
         nowWorldHours: input.nowWorldHours,
+        allCharacters: input.characters,
+        protagonistCharacterId: input.protagonistCharacterId,
       });
       if (eligibility.status === 'BLOCKED' || eligibility.status === 'UNKNOWN') {
         rejectedCount += 1;
