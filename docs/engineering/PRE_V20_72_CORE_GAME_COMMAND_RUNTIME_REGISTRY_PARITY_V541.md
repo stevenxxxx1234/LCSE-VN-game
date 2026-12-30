@@ -19,4 +19,4 @@ The parity closure covers character profession credential/course/career commands
 - V541 static parity test is wired into both the full PRE workflow and browser acceptance workflow.
 - The V540 browser salary-acceptance flow is the production integration regression: it must now commit the source-bound salary receipt while leaving C-layer approval, membership, vacancy, contract, money and world time unchanged.
 
-**Status:** IMPLEMENTED / TARGETED_CI_PENDING.
+**Status at 2026-12-30:** IMPLEMENTED / ACTIVE_BRANCH_BROWSER_CI_VERIFIED (Chromium Run #28 `52772329180`) / FULL_PRE_CI_RUNNING (Run #1475; V541 full workflow step 159 pending).
