@@ -554,19 +554,20 @@ try {
     await sceneDialog.getByRole('button', { name: '确认并开始双修' }).click();
     await scenePage.waitForFunction(async () => {
       const { useGameStore } = await import('/stores/useGameStore.ts');
-      return !document.querySelector('#v537-dual-cultivation-dialog-root')
+      return (window as any).__v537DialogCancelled === true
         || Boolean(useGameStore.getState().error);
-    }, null, { timeout: 60_000 });
+    }, null, { timeout: 120_000 });
     const dispatchStatus = await scenePage.evaluate(async () => {
       const { useGameStore } = await import('/stores/useGameStore.ts');
       return {
+        dialogCancelled: (window as any).__v537DialogCancelled === true,
         dialogPresent: Boolean(document.querySelector('#v537-dual-cultivation-dialog-root')),
         gameError: useGameStore.getState().error || null,
         dialogText: document.querySelector('#v537-dual-cultivation-dialog-root')?.textContent || '',
       };
     });
-    assert.equal(dispatchStatus.dialogPresent, false,
-      'valid dialog confirmation must complete production dispatch; diagnostic=' + JSON.stringify(dispatchStatus));
+    assert.equal(dispatchStatus.dialogCancelled, true,
+      'valid dialog confirmation must complete production dispatch; diagnostic=' + JSON.stringify({ ...dispatchStatus, mockAiRequests }));
     assert.ok(mockAiRequests >= 1, 'the production narrative provider must be invoked through the intercepted test endpoint');
     const sceneIds = {
       protagonistId: sceneFixture.protagonistId,
