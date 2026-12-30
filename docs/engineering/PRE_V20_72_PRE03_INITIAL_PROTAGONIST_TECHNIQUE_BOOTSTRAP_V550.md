@@ -16,7 +16,7 @@ Date: 2026-12-31
 3. Runtime rank starts at 1, mastery realm at 1, proficiency/current EP/uses/credited use count at zero. Potential tier remains separate and is bounded by the existing 1–12 rule. Numeric effect profiles are rebuilt from the immutable definition, not trusted from the AI.
 4. The bootstrap rejects malformed/unsupported rows, duplicate IDs, AI-supplied definition references, missing active-combat channel, protagonist dual/female-NPC-only skills and male-protagonist female-only skills.
 5. `startGame` computes the bootstrap before authoritative world mutation. After `useWorldStore.reset()`, it imports all initial definitions through `importTechniqueDefinitionSnapshots` before writing the protagonist/template characters, inside the existing atomic `world.initialize` command. Definition IDs are recorded in command parameters and the mutation result.
-6. The existing book, insight, NPC generation, faction snapshot and save paths continue using their existing canonical library mechanisms.
+6. The existing book, insight, NPC generation, faction snapshot and save paths continue using their existing canonical library mechanisms. The shared `AbilityRecord` now carries the `techniqueEffectKind` projection from the canonical effect profile, and the NPC/protagonist canonicalizer hydrates it from the immutable definition; this closes the reference mismatch exposed by the first real-browser run without changing effect values.
 
 ## Compatibility and protected rules
 
@@ -35,4 +35,4 @@ Date: 2026-12-31
 - Provider candidate contract: `services/openAICompatibleProvider.ts`, `services/geminiProvider.ts`.
 - Runner: `npm run test:v550-initial-protagonist-technique-bootstrap`; wired as a dedicated step before PRE-11 long-span cruise in `.github/workflows/verify-pre-01-02-technique.yml`, and included in the artifact.
 - Browser runner: added as a dedicated step in `.github/workflows/prestage-browser-acceptance.yml`.
-- **Status: IMPLEMENTED / FULL_PRE_CI_PENDING / BROWSER_CI_PENDING.** Close only after both the dedicated V550 Full PRE step and the real Chromium opening-world readback pass on their exact triggering commits.
+- **Status: IMPLEMENTED / BROWSER_RUNTIME_VERIFIED / FULL_PRE_CI_PENDING.** Chromium Browser Run #80 (`52853999194`, HEAD `8de4f6b84a30854122ff1002f8559535af4767739c03b9ef1c4c50751287aad9`) passed. Its log confirms one opening AI fixture call, one cultivation-map fixture call, one authoritative WorldStore technique definition, the protagonist reference, runtime tier 1, potential tier 4 and zero initial proficiency. The dedicated V550 Full PRE test remains pending in Run #1516.
