@@ -14,8 +14,8 @@ assert.ok(browser.includes('committedScene.sceneSnapshotPersisted'),
   'the browser confirms the scene snapshot is present before refresh');
 assert.ok(browser.includes('committedScene.legacySegmentPersisted'),
   'the browser confirms a legacy segment without optional scene metadata remains readable');
-assert.ok(browser.includes("scene?.dualCultivationScene?.rulesetId === 'dual-cultivation-scene-v1'"),
-  'the refreshed browser verifies the pinned scene ruleset is preserved');
+assert.ok(browser.includes('JSON.stringify(scene?.dualCultivationScene) === JSON.stringify(expected.sceneSnapshot)'),
+  'the refreshed browser verifies the complete pinned scene snapshot, including its ruleset id, is preserved exactly');
 assert.ok(browser.includes("legacy?.story === 'Legacy StorySegment without optional dual-cultivation metadata'"),
   'the refreshed browser verifies legacy segment content is preserved');
 assert.ok(browser.includes('committedSceneCursor'),
