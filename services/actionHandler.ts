@@ -409,6 +409,8 @@ async function advanceTimeAndWorldCore(
     options: { emitNarrativeWorldEvents?: boolean } = {},
 ): Promise<WorldTickProcessSummary> {
     if (hoursToAdvance <= 0) throw new Error('WORLD_TICK_NON_POSITIVE_INTERVAL');
+    const memorySourceTransactionId = getActiveTurnTransactionId();
+    if (!memorySourceTransactionId) throw new Error('NPC_MEMORY_SOURCE_TRANSACTION_MISSING');
 
     // 1. Advance the global game clock. All payroll/passive-income cursors use this exact interval.
     const worldTimeBeforeAdvance = useGameStore.getState().gameTimeInHours;
@@ -701,6 +703,7 @@ async function advanceTimeAndWorldCore(
                     agent = addNpcMemory(agent, {
                         id: `memory:${entry.id}`, type: 'economy', description: entry.description,
                         occurredAtHours: entry.occurredAtHours, relatedCharacterIds: [], importance: entry.kind === 'salary' ? 20 : 10,
+                        sourceTransactionId: memorySourceTransactionId,
                     });
                 }
             }
@@ -709,6 +712,7 @@ async function advanceTimeAndWorldCore(
                 if (support) agent = addNpcMemory(agent, {
                     id: `memory:${support.id}`, type: 'life_event', description: support.description,
                     occurredAtHours: support.occurredAtHours, relatedCharacterIds: [], importance: 90,
+                    sourceTransactionId: memorySourceTransactionId,
                 });
             }
             if (lifeTransition.status === 'deceased') {
@@ -717,6 +721,7 @@ async function advanceTimeAndWorldCore(
                     type: 'life_event', description: '角色生命历程结束，遗产事件已建立',
                     occurredAtHours: lifeTransition.deceasedAtHours ?? useGameStore.getState().gameTimeInHours,
                     relatedCharacterIds: [], importance: 100,
+                    sourceTransactionId: memorySourceTransactionId,
                 });
             }
             if (agent !== char.npcAgent) updates.npcAgent = agent;
