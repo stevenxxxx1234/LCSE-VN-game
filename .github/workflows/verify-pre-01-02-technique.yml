@@ -63,6 +63,11 @@ on:
       - tests/v543-legacy-validator-context-precision.test.mjs
       - services/actionHandler.ts
       - domain/generatedNpcTechniqueRules.ts
+      - domain/initialTechniqueBootstrapRules.ts
+      - domain/techniqueInsightDefinitionRules.ts
+      - services/openAICompatibleProvider.ts
+      - services/geminiProvider.ts
+      - tests/v550-initial-protagonist-technique-bootstrap.test.mjs
       - domain/factionOrganizationStructureRules.ts
       - domain/factionSnapshotRules.ts
       - tests/v509-initial-faction-snapshot-character-equity.test.mjs
@@ -1006,6 +1011,7 @@ jobs:
             test:v371-faction-membership-confirmation-ui
             test:v375-story-archive-generations
             test:v545-npc-memory-source-evidence
+            test:v550-initial-protagonist-technique-bootstrap
             test:v376-lcse-l0-authoritative-boundary
             test:v382-legacy-idb-archive-object-compatibility
             test:v383-persistent-storage-legacy-object-runtime
@@ -1028,6 +1034,9 @@ jobs:
             tests/v387-technique-progression.test.mjs
             tests/v507-generated-npc-technique-library-gate.test.mjs
             tests/v545-npc-memory-source-evidence.test.mjs
+            tests/v550-initial-protagonist-technique-bootstrap.test.mjs
+            domain/initialTechniqueBootstrapRules.ts
+            domain/techniqueInsightDefinitionRules.ts
             docs/engineering/PRE_V20_72_PRE12_NPC_MEMORY_SOURCE_EVIDENCE_V545.md
             docs/engineering/PRE_V20_72_PRE08_ORGANIZATION_OVERVIEW_READBACK_V547.md
           retention-days: 30
