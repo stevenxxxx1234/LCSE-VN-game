@@ -65,3 +65,11 @@ This extends the existing browser harness and uses the production backup, SaveBu
 - Test: `tests/browser/prestage-save-bundle-roundtrip.mjs`.
 - Triggering test commit: `6515c7b`.
 - **Status: IMPLEMENTED / REAL_BROWSER_CI_PENDING.** Requires a new Chromium workflow pass on the exact code/test commit.
+
+
+### V549 runtime acceptance result
+
+- Chromium Browser Run #73: `52850282025`, conclusion `success`, triggering HEAD `9e26bd210a02520b0e6db73dc97fc2d48d6cee287ade785a4f8ea386fb4585fd`.
+- Actual browser log: imported state `restoredGameTime: 0`, `restoredArchiveCursor: 3600`; backup state `restoredPreImportBackupGameTime: 48`, `restoredPreImportBackupCursor: 3600`, `restoredPreImportBackupFinalSceneId: pre12-archive-day-3600`.
+- B01 interrupted-turn recovery and B02 ten-year archive export/import plus V549 pre-import backup restore all passed in the same workflow run.
+- **V549: CLOSED / REAL_BROWSER_RUNTIME_VERIFIED.** PRE-12 overall remains open until the Full PRE workflow and remaining legacy migration/restore gates pass.
