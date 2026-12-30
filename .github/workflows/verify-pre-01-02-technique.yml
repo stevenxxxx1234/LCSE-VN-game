@@ -80,6 +80,9 @@ on:
       - services/factionIdentityService.ts
       - stores/useCharacterStore.ts
       - tests/v372-turn-archive-transaction.integration.test.mjs
+      - tests/v375-append-only-story-archive-generation.integration.test.mjs
+      - services/storyArchiveRepository.ts
+      - domain/storyArchiveRules.ts
       - tests/v508-character-equity-reference-closure.test.mjs
       - tests/v228-save-preflight.test.mjs
       - tests/v507-generated-npc-technique-library-gate.test.mjs
