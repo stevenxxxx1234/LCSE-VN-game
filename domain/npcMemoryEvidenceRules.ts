@@ -46,7 +46,7 @@ export function resolveNpcMemoryEvidenceV1(input: {
   const sourceTransactionId = input.memory.sourceTransactionId ?? null;
   if (sourceTransactionId !== null && (typeof sourceTransactionId !== 'string'
     || !sourceTransactionId.trim() || sourceTransactionId.length > 256
-    || sourceTransactionId.trim() !== sourceTransactionId || /[\\s\\u0000-\\u001f\\u007f]/u.test(sourceTransactionId))) {
+    || sourceTransactionId.trim() !== sourceTransactionId || /[\s\u0000-\u001f\u007f]/u.test(sourceTransactionId))) {
     throw new Error('NPC 记忆来源事务引用无效。');
   }
   const archiveEntries = [...(input.archiveEntries || [])];
