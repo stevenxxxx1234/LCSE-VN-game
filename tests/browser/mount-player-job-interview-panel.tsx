@@ -98,7 +98,7 @@ export function mountPlayerJobInterviewSalaryAcceptanceFixture() {
       jobOpeningIds: [...selection.jobOpeningIds], jobSkillIdByOpeningId: { ...selection.jobSkillIdByOpeningId },
       interviewerPreferenceText: selection.interviewerPreferenceText || '',
     },
-    selectedJobOptions, openings: [{ id: opening.id, annualSalary: opening.annualSalary }],
+    selectedJobOptions, openings: [opening],
     applicant: { characterId: applicant.characterId, name: applicant.name, lifeStatus: applicant.lifeStatus },
   });
   const result = {
