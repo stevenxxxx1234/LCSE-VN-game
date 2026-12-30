@@ -42,6 +42,7 @@ function canonicalizeTechniqueAbility(
     templateVersion: definition.templateVersion,
     effectMode: definition.effectMode,
     effectScope: definition.effectScope,
+    techniqueEffectKind: definition.techniqueEffectKind,
     femaleOnly: definition.femaleOnly,
     dualCultivation: definition.dualCultivation,
     femaleNpcOnly: definition.femaleNpcOnly,
