@@ -122,10 +122,10 @@ Not claimed: Windows native packaging, arbitrary third-party legacy save corpus 
 
 - Environment: GitHub Actions Ubuntu 24.04; Node.js 22; Vite 5.4.21.
 - Commands: `npm install --no-audit --no-fund --package-lock=false`; `npm run typecheck`; `npm run build`.
-- Final build workflow [#52983002567](https://github.com/stevenxxxx1234/LCSE-VN-game/actions/runs/52983002567): typecheck PASS; Vite production build PASS; reproducible source/dist bundle assembly PASS; artifact upload PASS.
-- Build source SHA: `66021d7d27efad4a14c9cafe81f741a5dcda203550841e4ba454c4a638b985b8`.
+- Final build workflow [#52984664016](https://github.com/stevenxxxx1234/LCSE-VN-game/actions/runs/52984664016): typecheck PASS; Vite production build PASS; reproducible source/dist bundle assembly PASS; artifact upload PASS.
+- Build source SHA: `802a49efedb7fc30a281d90df9a48b902d624e52d1adf679b8ff4ca28b7acef1`.
 - Build output: `dist/index.html` 0.62 kB; CSS 52.84 kB; primary JS chunk 3,153.02 kB (gzip 889.14 kB); Vite emitted non-fatal chunk-size warnings.
-- Final artifact: ID `18336638285`, 5,408,108 bytes, digest `sha256:f84da14cc3f8cfa08a062202e23aa416fe48349bc49c7cdbe88150d8092644e3`, expires 2027-03-31.
+- Final artifact: ID `18337637128`, 5,411,087 bytes, digest `sha256:727cf364a7a5e33f00434b7868fc43f74e9ebdc8f016e94bd4062a5bd7cba54d`, expires 2027-03-31.
 - Artifact contents: production `dist/`, `source.zip`, `BUILD_REPORT.md`, `DIST_SHA256SUMS.txt`, `BUNDLE_SHA256SUMS.txt`.
 - `BUILD_REPORT.md` records Full PRE #1520, Browser #87, Windows #52982408105 and the immutable R1 archive SHA-256.
 
@@ -152,10 +152,10 @@ Not claimed: Windows native packaging, arbitrary third-party legacy save corpus 
 
 **Final state: PRE-V20.72.0 preparatory stage RELEASE_ACCEPTED.**
 
-- Final production build workflow: [Run #52983002567](https://github.com/stevenxxxx1234/LCSE-VN-game/actions/runs/52983002567) — SUCCESS; source SHA `66021d7d27efad4a14c9cafe81f741a5dcda203550841e4ba454c4a638b985b8`.
-- Final candidate artifact: [PRE-V20.72.0-preparatory-release-candidate](https://github.com/stevenxxxx1234/LCSE-VN-game/actions/runs/52983002567/artifacts/18336638285), artifact ID `18336638285`, size 5,408,108 bytes, SHA-256 digest `f84da14cc3f8cfa08a062202e23aa416fe48349bc49c7cdbe88150d8092644e3`, expires 2027-03-31.
+- Final production build workflow: [Run #52984664016](https://github.com/stevenxxxx1234/LCSE-VN-game/actions/runs/52984664016) — SUCCESS; source SHA `802a49efedb7fc30a281d90df9a48b902d624e52d1adf679b8ff4ca28b7acef1`.
+- Final candidate artifact: [PRE-V20.72.0-preparatory-release-candidate](https://github.com/stevenxxxx1234/LCSE-VN-game/actions/runs/52984664016/artifacts/18337637128), artifact ID `18337637128`, size 5,411,087 bytes, SHA-256 digest `727cf364a7a5e33f00434b7868fc43f74e9ebdc8f016e94bd4062a5bd7cba54d`, expires 2027-03-31.
 - Artifact contains production `dist/`, `source.zip`, `BUILD_REPORT.md`, `DIST_SHA256SUMS.txt` and `BUNDLE_SHA256SUMS.txt`.
-- Full PRE CI #1520, Browser/IndexedDB #87, Windows 2022 Chromium/IndexedDB #52982408105 and final Linux production build #52983002567 all succeeded.
+- Full PRE CI #1520, Browser/IndexedDB #87, Windows 2022 Chromium/IndexedDB #52982408105 and final Linux production build #52984664016 all succeeded.
 - The final build report records PRE CI #1520, Browser #87, Windows #52982408105 and R1 baseline SHA-256.
 - The release report and roadmap/crosswalk/status indexes are updated in the branch. The release branch is frozen separately; no merge into divergent `main` is performed.
 - Frozen release reference: `release/pre-v20.72.0-preparatory`; its final branch HEAD is verified by GitHub API at delivery. GitHub compare from build source SHA `66021d7d...` to the release reference shows only documentation changes after the tested build source, with no production/game code changes; the artifact's tested production code therefore matches the frozen release branch.
