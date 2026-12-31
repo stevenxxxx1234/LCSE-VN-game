@@ -58,7 +58,7 @@ const OPTIONAL_NUMBER_FIELDS = [
 ] as const;
 const BOOLEAN_FIELDS = ['femaleOnly', 'dualCultivation', 'femaleNpcOnly'] as const;
 
-export function isEroticTechniqueDefinitionSuggestionEligible(input: { category: string; subCategory: string; effectKind?: string; femaleOnly: boolean }): boolean {
+export function isEroticTechniqueDefinitionSuggestionEligible(input: { category: string; subCategory: string; effectKind?: string; femaleOnly?: boolean }): boolean {
   if (input.femaleOnly !== true) return false;
   return (input.category === 'technique' && input.subCategory === '主修心法')
     || (input.category === 'technique' && input.subCategory === '辅助功法' && input.effectKind === 'dualCultivation')

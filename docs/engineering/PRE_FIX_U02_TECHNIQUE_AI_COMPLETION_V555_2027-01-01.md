@@ -30,3 +30,4 @@
 
 - U02 remains open until browser interaction proves single-item completion, review-before-save, batch completion and route gating in the actual application.
 - Automatic/system-generated technique candidates still require a full route audit.
+- Full TypeScript CI exposed that bulk-import candidates intentionally permit an omitted femaleOnly field; the deterministic eligibility helper now accepts an optional flag and treats omission as non-female-only. This preserves the parser's optional legacy input contract and keeps erotic routing fail-closed.
