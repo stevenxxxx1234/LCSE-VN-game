@@ -194,7 +194,10 @@ const abilityGateContext = { enlightenmentTier: 6, cultivationTier: 1, learnedAb
 const insightTechniqueWithFalseFlag = { id: 'insight:core', category: 'technique', tier: 3, requiresCultivation: false, prerequisiteAbilityIds: [] };
 assert.equal(abilityRules.validateAbilityLearning(insightTechniqueWithFalseFlag, abilityGateContext).ok, false,
   'technique category always enforces cultivation even when a caller supplies requiresCultivation=false');
-const professionPrerequisiteAbility = { id: 'requires:research', category: 'secret_art', tier: 1, requiresCultivation: true,
+const professionPrerequisiteAbility = { id: 'requires:research', category: 'secret_art', subCategory: '增幅秘术', tier: 1, requiresCultivation: true,
+  effectProfile: { techniqueEffectKind: 'amplification' }, effectMode: 'state', effectScope: 'general_runtime',
+  templateId: 'secret-art.增幅秘术.amplification.v1', templateVersion: 1,
+  femaleOnly: false, dualCultivation: false, femaleNpcOnly: false,
   minimumAptitudeTier: 1, requiredProfessionCategory: 'life_profession', minimumProfessionTier: 3, prerequisiteAbilityIds: [] };
 assert.equal(abilityRules.validateAbilityLearning(professionPrerequisiteAbility, { ...abilityGateContext, cultivationTier: 3,
   professionQualifications: [{ category: 'life_profession', tier: 3, type: SkillType.CULTIVATION }] }).ok, false,
