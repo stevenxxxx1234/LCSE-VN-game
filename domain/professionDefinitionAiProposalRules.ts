@@ -9,6 +9,8 @@ import {
 } from './professionDefinitionCatalog';
 
 export const MAX_PROFESSION_DEFINITION_AI_BATCH_V1 = 20;
+export type ProfessionDefinitionCompletionModeV1 = 'story' | 'erotic';
+export interface ProfessionDefinitionReferenceExampleV1 { displayName: string; description: string; }
 
 export interface ProfessionDefinitionSuggestionSeedV1 {
   index: number;
@@ -22,6 +24,8 @@ export interface ProfessionDefinitionSuggestionSeedV1 {
   skillSubCategories: string[];
   hasPrivateServicePolicy: boolean;
   generationBrief?: string;
+  completionMode?: ProfessionDefinitionCompletionModeV1;
+  referenceExamples?: ProfessionDefinitionReferenceExampleV1[];
 }
 
 export interface ProfessionDefinitionTextSuggestionV1 {
@@ -61,10 +65,15 @@ export function validateProfessionDefinitionSuggestionSeedsV1(
       throw new Error('PROFESSION_AI_SUGGESTION_TRACK_INVALID:' + expectedIndex);
     }
     const expectedCap = seed.careerTrack === 'life' ? 5 : 12;
+    const completionMode = seed.completionMode ?? 'story';
+    if (completionMode !== 'story' && completionMode !== 'erotic') {
+      throw new Error('PROFESSION_AI_COMPLETION_MODE_INVALID:' + expectedIndex);
+    }
     if (seed.careerTierCap !== expectedCap
       || !ALLOWED_TEMPLATE_CLASSES.has(seed.templateClass)
       || typeof seed.femaleOnly !== 'boolean'
       || (seed.templateClass !== 'standard' && !seed.femaleOnly)
+      || (seed.templateClass === 'standard' && seed.femaleOnly)
       || typeof seed.hasPrivateServicePolicy !== 'boolean') {
       throw new Error('PROFESSION_AI_SUGGESTION_LOCKED_CONTEXT_INVALID:' + expectedIndex);
     }
@@ -72,6 +81,24 @@ export function validateProfessionDefinitionSuggestionSeedsV1(
     // human review, not automatic occupation generation or mode switching.
     if (seed.templateClass === 'female-erotic-reference') {
       throw new Error('PROFESSION_AI_REFERENCE_TEMPLATE_REQUIRES_HUMAN_REVIEW');
+    }
+    if (completionMode === 'erotic' && (!seed.femaleOnly || seed.templateClass !== 'female-exclusive')) {
+      throw new Error('PROFESSION_AI_EROTIC_COMPLETION_NOT_ALLOWED:' + expectedIndex);
+    }
+    if (completionMode === 'erotic') {
+      if (!Array.isArray(seed.referenceExamples) || seed.referenceExamples.length < 1 || seed.referenceExamples.length > 2) {
+        throw new Error('PROFESSION_AI_EROTIC_REFERENCE_EXAMPLES_REQUIRED:' + expectedIndex);
+      }
+      for (const reference of seed.referenceExamples) {
+        if (!reference || typeof reference.displayName !== 'string' || !reference.displayName.trim() || reference.displayName.length > 100
+          || typeof reference.description !== 'string' || !reference.description.trim() || reference.description.length > 1200) {
+          throw new Error('PROFESSION_AI_REFERENCE_EXAMPLE_INVALID:' + expectedIndex);
+        }
+        assertSafeProfessionText(reference.displayName, 'PROFESSION_AI_REFERENCE_NAME_POLICY:' + expectedIndex);
+        assertSafeProfessionText(reference.description, 'PROFESSION_AI_REFERENCE_DESCRIPTION_POLICY:' + expectedIndex);
+      }
+    } else if (seed.referenceExamples !== undefined && seed.referenceExamples.length > 0) {
+      throw new Error('PROFESSION_AI_REFERENCE_EXAMPLES_REQUIRE_EROTIC_MODE:' + expectedIndex);
     }
     if (!Array.isArray(seed.skillSubCategories) || seed.skillSubCategories.length < 1
       || seed.skillSubCategories.length > 20
@@ -146,6 +173,8 @@ export function buildProfessionDefinitionAiProposalsV1(input: {
   suggestions: readonly ProfessionDefinitionTextSuggestionV1[];
   proposalIds: readonly string[];
   existingDefinitions: readonly ProfessionDefinitionV1[];
+  completionMode?: ProfessionDefinitionCompletionModeV1;
+  referenceExamples?: ProfessionDefinitionReferenceExampleV1[];
 }): ProfessionDefinitionV1[] {
   const templates = [...input.templates];
   const existing = [...input.existingDefinitions];
@@ -164,6 +193,8 @@ export function buildProfessionDefinitionAiProposalsV1(input: {
     femaleOnly: template.femaleOnly,
     skillSubCategories: [...new Set(template.skillTree.nodes.map(node => node.skillSubCategory))],
     hasPrivateServicePolicy: !!template.privateServicePolicy,
+    completionMode: input.completionMode ?? 'story',
+    ...(input.referenceExamples ? { referenceExamples: structuredClone(input.referenceExamples) } : {}),
   }));
   const suggestions = validateProfessionDefinitionTextSuggestionsV1(seeds, input.suggestions);
   if (existing.some(definition => validateProfessionDefinitionV1(definition).length > 0)) {
