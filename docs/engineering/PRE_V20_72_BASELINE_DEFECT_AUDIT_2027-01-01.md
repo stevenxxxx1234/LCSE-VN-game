@@ -1,6 +1,7 @@
 # PRE-V20.72.0 Baseline Defect Audit — 2027-01-01
 
-- Baseline source commit: `d6d44b579aa9b3a27b8425ba5623d1a3aff2fbcd6c192e960c1d8fdfb13a7c4e` (immutable).
+- Immutable baseline source commit: `a5bd44879be467be25ecdf91e20d69b201fad806b712b432cc66a679b0ca9adf` (both `feature/pre-01-02-technique-progression` and `release/pre-v20.72.0-preparatory` refs point here).
+- `d6d44b579aa9b3a27b8425ba5623d1a3aff2fbcd6c192e960c1d8fdfb13a7c4e` is the U09 remediation commit, three commits ahead of the immutable baseline; it is not the baseline.
 - Baseline artifact: PRE-V20.72.0-preparatory-release-candidate-final, source commit recorded in `release-bundle/BUILD_REPORT.md`.
 - Audit source: downloaded candidate `source.zip` (1,797 source files), plus live repository tree and branch API.
 - Remediation branch: `audit/pre-v20.72-final-remediation-20270101`.
