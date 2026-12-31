@@ -6,7 +6,7 @@ import { resolveTechniqueTemplateRule, type TechniqueEffectMode } from '../domai
 import { getTechniqueEffectKindLabel, getTechniqueEffectModeLabel } from '../domain/techniqueLocalization';
 import type { TechniqueDefinitionRecord, TechniqueDefinitionSource } from '../domain/techniqueLibraryRules';
 import type { CreateTechniqueDefinitionInput, TechniqueDefinitionReference } from '../domain/techniqueLibraryRules';
-import { parseTechniqueDefinitionBatchJson } from '../domain/techniqueLibraryImportRules';
+import { isEroticTechniqueDefinitionSuggestionEligible, parseTechniqueDefinitionBatchJson, type TechniqueDefinitionCompletionMode } from '../domain/techniqueLibraryImportRules';
 import { generateTechniqueDefinitionSuggestions } from '../services/aiService';
 import { useSettingsStore } from '../stores/useSettingsStore';
 import { buildTechniqueExampleCreateInput, listTechniqueTemplateExamples, type TechniqueTemplateExample, type TechniqueTemplateExampleInput, type TechniqueTemplateExampleRecord } from '../domain/techniqueTemplateExamples';
@@ -128,6 +128,10 @@ const TechniqueLibraryPanel: React.FC<TechniqueLibraryPanelProps> = ({
       && (!selectionMode || row.status === 'active');
   }).sort((a, b) => a.category.localeCompare(b.category) || a.subCategory.localeCompare(b.subCategory)
     || a.name.localeCompare(b.name) || b.definitionVersion - a.definitionVersion), [definitions, search, selectionMode]);
+  const bulkHasEroticEligible = useMemo(() => {
+    try { return parseTechniqueDefinitionBatchJson(bulkJson, { nowWorldHours: now, source: 'ai-assisted' }).some(item => isEroticTechniqueDefinitionSuggestionEligible(item)); }
+    catch { return false; }
+  }, [bulkJson, now]);
 
   useEffect(() => {
     if (!selected) { setReferences([]); return; }
@@ -365,51 +369,58 @@ const TechniqueLibraryPanel: React.FC<TechniqueLibraryPanelProps> = ({
     } finally { setBusy(false); }
   };
 
-  const improveBulkDefinitionsWithAi = async () => {
+  const completeSingleDefinitionWithAi = async (completionMode: TechniqueDefinitionCompletionMode) => {
     setBusy(true); setError(''); setMessage('');
     try {
-      const seeds = parseTechniqueDefinitionBatchJson(bulkJson, {
-        nowWorldHours: now,
-        source: 'ai-assisted',
-      });
+      const female = femaleOnly || completionMode === 'erotic';
+      const dual = completionMode === 'erotic' || dualCultivation || activeEffectKind === 'dualCultivation' || subCategory === '双修';
+      const seed = { index: 0, category, subCategory, effectKind: activeEffectKind || undefined, effectMode: effectiveEffectMode,
+        femaleOnly: female, dualCultivation: dual, completionMode, name: name.trim() || undefined, description: description.trim() || undefined };
+      if (completionMode === 'erotic' && !isEroticTechniqueDefinitionSuggestionEligible(seed)) throw new Error('当前功法类别或女性专属条件不允许使用情爱模式完善。');
+      const kind = completionMode === 'erotic' ? 'dual-cultivation' as const : female ? 'female-exclusive' as const : 'standard' as const;
+      const activeExamples = listTechniqueTemplateExamples(undefined, templateExamples);
+      const exact = activeExamples.filter(example => example.kind === kind && example.input.category === category && example.input.subCategory === subCategory
+        && (activeEffectKind === undefined || example.input.effectKind === activeEffectKind));
+      const references = (exact.length ? exact : activeExamples.filter(example => example.kind === kind)).slice(0, 2)
+        .map(example => ({ name: example.input.name, description: example.input.description.slice(0, 600) }));
+      const suggestions = await generateTechniqueDefinitionSuggestions([{ ...seed, ...(references.length ? { referenceExamples: references } : {}) }], aiConfig);
+      setName(suggestions[0].name); setDescription(suggestions[0].description);
+      if (completionMode === 'erotic') { setFemaleOnly(true); setDualCultivation(true); }
+      setMessage(completionMode === 'erotic' ? '情爱模式文字候选已填入编辑器，并按确定性规则标记女性专属与双修；请审核后手动保存。AI 未写入功法库或数值规则。' : '剧情互动模式文字候选已填入编辑器；请审核后手动保存。AI 未写入功法库或数值规则。');
+    } catch (reason) { setError(reason instanceof Error ? reason.message : String(reason)); }
+    finally { setBusy(false); }
+  };
+
+  const improveBulkDefinitionsWithAi = async (batchMode: 'story' | 'auto' = 'story') => {
+    setBusy(true); setError(''); setMessage('');
+    try {
+      const seeds = parseTechniqueDefinitionBatchJson(bulkJson, { nowWorldHours: now, source: 'ai-assisted' });
       const activeExamples = listTechniqueTemplateExamples(undefined, templateExamples);
       const suggestionSeeds = seeds.map((item, index) => {
-        const dual = item.dualCultivation === true || item.effectKind === 'dualCultivation' || item.subCategory === '双修';
-        const kind = dual ? 'dual-cultivation' as const
-          : item.femaleOnly === true ? 'female-exclusive' as const : 'standard' as const;
-        const references = activeExamples.filter(example =>
-          example.kind === kind
-          && example.input.category === item.category
-          && example.input.subCategory === item.subCategory
-          && (item.effectKind === undefined || example.input.effectKind === item.effectKind),
-        ).slice(0, 2).map(example => ({
-          name: example.input.name,
-          description: example.input.description.slice(0, 600),
-        }));
-        return {
-          index,
-          category: item.category,
-          subCategory: item.subCategory,
-          effectKind: item.effectKind,
-          effectMode: item.effectMode,
-          femaleOnly: item.femaleOnly === true,
-          dualCultivation: dual,
-          name: item.name || undefined,
-          description: item.description || undefined,
-          ...(references.length ? { referenceExamples: references } : {}),
-        };
+        const completionMode: TechniqueDefinitionCompletionMode = batchMode === 'auto' && isEroticTechniqueDefinitionSuggestionEligible(item) ? 'erotic' : 'story';
+        const dual = completionMode === 'erotic' || item.dualCultivation === true || item.effectKind === 'dualCultivation' || item.subCategory === '双修';
+        const kind = completionMode === 'erotic' ? 'dual-cultivation' as const : item.femaleOnly === true ? 'female-exclusive' as const : 'standard' as const;
+        const exact = activeExamples.filter(example => example.kind === kind && example.input.category === item.category && example.input.subCategory === item.subCategory
+          && (item.effectKind === undefined || example.input.effectKind === item.effectKind));
+        const references = (exact.length ? exact : activeExamples.filter(example => example.kind === kind)).slice(0, 2)
+          .map(example => ({ name: example.input.name, description: example.input.description.slice(0, 600) }));
+        return { index, category: item.category, subCategory: item.subCategory, effectKind: item.effectKind, effectMode: item.effectMode,
+          femaleOnly: completionMode === 'erotic' || item.femaleOnly === true, dualCultivation: dual, completionMode,
+          name: item.name || undefined, description: item.description || undefined, ...(references.length ? { referenceExamples: references } : {}) };
       });
       const suggestions = await generateTechniqueDefinitionSuggestions(suggestionSeeds, aiConfig);
       const completed = seeds.map((item, index) => {
+        const erotic = suggestionSeeds[index].completionMode === 'erotic';
+        const dual = erotic || item.dualCultivation === true || item.effectKind === 'dualCultivation' || item.subCategory === '双修';
         const { source: _source, createdAtWorldHours: _createdAt, updatedAtWorldHours: _updatedAt, ...portable } = item;
-        return { ...portable, name: suggestions[index].name, description: suggestions[index].description };
+        return { ...portable, femaleOnly: erotic || item.femaleOnly === true, dualCultivation: dual, femaleNpcOnly: dual,
+          name: suggestions[index].name, description: suggestions[index].description };
       });
-      setBulkJson(JSON.stringify(completed, null, 2));
-      setBulkSource('ai-assisted');
-      setMessage(`AI 已按 ${suggestions.length} 个模板逐项完善文字候选。请检查 JSON 后再执行原子导入；AI 未生成或修改数值字段。`);
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : String(reason));
-    } finally { setBusy(false); }
+      setBulkJson(JSON.stringify(completed, null, 2)); setBulkSource('ai-assisted');
+      const eroticCount = suggestionSeeds.filter(seed => seed.completionMode === 'erotic').length;
+      setMessage(`AI 已按 ${suggestions.length} 个模板逐项完善文字候选（情爱模式 ${eroticCount} 项，剧情互动模式 ${suggestions.length - eroticCount} 项）。请检查 JSON 后再执行原子导入；AI 未生成或修改数值字段。`);
+    } catch (reason) { setError(reason instanceof Error ? reason.message : String(reason)); }
+    finally { setBusy(false); }
   };
 
   const importBulkDefinitions = async () => {
@@ -499,7 +510,8 @@ const TechniqueLibraryPanel: React.FC<TechniqueLibraryPanelProps> = ({
              <div className="text-sm font-semibold text-cyan-200">批量导入功法定义</div>
             <p className="text-[11px] leading-5 text-slate-400">导入 JSON 数组（1–100 项）。只接受模板字段与资格条件；效果数值、模板身份和作用域由固定规则生成，不接受外部 effectProfile。整批校验通过后一次性写入，任一项失败则整批不写入。</p>
             <textarea rows={8} value={bulkJson} disabled={busy} onChange={event => setBulkJson(event.target.value)} className="w-full rounded border border-slate-700 bg-slate-950 p-2 font-mono text-[11px] disabled:opacity-50" aria-label="功法定义批量导入 JSON" />
-            <button type="button" disabled={busy || !bulkJson.trim()} onClick={() => void improveBulkDefinitionsWithAi()} className="w-full rounded bg-indigo-800 px-3 py-2 text-xs disabled:opacity-40">AI 完善当前批次文字（不写入）</button>
+            <span className="text-xs text-slate-400">剧情互动路径</span><button type="button" disabled={busy || !bulkJson.trim()} onClick={() => void improveBulkDefinitionsWithAi('story')} className="w-full rounded bg-indigo-800 px-3 py-2 text-xs disabled:opacity-40">AI 完善当前批次文字（不写入）</button>
+            {bulkHasEroticEligible && <button type="button" disabled={busy || !bulkJson.trim()} onClick={() => void improveBulkDefinitionsWithAi('auto')} className="w-full rounded bg-fuchsia-900 px-3 py-2 text-xs disabled:opacity-40">AI 完善当前批次文字（自动匹配女性情爱路径，不写入）</button>}
             <button type="button" disabled={busy || !bulkJson.trim()} onClick={() => void importBulkDefinitions()} className="w-full rounded bg-cyan-800 px-3 py-2 text-xs disabled:opacity-40">校验并原子导入批次</button>
           </div>}
           <div className="max-h-[56vh] space-y-2 overflow-y-auto">
@@ -563,6 +575,8 @@ const TechniqueLibraryPanel: React.FC<TechniqueLibraryPanelProps> = ({
             <label className="flex items-center gap-2"><input type="checkbox" checked={dualCultivation} disabled={editorReadOnly} onChange={event => setDualCultivation(event.target.checked)} />双修标识（自动限制女性 NPC）</label>
           </div>
           <div className="flex flex-wrap gap-2">
+            {!selectionMode && <button type="button" disabled={busy || editorReadOnly} onClick={() => void completeSingleDefinitionWithAi('story')} className="rounded bg-indigo-800 px-3 py-2 text-sm disabled:opacity-40">AI 一键完善（剧情互动路径）</button>}
+            {!selectionMode && femaleOnly && isEroticTechniqueDefinitionSuggestionEligible({ category, subCategory, effectKind: activeEffectKind, femaleOnly }) && <button type="button" disabled={busy || editorReadOnly} onClick={() => void completeSingleDefinitionWithAi('erotic')} className="rounded bg-fuchsia-900 px-3 py-2 text-sm disabled:opacity-40">AI 一键完善（情爱模式）</button>}
             {selectionMode && selected && <button type="button" onClick={() => onSelectDefinition?.(selected)} className="rounded bg-emerald-700 px-3 py-2 text-sm">选择此定义</button>}
             <button type="button" disabled={busy || editorReadOnly || !name.trim() || !description.trim() || requiresCombatChannel && !damageMode || damageMode === 'hybrid' && Math.abs(physicalRatio + energyRatio - 1) > 0.000001} onClick={() => void saveDefinition()} className="rounded bg-indigo-700 px-3 py-2 text-sm disabled:opacity-40">{editing ? '保存为新版本' : '创建定义'}</button>
             {selected && !selectionMode && <>

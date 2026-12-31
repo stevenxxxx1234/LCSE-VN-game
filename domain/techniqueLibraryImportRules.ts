@@ -8,6 +8,8 @@ import {
 export type TechniqueDefinitionBulkCreateInput =
   Omit<CreateTechniqueDefinitionInput, 'definitionId'> & { definitionId?: string };
 
+export type TechniqueDefinitionCompletionMode = 'story' | 'erotic';
+
 export interface TechniqueDefinitionSuggestionSeed {
   index: number;
   category: string;
@@ -16,6 +18,8 @@ export interface TechniqueDefinitionSuggestionSeed {
   effectMode?: string;
   femaleOnly: boolean;
   dualCultivation: boolean;
+  /** Text-generation route only; never persisted as a game rule or AI-authored field. */
+  completionMode?: TechniqueDefinitionCompletionMode;
   name?: string;
   description?: string;
   /** Text-only approved examples used as diversity hints; never authority for numeric or eligibility rules. */
@@ -53,6 +57,21 @@ const OPTIONAL_NUMBER_FIELDS = [
   'minimumProfessionTier', 'physicalRatio', 'energyRatio',
 ] as const;
 const BOOLEAN_FIELDS = ['femaleOnly', 'dualCultivation', 'femaleNpcOnly'] as const;
+
+export function isEroticTechniqueDefinitionSuggestionEligible(input: { category: string; subCategory: string; effectKind?: string; femaleOnly: boolean }): boolean {
+  if (input.femaleOnly !== true) return false;
+  return (input.category === 'technique' && input.subCategory === '主修心法')
+    || (input.category === 'technique' && input.subCategory === '辅助功法' && input.effectKind === 'dualCultivation')
+    || (input.category === 'secret_art' && input.subCategory === '双修');
+}
+export function assertTechniqueDefinitionSuggestionSeeds(seeds: readonly TechniqueDefinitionSuggestionSeed[]): void {
+  if (!Array.isArray(seeds) || seeds.length < 1 || seeds.length > 20) throw new Error('TECHNIQUE_LIBRARY_AI_SUGGESTION_BATCH_SIZE_INVALID');
+  for (let index = 0; index < seeds.length; index += 1) {
+    const seed = seeds[index], mode = seed.completionMode ?? 'story';
+    if (mode !== 'story' && mode !== 'erotic') throw new Error('TECHNIQUE_AI_COMPLETION_MODE_INVALID:' + index);
+    if (mode === 'erotic' && (!isEroticTechniqueDefinitionSuggestionEligible(seed) || seed.dualCultivation !== true)) throw new Error('TECHNIQUE_AI_EROTIC_COMPLETION_NOT_ALLOWED:' + index);
+  }
+}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === 'object' && !Array.isArray(value);
@@ -149,6 +168,7 @@ export function validateTechniqueDefinitionTextSuggestions(
     || !Array.isArray(candidates) || candidates.length !== seeds.length) {
     throw new Error('TECHNIQUE_LIBRARY_AI_SUGGESTION_BATCH_SIZE_INVALID');
   }
+  assertTechniqueDefinitionSuggestionSeeds(seeds);
   const byIndex = new Map<number, TechniqueDefinitionTextSuggestion>();
   for (const candidate of candidates) {
     if (!isRecord(candidate)) throw new Error('TECHNIQUE_LIBRARY_AI_SUGGESTION_INVALID');

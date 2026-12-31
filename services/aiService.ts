@@ -12,7 +12,7 @@ import '../domain/v216ModelExtensions';
 import { assertWorldTextAllowed } from '../domain/worldContentPolicy';
 import { validatePlayerJobInterviewStrategyAssessmentContextV1, validatePlayerJobInterviewStrategyTextAssessmentV1, type PlayerJobInterviewStrategyAssessmentContextV1, type PlayerJobInterviewStrategyTextAssessmentV1 } from '../domain/playerJobInterviewAssessmentRules';
 import { validatePlayerJobInterviewRoundThoughtContextV1, validatePlayerJobInterviewRoundThoughtSetV1, type PlayerJobInterviewRoundThoughtContextV1, type PlayerJobInterviewRoundThoughtSetV1 } from '../domain/playerJobInterviewRoundResultRules';
-import { validateTechniqueDefinitionTextSuggestions, type TechniqueDefinitionSuggestionSeed, type TechniqueDefinitionTextSuggestion } from '../domain/techniqueLibraryImportRules';
+import { assertTechniqueDefinitionSuggestionSeeds, validateTechniqueDefinitionTextSuggestions, type TechniqueDefinitionSuggestionSeed, type TechniqueDefinitionTextSuggestion } from '../domain/techniqueLibraryImportRules';
 import {
     validateProfessionDefinitionSuggestionSeedsV1,
     validateProfessionDefinitionTextSuggestionsV1,
@@ -253,6 +253,7 @@ export async function generateTechniqueDefinitionSuggestions(
     if (!Array.isArray(seeds) || seeds.length < 1 || seeds.length > 20) {
         throw new Error('AI 功法完善每批仅支持 1–20 个模板候选。');
     }
+    assertTechniqueDefinitionSuggestionSeeds(seeds);
     for (let index = 0; index < seeds.length; index += 1) {
         const references = seeds[index].referenceExamples;
         if (references === undefined) continue;
