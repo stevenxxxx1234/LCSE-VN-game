@@ -1,6 +1,9 @@
 # 当前工程状态快照
 
 更新时间：2027-01-01  
+
+> **Remediation overlay — 2027-01-01:** This file's PRE-01—PRE-12 RELEASE_ACCEPTED status records the historical frozen baseline only. Following the user's newly reported defects, the independent candidate branch audit/pre-v20.72-final-remediation-20270101 is under re-audit; the remediated candidate is **NOT RELEASE_ACCEPTED**. Do not use historical acceptance/build/browser evidence alone to claim the remediation candidate is complete. Current issue status: docs/engineering/PRE_V20_72_FINAL_REMEDIATION_ISSUE_REGISTER_2027-01-01.md; complete source requirement extraction: docs/engineering/PRE_V20_72_PREPARATORY_REQUIREMENTS_COMPLETE_EXTRACTION_2027-01-01.md; audit and scope distinctions: docs/engineering/PRE_V20_72_DOCUMENTATION_AUDIT_AND_SCOPE_GAP_ADDENDUM_2027-01-01.md. The immutable baseline refs remain unchanged.
+
 当前 Roadmap 阶段：**V20.72.0 阶段前的预备工程**  
 PRE-01—PRE-12：**全部在各自预备工程范围内 CLOSED**  
 正式 RELEASE_ACCEPTED：**已接受（2026-12-31）**；最终候选交付时 `feature/pre-01-02-technique-progression` 与 `release/pre-v20.72.0-preparatory` 指向同一验收提交。  
