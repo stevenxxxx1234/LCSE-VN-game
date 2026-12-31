@@ -1,6 +1,6 @@
 # VN Simulator — LCSE Virtual World Project
 
-> **当前实际阶段：V20.72.0 阶段前的预备工程（PRE-01—PRE-12 已闭合；正式阶段交付已完成）。**  
+> **当前实际阶段：V20.72.0 阶段前的预备工程（PRE-01—PRE-12 已闭合；阶段产物构建通过，最终发布引用与接受记录正在收尾）。**  
 > **代码包版本：20.73.72+4（仅 package metadata，不代表 Roadmap 阶段版本）。**  
 > **唯一代码源基线：R1 — VN-Simulator-V20.73.72.4-R1-Root-Cause-Fixes-Candidate。**  
 > **开发仓库：stevenxxxx1234/LCSE-VN-game。**
