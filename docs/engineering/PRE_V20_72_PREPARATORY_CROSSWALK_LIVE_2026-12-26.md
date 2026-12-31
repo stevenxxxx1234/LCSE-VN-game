@@ -12,7 +12,8 @@
 - Browser Run #87（`52858634690`，HEAD `392ffd97`）于 2026-12-30T23:06:55Z 完成，结论 SUCCESS；16 个功能步骤全通过，包含 V545/V550/V551 build/unit preflight、B01 中断恢复、V550 新世界初始功法 bootstrap、V547 组织总览、V540 薪酬接受、V539 Chromium/IndexedDB 巡航中断恢复、V537/V542 双修生产 UI/dispatch、B02/V548/V549 十年 SaveBundle 归档导入导出/篡改拒绝/预导入备份恢复。
 - Browser #87 实测归档为 3,600 scenes/225 chunks；tampered archive rejected；备份恢复 gameTime=48、cursor=3600、final scene 正确；主角初始功法 definition `source=world`，runtime tier=1/potential=4/proficiency=0。
 - PRE-04、PRE-05 既有关闭单元保持 CLOSED；本轮依据上述 Full PRE + Browser 证据，将 PRE-01—PRE-03、PRE-06—PRE-12 关闭于各自定义的预备工程范围。PRE-07 军事运行、PRE-09 自主工具/选课与实体设施、PRE-11 通用 WorldTick executor、V20.73 六类记忆/时间线 UI 均明确属于后续版本范围，不能混报。
-- 当前独立 release-build workflow `.github/workflows/prestage-release-build.yml` 正在执行 TypeScript + Vite production build，并生成源码 ZIP、dist 哈希清单和构建报告。生产构建通过且 artifact 可下载之前，不标记 RELEASE_ACCEPTED，也不开始 V20.72.0 实现。
+- Windows 2022 兼容 Run #52982408105（commit `dcf0aba5`）SUCCESS：全项目 TypeScript/Vite build、V545/V550/V551/V543/V537/V540/V541、Chromium/IndexedDB 中断恢复、开局功法、十年 SaveBundle 导入/篡改拒绝/备份恢复全部通过。
+- 最终 release-build Run #52983002567（source SHA `66021d7d27efad4a14c9cafe81f741a5dcda203550841e4ba454c4a638b985b8`）SUCCESS；artifact ID `18336638285`，5,408,108 bytes，digest `sha256:f84da14cc3f8cfa08a062202e23aa416fe48349bc49c7cdbe88150d8092644e3`，包含 dist、source.zip、BUILD_REPORT 与 SHA-256 manifests。PRE-01—PRE-12 + Linux/Chromium/Windows 验收均通过，**PRE stage RELEASE_ACCEPTED**。V20.72.0 尚未开始。
 
 ## 2. 状态定义
 
@@ -57,7 +58,7 @@
 
 ## 6. 阶段版本交付门槛
 
-PRE-01—PRE-12 的功能范围和完整回归门禁已通过，但阶段尚未 RELEASE_ACCEPTED。正式交付前还必须：
+PRE-01—PRE-12 的功能范围、Full PRE、Chromium/IndexedDB、Windows 2022 兼容、Linux/Windows TypeScript/Vite 构建和阶段报告均已通过；**本阶段 RELEASE_ACCEPTED**。后续如有新代码改动，重新执行受影响的门禁：
 - 完成当前 branch HEAD 的 TypeScript 与 Vite production build；
 - 上传可下载的生产 `dist` 和源码 ZIP，附每个产物的 SHA-256；
 - 更新 VERSION（明确 package version 与 Roadmap Stage 分离）、CHANGELOG、ROADMAP CROSSWALK、FEATURE INVENTORY、DOMAIN AUTHORITY MATRIX；
