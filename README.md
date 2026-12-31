@@ -1,5 +1,10 @@
 # VN Simulator — LCSE Virtual World Project
 
+> **当前实际阶段：V20.72.0 阶段前的预备工程（PRE-01—PRE-12 已闭合；正式阶段交付已完成）。**  
+> **代码包版本：20.73.72+4（仅 package metadata，不代表 Roadmap 阶段版本）。**  
+> **唯一代码源基线：R1 — VN-Simulator-V20.73.72.4-R1-Root-Cause-Fixes-Candidate。**  
+> **开发仓库：stevenxxxx1234/LCSE-VN-game。**
+
 > **当前实际阶段：V20.72.0 阶段前的预备工程。**  
 > **唯一代码源基线：R1 — VN-Simulator-V20.73.72.4-R1-Root-Cause-Fixes-Candidate。**  
 > **开发仓库：stevenxxxx1234/LCSE-VN-game。**
@@ -27,6 +32,14 @@
 | [R1 基线版本交叉表](docs/engineering/R1_BASELINE_VERSION_CROSSWALK.md) | 区分归档标签、npm build metadata、游戏内版本、路线阶段和基线哈希 |
 | [R1 测试覆盖审计](docs/engineering/R1_TEST_COVERAGE_AUDIT_2026-12-23.md) | 187 个 test 脚本的完整覆盖清单、未纳入 npm test 的 80 项及验证边界 |
 
+## 当前阶段验收证据（2026-12-31）
+
+- PRE-01—PRE-12：均已在预备工程定义范围内闭合；详见 [PRE 实时交叉核对](docs/engineering/PRE_V20_72_PREPARATORY_CROSSWALK_LIVE_2026-12-26.md) 与 [阶段交付接受报告](docs/releases/PRE_V20_72_PREPARATORY_RELEASE_ACCEPTANCE.md)。
+- Full PRE CI：Run [#1520](https://github.com/stevenxxxx1234/LCSE-VN-game/actions/runs/52857442253)，196/196 steps 成功，含全项目 TypeScript 与 3,600 日真实 WorldTick 巡航。
+- Browser/IndexedDB：Run [#87](https://github.com/stevenxxxx1234/LCSE-VN-game/actions/runs/52858634690)，16 个功能步骤成功，覆盖双修生产旅程、面试薪酬确认、组织总览、开局功法、巡航中断恢复及十年归档导入/篡改拒绝/备份恢复。
+- 生产构建/源码包：见 [PRE release build workflow](https://github.com/stevenxxxx1234/LCSE-VN-game/actions/runs/52981314373)；产物 artifact ID `18337070519`。最终报告以最新分支构建 run 为准。
+- V20.72.0 尚未开始；其 NPC Employment/World Runtime/基础生产闭环不得误记为 PRE 已实现。
+
 ## 核心目标
 
 1. 建立引擎独立的 VN Simulator 世界模拟核心。统一对外接口为 Command / Query / Event / Readback / Save。
@@ -39,7 +52,7 @@
 - 双模式规则是不可修改、不可放宽的最高规则；所有内容入口和游戏维度都受其约束。
 - 现有双模式分流、情爱交互入口、玩家/人物既有流程和刻意设计的数值机制原则上冻结。只修有证据的根因，或按路线增加能力；不为“架构整洁”任意重构。
 - R1 是唯一基线。R2/R3 是对比参考，不能替代或整体合并。
-- 目前尚未满足完整源码导入、干净构建、完整浏览器/Windows 运行验收。仓库状态文档不能被误读成已经交付游戏源码。
+- R1 完整源码已在当前分支形成完整游戏源码树；Full PRE Run #1520 的全项目 TypeScript/综合回归通过，Browser Run #87 的 Chromium/IndexedDB 关键路径通过，PRE release build workflow 的 Vite 生产构建和源码/产物 ZIP 已通过并上传。Windows 原生打包/实机运行、跨平台桌面安装和未覆盖的长时生产压力仍未验证，不能宣称 Windows 已交付。
 - 不以“零 BUG”作无证据承诺。每次交付报告必须明确测试范围、运行环境、未验证风险与回滚方式。
 - 未经阶段文档要求或用户明确规则允许，不增加动物、妖兽、怪物、灵异、克苏鲁式恐怖、通灵、重口恶心内容，也不引入食物/动物原料供应制作体系。
 
