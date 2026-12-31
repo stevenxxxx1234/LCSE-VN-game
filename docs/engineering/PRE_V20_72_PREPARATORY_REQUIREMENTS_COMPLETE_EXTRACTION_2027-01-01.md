@@ -254,28 +254,54 @@ The original source pages 17–48 contain twelve numbered work groups. They are 
 
 PRE-R01…PRE-R15 are the complete normalized requirement groups extracted from the original printed pages 17–48. They do not assert that the implementation already satisfies them. The separate live code traceability must attach each atomic requirement to concrete source paths, authoritative call chains, persistence/readback, tests and runtime proof.
 
+## B.2 Exact source-page anchors
+
+The following page map was checked against the original Library DOCX (document pages and printed page labels 17–48). It is an index into the source, not a substitute for the complete requirement text above.
+
+| Atomic requirement | Original source pages | Primary source content |
+|---|---:|---|
+| PRE-R01 | 18–19 | Technique families, common template, skill-bearing vs pure-state effects, twelve grades/five qualities |
+| PRE-R02 | 20 | Numerical templates for cultivation, spiritual cultivation, combat, movement, auxiliary and secret-art effects |
+| PRE-R03 | 20–21 | Operation-tier ceiling, comprehension, tier difference, training time, skill uses, four mastery stages plus transcendent mastery |
+| PRE-R04 | 21–23, 27–29 | Canonical library, add/edit/delete, manual and AI single/batch completion, editable examples, world/faction/insight/shop generation |
+| PRE-R05 | 23–30 | Female-only vs dual mark, permitted categories, story vs erotic generation routes, skill/state semantics, combat/dual scene isolation |
+| PRE-R06 | 31–34 | Existing erotic shortcut preservation, multi-female dual round, per-NPC skill choice, skill targeting, narrative and numeric settlement |
+| PRE-R07 | 34 | Female-marked items/equipment/abilities/techniques are female-only at interaction/use/learn/equip boundaries |
+| PRE-R08 | 34–35 | Faction admission criteria include cultivation and non-cultivation profession identity and grade |
+| PRE-R09 | 34–36 | Territorial resident/citizen, aggregate faction membership and operational employment; three organization archetypes and five-tier models |
+| PRE-R10 | 46–47 | Protagonist-only “破格应聘”; normal NPC admission rules remain strict |
+| PRE-R11 | 36–37 | Multilevel regional branches, upper/lower organization relations, command/control vs equity/ownership semantics |
+| PRE-R12 | 37–41 | Unified profession and profession-skill library, profession tiers, gender/private/unique roles, AI completion/examples and complete profession learning ecosystem |
+| PRE-R13 | 42–46 | Interviewer generation/selection, strategy/item/money/erotic branches, evaluate-before-narrative, up to seven rounds, salary and confirmed hire |
+| PRE-R14 | 47 | Long-span story cruise, world/NPC synchronization and preserved story-mode relationship boundaries |
+| PRE-R15 | 47–48 | Append-only scene archive, Archive Generation, cursor rollback, atomic generation switch, retrieval and export |
+
+The source section's numbered headings are historical groups 1–12; the table above records the finer atomic split. Requirements outside printed pages 17–48 (for example the later per-NPC activity timeline UI) are deliberately classified separately rather than silently added to PRE.
+
 ## C. Cross-stage boundary: do not misclassify V20.72.0+ work as PRE
 
 1. Page 49 onward begins “第三部分：V20.72.0 — NPC 社会与组织行为”. The “人物活动时间线” panel's ongoing per-interval activity/location update requirement is stated at this boundary.
 2. The user's reported timeline naming and NPC location defects are retained in the issue register. During code audit, distinguish (a) any already-existing PRE-11 activity/location projection contract from (b) the new V20.72.0/V20.73.0 timeline feature. Fix a demonstrated regression/placeholder within existing PRE scope if safe; do not claim the full V20.72 timeline feature is PRE-complete.
 3. V20.72.0–V20.80.0 future roadmap items (full WorldEvolutionEngine, map, strategic map, travel, warfare/governance, market/production, population/society, ecology/resources) are not included in PRE acceptance unless explicitly listed in the PRE section above.
 
-## D. PRE engineering unit ownership map
+## D. Canonical engineering-unit ownership map
 
-| Unit ID | Primary requirements | Canonical owner | Required proof |
+This is the single authoritative mapping for this remediation. It reconciles the earlier inconsistent PRE-FIX-U ownership tables: no unit may be assigned a different primary scope in another project document. Historical PRE-01…PRE-12 IDs remain acceptance/history labels, not a second set of implementation owners.
+
+| Unit ID | Primary responsibility / requirement ownership | Existing unit reuse and dependencies | Closure evidence |
 |---|---|---|---|
-| PRE-FIX-U01 | PRE-R01–R03 | Existing technique schema/rules/progression/runtime | Family matrix, numeric formula, skill/state invariants, progression and persistence |
-| PRE-FIX-U02 | PRE-R04–R05 | Existing technique library/editor/AI proposal/template examples | Single/batch completion, mode dispatch, female/dual semantic gates |
-| PRE-FIX-U03 | PRE-R06 | Existing dual-cultivation scene/ability/settlement path | Multi-participant skill picker, correct targeting, scene narrative, numeric settlement |
-| PRE-FIX-U04 | PRE-R07 | Existing global female-only eligibility gates | Player/NPC, UI/service/import/runtime/save roundtrip |
-| PRE-FIX-U05 | PRE-R08–R10 | Existing faction admission/membership/territorial affiliation/employment services | Three faction archetypes and protagonist-only exceptional path |
-| PRE-FIX-U06 | PRE-R11 | Existing faction organization structure graph/editor | Branch depth, control/equity, labels, migration |
-| PRE-FIX-U07 | PRE-R12–R13 | Existing profession catalog/editor/qualification/hire flow | Profession completeness, one-click completion, interview and hire E2E |
-| PRE-FIX-U08 | PRE-R14 | Existing cruise/WorldTick executor | 360/3600 day world simulation and scene progression |
-| PRE-FIX-U09 | PRE-R15 | Existing StoryArchive/SaveBundle/recovery | Append-only archive, rollback, generation swap, export/import |
-| PRE-FIX-U10 | PRE-G01–G14 plus integration | Existing game runtime and test harness | Real playable end-to-end stage acceptance, protected-system regression, complete source/artifact |
+| PRE-FIX-U01 | Technique taxonomy, schema, localization, numeric family templates, operation-tier/mastery algorithms and skill/state projection (PRE-R01–R03; PRE72-001/002/005) | Reuse PRE-01/PRE-02 and existing technique/ability rules; do not create parallel skill stores or combat-slot projections | Full family × subfamily × grade × quality matrix; Chinese labels; formula/boundary tests; correct active/passive/state projection; save/readback |
+| PRE-FIX-U02 | Canonical technique editor authoring, direct single/batch AI completion, female-only/dual-mark authoring routes and example isolation (PRE-R04–R05; PRE72-003/004) | Reuse PRE-03 canonical library, existing prompt dispatch, mode validator and content policy; U04 owns faction legacy canonicalization | Editor-driven candidate generation, editable review, ordinary-vs-erotic route matrix, category/mark invariants, content-policy tests |
+| PRE-FIX-U03 | Technique bootstrap/grant, insight issuance, character-scoped learned dual-skill discoverability and per-participant dual-round selection (PRE-R06 plus relevant R04/R05 generation handoff; PRE72-006/008/009) | Reuse existing Character.skills and DualCultivationSceneDialog; U03's committed book issuance/mode-selector work is already present and must not be repeated | Exact definition/version and book inventory readback; each participant's skill picker; correct male-only target; multi-participant browser E2E; save/load |
+| PRE-FIX-U04 | Faction-generated technique canonicalization, legacy catalog migration, edit/delete/unlist and reference integrity (PRE-R04 faction/world generation; PRE72-007) | Reuse U01/U02 canonical schema and PRE-03 library; no duplicate faction-local technique definition store | Generated faction techniques normalized into canonical library; reference-aware delete lifecycle; old-save migration and browser roundtrip |
+| PRE-FIX-U05 | Unified profession definition/skill library, gender eligibility, ordinary/erotic single/batch AI completion and profession ecosystem references (PRE-R12; PRE72-010/011) | Reuse PRE-09 catalog/qualification/course/book/tool/facility foundations; female-only remains an attribute on a profession definition, not a replacement panel | Create/edit/delete and completion E2E; gender/private/unique constraints; skills, qualifications, books, courses, facilities and save/readback |
+| PRE-FIX-U06 | Faction admission/membership/employment application integration, territorial identity choice, protagonist-only exceptional application and interview/hire flow (PRE-R08–R10, PRE-R13; PRE72-012–015) | Reuse PRE-06/PRE-07/PRE-10 services and authoritative hire path; do not create a second application or hire writer | Three archetype browser E2E (territorial, member organization, employment-only bar/company); normal vs protagonist exception; NPC rejection; interview 1/2/3 interviewers and seven-round limits; transaction/readback |
+| PRE-FIX-U07 | Organization hierarchy presentation and relationship semantics (PRE-R11; PRE72-016) | Reuse PRE-08 graph identity/control/equity; preserve IDs and legacy saves | Whole-UI terminology scan; merged child-entity presentation; multilevel branch/control/equity tests; migration and readback |
+| PRE-FIX-U08 | Cross-stage NPC/faction scene-context consistency, first-appearance gender/description behavior, female-exemplar opt-in and location/timeline scope audit (PRE72-017/018 and CROSS-STAGE-001–003) | Explicitly outside PRE-R01–R15 unless an existing PRE contract regression is proven; do not make full V20.72 timeline UI a PRE gate | Source-scope classification; grounded faction/location/role/relationship prompt context; female-only exemplar filtering; no exemplar leakage to protagonist/non-female NPCs; preserve existing NPC materialization |
+| PRE-FIX-U09 | Fish Audio-only 1700/1710/1720-second timeout alignment and timeout diagnostics (PRE72-019–021; supplemental user requirement, not source pp.17–48) | Reuse existing provider adapter and proxy; Fish-specific only; U09 is already committed and targeted tests passed | Client/automatic/manual/proxy tests; timeout text; other-provider non-regression; live upstream latency remains external |
+| PRE-FIX-U10 | Cross-unit integration, PRE-R01–R15 traceability, full playable acceptance and final artifact assembly (PRE-G01–G14 and all applicable PRE-R) | Depends on U01–U07; records U08/U09 as separately scoped items; reuses PRE-01…PRE-12 evidence without assuming it proves new remediation | Full source-to-requirement matrix; production build; cold start/new game/normal turn/world time/save/recovery; targeted feature E2E; protected-system regression; complete source/test/artifact manifest |
 
-Note: This ownership map consolidates overlapping historical engineering unit labels; it does not replace or erase existing PRE-01…PRE-12 historical IDs. A separate crosswalk must map each existing PRE-01…PRE-12 unit to these atomic requirements and mark duplicates/partial closures.
+**Already accepted units that must not be rebuilt by default:** PRE-05 is the primary existing owner for PRE-R07; PRE-06 for the profession eligibility foundation in PRE-R08; PRE-07 for the A/B/C identity graph in PRE-R09; PRE-11 for the existing cruise scope in PRE-R14; PRE-12 for archive infrastructure in PRE-R15. U06/U10 may close demonstrated integration gaps but must reuse those authoritative implementations.
 
 ## E. Required release acceptance
 
