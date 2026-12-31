@@ -1,0 +1,145 @@
+# PRE-V20.72.0 Preparatory Engineering — Stage Release Acceptance
+
+- Roadmap stage: **V20.72.0 阶段前的预备工程**
+- Package version: `20.73.72+4` (package metadata only; not the Roadmap stage identifier)
+- Source baseline: immutable R1 archive SHA-256 `ca012c5fc0012f5bcd605c119699377d1f90e8642aa2f7ff5ac2fc7e6130ee31`
+- Development branch: `feature/pre-01-02-technique-progression`
+- Production/test code checkpoint: `eedef9a6f095046c749f9655e8084777bf8a7da408e7d6fe481b8c98c518d3e4`
+- Full PRE CI: [Run #1520](https://github.com/stevenxxxx1234/LCSE-VN-game/actions/runs/52857442253) — SUCCESS, 196/196 steps, zero failures.
+- Browser/IndexedDB: [Run #87](https://github.com/stevenxxxx1234/LCSE-VN-game/actions/runs/52858634690) — SUCCESS, 16 functional steps.
+- Initial production build candidate: [Run #52981314373](https://github.com/stevenxxxx1234/LCSE-VN-game/actions/runs/52981314373), artifact ID `18337070519`; this artifact is tied to its recorded source SHA, not automatically to later documentation commits.
+
+## 1. Change log
+
+This stage closes the previously partial V20.72 pre-stage requirements without advancing the Roadmap to V20.72.0.
+
+- PRE-01—03: technique taxonomy/templates/effect matrix, potential/runtime/mastery progression, canonical technique library/editing/import/versioning/generation gates, and initial protagonist bootstrap.
+- PRE-04—05: preserved and closed the existing dual-cultivation interaction path and female-only item/ability restrictions.
+- PRE-06—08: separated admission/profession identity, territory/member/employment layers, cohort graph/persistence, and multi-level organization parent/control/equity relations.
+- PRE-09—10: closed profession/qualification/course/book/tool/facility-blueprint prerequisites, player interview rounds/strategy/quote acceptance, and the authoritative C-layer hire boundary.
+- PRE-11—12: closed 360/3,600-day production WorldTick cruise evidence, NPC work/study/insight/practice/social integration, append-only archive, SaveBundle import/export, interruption recovery and pre-import backup restoration.
+- No production game code was changed by the final documentation/release-build workflow commits; those commits add CI packaging and update project truth/acceptance records.
+
+## 2. Roadmap crosswalk
+
+The single authoritative item register is [PRE live source crosswalk](../engineering/PRE_V20_72_PREPARATORY_CROSSWALK_LIVE_2026-12-26.md). All 12 units are marked CLOSED within their explicit PRE scope:
+
+| Unit | Status | Evidence |
+|---|---|---|
+| PRE-01 | CLOSED | V389–V410/V507/V510/V550/V551; Full PRE #1520; Browser #87 |
+| PRE-02 | CLOSED | V335/V387/V551; Full PRE #1520; Browser #87 calibration |
+| PRE-03 | CLOSED | V390–V410/V507/V510/V550; Browser #87 opening-world bootstrap |
+| PRE-04 | CLOSED | V496–V504/V536–V542; production Chromium dialog/dispatch/settlement/archive readback |
+| PRE-05 | CLOSED | V411/V525-01/V526-01; structural and lifecycle gates |
+| PRE-06 | CLOSED | V412/V527; admission/profession separation and legacy SaveBundle |
+| PRE-07 | CLOSED (base graph) | V413–V445/V533–V535; A/B/C identities and cohort persistence |
+| PRE-08 | CLOSED | V430/V431/V502/V506/V508/V509/V547; Browser #87 organization overview |
+| PRE-09 | CLOSED (catalog/resource prerequisites) | V467–V495/V511–V532/RES-01–08 |
+| PRE-10 | CLOSED (interview/hire prerequisites) | V446–V466/V530-04/V540; Browser #87 salary acceptance |
+| PRE-11 | CLOSED (cruise acceptance) | V500/V501/V503/V529-01–06/V539; 360/3,600-day run and Browser #87 recovery |
+| PRE-12 | CLOSED (archive foundation) | V370/V372/V374/V375/V378–V383/V545/V548/V549/B01/B02 |
+
+## 3. Feature inventory
+
+| Feature | State | Authority / implementation boundary |
+|---|---|---|
+| Technique definitions/templates | IMPLEMENTED + TESTED | One canonical WorldStore definition library; Character references definition ID/version |
+| Technique progression | IMPLEMENTED + TESTED | Versioned V2 rules; potential/runtime/mastery separate |
+| Dual-cultivation scene | CLOSED + RUNTIME_VERIFIED | Existing dialog/action/settlement/transaction/archive flow |
+| Female-only item/ability access | CLOSED + INTEGRATION_TESTED | Shared domain rules enforced at Store/ECS/SaveBundle/Undo/service/UI gates |
+| A/B/C identity layers | CLOSED + INTEGRATION_TESTED | Territory identity, membership and profession employment remain distinct |
+| Cohort graph | CLOSED (PRE base graph) | MemberCohort/UnitTemplate/UnitCohort, snapshot, SaveBundle/Undo and WorldStore validation |
+| Organization hierarchy | CLOSED + RUNTIME_VERIFIED | Parent/control/equity relations separate; read-only overview |
+| Profession/qualification/resource catalogs | CLOSED (PRE prerequisite scope) | Canonical definitions, job profiles, course/credential/book/tool/facility blueprints |
+| Player interview and hire prerequisite | CLOSED + INTEGRATION_TESTED | Interview workflow and C-layer hire service; accepted salary is not itself a hire |
+| Long-span NPC/WorldTick cruise | CLOSED + PRODUCTION_TESTED (test environment) | Existing concrete services orchestrated through cruise; generic WorldTick executor is not universal |
+| Story archive/SaveBundle | CLOSED + RUNTIME_VERIFIED | Append-only Generation/Cursor, chunking, import/export, tamper rejection, backup restore |
+| NPC six-category cognition / Timeline UI | NOT IN THIS STAGE | V20.73 scope |
+| World Runtime / WorldEvolutionEngine full nine-responsibility loop | NOT IN THIS STAGE | V20.72 scope |
+| Spatial graph / travel | NOT IN THIS STAGE | V20.74–V20.76 scope |
+| Military operations | NOT IN THIS STAGE | V20.77 scope |
+| Full market/production economy | NOT IN THIS STAGE | V20.78 scope |
+
+## 4. Domain authority matrix
+
+| Domain fact | Single authority | Non-authoritative projections / boundaries |
+|---|---|---|
+| Character identity/profile | CharacterStore and identity/migration rules | Character cards/UI/AI candidate text |
+| Relationships/affinity | RelationEdge + existing transactional relationship writer | Story/Erotic mode-specific UI projections; no split SSOT |
+| Technique definition | WorldStore canonical technique library | Character learned-technique references and faction snapshot references |
+| Technique runtime/mastery | Character ability/progression state via authoritative services | Template/AI proposal is not an applied runtime fact |
+| Female-only eligibility | Shared female-only domain rules enforced by authoritative item/ability paths | UI hiding is supplementary, not authority |
+| Membership/territory/employment | A/B/C domain ledgers and authoritative faction/profession services | Roster panels are read models |
+| Organization hierarchy/control/equity | Faction organization graph and existing save service | Overview panel is read-only |
+| Profession/qualification/course/resource | Versioned world catalogs and credential/resource binding services | AI-generated definitions remain proposed until validated/imported |
+| NPC work/study/insight/practice/social | Existing action/ability/profession services under WorldTick/TurnTransaction orchestration | Generic WorldTick executor registry currently only includes `world.signal.publish` |
+| Scene history | StoryArchive Generation/Cursor repository | UI timeline/window and NPC memory summaries are projections |
+| LCSE execution | Existing `services/lcse/kernel.ts` operation-specific governance; `profession.hire` production slice | `DomainOperationKernel` remains Shadow-only |
+
+## 5. Data migration and save compatibility report
+
+Verified protections include:
+- Legacy technique profiles retain their prior values; V410 grants 超然境 only at the character capability ceiling.
+- Technique library and immutable definition snapshots survive SaveBundle import/export and faction snapshots (V409/V510).
+- Female-only equipment structural invariants reject forbidden non-female slots while preserving legacy omission semantics (V525/V526).
+- A/B/C identity and cohort graph references are validated in initial faction snapshots, SaveBundle, historical TurnSnapshot and Undo restore (V506/V508/V509/V533/V534).
+- Profession catalog snapshots, qualification/course/resource references, book/tool bindings and legacy omission/unbound states are validated (V519–V532/RES-01–08).
+- StoryArchive Generation/Cursor and embedded SaveBundle archive survive interrupted-turn recovery, chunked export/import and pre-import backup restore (V370/V372/V374/V375/V378–V383/V545/V548/V549/B01/B02).
+- Browser Run #87 reports SaveBundle schema version 30, embedded archive mode, 3,600 scenes and 225 chunks; tampered archive rejected; pre-import backup restored at gameTime 48/cursor 3600/final scene.
+
+Not claimed: Windows native packaging, arbitrary third-party legacy save corpus certification, or full V20.73 memory migration (not part of PRE).
+
+## 6. Test report
+
+- Full PRE workflow [#1520](https://github.com/stevenxxxx1234/LCSE-VN-game/actions/runs/52857442253): 196/196 steps completed; zero failed; full TypeScript check and all PRE regression gates passed.
+- PRE-11: V529-01 one-year/ten-year real WorldTick cruise passed; 360/3,600 days; V529-02–06 NPC work attendance, book study, insight, practice and social integration passed.
+- V545 self-contained compile/test passed in Full PRE #1520 and Browser #87.
+- Browser workflow [#87](https://github.com/stevenxxxx1234/LCSE-VN-game/actions/runs/52858634690): 16 functional Chromium/IndexedDB steps passed, including V537/V542 dual-cultivation, V540 salary acceptance, V547 organization overview, V539 interruption recovery, V550 opening-world bootstrap, B01/B02 archive recovery.
+- V551 calibration: 12-rank mastery times at enlightenment 1/6/12 were 648/432/309 hours at one-hour action; accepted V2 coefficients unchanged.
+- Historical failed runs #1494/#1495/#1519/#1500 were diagnosed and superseded by #1520; they are not current acceptance blockers.
+
+## 7. Replay, recovery and regression report
+
+- V500/V501/V503 cruise planning, sequential execution, fail-stop and transaction rollback gates passed.
+- V529 long-span production cruise recorded time advancement, NPC work receipts, book study, practice, insight, social encounters and annual/decade summaries.
+- V539 Chromium/IndexedDB interruption test restored world time, Tick state, GameStore and archive cursor after interrupted transaction.
+- B01 interrupted-turn recovery removed the uncommitted archive segment and retained the committed segment.
+- B02/V548/V549 verified embedded archive export/import, tamper rejection and restoration of the pre-import backup.
+- V537/V542 preserved the existing dual-cultivation dialog, mode dispatch, authoritative settlement and archive readback.
+- V525/V526 preserve female-only structural and interaction boundaries.
+- Full PRE #1520 includes existing global content policy, dual-mode, relationship SSOT, technique, NPC, profession, organization and persistence regression gates.
+
+## 8. Build report
+
+- Environment: GitHub Actions Ubuntu 24.04; Node.js 22; Vite 5.4.21.
+- Commands: `npm install --no-audit --no-fund --package-lock=false`; `npm run typecheck`; `npm run build`.
+- Initial build workflow #52981314373: typecheck PASS; Vite production build PASS; artifact upload PASS.
+- Build output: `dist/index.html` 0.62 kB; CSS 52.84 kB; primary JS chunk 3,153.02 kB (gzip 889.14 kB); Vite emitted non-fatal chunk-size warnings.
+- Final accepted artifact ID, digest and exact source SHA are to be filled from the latest build after this report is committed.
+
+## 9. Baseline hash and source delta
+
+- Immutable R1 source archive SHA-256: `ca012c5fc0012f5bcd605c119699377d1f90e8642aa2f7ff5ac2fc7e6130ee31`.
+- R2/R3 are comparison-only and were never applied as whole-package replacements.
+- Production/test checkpoint: `eedef9a6f095046c749f9655e8084777bf8a7da408e7d6fe481b8c98c518d3e4`.
+- PRE closeout commits after the production/test checkpoint are documentation and CI build packaging; no new game-domain behavior was introduced in the closeout.
+- Exact final branch HEAD and source ZIP SHA-256 must match the latest release-build artifact and be recorded here.
+
+## 10. Recovery instructions
+
+1. Fetch the current `feature/pre-01-02-technique-progression` branch from GitHub; verify its HEAD and repository `pushed_at` through the API before continuing.
+2. Do not reset to stale status-doc SHAs or merge the divergent `main` branch.
+3. Install Node.js 22 dependencies with `npm install --no-audit --no-fund --package-lock=false`.
+4. Run `npm run typecheck` and `npm run build`.
+5. Re-run Full PRE workflow and Browser/IndexedDB workflow when production code changes; documentation-only changes do not reopen PRE units.
+6. Start V20.72.0 only after the PRE stage is RELEASE_ACCEPTED. Preserve all closed-unit IDs; reopen only for a demonstrated regression.
+
+## 11. Release acceptance
+
+**Current state:** PRE-01—PRE-12 function scope is closed and full PRE CI, browser acceptance and an initial production build have passed. Final RELEASE_ACCEPTED requires:
+- current branch HEAD equals the source commit recorded by the final build artifact;
+- final artifact includes production dist, source ZIP, build report and SHA-256 manifests;
+- final release report and all project indexes point to that exact artifact and commit;
+- stage recovery instructions and known limitations are recorded.
+
+Do not label V20.72.0 as started until this PRE release acceptance gate is complete.
