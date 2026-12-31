@@ -1,4 +1,4 @@
-# V20.72.0 前预备工程：实时源码交叉核对（2027-01-01）
+# V20.72.0 前预备工程：冻结基线历史源码交叉核对（2027-01-01）
 
 > **历史快照声明（2027-01-01）：** 本文件保留的是冻结 PRE 候选基线的源码交叉核对和当时 PRE-01—PRE-12 的历史关闭范围。用户随后报告的新问题已在独立分支 `audit/pre-v20.72-final-remediation-20270101` 重新登记；本文件中的 `CLOSED` / `RELEASE_ACCEPTED` 不代表 remediation 候选已修复或验收。当前问题状态请查阅 `PRE_V20_72_FINAL_REMEDIATION_ISSUE_REGISTER_2027-01-01.md`；完整原文要求及 U01–U10 归属请查阅 `PRE_V20_72_PREPARATORY_REQUIREMENTS_COMPLETE_EXTRACTION_2027-01-01.md`；范围和文档冲突以 `PRE_V20_72_DOCUMENTATION_AUDIT_AND_SCOPE_GAP_ADDENDUM_2027-01-01.md` 为准。不要将本历史文件作为当前接续检查点。
 
