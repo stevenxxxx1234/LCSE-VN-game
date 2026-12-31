@@ -74,7 +74,8 @@ const [actionMode, eroticLauncher, storyPanel, dialog, gameScreen, actionHandler
 assert.match(actionMode, /`story` means 剧情互动模式/);
 assert.match(actionMode, /`erotic` means 情爱交互模式/);
 assert.match(actionMode, /mode never partitions social data/);
-assert.match(eroticLauncher, /onClick=\{\(\) => setSelectedAction\(action\)\}/, 'Erotic shortcut click should only open the instruction dialog');
+assert.match(eroticLauncher, /onClick=\{\(\) => \{ if \(action\.label === '双修'\) \{ setSelectedAction\(null\); setDualCultivationDialogOpen\(true\); \} else \{ setSelectedAction\(action\); \} \}\}/, 'ordinary erotic shortcuts open the instruction dialog; dual cultivation opens its dedicated scene setup dialog');
+assert.match(eroticLauncher, /<DualCultivationSceneDialog isOpen=\{dualCultivationDialogOpen\}/, 'dual cultivation setup remains a separate explicit dialog');
 assert.doesNotMatch(eroticLauncher, /onClick=\{\(\) => handleInteractionAction/, 'Erotic shortcut click must not dispatch immediately');
 assert.match(eroticLauncher, /triggerEroticVideoFromUi\(prompt, useInteractionStore\.getState\(\)\.interactionTargets, eroticVideos\)[\s\S]*?void handleInteractionAction[\s\S]*?return true;/, 'dialog confirmation starts local playback and releases the dialog before async story dispatch completes');
 assert.doesNotMatch(eroticLauncher, /stopSceneVideoSession/, 'AI rejection cannot control local video playback');
