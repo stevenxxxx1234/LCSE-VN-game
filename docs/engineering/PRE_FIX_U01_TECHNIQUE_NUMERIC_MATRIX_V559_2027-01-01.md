@@ -8,3 +8,4 @@
 - Added monotonic growth/combat progression checks over every tier at each quality.
 - Added V400 immutable-definition/runtime-profile and V406 numeric-matrix tests to the aggregate npm test suite; they were previously present as scripts but not part of the aggregate acceptance chain.
 - Full TypeScript/build and aggregate CI remain pending; runtime consumers and actual combat/cultivation application still require the remaining integration acceptance.
+- Corrected the matrix's mental-damage fixtures to use the repository's canonical AbilityDamageMode union (energy) together with combatChannel='mental'. This preserves the distinct mental-resistance channel without introducing an unsupported damageMode enum value.

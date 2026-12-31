@@ -25,8 +25,10 @@ assert.equal(killing.effectMode,'active'); assert.equal(killing.effectProfile.co
 assert.equal(killing.effectProfile.combatChannel,'physical');
 const elementKill=build('element-kill','technique','杀法',{damageMode:'energy',combatChannel:'elemental_energy',elementalAffinity:['火']});
 assert.equal(elementKill.effectProfile.combatChannel,'elemental_energy');
-const spiritAttack=build('spirit-attack','spirit_technique','精神攻击',{damageMode:'mental',combatChannel:'mental'});
-assert.equal(spiritAttack.damageMode,'mental');
+const spiritAttack=build('spirit-attack','spirit_technique','精神攻击',{damageMode:'energy',combatChannel:'mental'});
+assert.equal(spiritAttack.damageMode,'energy');
+assert.equal(spiritAttack.effectProfile.combatChannel,'mental');
+assert.equal(spiritAttack.effectProfile.mentalDamageBonusBps,combat);
 const hybridKill=build('hybrid-kill','technique','杀法',{damageMode:'hybrid',combatChannel:'hybrid',physicalRatio:.6,energyRatio:.4});
 assert.equal(hybridKill.effectProfile.physicalRatio,.6); assert.equal(hybridKill.effectProfile.energyRatio,.4);
 
@@ -103,7 +105,7 @@ const matrixFamilies = [
   { id:'main-heart-dual', category:'technique', subCategory:'主修心法', mode:'state', scope:'cultivation', dual:true, extra:{dualCultivation:true,femaleNpcOnly:true} },
   { id:'kill-physical', category:'technique', subCategory:'杀法', mode:'active', scope:'combat', dual:false, extra:{damageMode:'physical',combatChannel:'physical'} },
   { id:'kill-energy', category:'technique', subCategory:'杀法', mode:'active', scope:'combat', dual:false, extra:{damageMode:'energy',combatChannel:'elemental_energy',elementalAffinity:['火']} },
-  { id:'kill-mental', category:'technique', subCategory:'杀法', mode:'active', scope:'combat', dual:false, extra:{damageMode:'mental',combatChannel:'mental'} },
+  { id:'kill-mental', category:'technique', subCategory:'杀法', mode:'active', scope:'combat', dual:false, extra:{damageMode:'energy',combatChannel:'mental'} },
   { id:'movement', category:'technique', subCategory:'身法', mode:'passive', scope:'movement', dual:false, extra:{} },
   { id:'defense', category:'technique', subCategory:'防御', mode:'passive', scope:'combat', dual:false, extra:{} },
   { id:'spirit-practice', category:'spirit_technique', subCategory:'精神修炼', mode:'state', scope:'spirit_cultivation', dual:false, extra:{} },
