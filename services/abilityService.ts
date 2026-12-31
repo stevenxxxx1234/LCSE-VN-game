@@ -15,7 +15,7 @@ import { buildNpcPracticeResultContract, validateNpcPracticeGoalContract, type N
 import { isTechniqueProgressionCategory, resolveTechniqueRuntimeState, type TechniqueProgressionRecord } from '../domain/techniqueProgressionRules';
 import { matchesNpcInsightCandidate, validateNpcInsightGoalContract, type NpcInsightGoalContract } from '../domain/npcInsightRules';
 import { resolveTechniqueDefinitionMetadata, type TechniqueEffectMode, type TechniqueEffectScope } from '../domain/techniqueTemplateRules';
-import { resolveAndValidateTechniqueDefinitionReference, resolveAndValidateTechniqueAbilityReference, validateTechniqueDefinitionRecord } from '../domain/techniqueLibraryRules';
+import { buildTechniqueDefinitionBook, resolveAndValidateTechniqueDefinitionReference, resolveAndValidateTechniqueAbilityReference, validateTechniqueDefinitionRecord } from '../domain/techniqueLibraryRules';
 import { buildInsightTechniqueDefinition, buildBookTechniqueDefinition, linkInsightAbilityToDefinition, linkTechniqueAbilityToDefinition } from '../domain/techniqueInsightDefinitionRules';
 import type { TechniqueDefinitionRecord } from '../domain/techniqueLibraryRules';
 import { validateNpcBookStudyGoalContract, type NpcBookStudyGoalContract } from '../domain/npcBookStudyRules';
@@ -231,7 +231,7 @@ async function ensureInsightTechniqueBook(
   const bookInstanceId = insightTechniqueBookInstanceId(
     characterId, ability.id, definition.definitionId, definition.definitionVersion,
   );
-  const canonicalBook = buildBookTechniqueDefinition({ definition, bookInstanceId, price: 0 });
+  const canonicalBook = buildTechniqueDefinitionBook({ definition, bookInstanceId, price: 0 });
   const book: Item = {
     ...canonicalBook,
     effects: {

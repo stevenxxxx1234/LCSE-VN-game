@@ -24,7 +24,7 @@ Insight previously created the canonical technique definition and added the lear
 - `npm run test:v397-insight-technique-library` — PASS.
 - `npm run test:v398-book-technique-library` — PASS.
 - The new V552 test covers mode validation for auxiliary/secret-art dual branches, deterministic numeric dual multiplier, canonical book construction, protagonist/NPC inventory destination, idempotent repeat, conflicting ID payload, duplicate ownership and deceased target rejection.
-- First repository-wide typecheck on the remediation branch exposed a real integration defect: `abilityService.ts` called the nonexistent `buildTechniqueDefinitionBook` instead of the exported `buildBookTechniqueDefinition`. Corrected as PRE-FIX-U03/V554 and added a V552 source regression guard. The next full CI run must confirm the entire project typecheck/build and E2E suite.
+- First repository-wide typecheck on the remediation branch exposed a real integration defect: `abilityService.ts` called the nonexistent `buildTechniqueDefinitionBook` instead of the exported `buildBookTechniqueDefinition`. Corrected as PRE-FIX-U03/V554 and added a V552 source regression guard. The first correction revealed a second type-contract distinction: `buildBookTechniqueDefinition` creates a canonical `TechniqueDefinitionRecord`, while `buildTechniqueDefinitionBook` in `techniqueLibraryRules` creates the physical owned-book `Item`. The service now uses the latter for inventory issuance and retains the former only for canonical definition generation. The next full CI run must confirm the entire project typecheck/build and E2E suite.
 
 ## Protected behavior
 
@@ -43,7 +43,7 @@ Insight previously created the canonical technique definition and added the lear
 
 ## PRE-FIX-U03/V554 — typecheck-discovered integration correction
 
-- Corrected the insight book factory call to the actual exported `buildBookTechniqueDefinition` symbol; the canonical builder remains the only book-construction path.
-- Added a regression assertion to V552 so the misspelled/unexported symbol cannot recur.
+- Corrected the insight issuance path to call `buildTechniqueDefinitionBook` from `techniqueLibraryRules`, which constructs the owned-book `Item` from an exact active definition version. Kept `buildBookTechniqueDefinition` for its separate role of creating a canonical `TechniqueDefinitionRecord`.
+- Added a regression assertion to V552 so the wrong factory/type contract cannot recur.
 - This was a genuine full-project TypeScript error found by the newly enabled remediation CI, not a speculative refactor.
 - Full typecheck/build and browser acceptance are still pending on the next CI run.
