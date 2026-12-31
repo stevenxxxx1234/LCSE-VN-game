@@ -514,7 +514,7 @@ const ProfessionDefinitionLibraryPanel: React.FC<ProfessionDefinitionLibraryPane
             </div>}
             <div className="rounded-lg border border-indigo-900/70 bg-indigo-950/20 p-3">
               <h3 className="text-sm font-semibold text-indigo-200">从职业模板新增</h3>
-              <p className="mt-1 text-[10px] text-gray-400">复制会生成新的职业 ID、技能节点 ID 与独立历史；女性专属模板的性别门槛保留，全球唯一声明不会随模板复制。</p>
+              <p className="mt-1 text-[10px] text-gray-400">复制会生成新的职业 ID、技能节点 ID 与独立历史；可为新职业单独勾选女性专属准入标记，不会修改来源模板、女性职业面板或职业类别；全球唯一声明不会随模板复制。</p>
               <div className="mt-3 grid grid-cols-1 gap-2 md:grid-cols-2">
                 <label className="text-[10px] text-gray-400">基础模板
                   <select value={templateId} onChange={event => {
@@ -555,7 +555,7 @@ const ProfessionDefinitionLibraryPanel: React.FC<ProfessionDefinitionLibraryPane
                 </label>
                 <label className="text-[10px] text-gray-400">当前来源模板
                   <div className="mt-1 rounded border border-gray-800 bg-gray-900 px-2 py-2 text-xs text-gray-300">
-                    {selectedTemplate ? selectedTemplate.displayName + ' · ' + (selectedTemplate.careerTrack === 'life' ? '生活职业' : '修行职业') + (selectedTemplate.femaleOnly ? ' · 女性专属' : '') : '未选择'}
+                    {selectedTemplate ? selectedTemplate.displayName + ' · ' + (selectedTemplate.careerTrack === 'life' ? '生活职业' : '修行职业') + (newFemaleOnly ? ' · 女性专属' : '') : '未选择'}
                   </div>
                 </label>
                 <label className="text-[10px] text-gray-400 md:col-span-2">可选生成方向（最多 400 字；仍受全局内容禁令）

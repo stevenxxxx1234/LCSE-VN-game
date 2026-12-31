@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+const panel=readFileSync(new URL('../components/ProfessionDefinitionLibraryPanel.tsx',import.meta.url),'utf8');
+assert.ok(panel.includes('const [newFemaleOnly, setNewFemaleOnly] = useState(false)'));
+assert.ok(panel.includes('女性专属职业（仅女性可入门/从事'));
+assert.ok(panel.includes("genderEligibility: femaleOnly ? 'female-only' : 'any'"));
+assert.ok(panel.includes("templateClass = isReferenceTemplate ? 'female-erotic-reference' : femaleOnly ? 'female-exclusive' : 'standard'"));
+assert.ok(panel.includes('duplicateForBulk(selectedTemplate, newId.trim(), newName.trim(), newFemaleOnly)'));
+assert.ok(panel.includes('duplicateForBulk(selectedTemplate, row.id, row.name, newFemaleOnly)'));
+assert.ok(panel.includes("generateAiProposalBatch('story', 1)"));
+assert.ok(panel.includes("generateAiProposalBatch('erotic', 1)"));
+assert.ok(panel.includes("generateAiProposalBatch('story')"));
+assert.ok(panel.includes("generateAiProposalBatch('erotic')"));
+assert.ok(panel.includes("templateClass === 'female-erotic-reference'"));
+assert.ok(panel.includes("completionMode === 'erotic' && !referenceDefinition"));
+assert.ok(panel.includes('尚未写入职业库'));
+assert.ok(panel.includes("source: 'ai'"));
+console.log('PRE-U05/V564 female-only profession authoring checkbox, single/batch completion routes and preview-only import gate — PASS');
