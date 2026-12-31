@@ -28,8 +28,11 @@ try {
   const context = await browser.newContext();
   const page = await context.newPage();
   const pageErrors = [];
+  const browserConsoleErrors = [];
   const unexpectedRequests = [];
+  let nextPromptContainsChoice = false;
   page.on('pageerror', error => pageErrors.push(error.message));
+  page.on('console', message => { if (message.type() === 'error') browserConsoleErrors.push(message.text()); });
   await page.goto(origin, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => (document.body?.innerText || '').trim().length > 0
     && !document.body.innerText.includes('正在检查存档并恢复未完成的游戏操作...'), null, { timeout: 60_000 });
@@ -76,9 +79,9 @@ try {
       content = JSON.stringify({ storySegment: { story: opening, choices, charactersInScene: [], affinityChanges: [], relationshipChanges: [], itemsInScene: [] }, protagonist: fixture.protagonist });
     } else if (prompt.includes('**Background:**') && prompt.includes('**World Description:**')) {
       mapCalls += 1; content = '{}';
-    } else if (prompt.includes('**玩家的最新行动/选择:**')) {
+    } else if (openingCalls > 0 && mapCalls > 0 && nextCalls === 0) {
       nextCalls += 1;
-      assert.ok(prompt.includes(choices[0]), 'the selected UI choice must reach the narrative provider');
+      nextPromptContainsChoice = prompt.includes(choices[0]);
       content = JSON.stringify({ storySegment: { story: next, choices: ['前往附近的修炼场','查看当前功法状态','与熟悉的人交谈'], charactersInScene: [], affinityChanges: [], relationshipChanges: [], itemsInScene: [] }, protagonist: fixture.protagonist });
     } else {
       unexpectedRequests.push(prompt.slice(0, 200));
@@ -115,7 +118,22 @@ try {
   assert.equal(start.archiveHydrated, true);
 
   await page.getByRole('button', { name: choices[0], exact: true }).click();
-  await page.getByText(next, { exact: true }).waitFor({ timeout: 120_000 });
+  await page.waitForFunction(async () => {
+    const { useGameStore } = await import('/stores/useGameStore.ts');
+    const game = useGameStore.getState();
+    return game.storyHistory.length > 1 || !!game.error;
+  }, null, { timeout: 45_000 });
+  const actionProbe = await page.evaluate(async () => {
+    const { useGameStore } = await import('/stores/useGameStore.ts');
+    const game = useGameStore.getState();
+    return { storyCount: game.storyHistory.length, loading: game.isLoading, error: game.error || null,
+      lastStory: game.storyHistory.at(-1)?.story || null };
+  });
+  if (actionProbe.storyCount !== 2 || actionProbe.error) {
+    throw new Error('Ordinary story action failed before committing its second scene: ' + JSON.stringify({ actionProbe, nextCalls, nextPromptContainsChoice, unexpectedRequests, browserConsoleErrors, pageErrors }));
+  }
+  assert.equal(nextPromptContainsChoice, true, 'the selected UI choice must reach the narrative provider');
+  await page.getByText(next, { exact: true }).waitFor({ timeout: 20_000 });
   await page.waitForFunction(async before => {
     const [{ useGameStore }, { useStoryArchiveStore }] = await Promise.all([
       import('/stores/useGameStore.ts'), import('/stores/useStoryArchiveStore.ts'),
@@ -144,6 +162,7 @@ try {
   assert.deepEqual([templateCalls, openingCalls, mapCalls, nextCalls], [1, 1, 1, 1]);
   assert.deepEqual(unexpectedRequests, []);
   assert.deepEqual(pageErrors, []);
+  assert.deepEqual(browserConsoleErrors, []);
   console.log(JSON.stringify({ status: 'PASS', browser: 'Chromium', flow: 'SetupScreen -> world.initialize -> opening scene -> selected story choice -> second scene -> world tick -> archive commit', startTime: start.time, endTime: end.time, startVersion: start.version, endVersion: end.version, archiveCursor: end.cursor }));
   await context.close();
 } finally {
