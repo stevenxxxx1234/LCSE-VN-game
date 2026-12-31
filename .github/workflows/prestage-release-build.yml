@@ -4,6 +4,18 @@ on:
   push:
     branches:
       - feature/pre-01-02-technique-progression
+    paths:
+      - .github/workflows/prestage-release-build.yml
+      - package.json
+      - index.html
+      - vite.config.ts
+      - App.tsx
+      - components/**
+      - domain/**
+      - services/**
+      - stores/**
+      - tests/**
+      - types.ts
   workflow_dispatch:
 
 permissions:
