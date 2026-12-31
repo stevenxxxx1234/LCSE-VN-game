@@ -34,7 +34,7 @@
 - Full PRE CI：Run [#1520](https://github.com/stevenxxxx1234/LCSE-VN-game/actions/runs/52857442253)，196/196 steps 成功，含全项目 TypeScript、PRE-01—PRE-12 综合回归与 3,600 日真实 WorldTick 巡航。
 - 最新 Linux Chromium：Run [#53002171891](https://github.com/stevenxxxx1234/LCSE-VN-game/actions/runs/53002171891)，21/21 steps 成功；包含 production dist 启动 smoke、IndexedDB 中断恢复、真实 UI 开局、玩家选择后的第二段剧情、游戏时间/世界版本推进、StoryArchive 读回及 SaveBundle 往返。
 - 最新 Windows 2022 Chromium：Run [#53002171972](https://github.com/stevenxxxx1234/LCSE-VN-game/actions/runs/53002171972)，17/17 steps 成功；全项目 TypeScript、Vite production build、production dist 启动 smoke、真实 UI 普通剧情回合、IndexedDB 和 SaveBundle 恢复全部通过。
-- 最终生产构建/源码包：Run [#53002639972](https://github.com/stevenxxxx1234/LCSE-VN-game/actions/runs/53002639972)；artifact [PRE-V20.72.0-preparatory-release-candidate](https://github.com/stevenxxxx1234/LCSE-VN-game/actions/runs/53002639972/artifacts/18344488463)，ID `18344488463`，外层 artifact SHA-256 `a998338a90a653b90171658bd2cc85dae9b06878a6ee08f3f3685d5007b67659`；内层 `source.zip` SHA-256 `2614a4fa830d9cee78a082ad2ff0b6aea807fc791bc9ae68484d3adfe43916f6`。两个 SHA-256 manifest 均已实测校验通过。
+- 最新生产构建与源码包：见 [PRE-stage release build workflow](https://github.com/stevenxxxx1234/LCSE-VN-game/actions/workflows/prestage-release-build.yml) 最新成功运行；具体 source commit、artifact ID、artifact digest、source.zip SHA-256 由该制品内的 `release-bundle/BUILD_REPORT.md`、`BUNDLE_SHA256SUMS.txt` 与 `DIST_SHA256SUMS.txt` 固定。交付前必须实际下载并校验两个清单。
 - **PRE stage RELEASE_ACCEPTED**。V20.72.0 尚未开始；其 NPC Employment/World Runtime/基础生产闭环不得误记为 PRE 已实现。
 
 ## 核心目标

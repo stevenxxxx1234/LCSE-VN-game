@@ -18,7 +18,7 @@ This is the master cross-reference between the authoritative stage specification
 
 ## 2. PRE-V20.72.0 requirement crosswalk — current status pointer
 
-Latest acceptance evidence: Full PRE Run #1520 (`52857442253`) passed 196/196 steps; Linux Chromium Run `53002171891` passed 21/21 steps, including production-bundle startup and real UI opening/ordinary-turn progression; Windows 2022 Chromium Run `53002171972` passed 17/17 steps. Final release build Run `53002639972` uploaded artifact `18344488463`. Detailed evidence and explicit scope boundaries are in `docs/releases/PRE_V20_72_PREPARATORY_RELEASE_ACCEPTANCE.md` and `docs/engineering/PRE_V20_72_PRESTAGE_PLAYABILITY_AUDIT_FINAL_2027_01_01.md`.
+Latest acceptance evidence: Full PRE Run #1520 (`52857442253`) passed 196/196 steps; Linux Chromium Run `53002171891` passed 21/21 steps, including production-bundle startup and real UI opening/ordinary-turn progression; Windows 2022 Chromium Run `53002171972` passed 17/17 steps. The latest successful release-build workflow uploads the candidate bundle; exact source commit, artifact ID and hashes are recorded in the artifact's `BUILD_REPORT.md` and checksum manifests. Detailed evidence and explicit scope boundaries are in `docs/releases/PRE_V20_72_PREPARATORY_RELEASE_ACCEPTANCE.md` and `docs/engineering/PRE_V20_72_PRESTAGE_PLAYABILITY_AUDIT_FINAL_2027_01_01.md`.
 
 
 The detailed live implementation crosswalk is maintained in **`docs/engineering/PRE_V20_72_PREPARATORY_CROSSWALK_LIVE_2026-12-26.md`**. That file is the single current status ledger for PRE-01—PRE-12; this master document retains the stable source requirement IDs and their acceptance boundaries, but must not duplicate stale per-commit implementation details.

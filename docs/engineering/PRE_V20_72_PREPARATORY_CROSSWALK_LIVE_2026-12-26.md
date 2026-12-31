@@ -13,7 +13,7 @@
 - 历史 Browser Run #87（`52858634690`）SUCCESS，16 个功能步骤；继续作为早期双模式、组织、巡航恢复与 SaveBundle 验收证据。
 - 最终 Linux Chromium Run `53002171891` SUCCESS，21/21 steps：Vite production preview smoke、IndexedDB 中断回合恢复、开局功法 bootstrap、真实 UI 开局及普通剧情选择推进、世界时间/版本推进、StoryArchive 归档读回、3,600 场景 SaveBundle 往返。
 - 最终 Windows Server 2022 Chromium Run `53002171972` SUCCESS，17/17 steps：全项目 TypeScript、Vite build、production preview smoke、真实 UI 普通剧情回合推进、IndexedDB 恢复、SaveBundle 导入导出。
-- 最终 production bundle Run `53002639972` SUCCESS；artifact ID `18344488463`，5,421,320 bytes，外层 digest `sha256:a998338a90a653b90171658bd2cc85dae9b06878a6ee08f3f3685d5007b67659`；内层 source.zip SHA-256 `2614a4fa830d9cee78a082ad2ff0b6aea807fc791bc9ae68484d3adfe43916f6`。BUNDLE 与 DIST 清单校验通过。
+- 最新 production bundle 以 [release-build workflow](https://github.com/stevenxxxx1234/LCSE-VN-game/actions/workflows/prestage-release-build.yml) 最新成功运行的制品为准；source commit、artifact ID 与 SHA-256 由其 `BUILD_REPORT.md` 和 BUNDLE/DIST manifests 固定，交付前需下载并实测校验。
 - PRE-01—PRE-12 在各自定义 PRE 范围内 **RELEASE_ACCEPTED**；PRE-07 军事运行、PRE-09 自主工具/选课与实体设施、PRE-11 通用 WorldTick executor、V20.73 六类记忆/时间线 UI 等仍属于后续阶段边界，不能混报为 PRE 已完成。V20.72.0 尚未开始。
 
 ## 2. 状态定义

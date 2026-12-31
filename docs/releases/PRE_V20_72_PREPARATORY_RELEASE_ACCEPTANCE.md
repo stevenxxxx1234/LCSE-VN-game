@@ -10,7 +10,7 @@
 - Final Linux Chromium/IndexedDB + production preview: [Run #53002171891](https://github.com/stevenxxxx1234/LCSE-VN-game/actions/runs/53002171891) — SUCCESS, 21/21 steps; production dist smoke, actual UI start and ordinary story-turn progression, world-time advance, archive readback, IndexedDB recovery and SaveBundle round-trip.
 - Final Windows 2022 Chromium: [Run #53002171972](https://github.com/stevenxxxx1234/LCSE-VN-game/actions/runs/53002171972) — SUCCESS, 17/17 steps; TypeScript, Vite build, production dist smoke, real UI story-turn progression, IndexedDB recovery and SaveBundle round-trip.
 - Historical initial production build: [Run #52981314373](https://github.com/stevenxxxx1234/LCSE-VN-game/actions/runs/52981314373), artifact ID `18337070519`.
-- Final production build and candidate bundle: [Run #53002639972](https://github.com/stevenxxxx1234/LCSE-VN-game/actions/runs/53002639972), artifact ID `18344488463`, size 5,421,320 bytes, outer digest `sha256:a998338a90a653b90171658bd2cc85dae9b06878a6ee08f3f3685d5007b67659`; inner `source.zip` SHA-256 `2614a4fa830d9cee78a082ad2ff0b6aea807fc791bc9ae68484d3adfe43916f6`. Both SHA-256 manifests were independently verified.
+- Final production build and candidate bundle: latest successful [release-build workflow](https://github.com/stevenxxxx1234/LCSE-VN-game/actions/workflows/prestage-release-build.yml). The exact source commit, artifact ID, size and digests are recorded in the uploaded artifact's `BUILD_REPORT.md`, `BUNDLE_SHA256SUMS.txt` and `DIST_SHA256SUMS.txt`; these manifests must be downloaded and independently verified at handoff.
 
 ## 1. Change log
 

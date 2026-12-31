@@ -55,7 +55,7 @@ PRE-01—PRE-12：**全部在各自预备工程范围内 CLOSED**
 - 最新 Linux Chromium Run：`53002171891`，SUCCESS，21/21 steps。包含 production dist 启动 smoke、B01 IndexedDB 中断恢复、V550 开局功法引导、真实 SetupScreen→world.initialize→开局场景→玩家选择→第二段剧情→世界时间推进→StoryArchive 归档读回，以及 3,600 场景 SaveBundle 往返。
 - 新增普通剧情真实 UI 回合的关键读数：gameTime 由 0 推进至 1；worldVersion 由 12 增至 16；StoryArchive cursor=2；无待提交归档段落；页面无未捕获异常。
 - 最新 Windows Server 2022 Chromium Run：`53002171972`，SUCCESS，17/17 steps；全项目 TypeScript、Vite build、production dist 启动 smoke、IndexedDB 中断恢复、真实 UI 普通剧情推进与 SaveBundle 往返全部通过。
-- 最终 production bundle Run：`53002639972`，SUCCESS；artifact ID `18344488463`，大小 5,421,320 bytes，外层 digest `sha256:a998338a90a653b90171658bd2cc85dae9b06878a6ee08f3f3685d5007b67659`。内层 `source.zip` SHA-256 `2614a4fa830d9cee78a082ad2ff0b6aea807fc791bc9ae68484d3adfe43916f6`；BUNDLE 与 DIST 清单校验全部通过。
+- 最新 production bundle 的 source commit、artifact ID、大小与 digest，以 [PRE-stage release build workflow](https://github.com/stevenxxxx1234/LCSE-VN-game/actions/workflows/prestage-release-build.yml) 最新成功运行及其 `release-bundle/BUILD_REPORT.md` / SHA-256 manifests 为准；交付前必须下载并实际校验 BUNDLE 与 DIST 清单。
 - 对比生产源码检查点后的最终候选提交：仅新增浏览器测试、工作流和文档；没有修改 `components/`、`domain/`、`services/`、`stores/` 等生产游戏模块。既有双模式、角色/关系权威机制、内容策略与存档机制没有被本轮改写。
 
 ## 3. PRE-01—PRE-12 关闭登记
