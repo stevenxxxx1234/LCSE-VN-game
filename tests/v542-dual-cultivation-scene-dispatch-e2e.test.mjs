@@ -33,6 +33,10 @@ assert.match(browser, /scenePage\.route\('https:\/\/v542\.mock\/\*\*'/,
   'the browser test must intercept the production provider request instead of relying on an external AI provider');
 assert.match(browser, /PRE-04\/V542 valid dialog confirmation/,
   'the browser test must execute the valid confirmation and reload acceptance path');
+assert.match(browser, /sceneSegment\.dualCultivationScene\.participants\.length, 2/,
+  'the browser test must execute two independent female participants in one dual-cultivation round');
+assert.match(browser, /participants\[1\]\.selectedAbilityIds/,
+  'the browser test must verify the second participant uses her own selected technique IDs');
 assert.match(browser, /sceneSegment\.dualCultivationScene\.participants/,
   'the browser test must verify the exact participant and selected technique snapshot');
 assert.match(browser, /settlement -> archive commit\/reload/,

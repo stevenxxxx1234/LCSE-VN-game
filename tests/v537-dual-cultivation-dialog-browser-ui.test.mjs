@@ -8,9 +8,11 @@ assert.ok(fixture.includes("import DualCultivationSceneDialog from '../../compon
 assert.ok(fixture.includes('ecsManager.addEntity('), 'browser fixture uses the real Character ECS');
 assert.ok(fixture.includes("femaleOnly: true, femaleNpcOnly: true, dualCultivation: true"),
   'the eligible female NPC fixture uses the canonical female-only dual-cultivation flags');
+assert.ok(fixture.includes("makeCharacter('V537 第二位合规女性 NPC', '女性'"));
 assert.ok(fixture.includes("makeCharacter('V537 男性 NPC', '男性'"));
 assert.ok(fixture.includes("makeCharacter('V537 普通女性 NPC', '女性'"));
 assert.ok(browser.includes('mountDualCultivationSceneDialogFixture()'));
+assert.ok(browser.includes('fixture.secondEligibleFemaleName'), 'browser test checks a second independently eligible female participant');
 assert.ok(browser.includes('fixture.maleNpcName'), 'browser test checks male NPC exclusion');
 assert.ok(browser.includes('fixture.ordinaryFemaleName'), 'browser test checks ordinary female NPC exclusion');
 assert.ok(browser.includes('fixture.femaleHeartName') && browser.includes('fixture.femaleAuxName'),

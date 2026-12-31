@@ -77,19 +77,26 @@ try {
     });
     const dialog = uiPage.locator('#v537-dual-cultivation-dialog-root');
     await dialog.getByText('双修参与者、功法与持续时间', { exact: true }).waitFor();
-    assert.equal(await dialog.locator('section').count(), 1,
-      'only the eligible female NPC with a female-only dual-cultivation ability is offered as a participant');
+    assert.equal(await dialog.locator('section').count(), 2,
+      'both eligible female NPCs with their own female-only dual-cultivation abilities are offered as separate participants');
     assert.equal(await dialog.getByText(fixture.eligibleFemaleName, { exact: true }).count(), 1);
+    assert.equal(await dialog.getByText(fixture.secondEligibleFemaleName, { exact: true }).count(), 1);
     assert.equal(await dialog.getByText(fixture.maleNpcName, { exact: true }).count(), 0,
       'male NPCs are never exposed as dual-cultivation participants');
     assert.equal(await dialog.getByText(fixture.ordinaryFemaleName, { exact: true }).count(), 0,
       'female NPCs without a dual-cultivation ability are not exposed as participants');
     const targetCheckbox = dialog.locator('section').first().locator('input[type="checkbox"]').first();
-    assert.equal(await targetCheckbox.isChecked(), true, 'the eligible female NPC is selected by default');
+    assert.equal(await targetCheckbox.isChecked(), true, 'the first eligible female NPC is selected by default');
+    const secondTargetCheckbox = dialog.locator('section').nth(1).locator('input[type="checkbox"]').first();
+    assert.equal(await secondTargetCheckbox.isChecked(), true, 'the second eligible female NPC is selected independently by default');
     const heartCheckbox = dialog.locator('label').filter({ hasText: fixture.femaleHeartName }).locator('input[type="checkbox"]');
     const auxCheckbox = dialog.locator('label').filter({ hasText: fixture.femaleAuxName }).locator('input[type="checkbox"]');
     assert.equal(await heartCheckbox.isChecked(), true, 'the female NPC active main heart is preselected');
-    assert.equal(await auxCheckbox.isChecked(), false, 'auxiliary female dual-cultivation ability requires explicit selection');
+    assert.equal(await auxCheckbox.isChecked(), false, 'first participant auxiliary dual-cultivation ability requires explicit selection');
+    const secondHeartCheckbox = dialog.locator('label').filter({ hasText: fixture.secondFemaleHeartName }).locator('input[type="checkbox"]');
+    const secondAuxCheckbox = dialog.locator('label').filter({ hasText: fixture.secondFemaleAuxName }).locator('input[type="checkbox"]');
+    assert.equal(await secondHeartCheckbox.isChecked(), true, 'second participant main heart is independently preselected');
+    assert.equal(await secondAuxCheckbox.isChecked(), false, 'second participant auxiliary ability requires explicit selection');
     await dialog.locator('input[type="number"]').fill('11');
     await dialog.locator('select').selectOption('years');
     await dialog.getByRole('button', { name: '确认并开始双修' }).click();
@@ -588,10 +595,13 @@ try {
       console.log('PRE-04/V542 mock provider request', mockAiRequestDetails[mockAiRequestDetails.length - 1]);
       const generated = {
         storySegment: {
-          story: '主角与' + sceneFixture.eligibleFemaleName + '在静室中按既有心法完成一天的双修修炼，双方保持专注与协调。',
+          story: '主角与' + sceneFixture.eligibleFemaleName + '、' + sceneFixture.secondEligibleFemaleName + '在静室中按各自已选心法完成一天的双修修炼，三方保持专注与协调。',
           choices: ['继续按当前心法修炼', '暂停片刻检查灵力运行', '结束本轮修炼并休整'],
           interactionChoices: ['继续按当前心法调整呼吸节奏', '暂停片刻检查灵力运行', '结束本轮修炼并休整'],
-          charactersInScene: [{ name: sceneFixture.eligibleFemaleName, gender: '女性' }],
+          charactersInScene: [
+            { name: sceneFixture.eligibleFemaleName, gender: '女性' },
+            { name: sceneFixture.secondEligibleFemaleName, gender: '女性' },
+          ],
           affinityChanges: [],
           relationshipChanges: [],
           itemsInScene: [],
@@ -621,7 +631,7 @@ try {
       const mockPayloadValidation = { world: null, dualMode: null, legacyStory: null };
       try { assertGeneratedWorldPayload(generated, 'PRE-04/V542 mock fixture'); mockPayloadValidation.world = { ok: true }; }
       catch (error) { mockPayloadValidation.world = { ok: false, fieldPath: error.fieldPath, hits: error.hits, message: error.message }; }
-      mockPayloadValidation.dualMode = validateEroticTextCompliance(storyText, [sceneFixture.eligibleFemaleName]);
+      mockPayloadValidation.dualMode = validateEroticTextCompliance(storyText, [sceneFixture.eligibleFemaleName, sceneFixture.secondEligibleFemaleName]);
       mockPayloadValidation.legacyStory = validateAndSanitize(generated.storySegment.story);
       console.log('PRE-04/V542 mock payload preflight', mockPayloadValidation);
       assert.equal(mockPayloadValidation.world?.ok, true, `mock payload must pass canonical world policy: ${JSON.stringify(mockPayloadValidation.world)}`);
@@ -636,6 +646,12 @@ try {
     });
     const sceneDialog = scenePage.locator('#v537-dual-cultivation-dialog-root');
     await sceneDialog.getByText('双修参与者、功法与持续时间', { exact: true }).waitFor();
+    const firstAuxiliary = sceneDialog.locator('label').filter({ hasText: sceneFixture.femaleAuxName }).locator('input[type="checkbox"]');
+    const secondAuxiliary = sceneDialog.locator('label').filter({ hasText: sceneFixture.secondFemaleAuxName }).locator('input[type="checkbox"]');
+    assert.equal(await firstAuxiliary.isChecked(), false);
+    assert.equal(await secondAuxiliary.isChecked(), false);
+    await firstAuxiliary.check();
+    await secondAuxiliary.check();
     await sceneDialog.locator('input[type="number"]').fill('1');
     await sceneDialog.locator('select').selectOption('days');
     await sceneDialog.getByRole('button', { name: '确认并开始双修' }).click();
@@ -693,6 +709,7 @@ try {
     const sceneIds = {
       protagonistId: sceneFixture.protagonistId,
       eligibleFemaleCharacterId: sceneFixture.eligibleFemaleCharacterId,
+      secondEligibleFemaleCharacterId: sceneFixture.secondEligibleFemaleCharacterId,
       maleNpcCharacterId: sceneFixture.maleNpcCharacterId,
       ordinaryFemaleCharacterId: sceneFixture.ordinaryFemaleCharacterId,
     };
@@ -726,12 +743,16 @@ try {
     assert.equal(committedScene.sceneSegment?.isInteractionSegment, true);
     assert.ok(committedScene.sceneSegment?.dualCultivationScene);
     assert.equal(committedScene.sceneSegment.dualCultivationScene.durationHours, 24);
-    assert.equal(committedScene.sceneSegment.dualCultivationScene.participants.length, 1);
+    assert.equal(committedScene.sceneSegment.dualCultivationScene.participants.length, 2);
     assert.equal(committedScene.sceneSegment.dualCultivationScene.participants[0].characterId, sceneFixture.eligibleFemaleCharacterId);
-    assert.deepEqual(committedScene.sceneSegment.dualCultivationScene.participants[0].selectedAbilityIds, [sceneFixture.femaleHeartId]);
+    assert.deepEqual(committedScene.sceneSegment.dualCultivationScene.participants[0].selectedAbilityIds, [sceneFixture.femaleHeartId, sceneFixture.femaleAuxId]);
+    assert.equal(committedScene.sceneSegment.dualCultivationScene.participants[1].characterId, sceneFixture.secondEligibleFemaleCharacterId);
+    assert.deepEqual(committedScene.sceneSegment.dualCultivationScene.participants[1].selectedAbilityIds, [sceneFixture.secondFemaleHeartId, sceneFixture.secondFemaleAuxId]);
     assert.deepEqual(committedScene.archivedSegment?.dualCultivationScene, committedScene.sceneSegment.dualCultivationScene);
     assert.ok(committedScene.protagonistCultivationEP > sceneFixture.beforeProtagonistCultivationEP);
     assert.ok(committedScene.femaleCultivationEP > sceneFixture.beforeFemaleCultivationEP);
+    assert.ok(committedScene.secondFemaleCultivationEP > sceneFixture.beforeSecondFemaleCultivationEP,
+      'the second selected female NPC receives her own participant-specific dual-cultivation settlement');
     assert.ok(committedScene.protagonistCultivationEP - sceneFixture.beforeProtagonistCultivationEP
       > committedScene.maleNpcCultivationEP - sceneFixture.beforeMaleNpcCultivationEP,
       'the male NPC receives no dual-cultivation scene bonus beyond ordinary world progression');
@@ -772,6 +793,7 @@ try {
     assert.deepEqual(restoredScene.archivedSegment?.dualCultivationScene, committedScene.archivedSegment.dualCultivationScene);
     assert.equal(restoredScene.protagonistCultivationEP, committedScene.protagonistCultivationEP);
     assert.equal(restoredScene.femaleCultivationEP, committedScene.femaleCultivationEP);
+    assert.equal(restoredScene.secondFemaleCultivationEP, committedScene.secondFemaleCultivationEP);
     assert.equal(restoredScene.pendingArchiveSegments, 0);
     assert.deepEqual(scenePageErrors, [], 'valid production scene dispatch/reload must not produce uncaught browser errors');
     console.log('PRE-04/V542 valid dialog confirmation -> production dispatchGameAction -> world.advance -> authoritative settlement -> archive commit/reload — PASS');
