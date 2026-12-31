@@ -1,5 +1,7 @@
 # PRE-V20.72.0 Preparatory Engineering — Stage Release Acceptance
 
+> **历史冻结候选验收声明（2027-01-01）：** 本文件只记录 artifact `18346225894` / workflow run `53003913026` 对应的冻结候选（source `a5bd44879be467be25ecdf91e20d69b201fad806b712b432cc66a679b0ca9adf`）在原 PRE-01—PRE-12 范围内的历史验收。此后用户报告的问题已在独立 remediation 分支重新审查；本文件不构成该 remediation 分支的最终验收或无已知缺陷证明。当前问题与候选状态请查阅 `docs/engineering/PRE_V20_72_FINAL_REMEDIATION_ISSUE_REGISTER_2027-01-01.md`。
+
 - Roadmap stage: **V20.72.0 阶段前的预备工程**
 - Package version: `20.73.72+4` (package metadata only; not the Roadmap stage identifier)
 - Source baseline: immutable R1 archive SHA-256 `ca012c5fc0012f5bcd605c119699377d1f90e8642aa2f7ff5ac2fc7e6130ee31`
