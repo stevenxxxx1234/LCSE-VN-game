@@ -6,15 +6,13 @@
 
 - 仓库：`stevenxxxx1234/LCSE-VN-game`
 - 活动开发分支：`feature/pre-01-02-technique-progression`
-- 最新生产/测试代码 HEAD：`7e6bffd40278f5731c08ad38de8581dbd4d9b7dfd3d830df844d8693af5fad1b`（V545 引入 active transaction getter 后，对 PRE-11 cruise harness 的 mock module 补齐同名 getter）。随后 `3048738`、`24e5d1d` 为报告同步提交，不改生产/测试代码。本次 API 核对 repo `pushed_at=2026-12-30T20:25:08Z`；恢复时重新查询 pushed_at 与 active ref。V547 后续浏览器测试提交为 `e197a53...`，其后的 `fbcb745...`、`c47a518...` 仅同步文档。
-- Run #1494 / `52823917592` 在旧 HEAD `b3d6ecf...` 失败于 PRE-11 step 140：`actionHandler.ts` 新增的 `getActiveTurnTransactionId()` 在生产 `turnTransaction.ts` 中真实导出，但 PRE-11 integration harness 的 `./turnTransaction` mock 缺少该导出，导致运行时 `TypeError: getActiveTurnTransactionId is not a function`。这是测试 harness API parity 缺口，不是生产事务服务错误。
-- Run #1495 / `52830230053`（SHA `87d2948...`）包含 V544 第二处 V335 negative fixture 修正，但不包含 PRE-11 mock getter 修复；它不是最终验收候选。Run #1496 / `52830597917`（SHA `7e6bffd...`）包含 V544 两处 fixture corrections 与 PRE-11 mock getter 修复，当前排队，是最新完整 PRE 验收候选。
-- V544：测试负向 fixture 必须在完整 `worldCountries` 图谱中的权威 faction row 设置缺失成员，才能真正进入 member identity resolver；不能只修改传给函数的 faction 参数而遗漏权威图谱。生产代码保持 V533 完整 Cohort graph gate。
-- PRE-11/V545：WorldTick 的三种 NPC memory 写入需要当前 active TurnTransaction ID。生产 getter 本身存在且有完整实现；PRE-11 测试 harness 现在通过 `getActiveTurnTransactionId() { return activeTransactionId; }` 暴露相同契约。
-- Run #1475 与 #1485 的 360/3,600 日生产 WorldTick step 140 曾通过；Run #1494 证明 V545 新增调用必须同步到所有测试 doubles。Run #1496 将重新验证 360/3,600 日运行。
-- PRE-10 V450—V466 Node/source guards 与 V530-04 真实雇佣服务集成已在 Run #1475 steps 77—93 通过；V540 真实 Chromium 薪酬接受切片在 Run #63/#64 通过。PRE-04/V542 真实 Chromium E2E CLOSED。
-- V545 已加入 `package.json` aggregate test sequence、完整 PRE workflow final regression matrix及 artifact。Run #1496 必须通过 TypeScript/build、PRE-11、V335、V545 与全部后续回归/artifact 才可标记 CI_VERIFIED。V547 的后续真实浏览器验收已由 Run #66 通过；Full PRE Run #1498（触发 SHA `e197a53...`）排队验证 V547 domain/source gate 与完整阶段回归。
-- 本文仍是唯一实时 PRE-01—PRE-12 交叉核对入口，不是阶段验收。单元实现、专项测试、完整 CI、真实浏览器运行、存档恢复和阶段 RELEASE_ACCEPTED 必须分别标记。
+- 本轮重新核验：GitHub repository API `pushed_at=2026-12-31T14:24:54Z`（对应 PRE release build workflow 创建提交 `fb966c2e...`）；当前 branch HEAD 在本轮文件提交后继续前移，必须以 API 为准。
+- 最新生产/测试代码检查点：`eedef9a6f095046c749f9655e8084777bf8a7da408e7d6fe481b8c98c518d3e4`。其后的 `392ffd97` 是 CI preflight 工作流提交；`fb966c2` 是生产构建/源码包工作流；其余至本次审计时的更新为交付文档，不改生产游戏逻辑。
+- Full PRE Run #1520（`52857442253`，HEAD `eedef9a6`）于 2026-12-30T23:59:01Z 完成，结论 SUCCESS，196/196 steps 完成、0 failed；包含全项目 TypeScript 检查、PRE-01—PRE-12 综合回归、V529-01 360/3,600 日真实 WorldTick 长巡航及 V529-02—06 NPC 行为门禁。
+- Browser Run #87（`52858634690`，HEAD `392ffd97`）于 2026-12-30T23:06:55Z 完成，结论 SUCCESS；16 个功能步骤全通过，包含 V545/V550/V551 build/unit preflight、B01 中断恢复、V550 新世界初始功法 bootstrap、V547 组织总览、V540 薪酬接受、V539 Chromium/IndexedDB 巡航中断恢复、V537/V542 双修生产 UI/dispatch、B02/V548/V549 十年 SaveBundle 归档导入导出/篡改拒绝/预导入备份恢复。
+- Browser #87 实测归档为 3,600 scenes/225 chunks；tampered archive rejected；备份恢复 gameTime=48、cursor=3600、final scene 正确；主角初始功法 definition `source=world`，runtime tier=1/potential=4/proficiency=0。
+- PRE-04、PRE-05 既有关闭单元保持 CLOSED；本轮依据上述 Full PRE + Browser 证据，将 PRE-01—PRE-03、PRE-06—PRE-12 关闭于各自定义的预备工程范围。PRE-07 军事运行、PRE-09 自主工具/选课与实体设施、PRE-11 通用 WorldTick executor、V20.73 六类记忆/时间线 UI 均明确属于后续版本范围，不能混报。
+- 当前独立 release-build workflow `.github/workflows/prestage-release-build.yml` 正在执行 TypeScript + Vite production build，并生成源码 ZIP、dist 哈希清单和构建报告。生产构建通过且 artifact 可下载之前，不标记 RELEASE_ACCEPTED，也不开始 V20.72.0 实现。
 
 ## 2. 状态定义
 
@@ -42,36 +40,30 @@
 
 ## 4. 当前可认定的检查点
 
-1. 最新生产/测试代码 HEAD `e197a536...`；其后的 `fbcb745`、`c47a518` 仅更新报告。repo `pushed_at` 本次核对为 `2026-12-30T20:25:08Z`。
-2. Run #1494 失败于 PRE-11 step 140，根因是测试 harness mock 未导出生产代码新增的 active transaction getter。生产 `turnTransaction.ts` 已有该导出；commit `7e6bffd` 修复 PRE-11 mock API parity。
-3. Run #1495 包含 V544 第二处 V335 fixture 修复，但不包含 PRE-11 mock getter 修复；Run #1496 包含两者，是最新 full PRE 候选，目前排队。
-4. Run #1475/#1485 的 PRE-11 360/3,600 日 production WorldTick step 140 曾通过；V539 真实 24h Chromium/IndexedDB 中断恢复通过。最新 V545 引入的 getter 必须由 Run #1496 重新验证。
-5. PRE-10 V450—V466、V530-04 在 Run #1475 steps 77—93 通过；V540 在 Run #63/#64 真实 Chromium 通过薪酬接受 UI/收据/无自动雇佣边界。
-6. PRE-09 V532/V541、PRE-07 V533—V535 在 Run #1475 对应 steps 157—182 通过；PRE-04/V542 真实 Chromium E2E CLOSED。
-7. V545 已 wired 到 full PRE workflow/aggregate/artifact；Run #1496 仍执行 360/3,600 日 step 140。V547 已通过 Browser Run #66 的真实 Chromium parent/children/control/equity readback；Full PRE Run #1498 排队。PRE-05 CLOSED；PRE-04 CLOSED。
+1. Full PRE Run #1520（`52857442253`，代码基线 `eedef9a6`）SUCCESS，196/196 steps 完成，0 failed；不再把它描述为运行中或 pending。
+2. PRE-11/V529-01 360 日与 3,600 日生产 WorldTick 长巡航已通过，V529-02—06 NPC 工作/学习/悟道/修炼/社交路径均通过；Run #1520 日志给出 3,600 日、3,600 次 daily world advance、3,600 work attendance receipts、3,600 social encounters、7,200 social memory/timeline receipts、10 年总结。
+3. V545 的自足 test-build 命令在 Full PRE #1520 与 Browser #87 均通过；原先缺少 .test-build 编译依赖的问题已关闭，不重复修复。
+4. Browser Run #87（`52858634690`）SUCCESS，Chromium/IndexedDB 16 个功能步骤通过；V550 新世界主角功法定义 readback、V551 数值校准、V547 组织总览、V540 薪酬接受、V539 中断恢复、V537/V542 双修生产旅程、B01/B02/V548/V549 归档与备份恢复均有真实浏览器证据。
+5. PRE-04/V542 和 PRE-05/V525/V526 保持 CLOSED；PRE-01—PRE-03、PRE-06—PRE-12 已按各自 PRE 范围 CLOSED，具体证据见第 3 节及总需求追踪矩阵。关闭单元不得重复建立。
+6. 当前唯一阶段阻塞是 production release build/source bundle：workflow `prestage-release-build.yml` 需完成 `npm run typecheck`、`npm run build`、源码 ZIP 和 SHA-256 manifest 上传；随后生成完整阶段报告与 RELEASE_ACCEPTANCE。
 
 ## 5. 阶段收尾的剩余工作队列（不重复已关闭单元）
 
-1. **PRE workflow**：Run #1496（SHA `7e6bffd...`）包含 V544 fixture 修正与 PRE-11 mock getter 修正，正在 step 140；Run #1498（SHA `e197a53...`）包含 V547 且排队，是最新完整候选。不要再用 Run #1494/#1495 的旧 HEAD 重复做工。
-2. **PRE-01/02**：保留现有模板矩阵与 V2 进度计算器；剩余是数值平衡、特殊/普通战斗作用域、技能消费者覆盖，以及所有读取/写入/训练/学习/战斗路径和旧档兼容联合验收。NPC 技法生成入口审计已闭合，不再新增重复 gate。
-3. **PRE-03**：统一库、编辑/AI提案/批量/JSON导入/版本/引用扫描及 V507/V510 生成入口已实现；主角初始功法 bootstrap 已由 V550 实现，仍待完整 CI/新世界运行验收；浏览器 SaveBundle 导入/恢复由 B02/V548/V549 实际覆盖。
-4. **PRE-04**：V542 真实 Chromium 生产旅程已 CLOSED；只在具体回归时修复，不重复 V496—V504/V536—V542。
-5. **PRE-06/08**：准入分层与组织身份/成员/职位/控制/股权引用保护已有实现；完成跨域、旧档/Undo/主存档恢复验收，不建立第三套准入权威、组织图或股权/控制模型。
-6. **PRE-07**：V533—V535 初始快照、SaveBundle/Undo 与 WorldStore 权威写入 Cohort 图谱门禁在 Run #1475 对应 steps 180—182 通过；军事招募/训练/装备/维护/伤亡属于 V20.77 后续阶段。
-7. **PRE-09**：V532-01/02 与 RES-01—07 的 Book/Tool 绑定、Course 准入和 NPC 求职证据交接已有代码/CI；剩余关注 NPC 自主工具获取/转移/绑定与课程参与是否属于预备工程必要范围，Facility 物理实例/访问明确等待 V20.74 Spatial Graph。缺失证据继续 UNKNOWN。
-8. **PRE-10**：V446—V466 负责 1—7 轮状态/策略/场景/结果/决策，V530-04 负责真实授权 hire service，V540 已通过真实 Chromium 薪酬接受。最终联合验收检查女性面试官情爱分支仍走原双模式、AI 心声不具权威写入权、薪酬收据不等于雇佣合同、C 层审批只调用唯一 hire service。
-9. **PRE-11**：V539 真实 24h 中断恢复通过；Run #1475/#1485 360/3,600 日 Tick 曾通过，Run #1494 暴露测试 mock 对 V545 新 transaction getter 未同步，已修正，等待 Run #1496 重验。剩余是阶段级跨域归档/记忆/重试恢复证据。
-10. **PRE-12**：B01/B02/V536/V538/V539 与 V545 覆盖归档、回滚、导入/导出、巡航恢复和 NPC 记忆来源追溯；仍需核对多年 archive chunk/manifest、损坏导入 fail-closed、备份恢复、旧档迁移。V545 仅关闭来源证据子单元，不等于 V20.73 完整记忆认知系统。
-11. **最终 RELEASE_ACCEPTED**：按 `docs/RELEASE_GATES.md` 生成版本号与 Roadmap Stage 分离的完整交付材料（CHANGELOG、Feature Inventory、Domain Authority Matrix、Migration/Save Compatibility、Test/Replay/Regression/Build、Baseline Hash、Release Acceptance、源码包与恢复说明）；全部门禁通过前不得标记阶段完成。
+1. **PRE 单元：** PRE-01—PRE-12 均已按预备工程范围 CLOSED。只允许针对可复现回归重开对应单元；不再重复做功法库、双修、女性专属、准入、组织、职业目录、面试、巡航和归档基础设施。
+2. **Release build：** 等待 `prestage-release-build.yml` 完成全项目 typecheck/Vite production build，确认 artifact 中 dist、source.zip、BUILD_REPORT、DIST_SHA256SUMS 和 BUNDLE_SHA256SUMS 齐备。
+3. **交付材料：** 完成 CHANGELOG、Feature Inventory、Domain Authority Matrix、Data Migration/Save Compatibility、Test/Replay/Regression/Build Report、Baseline Hash、恢复说明与 Release Acceptance。
+4. **阶段边界：** 不把 V20.72 的 World Runtime/WorldEvolutionEngine、完整 NPC Employment/Production 闭环、V20.73 六类记忆与 Timeline UI 提前宣称完成；它们属于后续阶段。
+5. **V20.72 开始条件：** 只有 PRE RELEASE_ACCEPTED 后，才进入 V20.72.0；首个 V20.72 工程单元应以角色活动时间线 UI 与 World Runtime 的可玩垂直切片为目标，复用现有权威规则/服务，不另造平行引擎。
 
 ## 6. 阶段版本交付门槛
 
-本预备阶段现在**不得标记完成**。在交付前必须同时完成：
-- PRE-01—PRE-12 每个单元逐项对应到唯一实现、唯一权威写入服务、针对性测试和明确的关闭状态；
-- 人物、能力、职业、组织、招聘、世界时间、关系、归档/存档的真实跨域验收与回读；
-- 双模式、女性专属、双修场景规则、全局内容禁令和旧存档兼容回归；
-- 至少对关键跨域流程完成中断、重试、幂等和回放验证；
-- VERSION、CHANGELOG、ROADMAP CROSSWALK、FEATURE INVENTORY、DOMAIN AUTHORITY MATRIX、DATA MIGRATION、TEST、REPLAY、SAVE COMPATIBILITY、REGRESSION、BUILD、BASELINE HASH、RELEASE ACCEPTANCE 等版本交付材料。
+PRE-01—PRE-12 的功能范围和完整回归门禁已通过，但阶段尚未 RELEASE_ACCEPTED。正式交付前还必须：
+- 完成当前 branch HEAD 的 TypeScript 与 Vite production build；
+- 上传可下载的生产 `dist` 和源码 ZIP，附每个产物的 SHA-256；
+- 更新 VERSION（明确 package version 与 Roadmap Stage 分离）、CHANGELOG、ROADMAP CROSSWALK、FEATURE INVENTORY、DOMAIN AUTHORITY MATRIX；
+- 提供 DATA MIGRATION/SAVE COMPATIBILITY、TEST、REPLAY、REGRESSION、BUILD、BASELINE HASH 和恢复说明；
+- 记录 Full PRE Run #1520、Browser Run #87 与本次 release-build workflow 的准确提交 SHA；
+- 明确未纳入 PRE 的后续功能边界，并保留双模式、女性专属、内容禁令、既有成熟玩法与旧存档兼容不变量。
 
 ## 7. 不作为实时事实的旧资料
 
