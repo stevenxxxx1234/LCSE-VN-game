@@ -3,7 +3,7 @@
 更新时间：2026-12-31  
 当前 Roadmap 阶段：**V20.72.0 阶段前的预备工程**  
 PRE-01—PRE-12：**全部在各自预备工程范围内 CLOSED**  
-正式 RELEASE_ACCEPTED：**已接受（2026-12-31）**；最终发布引用将冻结为 `release/pre-v20.72.0-preparatory`。  
+正式 RELEASE_ACCEPTED：**已接受（2026-12-31）**；发布引用已冻结为 `release/pre-v20.72.0-preparatory`。  
 活动分支：`feature/pre-01-02-technique-progression`  
 代码包版本：`20.73.72+4`（package metadata；不代表路线阶段号）  
 唯一源基线：R1 / V20.73.72.4，归档 SHA-256 `ca012c5fc0012f5bcd605c119699377d1f90e8642aa2f7ff5ac2fc7e6130ee31`。
