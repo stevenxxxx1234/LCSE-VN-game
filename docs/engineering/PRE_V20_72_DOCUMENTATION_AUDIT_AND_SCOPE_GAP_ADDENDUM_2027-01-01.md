@@ -139,3 +139,10 @@ PRE-R07、PRE-R08/R09、PRE-R14、PRE-R15 优先复用已接受的 PRE-05、PRE-
 ### 8.5 当前边界
 
 本轮完成的是**问题登记、原文要求提取、源页定位、单元归属统一和验收边界纠错**，不是代码问题清零。PRE-R01—PRE-R15 的实现追溯、每个用户报告问题的端到端复现/修正、全流程回归与最终候选验收仍未完成。不得宣称“无任何问题”或正式交付。下一轮收到明确“继续推进”后，从 remediation 分支实时 API HEAD 继续代码审核与修复；不修改两条冻结基线，不重复已提交的 U03/U09 修正。
+
+### 8.6 GitHub 实时核对快照（本报告更新前）
+
+- GitHub API 仓库 push 时间：2026-12-31T22:08:35Z；remediation 分支在本次报告更新前的 HEAD：927615ecaf09266df387ed6a2cafaf96c3374cf9d7109b45184a2eb8e95bd71c。
+- 冻结基线分支复核：feature/pre-01-02-technique-progression 与 release/pre-v20.72.0-preparatory 均仍指向 a5bd44879be467be25ecdf91e20d69b201fad806b712b432cc66a679b0ca9adf；没有移动或写入任一基线。
+- 从上一文档检查点 f476143b412a3bbca0177b5f223a960eaafc04cb3b821dae12da52d85b2c9443 比较到本轮检查点，共 11 个提交、仅 5 个文档路径变化：CURRENT_ENGINEERING_STATUS、MASTER_REQUIREMENT_TRACEABILITY、问题登记册、PRE 要求提取矩阵、本补充报告。未出现生产代码、测试代码、工作流或构建配置变更。
+- 上述 SHA 和 push 时间只是本次审计快照，不得作为未来恢复时的静态事实；每次接续必须重新读取 GitHub API 中 remediation 分支的实时 ref 和仓库 pushed_at。
