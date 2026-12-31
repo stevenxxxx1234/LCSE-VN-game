@@ -107,7 +107,7 @@ const v20_72_6ApprovedExceptions = {
     reason: 'Pin the exact V20.72.5 status-store implementation; no changes to its lifecycle or content validation were made in V20.72.6.',
   },
   'types.ts': {
-    sha256: '98efd7a82b6814f263fc015125ac02fe5e062385add9ccf05f88e3a327e3f6fd',
+    sha256: '783b538bb4b24983cd0c2e0804f2d29defd74353d9b29ab67d842ee288736c2c',
     reason: 'Pin the V20.72.7 follow-up Character typing that accepts the signed-offset migration markers v2 and v4; this is an already-reviewed predecessor change and remains byte-identical in the V20.72.8 baseline.',
   },
 };
