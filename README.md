@@ -34,7 +34,7 @@
 - Full PRE CI：Run [#1520](https://github.com/stevenxxxx1234/LCSE-VN-game/actions/runs/52857442253)，196/196 steps 成功，含全项目 TypeScript 与 3,600 日真实 WorldTick 巡航。
 - Browser/IndexedDB：Run [#87](https://github.com/stevenxxxx1234/LCSE-VN-game/actions/runs/52858634690)，16 个功能步骤成功，覆盖双修生产旅程、面试薪酬确认、组织总览、开局功法、巡航中断恢复及十年归档导入/篡改拒绝/备份恢复。
 - Windows 兼容：Run [#52982408105](https://github.com/stevenxxxx1234/LCSE-VN-game/actions/runs/52982408105)，Windows Server 2022 + Node 22 + Chromium/IndexedDB，TypeScript、Vite build、V539 中断恢复、V550 开局功法、B02 十年归档导入/篡改拒绝/备份恢复全部通过。
-- 最终生产构建/源码包：Run [#52983002567](https://github.com/stevenxxxx1234/LCSE-VN-game/actions/runs/52983002567)；artifact [PRE-V20.72.0-preparatory-release-candidate](https://github.com/stevenxxxx1234/LCSE-VN-game/actions/runs/52983002567/artifacts/18336638285)，ID `18336638285`，SHA-256 `f84da14cc3f8cfa08a062202e23aa416fe48349bc49c7cdbe88150d8092644e3`。
+- 最终生产构建/源码包：Run [#52984664016](https://github.com/stevenxxxx1234/LCSE-VN-game/actions/runs/52984664016)；artifact [PRE-V20.72.0-preparatory-release-candidate](https://github.com/stevenxxxx1234/LCSE-VN-game/actions/runs/52984664016/artifacts/18337637128)，ID `18337637128`，SHA-256 `727cf364a7a5e33f00434b7868fc43f74e9ebdc8f016e94bd4062a5bd7cba54d`。
 - **PRE stage RELEASE_ACCEPTED**。V20.72.0 尚未开始；其 NPC Employment/World Runtime/基础生产闭环不得误记为 PRE 已实现。
 
 ## 核心目标
