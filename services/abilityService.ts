@@ -33,6 +33,7 @@ import { useCharacterStore } from '../stores/useCharacterStore';
 import { useGameStore } from '../stores/useGameStore';
 import { useInventoryStore } from '../stores/useInventoryStore';
 import { useCharacterInventoryStore } from '../stores/useCharacterInventoryStore';
+import { grantCreatedItemToCharacter } from './itemTransactionService';
 import { useRelationStore, getDirectedAffinity } from '../stores/useRelationStore';
 import { markCharactersAsMet } from './authoritativeRelationshipService';
 import { isRelationshipBlockedByProtagonistExclusive } from '../domain/characterPolicyRules';
@@ -142,7 +143,7 @@ async function runAbilityCommand<T>(input: {
   commandId?: string;
   eventId?: string;
   beforeCommit?: () => Promise<void>;
-  mutate: () => T;
+  mutate: () => T | Promise<T>;
 }): Promise<T> {
   return executeAuthoritativeMutation({
     mode: 'story', commandType: input.commandType, actorId: input.actorId,
@@ -207,6 +208,52 @@ function registerInsightTechniqueDefinition(ability: AbilityRecord, characterId:
   if (!readback || validateTechniqueDefinitionRecord(readback).length > 0) throw new Error('INSIGHT_TECHNIQUE_DEFINITION_READBACK_MISMATCH');
   resolveAndValidateTechniqueDefinitionReference(useWorldStore.getState().techniqueLibrary || [], readback);
   return linkInsightAbilityToDefinition(ability, readback);
+}
+
+function insightTechniqueBookInstanceId(characterId: string, abilityId: string, definitionId: string, definitionVersion: number): string {
+  const source = `${characterId}|${abilityId}|${definitionId}@${definitionVersion}`;
+  let hash = 14695981039346656037n;
+  for (let index = 0; index < source.length; index += 1) {
+    hash ^= BigInt(source.charCodeAt(index));
+    hash = (hash * 1099511628211n) & 0xffffffffffffffffn;
+  }
+  return `insight-technique-book:${hash.toString(16).padStart(16, '0')}`;
+}
+
+/** Issue one exact canonical technique book to the character who completed insight. */
+async function ensureInsightTechniqueBook(
+  characterId: string, ability: AbilityRecord, learnedAtWorldHours: number,
+): Promise<Item | null> {
+  if (!isTechniqueProgressionCategory(ability.category)) return null;
+  const rows = useWorldStore.getState().techniqueLibrary || [];
+  const definition = resolveAndValidateTechniqueDefinitionReference(rows, ability);
+  if (!definition) throw new Error('INSIGHT_TECHNIQUE_BOOK_DEFINITION_MISSING');
+  const bookInstanceId = insightTechniqueBookInstanceId(
+    characterId, ability.id, definition.definitionId, definition.definitionVersion,
+  );
+  const canonicalBook = buildTechniqueDefinitionBook({ definition, bookInstanceId, price: 0 });
+  const book: Item = {
+    ...canonicalBook,
+    effects: {
+      ...(canonicalBook.effects || {}),
+      insightGrant: {
+        characterId, abilityId: ability.id,
+        definitionId: definition.definitionId, definitionVersion: definition.definitionVersion,
+        grantedAtWorldHours: learnedAtWorldHours,
+      },
+    },
+  };
+  await grantCreatedItemToCharacter(book, characterId);
+  const owner = findCharacter(characterId);
+  const bag = characterId === useCharacterStore.getState().protagonistId
+    ? useInventoryStore.getState().inventory
+    : useCharacterInventoryStore.getState().inventories[characterId] || [];
+  const matches = bag.filter(item => item.id === book.id);
+  if (matches.length !== 1 || JSON.stringify(matches[0]) !== JSON.stringify(book)
+    || owner.lifeStatus === 'deceased') {
+    throw new Error('INSIGHT_TECHNIQUE_BOOK_INVENTORY_READBACK_MISMATCH');
+  }
+  return matches[0];
 }
 function createInsightDraft(
   character: Character, category: AbilityCategory, subCategory: string, tier: number, qualityTier: number,
@@ -347,13 +394,14 @@ export async function createAbilityThroughInsight(characterIdentifier: string, i
     commandType: 'ability.skill.create', actorId: character.characterId!, targetId: character.characterId,
     origin: 'ability:insight-create', parameters: { abilityId: id, category: input.category, tier: input.tier, qualityTier: input.qualityTier, hours },
     beforeCommit: () => advanceWorldTime(hours),
-    mutate: () => {
+    mutate: async () => {
       const current = findCharacter(character.characterId!);
       if (current.lifeStatus === 'deceased') throw new Error('悟道期间寿命到期，未能完成创造。');
       const latestSkills = normalizedSkills(current);
       if (latestSkills.some(skill => skill.category === input.category && skill.name.toLocaleLowerCase() === placeholder.name.toLocaleLowerCase())) throw new Error('悟道期间已获得同名能力，拒绝重复写入。');
-      const candidate = buildInsightAbilityCandidate(current, input, id, useGameStore.getState().gameTimeInHours);
-      const learned = registerInsightTechniqueDefinition(candidate, current.characterId!, useGameStore.getState().gameTimeInHours);
+      const learnedAtWorldHours = useGameStore.getState().gameTimeInHours;
+      const candidate = buildInsightAbilityCandidate(current, input, id, learnedAtWorldHours);
+      const learned = registerInsightTechniqueDefinition(candidate, current.characterId!, learnedAtWorldHours);
       updateCharacterSkills(current.characterId!, [...latestSkills, learned]);
       const characterReadback = findCharacter(current.characterId!);
       const learnedReadback = normalizedSkills(characterReadback).find(skill => skill.id === id);
@@ -361,6 +409,7 @@ export async function createAbilityThroughInsight(characterIdentifier: string, i
         throw new Error('INSIGHT_TECHNIQUE_ABILITY_LIBRARY_READBACK_MISMATCH');
       }
       if (learnedReadback.definitionId) resolveAndValidateTechniqueAbilityReference(useWorldStore.getState().techniqueLibrary || [], learnedReadback);
+      await ensureInsightTechniqueBook(current.characterId!, learnedReadback, learnedAtWorldHours);
       return learnedReadback;
     },
   });
@@ -420,7 +469,7 @@ export async function executeNpcInsightDuringWorldTick(input: {
       tier: contract.tier, qualityTier: contract.qualityTier, hours: contract.durationHours,
       rulesetId: contract.ruleId,
     },
-    mutate: () => {
+    mutate: async () => {
       const current = findCharacter(contract.actorCharacterId);
       const currentValidation = validateNpcInsightGoalContract(current, contract, input.worldTimeHours);
       if (!currentValidation.ok) throw new Error(currentValidation.reason);
@@ -464,6 +513,7 @@ export async function executeNpcInsightDuringWorldTick(input: {
         occurredAtHours: input.worldTimeHours, relatedCharacterIds: [], importance: 65,
       });
       updateCharacterSkills(skillReadback.characterId!, normalizedSkills(skillReadback), undefined, { npcAgent: nextAgent });
+      await ensureInsightTechniqueBook(contract.actorCharacterId, readbackAbility, input.worldTimeHours);
       const finalReadback = findCharacter(contract.actorCharacterId);
       const finalAbility = normalizedSkills(finalReadback).find(skill => skill.id === contract.abilityId);
       const finalSource = finalAbility?.learningSources?.find(row => row.kind === 'enlightenment' && row.sourceId === contract.abilityId);
@@ -510,6 +560,16 @@ export async function executeNpcInsightDuringWorldTick(input: {
   }
   if (isTechniqueProgressionCategory(finalAbility.category)) {
     resolveAndValidateTechniqueAbilityReference(useWorldStore.getState().techniqueLibrary || [], finalAbility);
+    const expectedBookId = insightTechniqueBookInstanceId(contract.actorCharacterId, finalAbility.id,
+      finalAbility.definitionId || '', finalAbility.definitionVersion || 1);
+    const finalBag = contract.actorCharacterId === useCharacterStore.getState().protagonistId
+      ? useInventoryStore.getState().inventory
+      : useCharacterInventoryStore.getState().inventories[contract.actorCharacterId] || [];
+    const book = finalBag.find(item => item.id === expectedBookId);
+    if (!book || (book.effects as any)?.abilityDefinition?.definitionId !== finalAbility.definitionId
+      || (book.effects as any)?.abilityDefinition?.definitionVersion !== finalAbility.definitionVersion) {
+      throw new Error('NPC_INSIGHT_TECHNIQUE_BOOK_READBACK_MISMATCH');
+    }
   }
   return { ...result, ability: finalAbility };
 }

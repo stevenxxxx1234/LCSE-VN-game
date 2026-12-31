@@ -12,6 +12,7 @@ import '../domain/v214ModelExtensions';
 import '../domain/v216ModelExtensions';
 import '../domain/v217ModelExtensions';
 import { isTechniqueRuntimeSupported, techniqueLoadoutSlotForAbility, normalizeTechniqueLoadout, getTechniqueExtraSlotCapacity, countTechniqueExtraSlots, resolveTechniqueModeForAbility, isExplicitTechniqueModeForAbility, type TechniqueEffectKind, type TechniqueLoadoutSlot } from '../domain/techniqueRules';
+import type { TechniqueEffectMode } from '../domain/techniqueTemplateRules';
 import { allWorldFactions } from '../domain/worldTerritory';
 import { ensureCharacterProfileMemory, updateCharacterProfileInitial, updateCharacterProfileMode, buildCharacterBehaviorProfile } from '../domain/characterProfileRules';
 import { ensureCharacterActivityTimeline, buildCharacterActivityReport } from '../domain/characterTimelineRules';
@@ -299,6 +300,7 @@ const SkillPanel: React.FC<{ character: Character }> = ({ character }) => {
     const [insightMinAptitude, setInsightMinAptitude] = useState(1);
     const [insightLifespanYears, setInsightLifespanYears] = useState(1);
     const [insightEffectKind, setInsightEffectKind] = useState<TechniqueEffectKind>('amplification');
+    const [insightDualSkillMode, setInsightDualSkillMode] = useState<TechniqueEffectMode>('state');
     const globalInventory = useInventoryStore(state => state.inventory);
     const personalInventories = useCharacterInventoryStore(state => state.inventories);
     const protagonistId = useCharacterStore(state => state.protagonistId);
@@ -373,6 +375,9 @@ const SkillPanel: React.FC<{ character: Character }> = ({ character }) => {
     const insightDualBlocked = (insightCategory === 'secret_art' && effectiveInsightSubCategory === '双修'
         || insightCategory === 'technique' && effectiveInsightSubCategory === '辅助功法' && insightEffectKind === 'dualCultivation') && !canCreateDualCultivation;
     const effectiveTechniqueEffectKind = insightCategory === 'technique' && effectiveInsightSubCategory === '辅助功法' ? insightEffectKind : undefined;
+    const insightSupportsDualSkillMode = canCreateDualCultivation
+        && (insightCategory === 'technique' && effectiveInsightSubCategory === '辅助功法' && insightEffectKind === 'dualCultivation'
+            || insightCategory === 'secret_art' && effectiveInsightSubCategory === '双修');
     const insightUnsupported = insightIsTechniqueCategory && (!isTechniqueRuntimeSupported(insightCategory, effectiveInsightSubCategory, effectiveTechniqueEffectKind) || insightNeedsRareGate || insightDualBlocked);
     const canAutoGenerateInsight = insightIsTechniqueCategory && !insightUnsupported;
     return (
@@ -423,6 +428,11 @@ const SkillPanel: React.FC<{ character: Character }> = ({ character }) => {
                                 <option value="amplification">增幅类</option><option value="escape">遁法类</option><option value="longevity">延寿类（稀有）</option>{canCreateDualCultivation && <option value="dualCultivation">双修类（女性专属）</option>}<option value="enlightenment">悟性类</option>
                             </select>
                         </label>}
+                        {insightSupportsDualSkillMode && <label className="text-xs text-gray-300">双修技能效果模式
+                            <select value={insightDualSkillMode} onChange={event => setInsightDualSkillMode(event.target.value as TechniqueEffectMode)} className="block w-full mt-1 bg-gray-800 border border-gray-600 rounded px-2 py-2 text-sm text-white">
+                                <option value="state">状态增益（自动生效）</option><option value="active">主动双修技能（每轮选择）</option><option value="passive">被动双修技能（装备后生效）</option>
+                            </select>
+                        </label>}
                         <label className="text-xs text-gray-300">最低资质
                             <select value={insightMinAptitude} onChange={event => setInsightMinAptitude(Number(event.target.value))} className="block w-full mt-1 bg-gray-800 border border-gray-600 rounded px-2 py-2 text-sm text-white">
                                 {[1, 2, 3, 4, 5].map(tier => <option key={tier} value={tier}>资质{tier}</option>)}
@@ -439,7 +449,7 @@ const SkillPanel: React.FC<{ character: Character }> = ({ character }) => {
                         <span className="text-xs text-gray-400">元素要求：</span>
                         {ELEMENTAL_AFFINITIES.map(element => <label key={element} className="text-xs text-gray-300 flex items-center gap-1"><input type="checkbox" checked={insightElements.includes(element)} onChange={event => setInsightElements(current => event.target.checked ? [...current, element] : current.filter(value => value !== element))} />{element}</label>)}
                     </div>}
-                    <button type="button" disabled={!!busyKey || insightUnsupported || (!canAutoGenerateInsight && (!insightName.trim() || !insightDescription.trim()))} onClick={() => run('insight', () => actionHandler.createAbilityThroughInsight(character.characterId || character.name, { name: insightName, description: insightDescription, category: insightCategory, subCategory: effectiveInsightSubCategory, tier: insightTier, qualityTier: insightQuality, damageMode: needsDamageMode ? insightDamageMode : undefined, elementalAffinity: insightElements, minimumAptitudeTier: insightMinAptitude, techniqueEffectKind: insightCategory === 'technique' && effectiveInsightSubCategory === '辅助功法' ? insightEffectKind : undefined, effectProfile: insightCategory === 'secret_art' && effectiveInsightSubCategory === '延寿' ? { lifespanBonusDays: insightLifespanYears * 365 } : insightCategory === 'secret_art' && effectiveInsightSubCategory === '爆发绝招' ? { combatChannel: insightCombatChannel } : undefined, combatChannel: insightCategory === 'secret_art' && effectiveInsightSubCategory === '爆发绝招' ? insightCombatChannel : undefined, ...(canCreateDualCultivation && insightCategory === 'technique' && effectiveInsightSubCategory === '主修心法' ? { femaleOnly: true, dualCultivation: true, femaleNpcOnly: true, effectMode: 'state' as const, effectScope: 'cultivation' as const } : {}) }), '悟道创造完成；能力已登记在当前角色技能目录。')} className="px-3 py-2 rounded bg-indigo-700 text-white text-sm disabled:opacity-40">{busyKey === 'insight' ? '悟道中…' : '开始悟道创造'}</button>
+                    <button type="button" disabled={!!busyKey || insightUnsupported || (!canAutoGenerateInsight && (!insightName.trim() || !insightDescription.trim()))} onClick={() => run('insight', () => actionHandler.createAbilityThroughInsight(character.characterId || character.name, { name: insightName, description: insightDescription, category: insightCategory, subCategory: effectiveInsightSubCategory, tier: insightTier, qualityTier: insightQuality, damageMode: needsDamageMode ? insightDamageMode : undefined, elementalAffinity: insightElements, minimumAptitudeTier: insightMinAptitude, techniqueEffectKind: insightCategory === 'technique' && effectiveInsightSubCategory === '辅助功法' ? insightEffectKind : undefined, effectMode: insightSupportsDualSkillMode ? insightDualSkillMode : undefined, effectProfile: insightCategory === 'secret_art' && effectiveInsightSubCategory === '延寿' ? { lifespanBonusDays: insightLifespanYears * 365 } : insightCategory === 'secret_art' && effectiveInsightSubCategory === '爆发绝招' ? { combatChannel: insightCombatChannel } : undefined, combatChannel: insightCategory === 'secret_art' && effectiveInsightSubCategory === '爆发绝招' ? insightCombatChannel : undefined, ...(canCreateDualCultivation && insightCategory === 'technique' && effectiveInsightSubCategory === '主修心法' ? { femaleOnly: true, dualCultivation: true, femaleNpcOnly: true, effectMode: 'state' as const, effectScope: 'cultivation' as const } : {}) }), '悟道创造完成；能力已登记在当前角色技能目录。')} className="px-3 py-2 rounded bg-indigo-700 text-white text-sm disabled:opacity-40">{busyKey === 'insight' ? '悟道中…' : '开始悟道创造'}</button>
                 </div>
                 <div className="rounded border border-gray-700 p-3 space-y-2">
                     <h4 className="font-semibold text-indigo-300">书籍研修 / 学习新能力</h4>

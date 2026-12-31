@@ -75,6 +75,51 @@ export function planPickupItems(
   };
 }
 
+/**
+ * Grant one newly-created, uniquely-owned item directly to a protagonist or NPC
+ * bag. This is for domain-issued rewards (e.g. an insight technique book), not
+ * a transfer from another owner. The target bag is removed from the auxiliary
+ * ownership map while additions are planned, then restored in the returned
+ * complete container snapshot so ownership is validated exactly once.
+ */
+export function planGrantCreatedItemToCharacter(input: {
+  state: ItemContainerState;
+  characters: readonly ItemTransactionCharacter[];
+  protagonistId: string | null;
+  item: Item;
+  toCharacterId: string;
+}): ItemContainerPlan {
+  const { state, characters, protagonistId, item, toCharacterId } = input;
+  const initialError = validateState(state, characters);
+  if (initialError) return fail(state, initialError);
+  if (typeof toCharacterId !== 'string' || !toCharacterId.trim()) {
+    return fail(state, '新建物品发放目标缺少稳定角色 ID。');
+  }
+  const targets = characters.filter(character => character.characterId === toCharacterId);
+  if (targets.length !== 1) return fail(state, targets.length ? '新建物品发放目标角色 ID 不唯一。' : '新建物品发放目标角色不存在。');
+  if (targets[0].lifeStatus === 'deceased') return fail(state, '已故角色不能接收新建物品。');
+  if (toCharacterId === protagonistId && (!protagonistId || characters.filter(row => row.characterId === protagonistId).length !== 1)) {
+    return fail(state, '主角身份无效，无法发放新建物品。');
+  }
+
+  const destinationId = canonicalContainerId(toCharacterId, protagonistId);
+  const destinationBag = getBag(state, destinationId);
+  const otherCharacterInventories = copyInventories(state.characterInventories);
+  if (destinationId !== null) delete otherCharacterInventories[destinationId];
+  const additionPlan = planInventoryAdditions(
+    destinationBag, [item], characters, otherCharacterInventories, state.systemInventory || [],
+  );
+  if (!additionPlan.ok) return fail(state, additionPlan.error || '新建物品所有权计划无效。');
+
+  const nextState = setBag(state, destinationId, [...additionPlan.items, ...additionPlan.additions]);
+  const nextError = validateState(nextState, characters);
+  if (nextError) return fail(state, nextError);
+  return {
+    ok: true, ...nextState, item,
+    sourceContainerId: null, destinationContainerId: destinationId,
+  };
+}
+
 /** Move an owned character-bag item into the system-owned pool. */
 export function planRecycleItem(input: {
   state: ItemContainerState;

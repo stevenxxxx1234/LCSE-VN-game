@@ -5,7 +5,7 @@ import { planCrafting, readCraftingRecipe } from '../domain/craftingRules';
 import '../domain/v214ModelExtensions';
 import { validateUniqueItemOwnership } from '../domain/itemOwnership';
 import { createGameCommand, gameCommandExecutor } from '../domain/gameCommand';
-import { planCleanupSystemItem, planEquipItem, planGrantSystemItem, planPickupItems, planRecycleItem, planTransferItem, planUnequipItem, type ItemContainerState } from '../domain/itemTransaction';
+import { planCleanupSystemItem, planEquipItem, planGrantCreatedItemToCharacter, planGrantSystemItem, planPickupItems, planRecycleItem, planTransferItem, planUnequipItem, type ItemContainerState } from '../domain/itemTransaction';
 import { ecsManager } from './ecsManager';
 import { useCharacterStore } from '../stores/useCharacterStore';
 import { useCharacterInventoryStore } from '../stores/useCharacterInventoryStore';
@@ -178,6 +178,43 @@ export async function pickupItems(items: Item[]): Promise<boolean> {
       return true;
     },
   });
+  return true;
+}
+
+/** Grant a freshly-created item to the protagonist or a specific NPC under the shared item transaction boundary. */
+export async function grantCreatedItemToCharacter(item: Item, toCharacterId: string): Promise<boolean> {
+  const initial = getItemState();
+  const initialPlan = planGrantCreatedItemToCharacter({
+    state: initial.state, characters: initial.characters, protagonistId: initial.protagonistId,
+    item, toCharacterId,
+  });
+  if (!initialPlan.ok) throw new Error(initialPlan.error || '新建物品发放预检失败。');
+  const actor = useCharacterStore.getState().getProtagonist();
+  await runCompoundItemCommand({
+    commandType: 'item.transaction', actorId: actor?.characterId || toCharacterId,
+    targetId: toCharacterId, affectedCharacterId: toCharacterId,
+    origin: 'item-transaction:grant-created-item',
+    parameters: { operation: 'grant_created_item', itemId: item.id, itemName: item.name, toCharacterId },
+    expectedWorldVersion: initial.expectedWorldVersion,
+    commandId: `item-grant-created:${item.id}:${initial.expectedWorldVersion}`,
+    handler: () => {
+      const latest = getItemState();
+      const latestPlan = planGrantCreatedItemToCharacter({
+        state: latest.state, characters: latest.characters, protagonistId: latest.protagonistId,
+        item, toCharacterId,
+      });
+      if (!latestPlan.ok) throw new Error(latestPlan.error || '提交前角色或物品容器已变化，拒绝过期发放计划。');
+      applyPlan(latestPlan);
+      return true;
+    },
+  });
+  const committed = getItemState();
+  const recipientBag = toCharacterId === committed.protagonistId
+    ? committed.state.inventory : committed.state.characterInventories[toCharacterId] || [];
+  const owned = recipientBag.filter(row => row.id === item.id);
+  if (owned.length !== 1 || JSON.stringify(owned[0]) !== JSON.stringify(item)) {
+    throw new Error('新建物品发放后的角色个人背包权威回读失败。');
+  }
   return true;
 }
 
