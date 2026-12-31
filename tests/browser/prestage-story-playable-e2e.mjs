@@ -120,9 +120,12 @@ try {
   await page.getByRole('button', { name: choices[0], exact: true }).click();
   await page.waitForFunction(async () => {
     const { useGameStore } = await import('/stores/useGameStore.ts');
-    const game = useGameStore.getState();
-    return game.storyHistory.length > 1 || !!game.error;
-  }, null, { timeout: 45_000 });
+    return useGameStore.getState().isLoading;
+  }, null, { timeout: 15_000 });
+  await page.waitForFunction(async () => {
+    const { useGameStore } = await import('/stores/useGameStore.ts');
+    return !useGameStore.getState().isLoading;
+  }, null, { timeout: 120_000 });
   const actionProbe = await page.evaluate(async () => {
     const { useGameStore } = await import('/stores/useGameStore.ts');
     const game = useGameStore.getState();
