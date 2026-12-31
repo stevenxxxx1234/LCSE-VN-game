@@ -109,6 +109,15 @@ Not claimed: Windows native packaging, arbitrary third-party legacy save corpus 
 - V525/V526 preserve female-only structural and interaction boundaries.
 - Full PRE #1520 includes existing global content policy, dual-mode, relationship SSOT, technique, NPC, profession, organization and persistence regression gates.
 
+## 8. Windows compatibility report
+
+- Workflow: [Windows compatibility Run #52982408105](https://github.com/stevenxxxx1234/LCSE-VN-game/actions/runs/52982408105), commit `dcf0aba5bd406de87e7da3dcfa59948939da0626e57f5485fc517adaea547559`, SUCCESS.
+- Environment: Windows Server 2022 / `windows-2022`, Node.js 22, Chromium 140.0.7339.16 via Playwright 1.55.0.
+- Passed: full TypeScript check; Vite production build; V545/V550/V551/V543/V537/V540/V541 preflight; Chromium startup + IndexedDB interrupted-turn recovery; opening-world technique bootstrap; SaveBundle export/import and archive recovery.
+- Browser diagnostics: 3,600 scenes/225 chunks; tampered archive rejected; pre-import backup restored at gameTime=48/cursor=3600/final scene; initial protagonist technique definition source=world and runtime tier=1/potential=4/proficiency=0.
+- This verifies the current browser application and IndexedDB workflows on Windows; it does not claim a native Windows desktop installer or Godot/UE5 client.
+- The first Windows workflow attempt #52982376838 stopped at a misspelled V543 npm script alias; the alias was corrected in the workflow commit and the corrected run #52982408105 passed all steps. This was CI configuration, not a production code/test failure.
+
 ## 8. Build report
 
 - Environment: GitHub Actions Ubuntu 24.04; Node.js 22; Vite 5.4.21.
