@@ -23,8 +23,9 @@
 
 测试使用确定性 mock provider；它验证的是游戏自身 UI、状态管理、事务与持久化流程，不依赖真实 AI 服务商密钥。
 
-Linux Chromium 运行结果（GitHub Actions run `53001036680`）：
+Linux Chromium 运行结果（GitHub Actions run `53002171891`）：
 
+- Vite production preview 生产包浏览器启动 smoke：SetupScreen、世界创建输入可见，同源资源无失败响应，浏览器无未捕获异常：PASS
 - 开局模板生成、世界初始化与首段剧情：PASS
 - 点击“观察周围环境”后，实际选择文本进入叙事请求：PASS
 - 第二段剧情进入故事历史并在 UI 中显示：PASS
@@ -34,8 +35,9 @@ Linux Chromium 运行结果（GitHub Actions run `53001036680`）：
 - 启动恢复、初始功法引导、SaveBundle 3,600 场景导入导出与归档恢复：PASS
 - 整个工作流：SUCCESS
 
-Windows Server 2022 Chromium 运行结果（GitHub Actions run `53001036691`）：
+Windows Server 2022 Chromium 运行结果（GitHub Actions run `53002171972`）：
 
+- Vite production preview 生产包浏览器启动 smoke：PASS
 - 全项目 TypeScript 检查：PASS
 - Vite 生产构建：PASS
 - IndexedDB 中断回合恢复：PASS

@@ -65,8 +65,8 @@ jobs:
         shell: bash
         env:
           PRE_FULL_CI_RUN: "52857442253"
-          PRE_BROWSER_ACCEPTANCE_RUN: "53001036680"
-          PRE_WINDOWS_COMPATIBILITY_RUN: "53001036691"
+          PRE_BROWSER_ACCEPTANCE_RUN: "53002171891"
+          PRE_WINDOWS_COMPATIBILITY_RUN: "53002171972"
           R1_ARCHIVE_SHA256: "ca012c5fc0012f5bcd605c119699377d1f90e8642aa2f7ff5ac2fc7e6130ee31"
         run: |
           set -euo pipefail
