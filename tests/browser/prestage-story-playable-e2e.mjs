@@ -148,6 +148,47 @@ try {
       && archive.segments.some(segment => segment.story === expectedStory);
   }, { before: start.time, expectedStory: actionProbe.lastStory }, { timeout: 120_000 });
 
+  let settled = false;
+  for (let attempt = 0; attempt < 12; attempt += 1) {
+    await page.waitForTimeout(500);
+    const probe = await page.evaluate(async () => {
+      const [{ useGameStore }, { useStoryArchiveStore }] = await Promise.all([
+        import('/stores/useGameStore.ts'), import('/stores/useStoryArchiveStore.ts'),
+      ]);
+      const game = useGameStore.getState(), archive = useStoryArchiveStore.getState();
+      return { loading: game.isLoading, count: game.storyHistory.length, time: game.gameTimeInHours,
+        version: game.worldVersion, pending: archive.pendingSegments.length, cursor: archive.cursor };
+    });
+    if (!probe.loading && probe.count === 2 && probe.time > start.time && probe.version > start.version && probe.pending === 0) {
+      await page.waitForTimeout(500);
+      const confirmation = await page.evaluate(async () => {
+        const [{ useGameStore }, { useStoryArchiveStore }] = await Promise.all([
+          import('/stores/useGameStore.ts'), import('/stores/useStoryArchiveStore.ts'),
+        ]);
+        const game = useGameStore.getState(), archive = useStoryArchiveStore.getState();
+        return { loading: game.isLoading, count: game.storyHistory.length, time: game.gameTimeInHours,
+          version: game.worldVersion, pending: archive.pendingSegments.length };
+      });
+      if (!confirmation.loading && confirmation.count === 2 && confirmation.time > start.time
+          && confirmation.version > start.version && confirmation.pending === 0) {
+        settled = true;
+        break;
+      }
+    }
+  }
+  if (!settled) {
+    const diagnostic = await page.evaluate(async () => {
+      const [{ useGameStore }, { useStoryArchiveStore }] = await Promise.all([
+        import('/stores/useGameStore.ts'), import('/stores/useStoryArchiveStore.ts'),
+      ]);
+      const game = useGameStore.getState(), archive = useStoryArchiveStore.getState();
+      return { loading: game.isLoading, error: game.error || null, count: game.storyHistory.length,
+        time: game.gameTimeInHours, version: game.worldVersion, pending: archive.pendingSegments.length,
+        cursor: archive.cursor };
+    });
+    throw new Error('Story turn did not reach a stable quiescent state: ' + JSON.stringify(diagnostic));
+  }
+
   const end = await page.evaluate(async () => {
     const [{ useGameStore }, { useStoryArchiveStore }] = await Promise.all([
       import('/stores/useGameStore.ts'), import('/stores/useStoryArchiveStore.ts'),
