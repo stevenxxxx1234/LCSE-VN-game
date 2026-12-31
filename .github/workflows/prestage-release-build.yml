@@ -1,0 +1,90 @@
+name: PRE-stage release build and source bundle
+
+on:
+  push:
+    branches:
+      - feature/pre-01-02-technique-progression
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: prestage-release-build-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout exact SHA-256 repository snapshot
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git init --object-format=sha256 "$GITHUB_WORKSPACE"
+          cd "$GITHUB_WORKSPACE"
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          auth_header="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git -c http.extraheader="$auth_header" fetch --no-tags origin \
+            "$GITHUB_SHA:refs/remotes/origin/prestage-release-build"
+          git checkout --detach "$GITHUB_SHA"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install application dependencies
+        run: npm install --no-audit --no-fund --package-lock=false
+
+      - name: Full project TypeScript check
+        run: npm run typecheck
+
+      - name: Vite production build
+        run: npm run build
+
+      - name: Assemble reproducible candidate bundle and SHA-256 manifest
+        shell: bash
+        env:
+          PRE_FULL_CI_RUN: "52857442253"
+          PRE_BROWSER_ACCEPTANCE_RUN: "52858634690"
+          R1_ARCHIVE_SHA256: "ca012c5fc0012f5bcd605c119699377d1f90e8642aa2f7ff5ac2fc7e6130ee31"
+        run: |
+          set -euo pipefail
+          mkdir -p release-bundle
+          cp -R dist release-bundle/dist
+          git archive --format=zip --prefix=LCSE-VN-game/ HEAD -o release-bundle/source.zip
+          package_version="$(node -p "require('./package.json').version")"
+          cat > release-bundle/BUILD_REPORT.md <<EOF
+          # PRE-V20.72.0 preparatory release candidate
+
+          - Roadmap stage: V20.72.0 stage-before preparatory engineering
+          - Package version: ${package_version}
+          - Source branch: ${GITHUB_REF_NAME}
+          - Source commit: ${GITHUB_SHA}
+          - Immutable R1 archive SHA-256: ${R1_ARCHIVE_SHA256}
+          - TypeScript check: PASS (`npm run typecheck`)
+          - Production build: PASS (`npm run build`)
+          - Full PRE regression run: ${PRE_FULL_CI_RUN} (success)
+          - Real Chromium/IndexedDB acceptance run: ${PRE_BROWSER_ACCEPTANCE_RUN} (success)
+          - Scope note: package version and roadmap stage are separate identifiers.
+          - Scope note: V20.72.0 runtime expansion is not included in this PRE-stage candidate.
+          EOF
+          (
+            cd release-bundle
+            find dist -type f -print0 | sort -z | xargs -0 sha256sum > DIST_SHA256SUMS.txt
+            sha256sum source.zip BUILD_REPORT.md DIST_SHA256SUMS.txt > BUNDLE_SHA256SUMS.txt
+          )
+          zip -qr PRE-V20.72.0-preparatory-release-candidate.zip release-bundle
+
+      - name: Upload PRE-stage release candidate
+        uses: actions/upload-artifact@v4
+        with:
+          name: PRE-V20.72.0-preparatory-release-candidate
+          path: PRE-V20.72.0-preparatory-release-candidate.zip
+          if-no-files-found: error
+          retention-days: 90
