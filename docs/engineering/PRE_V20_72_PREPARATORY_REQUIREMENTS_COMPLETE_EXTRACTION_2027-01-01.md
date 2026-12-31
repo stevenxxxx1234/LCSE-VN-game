@@ -231,6 +231,29 @@ Any item/equipment/ability/technique explicitly carrying a female-only marker ca
 
 **Closure proof:** append-only ordering/hash tests, pagination/readback, rollback cursor, atomic generation swap/recovery, export/import and multi-world isolation.
 
+
+
+## B.1 Historical PRE-01…PRE-12 crosswalk to atomic requirements
+
+The original source pages 17–48 contain twelve numbered work groups. They are normalized below into fifteen atomic requirements so that distinct semantics are not hidden inside a single broad checkbox. This crosswalk preserves the historical engineering IDs and prevents duplicate re-implementation.
+
+| Historical unit | Atomic requirement owner(s) | Boundary note |
+|---|---|---|
+| PRE-01 technique taxonomy/templates | PRE-R01, PRE-R02 | Taxonomy/skill-state invariants and numerical family matrix are separate closure proofs. |
+| PRE-02 technique progression/mastery | PRE-R03 | Keep the cultivation-tier and spiritual-tier ceilings distinct. |
+| PRE-03 canonical technique library/editor | PRE-R04, PRE-R05 | Library/editor workflow and female/dual semantic constraints are coupled but separately testable. |
+| PRE-04 dual-cultivation gameplay | PRE-R06 | Preserve the existing erotic-mode shortcut, scene dispatcher and ordinary erotic-scene behavior. |
+| PRE-05 female-only item/equipment/ability gate | PRE-R07 | One authoritative eligibility gate across player/NPC, UI/import/runtime/save. |
+| PRE-06 admission eligibility vs profession eligibility | PRE-R08 | Profession identity and grade are admission conditions, not invented profession membership. |
+| PRE-07 A/B/C territorial/member/employment graph | PRE-R09 | Three organization archetypes and their distinct identity layers. |
+| PRE-08 organization hierarchy/control/equity | PRE-R11 | Preserve regional affiliation separately from command and equity. |
+| PRE-09 profession catalog and resource prerequisites | PRE-R12 | Profession definition, skill, qualification, course, book, facility and learning paths. |
+| PRE-10 player interview and hiring | PRE-R10, PRE-R13 | Protagonist-only exception and complete multi-round interview/hire are distinct requirements. |
+| PRE-11 long-span cruise | PRE-R14 | Cruise is story mode; ordinary heterosexual relationship progression remains possible under existing rules. |
+| PRE-12 archive and target data flow | PRE-R15 | Append-only archive, cursor rollback, generation switch, retrieval and export/import. |
+
+PRE-R01…PRE-R15 are the complete normalized requirement groups extracted from the original printed pages 17–48. They do not assert that the implementation already satisfies them. The separate live code traceability must attach each atomic requirement to concrete source paths, authoritative call chains, persistence/readback, tests and runtime proof.
+
 ## C. Cross-stage boundary: do not misclassify V20.72.0+ work as PRE
 
 1. Page 49 onward begins “第三部分：V20.72.0 — NPC 社会与组织行为”. The “人物活动时间线” panel's ongoing per-interval activity/location update requirement is stated at this boundary.
