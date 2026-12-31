@@ -3,6 +3,8 @@
 更新时间：2027-01-01  
 
 > **Remediation overlay — 2027-01-01:** This file's PRE-01—PRE-12 RELEASE_ACCEPTED status records the historical frozen baseline only. Following the user's newly reported defects, the independent candidate branch audit/pre-v20.72-final-remediation-20270101 is under re-audit; the remediated candidate is **NOT RELEASE_ACCEPTED**. Do not use historical acceptance/build/browser evidence alone to claim the remediation candidate is complete. Current issue status: docs/engineering/PRE_V20_72_FINAL_REMEDIATION_ISSUE_REGISTER_2027-01-01.md; complete source requirement extraction: docs/engineering/PRE_V20_72_PREPARATORY_REQUIREMENTS_COMPLETE_EXTRACTION_2027-01-01.md; audit and scope distinctions: docs/engineering/PRE_V20_72_DOCUMENTATION_AUDIT_AND_SCOPE_GAP_ADDENDUM_2027-01-01.md. The immutable baseline refs remain unchanged.
+>
+> **Document authority note:** all detailed branch/CI/package/feature status below this overlay describes the frozen historical candidate unless a section is explicitly marked remediation. The current remediation branch is `audit/pre-v20.72-final-remediation-20270101`; resume only from its live GitHub API HEAD. Do not treat the historical `feature/pre-01-02-technique-progression` label or the old `PRE_V20_72_PREPARATORY_CROSSWALK_LIVE_2026-12-26.md` as the current remediation branch/status.
 
 当前 Roadmap 阶段：**V20.72.0 阶段前的预备工程**  
 PRE-01—PRE-12：**全部在各自预备工程范围内 CLOSED**  
