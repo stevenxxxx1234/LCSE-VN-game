@@ -33,8 +33,8 @@ The single authoritative item register is [PRE live source crosswalk](../enginee
 | PRE-05 | CLOSED | V411/V525-01/V526-01; structural and lifecycle gates |
 | PRE-06 | CLOSED | V412/V527; admission/profession separation and legacy SaveBundle |
 | PRE-07 | CLOSED (base graph) | V413–V445/V533–V535; A/B/C identities and cohort persistence |
-| PRE-08 | CLOSED | V430/V431/V502/V506/V508/V509/V547; Browser #87 organization overview |
-| PRE-09 | CLOSED (catalog/resource prerequisites) | V467–V495/V511–V532/RES-01–08 |
+| PRE-08 | CLOSED (structural governance graph) | V430/V431/V502/V506/V508/V509/V547; Browser #87 organization overview; controlMode + controllers + equity + roleAssignments. Election/term/rotation/voting runtime remains V20.77. |
+| PRE-09 | CLOSED (catalog/resource prerequisites) | V467–V495/V511–V532/RES-01–08; AI proposal/validation/explicit activation gates; demand-driven automatic world generation remains V20.72. |
 | PRE-10 | CLOSED (interview/hire prerequisites) | V446–V466/V530-04/V540; Browser #87 salary acceptance |
 | PRE-11 | CLOSED (cruise acceptance) | V500/V501/V503/V529-01–06/V539; 360/3,600-day run and Browser #87 recovery |
 | PRE-12 | CLOSED (archive foundation) | V370/V372/V374/V375/V378–V383/V545/V548/V549/B01/B02 |
