@@ -3,7 +3,7 @@
 更新时间：2026-12-31  
 当前 Roadmap 阶段：**V20.72.0 阶段前的预备工程**  
 PRE-01—PRE-12：**全部在各自预备工程范围内 CLOSED**  
-正式 RELEASE_ACCEPTED：待本报告、基线清单、兼容/回放/回归材料完成后最终确认。  
+正式 RELEASE_ACCEPTED：**已接受（2026-12-31）**。  
 活动分支：`feature/pre-01-02-technique-progression`  
 代码包版本：`20.73.72+4`（package metadata；不代表路线阶段号）  
 唯一源基线：R1 / V20.73.72.4，归档 SHA-256 `ca012c5fc0012f5bcd605c119699377d1f90e8642aa2f7ff5ac2fc7e6130ee31`。
@@ -45,7 +45,9 @@ PRE-01—PRE-12：**全部在各自预备工程范围内 CLOSED**
 - 环境：GitHub Actions Ubuntu 24.04、Node.js 22、Vite 5.4.21。
 - `npm run typecheck`：PASS；`npm run build`：PASS（Vite production build）。
 - 已上传 artifact：`PRE-V20.72.0-preparatory-release-candidate`，ID `18337070519`，大小 5,402,775 bytes，artifact digest `sha256:83979a19d2f62cb811135ed16314f783cdffef9a5617f9a86f8fa52cd9795a43`，有效期至 2027-03-31。
-- 注意：该首次 artifact 对应其精确触发 SHA；正式接受时使用最新分支 HEAD 的最终 build artifact。
+- 最终 production build：Run `52983002567`，源 SHA `66021d7d27efad4a14c9cafe81f741a5dcda203550841e4ba454c4a638b985b8`，typecheck/build/bundle/upload 全部 PASS；最终 artifact ID `18336638285`，5,408,108 bytes，digest `sha256:f84da14cc3f8cfa08a062202e23aa416fe48349bc49c7cdbe88150d8092644e3`，有效期至 2027-03-31。
+- Windows compatibility：Run `52982408105` SUCCESS，Windows Server 2022 / Node 22 / Chromium 140 + Playwright 1.55.0；full typecheck、Vite build、V545/V550/V551/V543/V537/V540/V541、V539 IndexedDB interruption、V550 opening-world bootstrap、B02 ten-year SaveBundle import/export/tamper rejection/backup restore 全部通过。
+- Windows 兼容报告 artifact ID `18336524765`。
 - Vite 提示主 JS chunk 约 3.15 MB（gzip 约 889 KB），构建成功但属于后续性能优化事项；不得以无关打包拆分重构影响本阶段成熟机制。
 
 ## 3. PRE-01—PRE-12 关闭登记
@@ -88,8 +90,7 @@ V20.73 才展开六类记忆、知识边界、记忆生命周期、Character Tim
 
 ## 6. 当前下一步
 
-1. 以最新 GitHub API HEAD 作为 release baseline，确认 build artifact 对应同一 SHA。
-2. 完成阶段交付报告、变更记录、功能清单、权威矩阵、迁移/存档兼容、测试/回放/回归/构建报告、哈希清单与恢复说明。
-3. 生成并冻结 PRE stage release reference；不把分叉 main 盲目合并。
-4. 只有 RELEASE_ACCEPTED 后开始 V20.72.0 的第一个独立工程单元。
+1. PRE-01—PRE-12 已关闭，PRE stage 已 RELEASE_ACCEPTED；release artifact 与 build/source hashes 已归档。
+2. 冻结发布引用为 `release/pre-v20.72.0-preparatory`；不把分叉 `main` 盲目合并。
+3. V20.72.0 尚未开始。下一阶段需按 `docs/ROADMAP_V20_72_0_TO_V20_80_0.md` 逐项拆分独立工程单元，先建立 V20.72 的 World Runtime / WorldEvolutionEngine 和人物活动时间线的可执行垂直切片，不重做 PRE-01—PRE-12。
 
