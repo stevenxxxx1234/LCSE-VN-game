@@ -2,14 +2,15 @@
 
 - Immutable baseline source commit: `a5bd44879be467be25ecdf91e20d69b201fad806b712b432cc66a679b0ca9adf` (both `feature/pre-01-02-technique-progression` and `release/pre-v20.72.0-preparatory` refs point here).
 - `d6d44b579aa9b3a27b8425ba5623d1a3aff2fbcd6c192e960c1d8fdfb13a7c4e` is the U09 remediation commit, three commits ahead of the immutable baseline; it is not the baseline.
-- Baseline artifact: PRE-V20.72.0-preparatory-release-candidate-final, source commit recorded in `release-bundle/BUILD_REPORT.md`.
+- Frozen candidate artifact: `PRE-V20.72.0-preparatory-release-candidate-final`, artifact ID `18346225894`, produced by workflow run `53003913026` on `2026-12-31T16:58:12Z`.
+- GitHub Actions artifact metadata records `workflow_run.head_branch=feature/pre-01-02-technique-progression` and `workflow_run.head_sha=a5bd44879be467be25ecdf91e20d69b201fad806b712b432cc66a679b0ca9adf`; this is the frozen artifact source checkpoint. Do not identify `d6d44b5...` as the artifact source.
 - Audit source: downloaded candidate `source.zip` (1,797 source files), plus live repository tree and branch API.
 - Remediation branch: `audit/pre-v20.72-final-remediation-20270101`.
 - Scope: targeted deep audit of user-reported issues; not a claim of line-by-line review of all 1,797 files.
 
 ## Verified baseline and immutability
 
-The downloaded release artifact's `BUILD_REPORT.md` identifies source commit `d6d44b579aa9b3a27b8425ba5623d1a3aff2fbcd6c192e960c1d8fdfb13a7c4e`, branch `feature/pre-01-02-technique-progression`, package `20.73.72+4`, and the same immutable R1 archive hash recorded by the repository. The remediation branch was forked from this exact source commit. Neither baseline branch is used for remediation commits.
+GitHub Actions run `53003913026` and artifact metadata for artifact `18346225894` both identify the frozen candidate source as `a5bd44879be467be25ecdf91e20d69b201fad806b712b432cc66a679b0ca9adf` on `feature/pre-01-02-technique-progression`; the artifact was created at `2026-12-31T16:58:12Z`. This corrects an earlier erroneous sentence in this report that attributed the artifact source to `d6d44b5...`. The remediation branch's first documentation commit `0cb0221...` has `a5bd...` as its parent, so the branch is rooted at the frozen candidate source. `d6d44b5...` is a later U09 Fish Audio remediation commit (parent `d70412e...`), and `8f89738...` is the subsequent U03 insight remediation commit; neither is the frozen artifact source. The protected baseline refs remain unchanged.
 
 ## Confirmed or refined findings
 
@@ -43,15 +44,19 @@ The downloaded release artifact's `BUILD_REPORT.md` identifies source commit `d6
 4. Territorial issuer/authority must remain explicit. Do not infer sovereign identity authority solely from a faction being geographically located in a territory.
 5. NPC schedule location resolution already rejects ambiguous/non-canonical destinations to avoid phantom countries/cities. Do not weaken it; improve valid initial location sourcing and display fallback only.
 
-## Next units
+## Canonical remediation ownership and next gates
 
-- U01/U02: technique localization, direct editor AI completion, erotic-mode path, numeric family matrix.
-- U03: insight book issuance and dual mode selection (code added; targeted tests pass; CI pending).
-- U04: canonicalize faction-generated technique definitions; add reference-aware library stock unlisting/removal and safe legacy migration.
-- U05: profession editor female-only eligibility and single/batch AI completion, including safe erotic-specific path.
-- U06/U07: protagonist-only exceptional application, test and refine three faction archetypes, organization terminology/merged child-category projection.
-- U08: activity timeline naming and initial NPC location fallback/source.
-- U10: full integration E2E, full PRE traceability and final candidate assembly.
+The canonical U01–U10 ownership map is maintained in `PRE_V20_72_FINAL_REMEDIATION_ISSUE_REGISTER_2027-01-01.md` and duplicated identically in Section D of `PRE_V20_72_PREPARATORY_REQUIREMENTS_COMPLETE_EXTRACTION_2027-01-01.md`. This older audit's former short `Next units` list is superseded; do not use it to create a competing U08/U09 scope.
+
+- U01/U02: technique taxonomy/numeric gaps, Chinese labels, direct single/batch editor completion and female/dual generation routes.
+- U03: code patch is already committed at `8f897389...`; targeted tests pass. Do not repeat the implementation. Full application typecheck/CI and multi-participant browser E2E remain open before unit closure.
+- U04: faction-generated technique canonicalization, legacy catalog lifecycle, reference-aware edit/delete/unlist and migration.
+- U05: profession editor taxonomy, explicit gender eligibility, ordinary/erotic single/batch completion and linked profession ecosystem.
+- U06: real application/approval flows for the three faction archetypes, territorial identity, protagonist-only exceptional application, interview and authoritative hire.
+- U07: organization terminology sweep, merged child-entity presentation and legacy-safe hierarchy/control/equity behavior.
+- U08: cross-stage faction/scene context, first-appearance NPC coherence, female-exemplar isolation and timeline/location scope classification.
+- U09: Fish Audio timeout patch is already committed at `d6d44b5...`; targeted provider-path tests pass. Do not repeat the timeout change; live upstream behavior remains an external-service limitation.
+- U10: cross-unit integration, full PRE traceability, production-build playability, protected-system regressions and final artifact assembly.
 
 ## Release gate
 
