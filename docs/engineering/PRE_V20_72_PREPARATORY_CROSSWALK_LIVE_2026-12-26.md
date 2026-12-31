@@ -13,7 +13,7 @@
 - Browser #87 实测归档为 3,600 scenes/225 chunks；tampered archive rejected；备份恢复 gameTime=48、cursor=3600、final scene 正确；主角初始功法 definition `source=world`，runtime tier=1/potential=4/proficiency=0。
 - PRE-04、PRE-05 既有关闭单元保持 CLOSED；本轮依据上述 Full PRE + Browser 证据，将 PRE-01—PRE-03、PRE-06—PRE-12 关闭于各自定义的预备工程范围。PRE-07 军事运行、PRE-09 自主工具/选课与实体设施、PRE-11 通用 WorldTick executor、V20.73 六类记忆/时间线 UI 均明确属于后续版本范围，不能混报。
 - Windows 2022 兼容 Run #52982408105（commit `dcf0aba5`）SUCCESS：全项目 TypeScript/Vite build、V545/V550/V551/V543/V537/V540/V541、Chromium/IndexedDB 中断恢复、开局功法、十年 SaveBundle 导入/篡改拒绝/备份恢复全部通过。
-- 最终 release-build Run #52983002567（source SHA `66021d7d27efad4a14c9cafe81f741a5dcda203550841e4ba454c4a638b985b8`）SUCCESS；artifact ID `18336638285`，5,408,108 bytes，digest `sha256:f84da14cc3f8cfa08a062202e23aa416fe48349bc49c7cdbe88150d8092644e3`，包含 dist、source.zip、BUILD_REPORT 与 SHA-256 manifests。PRE-01—PRE-12 + Linux/Chromium/Windows 验收均通过，**PRE stage RELEASE_ACCEPTED**。V20.72.0 尚未开始。
+- 最终 release-build Run #52984664016（source SHA `802a49efedb7fc30a281d90df9a48b902d624e52d1adf679b8ff4ca28b7acef1`）SUCCESS；artifact ID `18337637128`，5,411,087 bytes，digest `sha256:727cf364a7a5e33f00434b7868fc43f74e9ebdc8f016e94bd4062a5bd7cba54d`，包含 dist、source.zip、BUILD_REPORT 与 SHA-256 manifests。PRE-01—PRE-12 + Linux/Chromium/Windows 验收均通过，**PRE stage RELEASE_ACCEPTED**。V20.72.0 尚未开始。
 
 ## 2. 状态定义
 
