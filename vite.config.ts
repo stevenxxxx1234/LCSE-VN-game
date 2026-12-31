@@ -29,11 +29,11 @@ export default defineConfig({
         // connection per request avoids reusing an upstream socket Fish/network
         // infrastructure may already have closed while idle.
         agent: fishAudioProxyAgent,
-        // The browser uses one fixed 600s Fish Audio deadline for every request.
+        // The browser uses one fixed 1700s Fish Audio deadline for every request.
         // Keep proxy limits above that deadline so the browser receives the real
         // upstream response or proxy error first.
-        proxyTimeout: 610_000,
-        timeout: 620_000,
+        proxyTimeout: 1_710_000,
+        timeout: 1_720_000,
         rewrite: (path) => path.replace(/^\/__fish-audio/, ''),
         configure: (proxy) => {
           console.info('[Fish Audio proxy] ready: dedicated HTTPS agent, keepAlive=false, maxSockets=1');

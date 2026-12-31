@@ -43,13 +43,13 @@ assert.match(speechPanel, /placeholder=\{speechProvider === 'fish-audio'/);
 // its documented native endpoint, model header and text/reference_id body.
 assert.match(tts, /buildSpeechProviderRequest\(\{/);
 assert.match(tts, /getSpeechRequestTimeoutMs/);
-assert.match(reliability, /FISH_SPEECH_REQUEST_TIMEOUT_MS = 600_000/);
+assert.match(reliability, /FISH_SPEECH_REQUEST_TIMEOUT_MS = 1_700_000/);
 assert.match(reliability, /getSpeechRequestTimeoutMs\(_text\?: string\): number/);
 assert.doesNotMatch(reliability, /FISH_SPEECH_STANDARD_TIMEOUT_MS|FISH_SPEECH_LONG_TEXT_THRESHOLD_BYTES|300_000|TextEncoder/);
 assert.match(reliability, /return FISH_SPEECH_REQUEST_TIMEOUT_MS/);
 assert.match(tts, /request\.provider === 'fish-audio'[\s\S]*?getSpeechRequestTimeoutMs\(sourceText\)[\s\S]*?: OPENAI_COMPATIBLE_SPEECH_TIMEOUT_MS/);
 assert.match(tts, /OPENAI_COMPATIBLE_SPEECH_TIMEOUT_MS = 120_000/);
-assert.match(tts, /Fish Audio 所有请求统一使用 600 秒时限，不按文本长度分档/);
+assert.match(tts, /Fish Audio 所有请求统一使用 1700 秒时限，不按文本长度分档/);
 assert.doesNotMatch(tts, /14,000 字节|300 秒/);
 assert.match(tts, /当前 OpenAI 兼容服务商的原有请求时限保持不变/);
 assert.match(tts, /generateSpeechFromRequest\(request, endpoint, text\)/);

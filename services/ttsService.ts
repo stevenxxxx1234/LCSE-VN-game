@@ -117,7 +117,7 @@ async function generateSpeechFromRequest(
             if (err instanceof Error && err.name === 'AbortError') {
                 const timeoutSeconds = Math.round(requestTimeoutMs / 1000);
                 const timeoutMessage = request.provider === 'fish-audio'
-                    ? `Fish Audio 语音请求超过 ${timeoutSeconds} 秒仍未完整返回，已自动终止。Fish Audio 所有请求统一使用 600 秒时限，不按文本长度分档。这表示完整音频响应未在时限内返回，不代表 Fish Audio 判定文本违规。请检查 Fish Audio 服务响应、模型状态和声音模型 ID。`
+                    ? `Fish Audio 语音请求超过 ${timeoutSeconds} 秒仍未完整返回，已自动终止。Fish Audio 所有请求统一使用 1700 秒时限，不按文本长度分档。这表示完整音频响应未在时限内返回，不代表 Fish Audio 判定文本违规。请检查 Fish Audio 服务响应、模型状态和声音模型 ID。`
                     : `语音请求超过 ${timeoutSeconds} 秒仍未完整返回，已自动终止。当前 OpenAI 兼容服务商的原有请求时限保持不变。请检查服务响应、模型状态和音色配置。`;
                 throw new AIError(timeoutMessage, err);
             }

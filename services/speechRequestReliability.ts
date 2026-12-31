@@ -11,7 +11,7 @@ export const FISH_SPEECH_RETRY_MAX_DELAY_MS = 8_000;
 
 // Fish Audio has one fixed end-to-end client deadline for every request.
 // Keep the text argument for source/API compatibility; its length is irrelevant.
-export const FISH_SPEECH_REQUEST_TIMEOUT_MS = 600_000;
+export const FISH_SPEECH_REQUEST_TIMEOUT_MS = 1_700_000;
 export const SPEECH_REQUEST_MAX_TIMEOUT_MS = FISH_SPEECH_REQUEST_TIMEOUT_MS;
 
 export function getSpeechRequestTimeoutMs(_text?: string): number {
