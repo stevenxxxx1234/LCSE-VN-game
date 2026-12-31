@@ -16,6 +16,9 @@
 6. 未做真实运行验证不能标记可运行；测试脚本通过不等于浏览器/Windows 实机通过。
 7. 下列勾选框初始均未验收。只有证据齐备后才能勾选。
 
+**状态：PRE-01—PRE-12 CLOSED / RELEASE_ACCEPTED。** Full PRE Run #1520（196/196 steps）、Browser Run #87（16 个功能步骤）、Windows 2022 Chromium/IndexedDB Run #52982408105、最终 Linux production build/source bundle Run #52983002567 全部通过。最终产物 artifact `18336638285`，SHA-256 `f84da14cc3f8cfa08a062202e23aa416fe48349bc49c7cdbe88150d8092644e3`。V20.72.0 尚未开始；PRE 关闭只表示预备工程范围完成，不把后续版本功能提前算入。
+
+
 ## A. V20.72.0 阶段前的预备工程（12 项）
 
 ### PRE-01 功法体系、模板和完整数值目录
