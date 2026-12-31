@@ -53,6 +53,8 @@ try {
   let protagonistFixture = null;
   let initialGameDataCalls = 0;
   let cultivationMapCalls = 0;
+  let professionProposalCalls = 0;
+  const professionProposalRequests = [];
 
   await page.route('**/chat/completions', async route => {
     const body = JSON.parse(route.request().postData() || '{}');
@@ -71,8 +73,23 @@ try {
     } else if (userPrompt.includes('**Background:**') && userPrompt.includes('**World Description:**')) {
       cultivationMapCalls += 1;
       content = '{}';
+    } else if (userPrompt.includes('请为以下模板生成差异化职业文本候选')) {
+      const payloadStart = userPrompt.lastIndexOf('{"proposals":');
+      assert.ok(payloadStart >= 0, 'profession AI prompt must include structured proposal seeds');
+      const payload = JSON.parse(userPrompt.slice(payloadStart));
+      professionProposalCalls += 1;
+      professionProposalRequests.push(payload.proposals);
+      content = JSON.stringify({
+        suggestions: payload.proposals.map(seed => ({
+          index: seed.index,
+          displayName: 'V565-' + seed.completionMode + '-职业候选-' + professionProposalCalls + '-' + (seed.index + 1),
+          description: seed.completionMode === 'erotic'
+            ? '负责女性专属情爱互动活动的场景协调、参与者边界维护与场所运营流程管理。'
+            : '负责专业领域的服务执行、技能应用、流程管理与质量记录。',
+        })),
+      });
     } else {
-      throw new Error('Unexpected AI request in V550 opening-world fixture: ' + userPrompt.slice(0, 160));
+      throw new Error('Unexpected AI request in V550/V565 opening-world fixture: ' + userPrompt.slice(0, 160));
     }
     await route.fulfill({
       status: 200,
@@ -182,6 +199,76 @@ try {
   assert.deepEqual(ability.effectProfile, definition.effectProfile);
   assert.notEqual(ability.effectProfile.cultivationGrowthBonusBps, 999999,
     'AI numeric effect payload must never survive canonical bootstrap');
+
+  const professionLibraryBaseline = await page.evaluate(async () => {
+    const [{ useWorldStore }, { resolveCurrentProfessionDefinitionCatalogV1 }] = await Promise.all([
+      import('/stores/useWorldStore.ts'),
+      import('/domain/professionDefinitionLibrary.ts'),
+    ]);
+    return resolveCurrentProfessionDefinitionCatalogV1(useWorldStore.getState().professionDefinitionLibrary, { includeRetired: true }).definitions.length;
+  });
+  await page.evaluate(async () => {
+    const fixture = await import('/tests/browser/mount-profession-definition-library.tsx');
+    fixture.mountProfessionDefinitionLibraryPanel();
+  });
+  const femaleOnlyCheckbox = page.getByLabel(/女性专属职业/);
+  await femaleOnlyCheckbox.check();
+  await page.getByRole('button', { name: /AI 一键完善单个职业（女性专属普通路径/ }).click();
+  await page.getByText(/女性专属普通文本路径生成 1 个文本提案预览/).waitFor({ timeout: 30_000 });
+  assert.equal(professionProposalRequests[0][0].completionMode, 'story');
+  assert.equal(professionProposalRequests[0][0].femaleOnly, true);
+  const afterStoryPreview = await page.evaluate(async () => {
+    const [{ useWorldStore }, { resolveCurrentProfessionDefinitionCatalogV1 }] = await Promise.all([
+      import('/stores/useWorldStore.ts'), import('/domain/professionDefinitionLibrary.ts'),
+    ]);
+    return resolveCurrentProfessionDefinitionCatalogV1(useWorldStore.getState().professionDefinitionLibrary, { includeRetired: true }).definitions.length;
+  });
+  assert.equal(afterStoryPreview, professionLibraryBaseline, 'single-item AI completion must remain preview-only until explicit import');
+  await page.getByRole('button', { name: 'AI 一键完善单个职业（情爱模式，仅预览）' }).click();
+  await page.getByText(/女性专属情爱文本路径生成 1 个文本提案预览/).waitFor({ timeout: 30_000 });
+  assert.equal(professionProposalRequests[1][0].completionMode, 'erotic');
+  assert.equal(professionProposalRequests[1][0].femaleOnly, true);
+  assert.equal(professionProposalRequests[1][0].referenceExamples.length, 1,
+    'erotic completion must use the human-reviewed female erotic reference template');
+  await page.getByRole('button', { name: '明确导入全部提案（保留为 proposed）' }).click();
+  await page.getByText('AI 职业提案已导入为 proposed 候选；尚未激活职业、授予资格或创建雇佣合同。').waitFor({ timeout: 30_000 });
+  const importedErotic = await page.evaluate(async () => {
+    const [{ useWorldStore }, { resolveCurrentProfessionDefinitionCatalogV1 }] = await Promise.all([
+      import('/stores/useWorldStore.ts'), import('/domain/professionDefinitionLibrary.ts'),
+    ]);
+    return resolveCurrentProfessionDefinitionCatalogV1(useWorldStore.getState().professionDefinitionLibrary, { includeRetired: true }).definitions
+      .filter(row => row.id.startsWith('profession.ai.life.'))
+      .map(row => ({ id: row.id, femaleOnly: row.femaleOnly, templateClass: row.templateClass,
+        lifecycle: row.lifecycle, genderEligibility: row.entryRequirements.genderEligibility }));
+  });
+  const eroticImported = importedErotic.find(row => row.lifecycle === 'proposed' && row.templateClass === 'female-exclusive');
+  assert.ok(eroticImported, 'explicit import must persist a proposed female-exclusive career');
+  assert.equal(eroticImported.femaleOnly, true);
+  assert.equal(eroticImported.genderEligibility, 'female-only');
+
+  await page.getByLabel(/每批候选数量/).fill('2');
+  await page.getByRole('button', { name: /AI 批量同步完善（情爱模式，2 项）/ }).click();
+  await page.getByText(/女性专属情爱文本路径生成 2 个文本提案预览/).waitFor({ timeout: 30_000 });
+  assert.equal(professionProposalRequests[2].length, 2);
+  assert.ok(professionProposalRequests[2].every(seed => seed.completionMode === 'erotic' && seed.femaleOnly === true));
+  await page.getByRole('button', { name: '明确导入全部提案（保留为 proposed）' }).click();
+  await page.getByText('AI 职业提案已导入为 proposed 候选；尚未激活职业、授予资格或创建雇佣合同。').waitFor({ timeout: 30_000 });
+
+  await femaleOnlyCheckbox.uncheck();
+  await page.getByRole('button', { name: /AI 一键完善单个职业（普通职业路径/ }).click();
+  await page.getByText(/普通职业文本路径生成 1 个文本提案预览/).waitFor({ timeout: 30_000 });
+  assert.equal(professionProposalRequests[3][0].completionMode, 'story');
+  assert.equal(professionProposalRequests[3][0].femaleOnly, false);
+  const afterNormalPreview = await page.evaluate(async () => {
+    const [{ useWorldStore }, { resolveCurrentProfessionDefinitionCatalogV1 }] = await Promise.all([
+      import('/stores/useWorldStore.ts'), import('/domain/professionDefinitionLibrary.ts'),
+    ]);
+    return resolveCurrentProfessionDefinitionCatalogV1(useWorldStore.getState().professionDefinitionLibrary, { includeRetired: true }).definitions.length;
+  });
+  assert.ok(afterNormalPreview > professionLibraryBaseline, 'only explicitly imported proposals may increase the library');
+  assert.equal(professionProposalCalls, 4);
+  assert.deepEqual(pageErrors, [], 'profession definition UI completion must not produce uncaught browser errors: ' + pageErrors.join('; '));
+
   assert.deepEqual(pageErrors, [], 'opening-world bootstrap must not produce uncaught browser errors: ' + pageErrors.join('; '));
 
   console.log(JSON.stringify({
