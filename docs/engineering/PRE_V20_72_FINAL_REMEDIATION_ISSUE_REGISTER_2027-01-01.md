@@ -95,11 +95,11 @@ The following IDs are the initial ownership map. They are not duplicate implemen
 ## Current checkpoint
 
 - The baseline branch heads were independently checked against GitHub API at task start: both `feature/pre-01-02-technique-progression` and `release/pre-v20.72.0-preparatory` pointed to the immutable baseline commit above.
-- Repository `pushed_at` at latest audit recheck: `2026-12-31T20:26:25Z`.
-- Remediation branch HEAD at latest recheck: `8f897389a6f2103cdb6346ebeac86345f7f0bca7c99fbe2ae4b2bdb3dbccd86c`.
+- Repository `pushed_at` at latest audit recheck: `2026-12-31T21:54:57Z`.
+- Remediation branch HEAD at latest recheck: `1a7abf02b479fc28b742c14b68844c3cbb882a9750d488664e5f9cc6929d2d34`.
 - The immutable PRE baseline remains `a5bd44879be467be25ecdf91e20d69b201fad806b712b432cc66a679b0ca9adf`; both protected baseline refs still point to it. The U09 commit `d6d44b579aa9b3a27b8425ba5623d1a3aff2fbcd6c192e960c1d8fdfb13a7c4e` and U03 commit `8f897389...` are remediation descendants, not baseline identities.
 - This document and the extraction matrix have now been audited against the original source pages 17–48. The new addendum records omitted cross-stage reports, scope boundaries, and the historical PRE-01…PRE-12 crosswalk.
-- This audit/documentation turn made no code changes. The next requested “继续推进” is the gate for resuming implementation; continue from this branch HEAD and do not repeat closed U03/U09 work.
+- This audit/documentation turn made no code changes. The documentation-only audit produced six documentation commits after the code checkpoint; GitHub compare confirms exactly six documentation files changed and no production/test/config code changed. The next requested “继续推进” is the gate for resuming implementation; continue from this branch HEAD and do not repeat closed U03/U09 work.
 
 
 ### U03 closure evidence — insight book issuance and dual skill mode (2027-01-01)
