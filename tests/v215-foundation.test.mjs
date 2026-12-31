@@ -89,7 +89,8 @@ const memberFaction = { id: 'sect_01', name: '测试宗门', tier: 1, organizati
 const techniqueCourse = { id: 'core_2', abilityId: 'technique:core_2', name: '二阶主修心法', description: '课程说明',
   category: 'technique', subCategory: '主修心法', tier: 2, qualityTier: 2, tuition: 0,
   requiresCultivation: false, resourceCost: 2, cooldownHours: 0 };
-assert.equal(academy.resolveFactionStudy({ character: applicant, faction: memberFaction, offer: techniqueCourse,
+const uninitiatedApplicant = { ...applicant, combatStats: { ...applicant.combatStats, cultivationLevel: { tier: 0 } } };
+assert.equal(academy.resolveFactionStudy({ character: uninitiatedApplicant, faction: memberFaction, offer: techniqueCourse,
   currentYear: 0, currentYearUsedTier: 0 }).ok, false,
   'legacy false requiresCultivation flag cannot bypass a category-mandated cultivation gate');
 const prerequisiteCourse = { id: 'academic_1', abilityId: 'life:academic_1', name: '研究进阶', description: '课程说明',
