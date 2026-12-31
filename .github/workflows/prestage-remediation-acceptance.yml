@@ -1,0 +1,110 @@
+name: PRE-V20.72 remediation acceptance
+
+on:
+  push:
+    branches:
+      - audit/pre-v20.72-final-remediation-20270101
+    paths:
+      - .github/workflows/prestage-remediation-acceptance.yml
+      - package.json
+      - package-lock.json
+      - App.tsx
+      - components/**
+      - domain/**
+      - services/**
+      - stores/**
+      - tests/**
+      - types.ts
+      - vite.config.ts
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: prestage-remediation-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  full-remediation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - name: Checkout exact remediation snapshot
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+
+      - name: Verify remediation branch and immutable baseline refs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = "audit/pre-v20.72-final-remediation-20270101"
+          baseline="a5bd44879be467be25ecdf91e20d69b201fad806b712b432cc66a679b0ca9adf"
+          for branch in feature/pre-01-02-technique-progression release/pre-v20.72.0-preparatory; do
+            actual="$(gh api "repos/$GITHUB_REPOSITORY/branches/$branch" --jq '.commit.sha')"
+            test "$actual" = "$baseline"
+          done
+          echo "Both frozen PRE baselines remain unchanged."
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install application dependencies
+        run: npm install --no-audit --no-fund --package-lock=false
+
+      - name: Full TypeScript check
+        run: npm run typecheck
+
+      - name: Production build
+        run: npm run build
+
+      - name: Full existing regression suite
+        run: npm test
+
+      - name: U03 insight, canonical technique and book issuance regressions
+        run: |
+          set -euo pipefail
+          npm run test:v552-insight-technique-book-issuance
+          npm run test:v397-insight-technique-library
+          npm run test:v398-book-technique-library
+
+      - name: Dual-mode, authoritative settlement and archive regression suite
+        run: |
+          set -euo pipefail
+          npm run test:v537-dual-cultivation-dialog-browser-ui
+          node tests/v542-dual-cultivation-scene-dispatch-e2e.test.mjs
+          npm run test:v496-dual-cultivation-scene-rules
+          npm run test:v497-dual-cultivation-authoritative-settlement
+          npm run test:v498-dual-cultivation-scene-ui
+          npm run test:v499-dual-cultivation-passive-offset
+          node tests/v536-dual-cultivation-scene-archive-recovery.test.mjs
+          node tests/v538-dual-cultivation-scene-archive-readback.test.mjs
+          npm run test:v239-dual-mode-preservation
+          npm run test:v235-global-content-policy
+          npm run test:v236-single-relationship
+
+      - name: Install Playwright and Chromium
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@1.55.0
+          npx playwright install --with-deps chromium
+
+      - name: Real browser playability, dual-cultivation and save/reload acceptance
+        run: node tests/browser/prestage-turn-recovery.mjs
+
+      - name: Upload browser diagnostics and test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pre-v20-72-remediation-acceptance-${{ github.sha }}
+          path: |
+            test-results/
+            playwright-report/
+          if-no-files-found: ignore
+          retention-days: 30
