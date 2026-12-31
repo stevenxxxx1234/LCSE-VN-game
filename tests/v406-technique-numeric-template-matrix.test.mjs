@@ -97,4 +97,94 @@ assert.ok(rules.calculateTechniqueMasteryBonusBps({tier:12,qualityTier:5,profici
 assert.ok(templates.validateTechniqueDefinitionMetadata({category:'technique',subCategory:'身法',dualCultivation:true,femaleOnly:true,femaleNpcOnly:true}).some(x=>x.includes('不允许双修标记')));
 assert.ok(templates.validateTechniqueDefinitionMetadata({category:'technique',subCategory:'主修心法',dualCultivation:true,femaleOnly:true,femaleNpcOnly:true,effectMode:'active',effectScope:'cultivation'}).some(x=>x.includes('纯状态模式')));
 assert.ok(templates.validateTechniqueDefinitionMetadata({category:'technique',subCategory:'杀法',effectMode:'passive',effectScope:'combat'}).some(x=>x.includes('主动/被动/纯状态模式')));
+
+const matrixFamilies = [
+  { id:'main-heart', category:'technique', subCategory:'主修心法', mode:'state', scope:'cultivation', dual:false, extra:{} },
+  { id:'main-heart-dual', category:'technique', subCategory:'主修心法', mode:'state', scope:'cultivation', dual:true, extra:{dualCultivation:true,femaleNpcOnly:true} },
+  { id:'kill-physical', category:'technique', subCategory:'杀法', mode:'active', scope:'combat', dual:false, extra:{damageMode:'physical',combatChannel:'physical'} },
+  { id:'kill-energy', category:'technique', subCategory:'杀法', mode:'active', scope:'combat', dual:false, extra:{damageMode:'energy',combatChannel:'elemental_energy',elementalAffinity:['火']} },
+  { id:'kill-mental', category:'technique', subCategory:'杀法', mode:'active', scope:'combat', dual:false, extra:{damageMode:'mental',combatChannel:'mental'} },
+  { id:'movement', category:'technique', subCategory:'身法', mode:'passive', scope:'movement', dual:false, extra:{} },
+  { id:'defense', category:'technique', subCategory:'防御', mode:'passive', scope:'combat', dual:false, extra:{} },
+  { id:'spirit-practice', category:'spirit_technique', subCategory:'精神修炼', mode:'state', scope:'spirit_cultivation', dual:false, extra:{} },
+  { id:'spirit-attack', category:'spirit_technique', subCategory:'精神攻击', mode:'active', scope:'combat', dual:false, extra:{damageMode:'mental',combatChannel:'mental'} },
+  { id:'spirit-defense', category:'spirit_technique', subCategory:'精神防御', mode:'passive', scope:'combat', dual:false, extra:{} },
+  { id:'element-defense', category:'spirit_technique', subCategory:'元素能量防御', mode:'passive', scope:'combat', dual:false, extra:{} },
+  { id:'aux-amplification', category:'technique', subCategory:'辅助功法', mode:'state', scope:'general_runtime', dual:false, extra:{effectKind:'amplification'} },
+  { id:'aux-escape', category:'technique', subCategory:'辅助功法', mode:'state', scope:'movement', dual:false, extra:{effectKind:'escape'} },
+  { id:'aux-longevity', category:'technique', subCategory:'辅助功法', mode:'state', scope:'general_runtime', dual:false, extra:{effectKind:'longevity'} },
+  { id:'aux-dual', category:'technique', subCategory:'辅助功法', mode:'state', scope:'dual_scene', dual:true, extra:{effectKind:'dualCultivation',dualCultivation:true,femaleNpcOnly:true} },
+  { id:'aux-enlightenment', category:'technique', subCategory:'辅助功法', mode:'state', scope:'general_runtime', dual:false, extra:{effectKind:'enlightenment'} },
+  { id:'secret-amplification', category:'secret_art', subCategory:'增幅秘术', mode:'state', scope:'general_runtime', dual:false, extra:{effectKind:'amplification'} },
+  { id:'secret-escape', category:'secret_art', subCategory:'遁法秘术', mode:'state', scope:'movement', dual:false, extra:{effectKind:'escape'} },
+  { id:'secret-longevity', category:'secret_art', subCategory:'延寿', mode:'state', scope:'general_runtime', dual:false, extra:{effectKind:'longevity'} },
+  { id:'secret-dual', category:'secret_art', subCategory:'双修', mode:'state', scope:'dual_scene', dual:true, extra:{effectKind:'dualCultivation',dualCultivation:true,femaleNpcOnly:true} },
+  { id:'secret-enlightenment', category:'secret_art', subCategory:'悟性秘术', mode:'state', scope:'general_runtime', dual:false, extra:{effectKind:'enlightenment'} },
+  { id:'secret-aptitude', category:'secret_art', subCategory:'增强资质', mode:'state', scope:'general_runtime', dual:false, extra:{effectKind:'aptitude'} },
+  { id:'burst-active', category:'secret_art', subCategory:'爆发绝招', mode:'active', scope:'combat', dual:false, extra:{effectKind:'burst',effectMode:'active',damageMode:'hybrid',combatChannel:'hybrid',physicalRatio:.5,energyRatio:.5} },
+  { id:'burst-passive', category:'secret_art', subCategory:'爆发绝招', mode:'passive', scope:'combat', dual:false, extra:{effectKind:'burst',effectMode:'passive'} },
+  { id:'burst-state', category:'secret_art', subCategory:'爆发绝招', mode:'state', scope:'combat', dual:false, extra:{effectKind:'burst',effectMode:'state'} },
+];
+let matrixCount = 0;
+for (const family of matrixFamilies) {
+  for (let tier = 1; tier <= 12; tier += 1) {
+    for (let quality = 1; quality <= 5; quality += 1) {
+      const definition = build(`matrix-${family.id}-t${tier}-q${quality}`, family.category, family.subCategory, {
+        ...family.extra, potentialTier: tier, qualityTier: quality, femaleOnly: true,
+        ...(family.dual ? { dualCultivation: true, femaleNpcOnly: true } : {}),
+      });
+      assert.equal(definition.potentialTier, tier);
+      assert.equal(definition.qualityTier, quality);
+      assert.equal(definition.effectMode, family.mode, family.id);
+      assert.equal(definition.effectScope, family.scope, family.id);
+      assert.equal(definition.femaleOnly, true);
+      assert.equal(definition.dualCultivation, family.dual);
+      assert.equal(definition.femaleNpcOnly, family.dual);
+      assert.equal(definition.templateVersion, templates.TECHNIQUE_TEMPLATE_SCHEMA_VERSION);
+      assert.equal(templates.validateTechniqueDefinitionMetadata({
+        category: definition.category, subCategory: definition.subCategory, effectKind: definition.effectKind,
+        templateId: definition.templateId, templateVersion: definition.templateVersion, effectMode: definition.effectMode,
+        effectScope: definition.effectScope, femaleOnly: definition.femaleOnly, dualCultivation: definition.dualCultivation,
+        femaleNpcOnly: definition.femaleNpcOnly,
+      }).length, 0, family.id);
+      const profile = definition.effectProfile;
+      assert.ok(profile && typeof profile === 'object', family.id);
+      for (const [key, value] of Object.entries(profile)) {
+        if (key.endsWith('Bps')) {
+          assert.ok(Number.isInteger(value) && value >= 0 && value <= rules.TECHNIQUE_RULESET_V1.maxCombinedRuntimeBonusBps,
+            `${family.id} t${tier} q${quality} ${key} bounded`);
+        }
+        if (key.endsWith('Ratio')) assert.ok(typeof value === 'number' && value >= 0 && value <= 1, `${family.id} ${key} ratio bounded`);
+        if (key.endsWith('Days')) assert.ok(Number.isInteger(value) && value > 0, `${family.id} ${key} positive integer`);
+      }
+      if (family.dual) {
+        assert.ok(profile.dualCultivationGrowthBonusBps > 0, family.id);
+        assert.equal(profile.combatDamageBonusBps, undefined, family.id);
+        assert.equal(profile.physicalDamageBonusBps, undefined, family.id);
+        assert.equal(profile.energyDamageBonusBps, undefined, family.id);
+        assert.equal(profile.mentalDamageBonusBps, undefined, family.id);
+        assert.equal(profile.combatChannel, undefined, family.id);
+        if (family.id === 'main-heart-dual') assert.ok(profile.cultivationGrowthBonusBps > 0);
+      } else {
+        assert.equal(profile.dualCultivationGrowthBonusBps, undefined, family.id);
+      }
+      matrixCount += 1;
+    }
+  }
+}
+assert.equal(matrixCount, matrixFamilies.length * 12 * 5);
+assert.equal(rules.TECHNIQUE_RULESET_V1.version, 1);
+assert.equal(rules.TECHNIQUE_EFFECT_SCHEMA_VERSION, 2);
+for (let quality = 1; quality <= 5; quality += 1) {
+  let previousGrowth = 0, previousCombat = 0;
+  for (let tier = 1; tier <= 12; tier += 1) {
+    const growthValue = rules.calculateTechniqueMasteryBonusBps({ tier, qualityTier: quality, proficiency: 100, kind:'growth' });
+    const combatValue = rules.calculateTechniqueMasteryBonusBps({ tier, qualityTier: quality, proficiency: 100, kind:'combat' });
+    assert.ok(growthValue >= previousGrowth, `growth monotonic at quality ${quality}, tier ${tier}`);
+    assert.ok(combatValue >= previousCombat, `combat monotonic at quality ${quality}, tier ${tier}`);
+    previousGrowth = growthValue; previousCombat = combatValue;
+  }
+}
+console.log(`V406 exhaustive ${matrixCount} family × tier × quality numeric template matrix — PASS`);
+
 console.log('V406 all-template deterministic numeric branches and mode boundaries — PASS');
