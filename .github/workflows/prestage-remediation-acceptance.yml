@@ -28,7 +28,7 @@ concurrency:
 jobs:
   full-remediation:
     runs-on: ubuntu-24.04
-    timeout-minutes: 180
+    timeout-minutes: 240
     steps:
       - name: Checkout exact SHA-256 remediation snapshot
         shell: bash
@@ -103,8 +103,16 @@ jobs:
           npm install --no-save --no-audit --no-fund playwright@1.55.0
           npx playwright install --with-deps chromium
 
-      - name: Real browser playability, dual-cultivation and save/reload acceptance
-        run: node tests/browser/prestage-turn-recovery.mjs
+      - name: Real browser opening, ordinary play, save/load, dual-cultivation and production-bundle acceptance
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p test-results
+          node tests/browser/prestage-story-playable-e2e.mjs 2>&1 | tee test-results/prestage-story-playable-e2e.log
+          node tests/browser/prestage-initial-technique-bootstrap.mjs 2>&1 | tee test-results/prestage-initial-technique-bootstrap.log
+          node tests/browser/prestage-save-bundle-roundtrip.mjs 2>&1 | tee test-results/prestage-save-bundle-roundtrip.log
+          node tests/browser/prestage-turn-recovery.mjs 2>&1 | tee test-results/prestage-turn-recovery.log
+          node tests/browser/prestage-production-build-smoke.mjs 2>&1 | tee test-results/prestage-production-build-smoke.log
 
       - name: Upload browser diagnostics and test evidence
         if: always()
