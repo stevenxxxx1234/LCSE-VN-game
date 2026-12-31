@@ -4,7 +4,7 @@ This is the master cross-reference between the authoritative stage specification
 
 **Authoritative stage source:** `VN Simulator V20.72.0—V20.80.0 阶段详细内容扩展`  
 **Current roadmap state:** PRE-V20.72.0 / 前置预备工程  
-**Current release state:** No roadmap stage accepted yet.
+**Current release state:** PRE-V20.72.0 preparatory engineering is **RELEASE_ACCEPTED** within PRE-01—PRE-12 scope (2026-12-31); V20.72.0 runtime expansion has not started.
 
 **Frozen R1 version crosswalk:** archive label `V20.73.72.4-R1`; npm package `20.73.72+4`; app-visible `VERSION`/`APP_VERSION` `20.73.72.1`; baseline SHA-256 `ca012c5fc0012f5bcd605c119699377d1f90e8642aa2f7ff5ac2fc7e6130ee31`. These identifiers are tracked separately; see `R1_BASELINE_VERSION_CROSSWALK.md`.
 
@@ -17,6 +17,9 @@ This is the master cross-reference between the authoritative stage specification
 - A phase is not accepted merely because all its headings have code or unit tests. The phase-level release gate in `docs/RELEASE_GATES.md` applies.
 
 ## 2. PRE-V20.72.0 requirement crosswalk — current status pointer
+
+Latest acceptance evidence: Full PRE Run #1520 (`52857442253`) passed 196/196 steps; Linux Chromium Run `53002171891` passed 21/21 steps, including production-bundle startup and real UI opening/ordinary-turn progression; Windows 2022 Chromium Run `53002171972` passed 17/17 steps. Final release build Run `53002639972` uploaded artifact `18344488463`. Detailed evidence and explicit scope boundaries are in `docs/releases/PRE_V20_72_PREPARATORY_RELEASE_ACCEPTANCE.md` and `docs/engineering/PRE_V20_72_PRESTAGE_PLAYABILITY_AUDIT_FINAL_2027_01_01.md`.
+
 
 The detailed live implementation crosswalk is maintained in **`docs/engineering/PRE_V20_72_PREPARATORY_CROSSWALK_LIVE_2026-12-26.md`**. That file is the single current status ledger for PRE-01—PRE-12; this master document retains the stable source requirement IDs and their acceptance boundaries, but must not duplicate stale per-commit implementation details.
 

@@ -1,9 +1,9 @@
 # 当前工程状态快照
 
-更新时间：2026-12-31  
+更新时间：2027-01-01  
 当前 Roadmap 阶段：**V20.72.0 阶段前的预备工程**  
 PRE-01—PRE-12：**全部在各自预备工程范围内 CLOSED**  
-正式 RELEASE_ACCEPTED：**已接受（2026-12-31）**；发布引用已冻结为 `release/pre-v20.72.0-preparatory`。  
+正式 RELEASE_ACCEPTED：**已接受（2026-12-31）**；最终候选交付时 `feature/pre-01-02-technique-progression` 与 `release/pre-v20.72.0-preparatory` 指向同一验收提交。  
 活动分支：`feature/pre-01-02-technique-progression`  
 代码包版本：`20.73.72+4`（package metadata；不代表路线阶段号）  
 唯一源基线：R1 / V20.73.72.4，归档 SHA-256 `ca012c5fc0012f5bcd605c119699377d1f90e8642aa2f7ff5ac2fc7e6130ee31`。
@@ -14,7 +14,7 @@ PRE-01—PRE-12：**全部在各自预备工程范围内 CLOSED**
 
 - 仓库：`stevenxxxx1234/LCSE-VN-game`
 - 活动分支：`feature/pre-01-02-technique-progression`
-- 当前 branch HEAD / repository `pushed_at`：每次阶段交付前由 GitHub API 重新查询；不要将本文中较早检查点当作最新 SHA。
+- 当前 branch HEAD / repository `pushed_at`：每次阶段交付前由 GitHub API 重新查询；最终制品的确切 source commit 以其 `release-bundle/BUILD_REPORT.md` 为准，不把历史 SHA 当作当前事实。
 - 最新生产/测试代码基线：`eedef9a6f095046c749f9655e8084777bf8a7da408e7d6fe481b8c98c518d3e4`。
 - 之后的 `392ffd97` 为 CI preflight 工作流提交；`fb966c2` 为 PRE 生产构建/源码包工作流；本阶段其余后续提交为验收报告、交叉核对和项目状态文档更新，不改生产游戏逻辑。
 - R1 是唯一代码源基线。R2/R3 仅用于历史差异参考，不覆盖当前分支；不得重做 R1 导入或已完成的源码审计。
@@ -49,6 +49,14 @@ PRE-01—PRE-12：**全部在各自预备工程范围内 CLOSED**
 - Windows compatibility：Run `52982408105` SUCCESS，Windows Server 2022 / Node 22 / Chromium 140 + Playwright 1.55.0；full typecheck、Vite build、V545/V550/V551/V543/V537/V540/V541、V539 IndexedDB interruption、V550 opening-world bootstrap、B02 ten-year SaveBundle import/export/tamper rejection/backup restore 全部通过。
 - Windows 兼容报告 artifact ID `18336524765`。
 - Vite 提示主 JS chunk 约 3.15 MB（gzip 约 889 KB），构建成功但属于后续性能优化事项；不得以无关打包拆分重构影响本阶段成熟机制。
+
+## 2.1 最终候选可玩性复验（2027-01-01）
+
+- 最新 Linux Chromium Run：`53002171891`，SUCCESS，21/21 steps。包含 production dist 启动 smoke、B01 IndexedDB 中断恢复、V550 开局功法引导、真实 SetupScreen→world.initialize→开局场景→玩家选择→第二段剧情→世界时间推进→StoryArchive 归档读回，以及 3,600 场景 SaveBundle 往返。
+- 新增普通剧情真实 UI 回合的关键读数：gameTime 由 0 推进至 1；worldVersion 由 12 增至 16；StoryArchive cursor=2；无待提交归档段落；页面无未捕获异常。
+- 最新 Windows Server 2022 Chromium Run：`53002171972`，SUCCESS，17/17 steps；全项目 TypeScript、Vite build、production dist 启动 smoke、IndexedDB 中断恢复、真实 UI 普通剧情推进与 SaveBundle 往返全部通过。
+- 最终 production bundle Run：`53002639972`，SUCCESS；artifact ID `18344488463`，大小 5,421,320 bytes，外层 digest `sha256:a998338a90a653b90171658bd2cc85dae9b06878a6ee08f3f3685d5007b67659`。内层 `source.zip` SHA-256 `2614a4fa830d9cee78a082ad2ff0b6aea807fc791bc9ae68484d3adfe43916f6`；BUNDLE 与 DIST 清单校验全部通过。
+- 对比生产源码检查点后的最终候选提交：仅新增浏览器测试、工作流和文档；没有修改 `components/`、`domain/`、`services/`、`stores/` 等生产游戏模块。既有双模式、角色/关系权威机制、内容策略与存档机制没有被本轮改写。
 
 ## 3. PRE-01—PRE-12 关闭登记
 

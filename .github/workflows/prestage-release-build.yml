@@ -8,6 +8,12 @@ on:
     paths:
       - .github/workflows/prestage-release-build.yml
       - .github/workflows/prestage-windows-compatibility.yml
+      - README.md
+      - docs/CURRENT_ENGINEERING_STATUS.md
+      - docs/MASTER_REQUIREMENT_TRACEABILITY.md
+      - docs/engineering/PRE_V20_72_PREPARATORY_CROSSWALK_LIVE_2026-12-26.md
+      - docs/engineering/PRE_V20_72_PRESTAGE_PLAYABILITY_AUDIT_FINAL_2027_01_01.md
+      - docs/releases/PRE_V20_72_PREPARATORY_RELEASE_ACCEPTANCE.md
       - package.json
       - index.html
       - vite.config.ts

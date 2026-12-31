@@ -28,13 +28,13 @@
 | [R1 基线版本交叉表](docs/engineering/R1_BASELINE_VERSION_CROSSWALK.md) | 区分归档标签、npm build metadata、游戏内版本、路线阶段和基线哈希 |
 | [R1 测试覆盖审计](docs/engineering/R1_TEST_COVERAGE_AUDIT_2026-12-23.md) | 187 个 test 脚本的完整覆盖清单、未纳入 npm test 的 80 项及验证边界 |
 
-## 当前阶段验收证据（2026-12-31）
+## 当前阶段验收证据（2027-01-01）
 
-- PRE-01—PRE-12：均已在预备工程定义范围内闭合；详见 [PRE 实时交叉核对](docs/engineering/PRE_V20_72_PREPARATORY_CROSSWALK_LIVE_2026-12-26.md) 与 [阶段交付接受报告](docs/releases/PRE_V20_72_PREPARATORY_RELEASE_ACCEPTANCE.md)。
-- Full PRE CI：Run [#1520](https://github.com/stevenxxxx1234/LCSE-VN-game/actions/runs/52857442253)，196/196 steps 成功，含全项目 TypeScript 与 3,600 日真实 WorldTick 巡航。
-- Browser/IndexedDB：Run [#87](https://github.com/stevenxxxx1234/LCSE-VN-game/actions/runs/52858634690)，16 个功能步骤成功，覆盖双修生产旅程、面试薪酬确认、组织总览、开局功法、巡航中断恢复及十年归档导入/篡改拒绝/备份恢复。
-- Windows 兼容：Run [#52982408105](https://github.com/stevenxxxx1234/LCSE-VN-game/actions/runs/52982408105)，Windows Server 2022 + Node 22 + Chromium/IndexedDB，TypeScript、Vite build、V539 中断恢复、V550 开局功法、B02 十年归档导入/篡改拒绝/备份恢复全部通过。
-- 最终生产构建/源码包：Run [#52984664016](https://github.com/stevenxxxx1234/LCSE-VN-game/actions/runs/52984664016)；artifact [PRE-V20.72.0-preparatory-release-candidate](https://github.com/stevenxxxx1234/LCSE-VN-game/actions/runs/52984664016/artifacts/18337637128)，ID `18337637128`，SHA-256 `727cf364a7a5e33f00434b7868fc43f74e9ebdc8f016e94bd4062a5bd7cba54d`。
+- PRE-01—PRE-12：均已在各自预备工程定义范围内闭合并正式 `RELEASE_ACCEPTED`；详见 [PRE 实时交叉核对](docs/engineering/PRE_V20_72_PREPARATORY_CROSSWALK_LIVE_2026-12-26.md)、[阶段交付接受报告](docs/releases/PRE_V20_72_PREPARATORY_RELEASE_ACCEPTANCE.md) 和 [最终可玩性审核报告](docs/engineering/PRE_V20_72_PRESTAGE_PLAYABILITY_AUDIT_FINAL_2027_01_01.md)。
+- Full PRE CI：Run [#1520](https://github.com/stevenxxxx1234/LCSE-VN-game/actions/runs/52857442253)，196/196 steps 成功，含全项目 TypeScript、PRE-01—PRE-12 综合回归与 3,600 日真实 WorldTick 巡航。
+- 最新 Linux Chromium：Run [#53002171891](https://github.com/stevenxxxx1234/LCSE-VN-game/actions/runs/53002171891)，21/21 steps 成功；包含 production dist 启动 smoke、IndexedDB 中断恢复、真实 UI 开局、玩家选择后的第二段剧情、游戏时间/世界版本推进、StoryArchive 读回及 SaveBundle 往返。
+- 最新 Windows 2022 Chromium：Run [#53002171972](https://github.com/stevenxxxx1234/LCSE-VN-game/actions/runs/53002171972)，17/17 steps 成功；全项目 TypeScript、Vite production build、production dist 启动 smoke、真实 UI 普通剧情回合、IndexedDB 和 SaveBundle 恢复全部通过。
+- 最终生产构建/源码包：Run [#53002639972](https://github.com/stevenxxxx1234/LCSE-VN-game/actions/runs/53002639972)；artifact [PRE-V20.72.0-preparatory-release-candidate](https://github.com/stevenxxxx1234/LCSE-VN-game/actions/runs/53002639972/artifacts/18344488463)，ID `18344488463`，外层 artifact SHA-256 `a998338a90a653b90171658bd2cc85dae9b06878a6ee08f3f3685d5007b67659`；内层 `source.zip` SHA-256 `2614a4fa830d9cee78a082ad2ff0b6aea807fc791bc9ae68484d3adfe43916f6`。两个 SHA-256 manifest 均已实测校验通过。
 - **PRE stage RELEASE_ACCEPTED**。V20.72.0 尚未开始；其 NPC Employment/World Runtime/基础生产闭环不得误记为 PRE 已实现。
 
 ## 核心目标
@@ -49,12 +49,14 @@
 - 双模式规则是不可修改、不可放宽的最高规则；所有内容入口和游戏维度都受其约束。
 - 现有双模式分流、情爱交互入口、玩家/人物既有流程和刻意设计的数值机制原则上冻结。只修有证据的根因，或按路线增加能力；不为“架构整洁”任意重构。
 - R1 是唯一基线。R2/R3 是对比参考，不能替代或整体合并。
-- R1 完整源码已在当前分支形成完整游戏源码树；Full PRE Run #1520 的全项目 TypeScript/综合回归通过，Browser Run #87 的 Chromium/IndexedDB 关键路径通过，PRE release build workflow 的 Vite 生产构建和源码/产物 ZIP 已通过并上传。Windows 2022 浏览器/IndexedDB 兼容已验证；原生 Windows 桌面安装包和 Godot/UE5 客户端不属于本阶段交付。
+- R1 完整源码已在当前分支形成完整游戏源码树；Full PRE Run #1520 的全项目 TypeScript/综合回归通过，最新 Linux/Windows Chromium 均验证 production dist 启动、真实 UI 开局与普通剧情回合推进、IndexedDB 恢复和 SaveBundle 往返；最终 Vite 生产构建及源码/产物 ZIP 已通过并上传。原生 Windows 桌面安装包和 Godot/UE5 客户端不属于本阶段交付。
 - 不以“零 BUG”作无证据承诺。每次交付报告必须明确测试范围、运行环境、未验证风险与回滚方式。
 - 未经阶段文档要求或用户明确规则允许，不增加动物、妖兽、怪物、灵异、克苏鲁式恐怖、通灵、重口恶心内容，也不引入食物/动物原料供应制作体系。
 
 ## 当前 Git 工作流
 
-- 默认分支 main：只作为基准/最终发布分支，不直接堆叠未验证研发提交。
-- 工作分支：work/pre-v20.72.0-preparatory-r1。
-- 每一阶段或功能切片应有独立差异、测试证据、变更记录；通过阶段验收后再形成阶段版本。
+- 当前完整源码开发分支：`feature/pre-01-02-technique-progression`。
+- PRE 阶段接受发布引用：`release/pre-v20.72.0-preparatory`；阶段交付时必须与已验收候选提交同步。
+- `main` 当前不是完整游戏源码的权威工作分支；不得仅凭默认分支名称从 `main` 恢复、覆盖或合并生产源码。
+- R1 唯一基线：`source/r1-v20.73.72.4`，SHA-256 `ca012c5fc0012f5bcd605c119699377d1f90e8642aa2f7ff5ac2fc7e6130ee31`。
+- 每一阶段或功能切片应有独立差异、测试证据、变更记录；通过阶段验收后再同步发布引用并形成阶段版本。

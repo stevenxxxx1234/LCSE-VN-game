@@ -1,19 +1,20 @@
-# V20.72.0 前预备工程：实时源码交叉核对（2026-12-30）
+# V20.72.0 前预备工程：实时源码交叉核对（2027-01-01）
 
-> 本文是本轮恢复后基于实时分支源码、测试和 CI 得出的唯一实时 PRE-01—PRE-12 交叉核对入口。它不是阶段验收，也不把历史设计稿或旧检查点当作当前实现事实。后续实质工程单元完成后，应在同一文档中更新对应状态与证据；不要另建同目标索引。
+> 本文是本轮恢复后基于实时分支源码、测试和 CI 得出的唯一实时 PRE-01—PRE-12 交叉核对入口。它是 PRE-01—PRE-12 的实时源码/范围交叉核对账本；正式阶段验收见 `docs/releases/PRE_V20_72_PREPARATORY_RELEASE_ACCEPTANCE.md`。它不把历史设计稿或旧检查点当作当前实现事实。后续实质工程单元完成后，应在同一文档中更新对应状态与证据；不要另建同目标索引。
 
 ## 1. 本次审计基线
 
 - 仓库：`stevenxxxx1234/LCSE-VN-game`
-- 活动开发分支：`feature/pre-01-02-technique-progression`
-- 最终交付前 GitHub API 复核：repository `pushed_at=2026-12-31T14:39:48Z`；活动分支 HEAD `173a394f61a0e621fca4c34fc937465bc78837ea4bdd5ef803c1adf952c521fe`（本次最终路线图状态提交）。
-- 最新生产/测试代码检查点：`eedef9a6f095046c749f9655e8084777bf8a7da408e7d6fe481b8c98c518d3e4`。其后的 `392ffd97` 是 CI preflight 工作流提交；`fb966c2` 是生产构建/源码包工作流；其余至本次审计时的更新为交付文档，不改生产游戏逻辑。
-- Full PRE Run #1520（`52857442253`，HEAD `eedef9a6`）于 2026-12-30T23:59:01Z 完成，结论 SUCCESS，196/196 steps 完成、0 failed；包含全项目 TypeScript 检查、PRE-01—PRE-12 综合回归、V529-01 360/3,600 日真实 WorldTick 长巡航及 V529-02—06 NPC 行为门禁。
-- Browser Run #87（`52858634690`，HEAD `392ffd97`）于 2026-12-30T23:06:55Z 完成，结论 SUCCESS；16 个功能步骤全通过，包含 V545/V550/V551 build/unit preflight、B01 中断恢复、V550 新世界初始功法 bootstrap、V547 组织总览、V540 薪酬接受、V539 Chromium/IndexedDB 巡航中断恢复、V537/V542 双修生产 UI/dispatch、B02/V548/V549 十年 SaveBundle 归档导入导出/篡改拒绝/预导入备份恢复。
-- Browser #87 实测归档为 3,600 scenes/225 chunks；tampered archive rejected；备份恢复 gameTime=48、cursor=3600、final scene 正确；主角初始功法 definition `source=world`，runtime tier=1/potential=4/proficiency=0。
-- PRE-04、PRE-05 既有关闭单元保持 CLOSED；本轮依据上述 Full PRE + Browser 证据，将 PRE-01—PRE-03、PRE-06—PRE-12 关闭于各自定义的预备工程范围。PRE-07 军事运行、PRE-09 自主工具/选课与实体设施、PRE-11 通用 WorldTick executor、V20.73 六类记忆/时间线 UI 均明确属于后续版本范围，不能混报。
-- Windows 2022 兼容 Run #52982408105（commit `dcf0aba5`）SUCCESS：全项目 TypeScript/Vite build、V545/V550/V551/V543/V537/V540/V541、Chromium/IndexedDB 中断恢复、开局功法、十年 SaveBundle 导入/篡改拒绝/备份恢复全部通过。
-- 最终 release-build Run #52984664016（source SHA `802a49efedb7fc30a281d90df9a48b902d624e52d1adf679b8ff4ca28b7acef1`）SUCCESS；artifact ID `18337637128`，5,411,087 bytes，digest `sha256:727cf364a7a5e33f00434b7868fc43f74e9ebdc8f016e94bd4062a5bd7cba54d`，包含 dist、source.zip、BUILD_REPORT 与 SHA-256 manifests。PRE-01—PRE-12 + Linux/Chromium/Windows 验收均通过，**PRE stage RELEASE_ACCEPTED**。V20.72.0 尚未开始。
+- 完整源码开发分支：`feature/pre-01-02-technique-progression`；PRE 发布引用：`release/pre-v20.72.0-preparatory`。阶段交付时两分支必须由 GitHub API 复核并同步到已验收提交；默认分支 `main` 不是本项目完整生产源码的权威恢复来源。
+- 最终候选制品的确切 source commit、构建环境与 SHA-256 以其 `release-bundle/BUILD_REPORT.md` 和 manifests 为准；不要把本文件内的历史 SHA 当作当前 HEAD。
+- 唯一源基线：R1 / V20.73.72.4，归档 SHA-256 `ca012c5fc0012f5bcd605c119699377d1f90e8642aa2f7ff5ac2fc7e6130ee31`。
+- 生产逻辑检查点仍为 `eedef9a6f095046c749f9655e8084777bf8a7da408e7d6fe481b8c98c518d3e4`；最终候选审计只新增测试、工作流和文档，没有修改生产游戏模块。GitHub compare 记录确认差异文件仅为 workflow、README/status/acceptance/crosswalk 文档和新增 browser tests。
+- Full PRE Run #1520（`52857442253`）SUCCESS，196/196 steps、0 failed；包含 PRE-01—PRE-12 综合回归、TypeScript 与 360/3,600 日真实 WorldTick 巡航。
+- 历史 Browser Run #87（`52858634690`）SUCCESS，16 个功能步骤；继续作为早期双模式、组织、巡航恢复与 SaveBundle 验收证据。
+- 最终 Linux Chromium Run `53002171891` SUCCESS，21/21 steps：Vite production preview smoke、IndexedDB 中断回合恢复、开局功法 bootstrap、真实 UI 开局及普通剧情选择推进、世界时间/版本推进、StoryArchive 归档读回、3,600 场景 SaveBundle 往返。
+- 最终 Windows Server 2022 Chromium Run `53002171972` SUCCESS，17/17 steps：全项目 TypeScript、Vite build、production preview smoke、真实 UI 普通剧情回合推进、IndexedDB 恢复、SaveBundle 导入导出。
+- 最终 production bundle Run `53002639972` SUCCESS；artifact ID `18344488463`，5,421,320 bytes，外层 digest `sha256:a998338a90a653b90171658bd2cc85dae9b06878a6ee08f3f3685d5007b67659`；内层 source.zip SHA-256 `2614a4fa830d9cee78a082ad2ff0b6aea807fc791bc9ae68484d3adfe43916f6`。BUNDLE 与 DIST 清单校验通过。
+- PRE-01—PRE-12 在各自定义 PRE 范围内 **RELEASE_ACCEPTED**；PRE-07 军事运行、PRE-09 自主工具/选课与实体设施、PRE-11 通用 WorldTick executor、V20.73 六类记忆/时间线 UI 等仍属于后续阶段边界，不能混报为 PRE 已完成。V20.72.0 尚未开始。
 
 ## 2. 状态定义
 

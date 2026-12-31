@@ -4,10 +4,13 @@
 - Package version: `20.73.72+4` (package metadata only; not the Roadmap stage identifier)
 - Source baseline: immutable R1 archive SHA-256 `ca012c5fc0012f5bcd605c119699377d1f90e8642aa2f7ff5ac2fc7e6130ee31`
 - Development branch: `feature/pre-01-02-technique-progression`
-- Production/test code checkpoint: `eedef9a6f095046c749f9655e8084777bf8a7da408e7d6fe481b8c98c518d3e4`
+- Production/test code checkpoint: `eedef9a6f095046c749f9655e8084777bf8a7da408e7d6fe481b8c98c518d3e4` (production logic remains unchanged in this final audit); final source package commit is recorded in its `BUILD_REPORT.md`.
 - Full PRE CI: [Run #1520](https://github.com/stevenxxxx1234/LCSE-VN-game/actions/runs/52857442253) — SUCCESS, 196/196 steps, zero failures.
-- Browser/IndexedDB: [Run #87](https://github.com/stevenxxxx1234/LCSE-VN-game/actions/runs/52858634690) — SUCCESS, 16 functional steps.
-- Initial production build candidate: [Run #52981314373](https://github.com/stevenxxxx1234/LCSE-VN-game/actions/runs/52981314373), artifact ID `18337070519`; this artifact is tied to its recorded source SHA, not automatically to later documentation commits.
+- Historical Browser/IndexedDB: [Run #87](https://github.com/stevenxxxx1234/LCSE-VN-game/actions/runs/52858634690) — SUCCESS, 16 functional steps.
+- Final Linux Chromium/IndexedDB + production preview: [Run #53002171891](https://github.com/stevenxxxx1234/LCSE-VN-game/actions/runs/53002171891) — SUCCESS, 21/21 steps; production dist smoke, actual UI start and ordinary story-turn progression, world-time advance, archive readback, IndexedDB recovery and SaveBundle round-trip.
+- Final Windows 2022 Chromium: [Run #53002171972](https://github.com/stevenxxxx1234/LCSE-VN-game/actions/runs/53002171972) — SUCCESS, 17/17 steps; TypeScript, Vite build, production dist smoke, real UI story-turn progression, IndexedDB recovery and SaveBundle round-trip.
+- Historical initial production build: [Run #52981314373](https://github.com/stevenxxxx1234/LCSE-VN-game/actions/runs/52981314373), artifact ID `18337070519`.
+- Final production build and candidate bundle: [Run #53002639972](https://github.com/stevenxxxx1234/LCSE-VN-game/actions/runs/53002639972), artifact ID `18344488463`, size 5,421,320 bytes, outer digest `sha256:a998338a90a653b90171658bd2cc85dae9b06878a6ee08f3f3685d5007b67659`; inner `source.zip` SHA-256 `2614a4fa830d9cee78a082ad2ff0b6aea807fc791bc9ae68484d3adfe43916f6`. Both SHA-256 manifests were independently verified.
 
 ## 1. Change log
 
@@ -18,7 +21,13 @@ This stage closes the previously partial V20.72 pre-stage requirements without a
 - PRE-06—08: separated admission/profession identity, territory/member/employment layers, cohort graph/persistence, and multi-level organization parent/control/equity relations.
 - PRE-09—10: closed profession/qualification/course/book/tool/facility-blueprint prerequisites, player interview rounds/strategy/quote acceptance, and the authoritative C-layer hire boundary.
 - PRE-11—12: closed 360/3,600-day production WorldTick cruise evidence, NPC work/study/insight/practice/social integration, append-only archive, SaveBundle import/export, interruption recovery and pre-import backup restoration.
-- No production game code was changed by the final documentation/release-build workflow commits; those commits add CI packaging and update project truth/acceptance records.
+- No production game code was changed by the final audit/packaging commits; changes add browser tests, production-preview smoke validation, CI wiring, and synchronized project truth/acceptance records.
+
+## 1.1 Final playability audit
+
+The added browser test `tests/browser/prestage-story-playable-e2e.mjs` exercises the real SetupScreen rather than calling the service directly. It verifies template generation, world initialization, opening scene, a player-selected ordinary story action, second scene display, one-hour world-time advance, worldVersion change, StoryArchive commit/readback, and stable idle state. It passed on Linux Chromium and Windows 2022 Chromium. The separate production-preview smoke test verifies the built `dist` app starts and renders the world-creation UI with no failed same-origin assets or uncaught browser errors.
+
+The production code comparison from the prior code checkpoint to the final source package shows no modifications in the production game modules. This is a regression-audit addition, not a rewrite of dual-mode, character, relationship, world-time, or save mechanisms.
 
 ## 2. Roadmap crosswalk
 
