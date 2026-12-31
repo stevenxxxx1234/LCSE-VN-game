@@ -5,10 +5,6 @@
 > **唯一代码源基线：R1 — VN-Simulator-V20.73.72.4-R1-Root-Cause-Fixes-Candidate。**  
 > **开发仓库：stevenxxxx1234/LCSE-VN-game。**
 
-> **当前实际阶段：V20.72.0 阶段前的预备工程。**  
-> **唯一代码源基线：R1 — VN-Simulator-V20.73.72.4-R1-Root-Cause-Fixes-Candidate。**  
-> **开发仓库：stevenxxxx1234/LCSE-VN-game。**
-
 本仓库的首要工作不是持续堆叠零散代码，而是以游戏更新文件为范围依据、以 R1 为唯一代码起点、以 LCSE 技术为可选择的工程支撑，逐项完成预备工程，再按顺序完成 V20.72.0 至 V20.80.0。
 
 ## 项目文档入口
