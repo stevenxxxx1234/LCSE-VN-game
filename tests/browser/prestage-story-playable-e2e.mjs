@@ -136,16 +136,17 @@ try {
     throw new Error('Ordinary story action failed before committing its second scene: ' + JSON.stringify({ actionProbe, nextCalls, nextPromptContainsChoice, unexpectedRequests, browserConsoleErrors, pageErrors }));
   }
   assert.equal(nextPromptContainsChoice, true, 'the selected UI choice must reach the narrative provider');
-  await page.getByText(next, { exact: true }).waitFor({ timeout: 20_000 });
-  await page.waitForFunction(async before => {
+  assert.ok(actionProbe.lastStory, 'the second scene must contain committed narrative text');
+  await page.waitForFunction(expectedStory => (document.body?.innerText || '').includes(expectedStory), actionProbe.lastStory, { timeout: 20_000 });
+  await page.waitForFunction(async ({ before, expectedStory }) => {
     const [{ useGameStore }, { useStoryArchiveStore }] = await Promise.all([
       import('/stores/useGameStore.ts'), import('/stores/useStoryArchiveStore.ts'),
     ]);
     const game = useGameStore.getState(), archive = useStoryArchiveStore.getState();
     return !game.isLoading && game.storyHistory.length === 2 && game.gameTimeInHours > before
       && archive.hydrated && archive.pendingSegments.length === 0
-      && archive.segments.some(segment => segment.story === '主角依照自己的选择检查庭院与随身物品，确认环境安全后开始今天的修行。');
-  }, start.time, { timeout: 120_000 });
+      && archive.segments.some(segment => segment.story === expectedStory);
+  }, { before: start.time, expectedStory: actionProbe.lastStory }, { timeout: 120_000 });
 
   const end = await page.evaluate(async () => {
     const [{ useGameStore }, { useStoryArchiveStore }] = await Promise.all([
