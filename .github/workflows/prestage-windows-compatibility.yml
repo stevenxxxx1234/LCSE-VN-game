@@ -55,10 +55,12 @@ jobs:
         run: npm install --no-audit --no-fund --package-lock=false
 
       - name: Full project TypeScript check on Windows
+        id: typecheck
         shell: bash
         run: npm run typecheck
 
       - name: Vite production build on Windows
+        id: build
         shell: bash
         run: npm run build
 
@@ -69,7 +71,7 @@ jobs:
           npm run test:v545-npc-memory-source-evidence
           npm run test:v550-initial-protagonist-technique-bootstrap
           npm run test:v551-technique-progression-calibration
-          npm run test:v543-legacy-narrative-validator-context-precision
+          npm run test:v543-legacy-validator-context-precision
           npm run test:v537-dual-cultivation-dialog-browser-ui
           node tests/v540-pre10-player-interview-browser.test.mjs
           npm run test:v541-game-command-runtime-registry-parity
