@@ -150,3 +150,5 @@ The following is the canonical unit ownership map and must match Section D of `P
 - Both protected baseline refs, `feature/pre-01-02-technique-progression` and `release/pre-v20.72.0-preparatory`, still point to `a5bd44879be467be25ecdf91e20d69b201fad806b712b432cc66a679b0ca9adf`.
 - Frozen artifact `18346225894` was created by run `53003913026`; the artifact metadata `workflow_run.head_sha` is `a5bd4487...`, not the later U09/U03 remediation commits.
 - This checkpoint records the state before the subsequent documentation-only commits in this audit turn. Always query the GitHub API again on resumption; never use this embedded SHA or timestamp as a live fact.
+
+| CROSS-STAGE-004 | Release metadata | VERSION and APP_VERSION remained at 20.73.72.1 while package.json declared 20.73.72+4 | The app-visible release identity, VERSION file and package version must match exactly | VERSION, domain/version.ts, package.json, V220 release-identity test | FIXED — V571 aligns VERSION and APP_VERSION to the immutable package.json release version 20.73.72+4; package.json is unchanged. |
