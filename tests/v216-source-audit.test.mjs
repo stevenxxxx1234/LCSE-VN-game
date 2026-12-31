@@ -8,7 +8,7 @@ const [action, relation, legacyRelation, world, game, character, lifecycle, turn
   read('services/turnTransaction.ts'), read('services/persistentStorage.ts'), read('services/indexedDbCore.ts'), read('stores/useRelationStore.ts'),
   read('services/interactionEngine.ts'), read('services/domainEventJournal.ts'), read('domain/domainEventRecovery.ts'), read('App.tsx'), read('UPGRADE_BASELINE_V20.34.0.json').then(JSON.parse),
 ]);
-assert.match(action, /export async function advanceTimeAndWorld\(hoursToAdvance: number, options: \{ commandId\?: string \} = \{\}\): Promise<void>[\s\S]*?executeAuthoritativeMutation\(/,
+assert.match(action, /export async function advanceTimeAndWorld\(hoursToAdvance: number, options: \{[\s\S]*?\} = \{\}\): Promise<void>[\s\S]*?executeAuthoritativeMutation\(/,
   'World clock must use the authoritative transaction boundary');
 assert.equal((action.match(/\.\_advanceTime\(/g) || []).length, 1,
   'World clock may only be mutated by the transactional time-advance core');
