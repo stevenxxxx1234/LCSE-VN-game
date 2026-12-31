@@ -24,7 +24,7 @@ Insight previously created the canonical technique definition and added the lear
 - `npm run test:v397-insight-technique-library` — PASS.
 - `npm run test:v398-book-technique-library` — PASS.
 - The new V552 test covers mode validation for auxiliary/secret-art dual branches, deterministic numeric dual multiplier, canonical book construction, protagonist/NPC inventory destination, idempotent repeat, conflicting ID payload, duplicate ownership and deceased target rejection.
-- Full `npm run typecheck` could not be run in the local container because React/Vite dependencies are absent; `npm install --package-lock=false --ignore-scripts` timed out without creating node_modules or a lockfile. A repository CI run is required before acceptance.
+- First repository-wide typecheck on the remediation branch exposed a real integration defect: `abilityService.ts` called the nonexistent `buildTechniqueDefinitionBook` instead of the exported `buildBookTechniqueDefinition`. Corrected as PRE-FIX-U03/V554 and added a V552 source regression guard. The next full CI run must confirm the entire project typecheck/build and E2E suite.
 
 ## Protected behavior
 
@@ -39,3 +39,11 @@ Insight previously created the canonical technique definition and added the lear
 
 - Production browser E2E must prove insight completion → book appears in that exact character's inventory → save/reload readback.
 - Multi-female dual-cultivation E2E must prove each participant's learned active/passive/state skills are visible and selectable in the existing round dialog, with effects applied only to the male protagonist.
+
+
+## PRE-FIX-U03/V554 — typecheck-discovered integration correction
+
+- Corrected the insight book factory call to the actual exported `buildBookTechniqueDefinition` symbol; the canonical builder remains the only book-construction path.
+- Added a regression assertion to V552 so the misspelled/unexported symbol cannot recur.
+- This was a genuine full-project TypeScript error found by the newly enabled remediation CI, not a speculative refactor.
+- Full typecheck/build and browser acceptance are still pending on the next CI run.

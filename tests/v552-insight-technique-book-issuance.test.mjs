@@ -103,6 +103,8 @@ assert.ok(itemService.includes('export async function grantCreatedItemToCharacte
 assert.ok(service.includes('buildTechniqueDefinitionBook'));
 assert.ok(service.includes('grantCreatedItemToCharacter'));
 assert.ok(service.includes('ensureInsightTechniqueBook'));
+assert.ok(service.includes('buildBookTechniqueDefinition({ definition, bookInstanceId, price: 0 })'), 'insight book issuance must call the canonical book builder exported by techniqueInsightDefinitionRules');
+assert.ok(!service.includes('buildTechniqueDefinitionBook('), 'a misspelled/unexported book-builder symbol must not return');
 assert.ok(characterPanel.includes('双修技能效果模式'));
 assert.ok(characterPanel.includes('effectMode: insightSupportsDualSkillMode ? insightDualSkillMode'));
 console.log('V552 insight technique book issuance, per-character ownership, idempotency, and dual skill-mode wiring — PASS');

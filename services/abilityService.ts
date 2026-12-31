@@ -231,7 +231,7 @@ async function ensureInsightTechniqueBook(
   const bookInstanceId = insightTechniqueBookInstanceId(
     characterId, ability.id, definition.definitionId, definition.definitionVersion,
   );
-  const canonicalBook = buildTechniqueDefinitionBook({ definition, bookInstanceId, price: 0 });
+  const canonicalBook = buildBookTechniqueDefinition({ definition, bookInstanceId, price: 0 });
   const book: Item = {
     ...canonicalBook,
     effects: {
