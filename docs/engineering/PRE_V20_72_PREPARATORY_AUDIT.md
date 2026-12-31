@@ -1,5 +1,7 @@
 # V20.72.0 前置预备工程 — R1 代码审计与实施登记
 
+> **历史 R1 基线审计声明（2027-01-01）：** 本文记录早期 R1 代码差距，不是当前候选的完整状态，也不能覆盖后续已提交实现或当前重新发现的问题。当前候选以 `audit/pre-v20.72-final-remediation-20270101` 实时 API HEAD 为准；问题登记、原文要求和责任单元分别见 `PRE_V20_72_FINAL_REMEDIATION_ISSUE_REGISTER_2027-01-01.md` 与 `PRE_V20_72_PREPARATORY_REQUIREMENTS_COMPLETE_EXTRACTION_2027-01-01.md`。本文仅作历史差异参考，禁止按其中旧差距表重复建工。
+
 > 状态：只读基线审计；此文档不代表任何预备工程功能已全部验收。  
 > 基线：R1 `VN-Simulator-V20.73.72.4-R1-Root-Cause-Fixes-Candidate`。  
 > 实际路线阶段：V20.72.0 前置预备工程。  
