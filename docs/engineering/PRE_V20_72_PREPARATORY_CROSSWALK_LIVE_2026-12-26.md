@@ -6,7 +6,7 @@
 
 - 仓库：`stevenxxxx1234/LCSE-VN-game`
 - 活动开发分支：`feature/pre-01-02-technique-progression`
-- 本轮重新核验：GitHub repository API `pushed_at=2026-12-31T14:24:54Z`（对应 PRE release build workflow 创建提交 `fb966c2e...`）；当前 branch HEAD 在本轮文件提交后继续前移，必须以 API 为准。
+- 最终交付前 GitHub API 复核：repository `pushed_at=2026-12-31T14:39:48Z`；活动分支 HEAD `173a394f61a0e621fca4c34fc937465bc78837ea4bdd5ef803c1adf952c521fe`（本次最终路线图状态提交）。
 - 最新生产/测试代码检查点：`eedef9a6f095046c749f9655e8084777bf8a7da408e7d6fe481b8c98c518d3e4`。其后的 `392ffd97` 是 CI preflight 工作流提交；`fb966c2` 是生产构建/源码包工作流；其余至本次审计时的更新为交付文档，不改生产游戏逻辑。
 - Full PRE Run #1520（`52857442253`，HEAD `eedef9a6`）于 2026-12-30T23:59:01Z 完成，结论 SUCCESS，196/196 steps 完成、0 failed；包含全项目 TypeScript 检查、PRE-01—PRE-12 综合回归、V529-01 360/3,600 日真实 WorldTick 长巡航及 V529-02—06 NPC 行为门禁。
 - Browser Run #87（`52858634690`，HEAD `392ffd97`）于 2026-12-30T23:06:55Z 完成，结论 SUCCESS；16 个功能步骤全通过，包含 V545/V550/V551 build/unit preflight、B01 中断恢复、V550 新世界初始功法 bootstrap、V547 组织总览、V540 薪酬接受、V539 Chromium/IndexedDB 巡航中断恢复、V537/V542 双修生产 UI/dispatch、B02/V548/V549 十年 SaveBundle 归档导入导出/篡改拒绝/预导入备份恢复。
