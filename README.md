@@ -1,6 +1,6 @@
 # VN Simulator — LCSE Virtual World Project
 
-> **当前实际阶段：V20.72.0 阶段前的预备工程（PRE-01—PRE-12 已闭合；阶段产物构建通过，最终发布引用与接受记录正在收尾）。**  
+> **当前实际阶段：V20.72.0 阶段前的预备工程（PRE-01—PRE-12 已闭合；阶段已 RELEASE_ACCEPTED）。**  
 > **代码包版本：20.73.72+4（仅 package metadata，不代表 Roadmap 阶段版本）。**  
 > **唯一代码源基线：R1 — VN-Simulator-V20.73.72.4-R1-Root-Cause-Fixes-Candidate。**  
 > **开发仓库：stevenxxxx1234/LCSE-VN-game。**
@@ -37,7 +37,9 @@
 - PRE-01—PRE-12：均已在预备工程定义范围内闭合；详见 [PRE 实时交叉核对](docs/engineering/PRE_V20_72_PREPARATORY_CROSSWALK_LIVE_2026-12-26.md) 与 [阶段交付接受报告](docs/releases/PRE_V20_72_PREPARATORY_RELEASE_ACCEPTANCE.md)。
 - Full PRE CI：Run [#1520](https://github.com/stevenxxxx1234/LCSE-VN-game/actions/runs/52857442253)，196/196 steps 成功，含全项目 TypeScript 与 3,600 日真实 WorldTick 巡航。
 - Browser/IndexedDB：Run [#87](https://github.com/stevenxxxx1234/LCSE-VN-game/actions/runs/52858634690)，16 个功能步骤成功，覆盖双修生产旅程、面试薪酬确认、组织总览、开局功法、巡航中断恢复及十年归档导入/篡改拒绝/备份恢复。
-- 生产构建/源码包：见 [PRE release build workflow](https://github.com/stevenxxxx1234/LCSE-VN-game/actions/runs/52981314373)；产物 artifact ID `18337070519`。最终报告以最新分支构建 run 为准。
+- Windows 兼容：Run [#52982408105](https://github.com/stevenxxxx1234/LCSE-VN-game/actions/runs/52982408105)，Windows Server 2022 + Node 22 + Chromium/IndexedDB，TypeScript、Vite build、V539 中断恢复、V550 开局功法、B02 十年归档导入/篡改拒绝/备份恢复全部通过。
+- 最终生产构建/源码包：Run [#52983002567](https://github.com/stevenxxxx1234/LCSE-VN-game/actions/runs/52983002567)；artifact [PRE-V20.72.0-preparatory-release-candidate](https://github.com/stevenxxxx1234/LCSE-VN-game/actions/runs/52983002567/artifacts/18336638285)，ID `18336638285`，SHA-256 `f84da14cc3f8cfa08a062202e23aa416fe48349bc49c7cdbe88150d8092644e3`。
+- **PRE stage RELEASE_ACCEPTED**。V20.72.0 尚未开始。
 - V20.72.0 尚未开始；其 NPC Employment/World Runtime/基础生产闭环不得误记为 PRE 已实现。
 
 ## 核心目标
@@ -52,7 +54,7 @@
 - 双模式规则是不可修改、不可放宽的最高规则；所有内容入口和游戏维度都受其约束。
 - 现有双模式分流、情爱交互入口、玩家/人物既有流程和刻意设计的数值机制原则上冻结。只修有证据的根因，或按路线增加能力；不为“架构整洁”任意重构。
 - R1 是唯一基线。R2/R3 是对比参考，不能替代或整体合并。
-- R1 完整源码已在当前分支形成完整游戏源码树；Full PRE Run #1520 的全项目 TypeScript/综合回归通过，Browser Run #87 的 Chromium/IndexedDB 关键路径通过，PRE release build workflow 的 Vite 生产构建和源码/产物 ZIP 已通过并上传。Windows 原生打包/实机运行、跨平台桌面安装和未覆盖的长时生产压力仍未验证，不能宣称 Windows 已交付。
+- R1 完整源码已在当前分支形成完整游戏源码树；Full PRE Run #1520 的全项目 TypeScript/综合回归通过，Browser Run #87 的 Chromium/IndexedDB 关键路径通过，PRE release build workflow 的 Vite 生产构建和源码/产物 ZIP 已通过并上传。Windows 2022 浏览器/IndexedDB 兼容已验证；原生 Windows 桌面安装包和 Godot/UE5 客户端不属于本阶段交付。
 - 不以“零 BUG”作无证据承诺。每次交付报告必须明确测试范围、运行环境、未验证风险与回滚方式。
 - 未经阶段文档要求或用户明确规则允许，不增加动物、妖兽、怪物、灵异、克苏鲁式恐怖、通灵、重口恶心内容，也不引入食物/动物原料供应制作体系。
 
