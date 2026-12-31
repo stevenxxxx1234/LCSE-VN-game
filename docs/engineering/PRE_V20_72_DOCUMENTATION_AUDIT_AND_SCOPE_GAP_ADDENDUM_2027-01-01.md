@@ -146,3 +146,53 @@ PRE-R07、PRE-R08/R09、PRE-R14、PRE-R15 优先复用已接受的 PRE-05、PRE-
 - 冻结基线分支复核：feature/pre-01-02-technique-progression 与 release/pre-v20.72.0-preparatory 均仍指向 a5bd44879be467be25ecdf91e20d69b201fad806b712b432cc66a679b0ca9adf；没有移动或写入任一基线。
 - 从上一文档检查点 f476143b412a3bbca0177b5f223a960eaafc04cb3b821dae12da52d85b2c9443 比较到本轮检查点，共 11 个提交、仅 5 个文档路径变化：CURRENT_ENGINEERING_STATUS、MASTER_REQUIREMENT_TRACEABILITY、问题登记册、PRE 要求提取矩阵、本补充报告。未出现生产代码、测试代码、工作流或构建配置变更。
 - 上述 SHA 和 push 时间只是本次审计快照，不得作为未来恢复时的静态事实；每次接续必须重新读取 GitHub API 中 remediation 分支的实时 ref 和仓库 pushed_at。
+
+
+## 9. 第二轮跨文档一致性审核（2027-01-01）
+
+### 9.1 冻结候选制品来源纠错
+
+此前 `PRE_V20_72_BASELINE_DEFECT_AUDIT_2027-01-01.md` 的“Verified baseline”段落曾把 `d6d44b5...` 错写成冻结候选制品的 source commit。现按 GitHub Actions API 纠正：
+
+- 冻结候选 artifact：`18346225894`，workflow run：`53003913026`，创建时间：`2026-12-31T16:58:12Z`。
+- workflow run 与 artifact 元数据的 `head_branch` 为 `feature/pre-01-02-technique-progression`，`head_sha` 为冻结提交 `a5bd44879be467be25ecdf91e20d69b201fad806b712b432cc66a679b0ca9adf`。
+- `d6d44b5...` 是其后的 U09 Fish Audio 修正提交，父提交为 `d70412e...`；`8f89738...` 是其后的 U03 悟道修正提交。两者均属于 remediation 后续提交，不能写成原始候选制品来源。
+- 两条保护基线引用当前仍指向 `a5bd4487...`；未移动、覆盖或写入。
+
+### 9.2 当前文档权威层级
+
+为消除旧文档“实时状态”标题与 remediation 进度不一致的问题，后续状态读取按以下优先级：
+
+1. **当前候选实时检查点：**GitHub API 对 `audit/pre-v20.72-final-remediation-20270101` 的最新 ref、仓库 `pushed_at`、当前 commit diff。
+2. **问题与修复状态唯一登记：**`PRE_V20_72_FINAL_REMEDIATION_ISSUE_REGISTER_2027-01-01.md`。
+3. **原文要求与原子责任映射：**`PRE_V20_72_PREPARATORY_REQUIREMENTS_COMPLETE_EXTRACTION_2027-01-01.md`。
+4. **范围、冲突、证据边界与恢复说明：**本文件。
+5. `PRE_V20_72_PREPARATORY_CROSSWALK_LIVE_2026-12-26.md` 是原 PRE 基线的历史源码交叉核对快照；其中的 `CLOSED/RELEASE_ACCEPTED` 仅描述当时冻结基线及其声明范围，不是 remediation 候选的实时状态。
+6. `PRE_V20_72_PREPARATORY_AUDIT.md` 是 R1 早期只读差距审计；不得覆盖后来实际代码、测试和当前问题登记。
+7. `docs/CURRENT_ENGINEERING_STATUS.md`、`docs/MASTER_REQUIREMENT_TRACEABILITY.md` 与发布验收文档中的历史 PRE 状态，均只说明冻结候选的历史验收，不表示新候选问题已关闭。
+
+### 9.3 U03 / U09 的准确完成状态
+
+- **U03：**代码已在 `8f897389...` 提交；悟道生成功法书发放和女性双修辅助/秘术效果模式的专项测试已通过。它**不是完整闭合单元**：全项目 typecheck/CI 与多女性参与者双修浏览器 E2E/存档读回仍待完成。下一轮不得重复重写已提交功能，应先运行这些门禁，只有出现可复现问题才修正。
+- **U09：**代码已在 `d6d44b5...` 提交；Fish Audio 1700 秒客户端生成时限、1710 秒上游代理时限、1720 秒代理请求时限和自动/手动生成共用路径已由专项测试验证；OpenAI 兼容服务商 120 秒配置保持不变。未使用真实 Fish Audio 凭据发送长耗时请求，因此外部服务可用性/实际时延不是已验证事实。不得重复做同一超时改动。
+- 因此，U03 的“实现完成、单元验收未完成”与 U09 的“配置代码及本地测试完成、外部服务未实测”必须分别表达；不得把 targeted test PASS 等同于整阶段 RELEASE_ACCEPTED。
+
+### 9.4 PRE 原文页 17 的边界补充
+
+再次直接读取原件第 17 页，确认 PRE 标题前还有一段 Content Evolution Pipeline 规则：新职业/技能/物品等不得由 AI 直接写入权威世界；需经过 `PROPOSED → STRUCTURE_VALIDATED → ECONOMY_SIMULATED → RULE_APPROVED → WORLD_ACTIVATED → ACTIVE → DEPRECATED` 生命周期；AI 负责候选描述/设计/叙事，实际资格、配方、技能效果、价格、资源需求和执行规则由可验证游戏配置确定。它不是新增的第 13 个 PRE 编号工作组，但属于 PRE 内容生成应继承的治理门槛。本轮已将其登记为 `PRE-G15`，并映射到 U02/U04/U05/U10，避免遗漏又避免错误增加 PRE-R 工作组数量。
+
+### 9.5 用户报告逐项保护边界补充
+
+- CROSS-STAGE-002 已明确记录：用户报告当前 NPC 性别生成本身没有问题。后续仅审查场景/角色/关系匹配及男女 NPC 的描述工作流；性别生成现有机制必须作为保护项，不得无故重写。
+- 势力场景连续性覆盖所有势力和场所，不限于娱乐场所；必须以权威势力/地点/设施/成员/职位/关系事实作为叙事上下文，不能由 AI 文本创造事实。
+- 女性 NPC 范例只在女性 NPC 生成时读取；主角和非女性人物面板不得出现该控件，非女性 NPC prompt 不得收到女性范例。
+- 时间线标签/完整持续 UI 更新需按第 48 页结构化投影要求与第 49 页后 V20.72+ 时间线 UI 分开归类。
+- Fish Audio 超时是用户追加的服务商专项要求，不是原件第 17–48 页中的第 13 项。
+
+### 9.6 本轮实际变更范围
+
+本轮仍严格只更改项目文档：基线缺陷审计、问题登记册、PRE 原文要求矩阵及跨文档补充报告；随后同步主追溯、状态快照、历史交叉核对和历史发布验收的状态标识。没有修改任何游戏生产代码、测试代码、workflow 或构建配置。U03/U09 代码仍保持原提交，不重做。
+
+### 9.7 接续原则
+
+下一轮只有收到用户“继续推进”后才进入代码完善。恢复时先重新查询 API 实时 ref/pushed_at，再读取本登记册的 OPEN 项和矩阵中的 U01–U10 责任；优先推进 U03 尚未通过的 CI/E2E 门禁，再按依赖关系推进 U01/U02/U04/U05/U06/U07/U08，最后由 U10 集成验收。已提交的 U03/U09 不得重新从头实现。
