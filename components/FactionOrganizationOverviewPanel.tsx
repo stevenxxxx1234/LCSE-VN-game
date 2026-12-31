@@ -4,9 +4,9 @@ import { getFactionOrganizationOverviewV1, type FactionOrganizationOverviewHoldi
 
 const NODE_LABELS: Record<string, string> = {
   independent: '独立组织',
-  headquarters: '总部',
-  branch: '分公司 / 分支机构',
-  subsidiary: '子公司',
+  headquarters: '总势力 / 总部',
+  branch: '下属公司 / 机构 / 势力',
+  subsidiary: '下属公司 / 机构 / 势力',
   division: '内部部门 / 事业部',
 };
 const CONTROL_LABELS: Record<string, string> = {
@@ -48,7 +48,7 @@ const FactionOrganizationOverviewPanel: React.FC<{
         <p role="alert" className="text-xs text-amber-300">当前 FactionId 不存在，组织关系不可读取。</p>
       )}
       {overview.status === 'UNCONFIGURED' && (
-        <p className="text-xs text-gray-400">该组织尚未显式配置新组织层级。旧版协会总部字段和地图地域归属不会自动转换为集团父子关系。</p>
+        <p className="text-xs text-gray-400">该组织尚未显式配置新组织层级。旧版协会总部字段和地图地域归属不会自动转换为总势力/下属分支关系。</p>
       )}
       {overview.status === 'READY' && (
         <>
@@ -56,15 +56,15 @@ const FactionOrganizationOverviewPanel: React.FC<{
             <div className="rounded bg-gray-900 p-2 space-y-1">
               <div className="text-[11px] text-gray-500">组织节点类型</div>
               <div className="text-sm text-white">{NODE_LABELS[overview.nodeKind || ''] || overview.nodeKind}</div>
-              <div className="text-[11px] text-gray-500">上级组织</div>
+              <div className="text-[11px] text-gray-500">上级总势力/组织</div>
               {overview.parent ? (
                 <div className="text-xs text-gray-200">
                   {overview.parent.factionName} · {NODE_LABELS[overview.parent.nodeKind] || overview.parent.nodeKind}
                   <div className={overview.parent.isExplicitController ? 'text-emerald-300' : 'text-amber-300'}>
-                    {overview.parent.isExplicitController ? '父组织同时是显式控制者' : '仅组织层级隶属，不代表指挥/治理控制'}
+                    {overview.parent.isExplicitController ? '上级总势力/组织同时是显式控制者' : '仅层级隶属，不代表指挥/治理控制'}
                   </div>
                 </div>
-              ) : <div className="text-xs text-gray-400">无组织父节点（根组织）</div>}
+              ) : <div className="text-xs text-gray-400">无上级总势力/组织（根组织）</div>}
             </div>
             <div className="rounded bg-gray-900 p-2 space-y-1">
               <div className="text-[11px] text-gray-500">本组织显式控制权</div>
@@ -83,9 +83,9 @@ const FactionOrganizationOverviewPanel: React.FC<{
               : <div className="text-xs text-gray-500">没有登记股权持有人。</div>}
           </div>
           <div className="rounded bg-gray-900 p-2 space-y-2">
-            <div className="text-[11px] text-gray-500">直接下属组织（{overview.children.length}）</div>
+            <div className="text-[11px] text-gray-500">下属公司/机构/势力（{overview.children.length}）</div>
             {overview.children.length === 0
-              ? <div className="text-xs text-gray-500">没有直接登记的下属分支、子公司或部门。</div>
+              ? <div className="text-xs text-gray-500">没有直接登记的下属公司/机构/势力或内部部门。</div>
               : overview.children.map(child => (
                 <div key={child.factionId} className="border-t border-gray-800 pt-2 space-y-1">
                   <div className="flex flex-wrap items-center gap-2 text-xs text-gray-100">

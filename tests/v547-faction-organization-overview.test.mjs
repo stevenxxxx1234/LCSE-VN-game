@@ -96,8 +96,8 @@ assert.ok(missingCharacter.errors.includes('FACTION_ORGANIZATION_EQUITY_CHARACTE
 const overviewSource = read('components/FactionOrganizationOverviewPanel.tsx');
 const factionScreenSource = read('components/FactionScreen.tsx');
 assert.ok(overviewSource.includes('getFactionOrganizationOverviewV1'));
-assert.ok(overviewSource.includes('直接下属组织'));
-assert.ok(overviewSource.includes('上级组织'));
+assert.ok(overviewSource.includes('下属公司/机构/势力'));
+assert.ok(overviewSource.includes('上级总势力/组织'));
 assert.ok(overviewSource.includes('不代表指挥/治理控制'));
 assert.ok(overviewSource.includes('多数持股不自动产生控制权'));
 assert.ok(overviewSource.includes("overview.status === 'INVALID'"));

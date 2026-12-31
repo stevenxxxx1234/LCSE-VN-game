@@ -62,13 +62,13 @@ assert.ok(service.includes('organizationStructure.equityHoldings.map'));
 assert.ok(service.includes('FACTION_ORGANIZATION_STRUCTURE_INVALID')
   || service.includes('组织层级、控制权与股权结构无效'));
 
-assert.ok(editor.includes('总部 / 分支 / 子公司组织结构'));
+assert.ok(editor.includes('总势力 / 下属公司·机构·势力组织结构'));
 assert.ok(editor.includes('organizationStructure: organizationStructure ? cloneFactionOrganizationStructure(organizationStructure) : null'));
 assert.ok(editor.includes('selectOrganizationNodeKind'));
 assert.ok(editor.includes('selectOrganizationParent'));
 assert.ok(editor.includes('toggleOrganizationController'));
 assert.ok(editor.includes('addOrganizationEquityHolder'));
 assert.ok(editor.includes('多数持股不会自动变成运营/治理控制'));
-assert.ok(editor.includes('若仍有子级引用将被拒绝'));
+assert.ok(editor.includes('若仍有下属分支引用将被拒绝'));
 
 console.log('V431 organization editor, explicit parent/control/equity state, full FactionId reference closure validation-before-save and readback — PASS');
