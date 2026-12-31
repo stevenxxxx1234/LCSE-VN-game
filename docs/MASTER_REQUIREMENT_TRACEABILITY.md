@@ -4,7 +4,9 @@ This is the master cross-reference between the authoritative stage specification
 
 **Authoritative stage source:** `VN Simulator V20.72.0—V20.80.0 阶段详细内容扩展`  
 **Current roadmap state:** PRE-V20.72.0 / 前置预备工程  
-**Current release state:** PRE-V20.72.0 preparatory engineering is **RELEASE_ACCEPTED** within PRE-01—PRE-12 scope (2026-12-31); V20.72.0 runtime expansion has not started.
+**Frozen baseline release state:** the original PRE-V20.72.0 preparatory baseline was marked **RELEASE_ACCEPTED** within its historical PRE-01—PRE-12 scope (2026-12-31); V20.72.0 runtime expansion had not started at that baseline checkpoint.
+
+**Remediation qualification (2027-01-01):** subsequent player-reported defects have opened a separate candidate-remediation audit. The frozen baseline acceptance is historical evidence, not a claim that the remediated candidate is bug-free or releasable. See `docs/engineering/PRE_V20_72_FINAL_REMEDIATION_ISSUE_REGISTER_2027-01-01.md` and `docs/engineering/PRE_V20_72_DOCUMENTATION_AUDIT_AND_SCOPE_GAP_ADDENDUM_2027-01-01.md`.
 
 **Frozen R1 version crosswalk:** archive label `V20.73.72.4-R1`; npm package `20.73.72+4`; app-visible `VERSION`/`APP_VERSION` `20.73.72.1`; baseline SHA-256 `ca012c5fc0012f5bcd605c119699377d1f90e8642aa2f7ff5ac2fc7e6130ee31`. These identifiers are tracked separately; see `R1_BASELINE_VERSION_CROSSWALK.md`.
 
