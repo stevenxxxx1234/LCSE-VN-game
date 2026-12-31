@@ -7,3 +7,5 @@
 - Updated the test to assert both branches and the existing `advanceTimeAndWorldCore` execution inside the authoritative `beforeExecute` hook.
 - This is a stale test-contract correction, not a production behavior change or a weakening of payroll transaction invariants.
 - Next acceptance run must continue the full aggregate suite; additional stale test assertions, if any, must be reconciled with current production behavior before any issue is declared closed.
+
+- Follow-up refinement: the hook assertion now permits the production code's multiline `beforeExecute` body while still requiring `advanceTimeAndWorldCore` to be invoked inside that authoritative transaction hook.
