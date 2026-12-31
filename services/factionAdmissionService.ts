@@ -209,6 +209,10 @@ export async function submitFactionAdmissionApplication(input: {
   if (!input?.factionId || !input?.applicantCharacterId || !input.selection) {
     throw new Error('FACTION_ADMISSION_INPUT_INVALID');
   }
+  const protagonist = useCharacterStore.getState().getProtagonist();
+  if (!protagonist?.characterId || protagonist.characterId !== input.applicantCharacterId) {
+    throw new Error('FACTION_ADMISSION_PLAYER_ONLY');
+  }
   const applicationId = `faction-admission:${requestId}`;
   const eventId = makeAttemptEventId('apply', requestId);
   const snapshotSelection = cloneSelection(input.selection);

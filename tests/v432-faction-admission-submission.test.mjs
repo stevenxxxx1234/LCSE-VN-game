@@ -9,6 +9,7 @@ const originalLoad = Module._load;
 
 const membership = require('../.test-build/domain/factionMembershipRules.js');
 const position = require('../.test-build/domain/factionPositionRules.js');
+const admissionRules = require('../.test-build/domain/factionAdmissionRules.js');
 const faction = (id, name, extra = {}) => ({
   id, name, tier: 3, description: '', leader: '', members: [], memberCharacterIds: [],
   roleAssignments: [], enrollments: [], assets: { currency: 1000 }, diplomacy: [], ...extra,
@@ -29,6 +30,21 @@ const makeWorld = () => {
     }],
   });
   const armedForces = faction('f:v432:armed-forces', '北境防务组织');
+  const memberOrganization = faction('f:v432:member-organization', '北境行业协会', {
+    membershipPolicy: membership.createDefaultFactionMembershipPolicy({ programKind: 'association-member' }),
+    positionPolicy: position.createDefaultFactionPositionPolicy(),
+    jobOpenings: [{ id: 'job:v432:association', title: '协会运营专员', description: '协会运营岗位', active: true,
+      openingsRemaining: 1, annualSalary: 800, positionTier: 3, minimumSkillTier: 3,
+      requiredSkillCategory: 'life_profession', requiredSkillSubCategory: '经营与管理',
+      organizationPositionRoleKind: 'custom', organizationPositionTier: 1 }],
+  });
+  const barVenue = faction('f:v432:bar-venue', '青石酒馆', {
+    organizationType: 'service', venueType: 'bar', positionPolicy: position.createDefaultFactionPositionPolicy(),
+    jobOpenings: [{ id: 'job:v432:bar', title: '酒馆运营专员', description: '酒馆运营岗位', active: true,
+      openingsRemaining: 1, annualSalary: 700, positionTier: 2, minimumSkillTier: 3,
+      requiredSkillCategory: 'life_profession', requiredSkillSubCategory: '经营与管理',
+      organizationPositionRoleKind: 'custom', organizationPositionTier: 1 }],
+  });
   return [{
     id: 'country:v432:north', name: '北境共和国', description: '',
     territorialAuthority: {
@@ -38,7 +54,7 @@ const makeWorld = () => {
       militaryRecruitmentAuthorityFactionId: government.id,
       militaryFactionIds: [armedForces.id],
     },
-    factions: [government, armedForces],
+    factions: [government, armedForces, memberOrganization, barVenue],
     cities: [],
   }];
 };
@@ -46,6 +62,7 @@ const makeWorld = () => {
 let countries = makeWorld();
 let characters = [{
   characterId: 'char:v432:applicant',
+  isProtagonist: true,
   name: '准入申请者',
   lifeStatus: 'alive',
   territorialAffiliations: [],
@@ -71,7 +88,7 @@ const useWorldStore = { getState: () => ({
   countries,
   async _internal_setCountries(next) { countries = next; worldVersion += 1; },
 }) };
-const useCharacterStore = { getState: () => ({ getAllCharacters: () => characters }) };
+const useCharacterStore = { getState: () => ({ getAllCharacters: () => characters, getProtagonist: () => characters.find(row => row.isProtagonist === true) }) };
 const useGameStore = { getState: () => ({ worldVersion, gameTimeInHours }) };
 const executeAuthoritativeMutation = async input => {
   const replay = commandEvents.find(row => row.commandId === input.commandId && row.status === 'committed');
@@ -105,6 +122,22 @@ Module._load = function(request, parent, isMain) {
   if (normalizedRequest.includes('professionalService')) return { hireCharacterToFaction: async () => { throw new Error('UNEXPECTED_C_LAYER_HIRE_CALL'); } };
   return originalLoad.call(this, request, parent, isMain);
 };
+
+const governmentPlan = admissionRules.buildFactionAdmissionPlan({ worldCountries: countries, factionId: 'f:v432:government', character: characters[0] });
+assert.ok(governmentPlan.territorial.length > 0 && governmentPlan.membership && governmentPlan.jobs.length > 0,
+  'territorial faction exposes independent A/B/C dimensions');
+const memberPlan = admissionRules.buildFactionAdmissionPlan({ worldCountries: countries, factionId: 'f:v432:member-organization', character: characters[0] });
+assert.equal(memberPlan.territorial.length, 0, 'member organization has no fictitious territorial identity');
+assert.ok(memberPlan.membership && memberPlan.jobs.length > 0, 'member organization exposes B and C only');
+const barPlan = admissionRules.buildFactionAdmissionPlan({ worldCountries: countries, factionId: 'f:v432:bar-venue', character: characters[0] });
+assert.equal(barPlan.territorial.length, 0, 'bar/venue employer has no territorial identity');
+assert.ok(!barPlan.membership, 'employment-only venue has no fictitious B-layer membership');
+assert.equal(barPlan.jobs.length, 1, 'bar/venue employer exposes its C-layer employment path');
+const barSelection = { territorialOptionIds: [], requestMembership: false, jobOpeningIds: ['job:v432:bar'],
+  jobSkillIdByOpeningId: { 'job:v432:bar': 'skill:v432:operations' },
+  retainExistingTerritorialAffiliationIds: [], endExistingTerritorialAffiliationIds: [] };
+assert.equal(admissionRules.validateFactionAdmissionSelection(barPlan, barSelection).ok, true,
+  'eligible protagonist can apply directly to a venue C-layer job without a B-layer membership');
 
 try {
   const root = new URL('../services/factionAdmissionService.ts', import.meta.url);
@@ -173,6 +206,15 @@ try {
     },
   }), /PENDING_APPLICATION_ALREADY_EXISTS/);
 
+  const commandCountBeforeNpcAttempt = commandEvents.length;
+  characters = [...characters, { characterId: 'char:v432:npc', name: '世界 NPC', lifeStatus: 'alive', territorialAffiliations: [], professions: [], skills: [] }];
+  await assert.rejects(service.submitFactionAdmissionApplication({
+    factionId: 'f:v432:government', applicantCharacterId: 'char:v432:npc',
+    requestId: 'request:v432:npc-application', selection,
+  }), /FACTION_ADMISSION_PLAYER_ONLY/);
+  assert.equal(commandEvents.length, commandCountBeforeNpcAttempt,
+    'NPC cannot create an application command through the player-only admission path');
+
   const withdrawn = await service.withdrawFactionAdmissionApplication({
     factionId: 'f:v432:government',
     applicantCharacterId: initialCharacter.characterId,
@@ -200,7 +242,11 @@ try {
   const serviceSource = readFileSync(new URL('../services/factionAdmissionService.ts', import.meta.url), 'utf8');
   const panelSource = readFileSync(new URL('../components/FactionAdmissionPanel.tsx', import.meta.url), 'utf8');
   const screenSource = readFileSync(new URL('../components/FactionScreen.tsx', import.meta.url), 'utf8');
+  const hireSource = readFileSync(new URL('../services/lcse/professionHireEntry.ts', import.meta.url), 'utf8');
   assert.ok(panelSource.includes('统一 A / B / C 准入申请'));
+  assert.ok(panelSource.includes('主角专属直接应聘'));
+  assert.ok(serviceSource.includes('FACTION_ADMISSION_PLAYER_ONLY'));
+  assert.ok(hireSource.includes('input.characterId !== protagonist.characterId'), 'exceptional/direct hire entry remains protagonist-only');
   assert.ok(panelSource.includes('提交只创建待审批申请'));
   assert.ok(panelSource.includes('jobSkillIdByOpeningId'));
   assert.ok(panelSource.includes('retainExistingTerritorialAffiliationIds'));

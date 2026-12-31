@@ -243,7 +243,8 @@ export function FactionAdmissionPanel({ factionId, applicantCharacterId: request
     </div>
 
     <div className="space-y-2 border-t border-gray-800 pt-2">
-      <div className="text-xs font-semibold text-cyan-300">C 层 · 运营职位 / 雇佣</div>
+      <div className="text-xs font-semibold text-cyan-300">C 层 · 运营职位 / 雇佣（主角专属直接应聘）</div>
+      <p className="text-[10px] text-gray-500">主角可直接申请开放岗位，无需先取得 B 层成员身份；仍须通过岗位技能、职位等级、面试、薪资与雇主资金审核。若需同步取得 A/B 层身份，请在本次申请中分别明确选择并提交审批；不会自动推断或授予。</p>
       {plan.jobs.length === 0 ? <p className="text-[10px] text-gray-600">当前没有可申请的开放岗位。</p>
         : plan.jobs.map(job => <div key={job.jobOpeningId} className="rounded bg-gray-900/70 p-2 space-y-1">
           <label className="flex items-start gap-2 text-xs text-gray-300">
