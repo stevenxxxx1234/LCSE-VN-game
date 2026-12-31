@@ -145,10 +145,17 @@ Not claimed: Windows native packaging, arbitrary third-party legacy save corpus 
 
 ## 11. Release acceptance
 
-**Current state:** PRE-01—PRE-12 function scope is closed and full PRE CI, browser acceptance and an initial production build have passed. Final RELEASE_ACCEPTED requires:
-- current branch HEAD equals the source commit recorded by the final build artifact;
-- final artifact includes production dist, source ZIP, build report and SHA-256 manifests;
-- final release report and all project indexes point to that exact artifact and commit;
-- stage recovery instructions and known limitations are recorded.
+<badge color="success">RELEASE_ACCEPTED</badge>
 
-Do not label V20.72.0 as started until this PRE release acceptance gate is complete.
+**Final state: PRE-V20.72.0 preparatory stage RELEASE_ACCEPTED.**
+
+- Final production build workflow: [Run #52983002567](https://github.com/stevenxxxx1234/LCSE-VN-game/actions/runs/52983002567) — SUCCESS; source SHA `66021d7d27efad4a14c9cafe81f741a5dcda203550841e4ba454c4a638b985b8`.
+- Final candidate artifact: [PRE-V20.72.0-preparatory-release-candidate](https://github.com/stevenxxxx1234/LCSE-VN-game/actions/runs/52983002567/artifacts/18336638285), artifact ID `18336638285`, size 5,408,108 bytes, SHA-256 digest `f84da14cc3f8cfa08a062202e23aa416fe48349bc49c7cdbe88150d8092644e3`, expires 2027-03-31.
+- Artifact contains production `dist/`, `source.zip`, `BUILD_REPORT.md`, `DIST_SHA256SUMS.txt` and `BUNDLE_SHA256SUMS.txt`.
+- Full PRE CI #1520, Browser/IndexedDB #87, Windows 2022 Chromium/IndexedDB #52982408105 and final Linux production build #52983002567 all succeeded.
+- The final build report records PRE CI #1520, Browser #87, Windows #52982408105 and R1 baseline SHA-256.
+- The release report and roadmap/crosswalk/status indexes are updated in the branch. The release branch is frozen separately; no merge into divergent `main` is performed.
+
+**Scope boundary:** this delivery completes only the V20.72.0 preparatory stage. It does not claim V20.72.0 NPC Employment/World Runtime/WorldEvolutionEngine, V20.73 memory/timeline, V20.74–76 spatial/travel, V20.77 military governance, V20.78 economy, V20.79 population/social or V20.80 ecology/resource systems are complete. Windows browser compatibility is verified; a native Windows desktop installer and Godot/UE5 clients are not part of this artifact. The production JS chunk is ~3.15 MB (gzip ~889 KB), a documented non-blocking optimization item.
+
+**V20.72.0 has not been started.**
