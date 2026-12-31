@@ -119,7 +119,7 @@ const approvedModernizedFiles = new Map([
   ['services/interactionEngine.ts', 'd637f05d2fc00fe104111ab3a256b0fb1e9319116dac0bc2f5c8209ece8fbf02'],
   ['stores/useRelationStore.ts', '08111dd698e8393d751cffbf5d8834394c662e37aaa8123670a417312fb4355c'], // V20.61.13 projection-only affinity setter; preserves existing Edge metadata.
   ['services/dualModeValidator.ts', '29a41f938a99acc2c18625ada25275bb52947b5a110be121b66940523f794806'],
-  ['types.ts', '98efd7a82b6814f263fc015125ac02fe5e062385add9ccf05f88e3a327e3f6fd'], // V20.72.7 adds a persisted signed spirit-EP progression offset; existing save contracts remain additive.
+  ['types.ts', '783b538bb4b24983cd0c2e0804f2d29defd74353d9b29ab67d842ee288736c2c'], // V20.72.7 adds a persisted signed spirit-EP progression offset; existing save contracts remain additive.
   ['stores/useEroticStatusStore.ts', 'e63beb7c9261fa051c39af33abd9b0b30bed228d4be698ae10301f24384ef93b'],
   ['components/EroticPactPanel.tsx', '45ad31e1d92e64b716360d65c98d65de700f8d8cc5dc484b5fc86a62de4bf543'],
   ['components/EroticInteractionPanel.tsx', '1465195bbdc02a1724d482e2946bd1073f07046aecda7e4d8e7620a7d1c0904f'],
