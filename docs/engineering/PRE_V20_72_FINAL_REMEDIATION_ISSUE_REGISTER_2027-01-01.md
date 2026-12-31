@@ -78,7 +78,7 @@ These are retained for future engineering and must not be silently folded into P
 | ID | Area | Reported symptom / required behavior | Scope classification | Current audit status |
 |---|---|---|---|---|
 | CROSS-STAGE-001 | Faction-to-scene context continuity | Faction descriptions, facilities/venues, members and a character's faction/location must be supplied as grounded context when generating a scene at or involving that faction. Scene text must not contradict the actual venue facilities, faction identity, current participants, role or relationships. Narrative must remain presentation; it cannot create authoritative facilities, membership or location facts. | Likely V20.72+ world/NPC/social context integration or an existing baseline regression; compare the original later-stage sections before assigning a PRE unit. | REPORTED_UNVERIFIED |
-| CROSS-STAGE-002 | First-appearance NPC coherence and gender presentation | Newly generated NPCs must match the scene setting, described role, known relationships and surrounding text. Every first appearance must identify gender. Female NPCs receive a fuller, coherent introduction; male NPCs receive the requested gender identification without applying the female-description workflow. Preserve the existing character creation and scene flow. | Later-stage NPC generation / scene-context behavior unless a specific PRE baseline contract is found. | REPORTED_UNVERIFIED |
+| CROSS-STAGE-002 | First-appearance NPC coherence and gender presentation | Newly generated NPCs must match the scene setting, described role, known relationships and surrounding text. Every first appearance must identify gender. Female NPCs receive a fuller, coherent introduction; male NPCs receive the requested gender identification without applying the female-description workflow. **The user explicitly reports that current gender assignment is working; treat gender identification as a protected behavior, not a defect to rewrite.** Audit only scene/role/relationship consistency and the female-vs-male description workflow. Preserve the existing character creation and scene flow. | Later-stage NPC generation / scene-context behavior unless a specific PRE baseline contract is found. | REPORTED_UNVERIFIED |
 | CROSS-STAGE-003 | Female NPC generation exemplars | Add a generation-example checkbox only to female NPC character panels. Selected female character profiles may guide variety, descriptive richness and formatting for newly generated female NPCs only. The protagonist and every non-female character must never show this control; non-female NPC generation must never receive female examples. Examples are references, not templates to copy verbatim. | Later-stage NPC generation / prompt-context feature; not one of the explicit PRE pages 17–48 requirements. | REPORTED_UNVERIFIED |
 
 These cross-stage items are not permission to modify dual-mode rules, character identity, relationship authority or content policy. Any later implementation must preserve those invariants and prove that example context is filtered by character gender and generation target before prompt construction.
@@ -122,20 +122,29 @@ The following is the canonical unit ownership map and must match Section D of `P
 - This audit/documentation turn made no code changes. The documentation-only audit produced six documentation commits after the code checkpoint; GitHub compare confirms exactly six documentation files changed and no production/test/config code changed. The next requested “继续推进” is the gate for resuming implementation; continue from this branch HEAD and do not repeat closed U03/U09 work.
 
 
-### U03 closure evidence — insight book issuance and dual skill mode (2027-01-01)
+### U03 implementation checkpoint — insight book issuance and dual skill mode (not yet unit-closed; 2027-01-01)
 
 - Confirmed baseline defect: insight registered a canonical technique definition and learned AbilityRecord but did not create a matching physical technique book in the learner's own inventory.
-- Added a domain ownership plan and an item-transaction service operation to grant a newly-created book to the protagonist or an NPC; it validates stable character identity, life status, duplicate ownership and exact readback.
+- Implementation commit: `8f897389a6f2103cdb6346ebeac86345f7f0bca7c99fbe2ae4b2bdb3dbccd86c` (parent is U09 commit `d6d44b5...`). Added a domain ownership plan and an item-transaction service operation to grant a newly-created book to the protagonist or an NPC; it validates stable character identity, life status, duplicate ownership and exact readback.
 - Both direct protagonist/player insight and NPC world-tick insight now issue one free physical book for the exact canonical definition/version inside the parent authoritative transaction. The generated book carries an explicit insight provenance record and a stable instance ID, and is delivered to that character's personal container.
 - Female NPC insight now exposes a mode selector for auxiliary dual-cultivation and dual secret-art branches: state, active (selectable per dual-cultivation round), or passive. The main dual-marked cultivation method remains state-only as required. Male characters and the protagonist do not receive the selector.
 - Tests: `npm run test:v552-insight-technique-book-issuance` PASS; `npm run test:v397-insight-technique-library` PASS; `npm run test:v398-book-technique-library` PASS.
-- Full application typecheck is pending the GitHub CI environment because this local container has no installed React/Vite dependencies and network package installation timed out.
+- **Unit status remains OPEN:** full application typecheck/CI and multi-participant browser E2E/readback are pending. Targeted test PASS is not full unit closure. The next code turn should not repeat the already committed U03 patch; it should first run the pending gates and repair only reproduced integration defects.
 
-### U09 closure evidence — Fish Audio provider-specific timeout alignment (2027-01-01)
+### U09 implementation/targeted-verification evidence — Fish Audio provider-specific timeout alignment (2027-01-01)
 
 - Baseline defect reproduced from source: client deadline `600_000 ms`; Fish Vite proxy `proxyTimeout: 610_000 ms`, `timeout: 620_000 ms`; timeout diagnostic stated 600 seconds.
-- Remediation: Fish Audio client deadline is now `1_700_000 ms` (1700 seconds); upstream proxy timeout is `1_710_000 ms` (1710 seconds); proxy request timeout is `1_720_000 ms` (1720 seconds).
+- Remediation commit: `d6d44b579aa9b3a27b8425ba5623d1a3aff2fbcd6c192e960c1d8fdfb13a7c4e` (parent `d70412e...`, whose production source matches the frozen `a5bd...` checkpoint). Fish Audio client deadline is now `1_700_000 ms` (1700 seconds); upstream proxy timeout is `1_710_000 ms` (1710 seconds); proxy request timeout is `1_720_000 ms` (1720 seconds).
 - Automatic post-commit erotic-segment generation and manual regeneration both call the same `generateSpeech` → `generateSpeechFromRequest` path, so both inherit the Fish-only 1700-second deadline. The AbortController remains active through complete response-body consumption.
 - OpenAI-compatible providers remain at their existing 120-second timeout. Fish retry count, serial queue, request format, scene progression, saved provider configuration and other provider behavior are unchanged.
 - Automated verification: `npm run test:speech-config` PASS (speech preferences, provider adapter, generation status, source guards, Fish proxy transport, request timeout/retry queue and manual regeneration tests).
 - No live Fish Audio account request was sent; provider credentials are not part of this test and real upstream latency remains an external-service condition.
+
+
+## Live documentation checkpoint — 2027-01-01T22:08:52Z API snapshot
+
+- GitHub repository API `pushed_at`: `2026-12-31T22:08:52Z`.
+- Remediation branch `audit/pre-v20.72-final-remediation-20270101` HEAD at this snapshot: `6761a8a8816238bf13ab046aaaa35f0f5e262858ba6c897acbfefd4ef81650d6`.
+- Both protected baseline refs, `feature/pre-01-02-technique-progression` and `release/pre-v20.72.0-preparatory`, still point to `a5bd44879be467be25ecdf91e20d69b201fad806b712b432cc66a679b0ca9adf`.
+- Frozen artifact `18346225894` was created by run `53003913026`; the artifact metadata `workflow_run.head_sha` is `a5bd4487...`, not the later U09/U03 remediation commits.
+- This checkpoint records the state before the subsequent documentation-only commits in this audit turn. Always query the GitHub API again on resumption; never use this embedded SHA or timestamp as a live fact.
