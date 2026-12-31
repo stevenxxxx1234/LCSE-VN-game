@@ -18,7 +18,7 @@
 | PRE-G03 | Do not rebuild the existing game or rewrite mature domain rules | Preserve mature service/rule implementations; make evidence-based minimal changes |
 | PRE-G04 | Player and NPC should share domain rules; NPCs may propose actions but cannot bypass rules to change facts | NPC and player operations converge on authoritative domain services |
 | PRE-G05 | All new content remains compatible with dual-mode rules, existing flows, numeric systems and absolute content bans | Reuse the existing policy/validators; never relax or bypass prohibitions |
-| PRE-G06 | Reference games are structural/architectural inspiration only; forbidden supernatural/creature themes are not imported | No demons, monsters, beasts, spirit-mediumship, possession or other prohibited themes |
+| PRE-G06 | Reference games are structural/architectural inspiration only; forbidden supernatural/creature themes and other expressly prohibited content are not imported | No demons, monsters, beasts, spirit-mediumship, possession or other prohibited themes. The PRE source p.42 additionally expressly excludes puppeteers, beast tamers, animal breeding/raising, cooks and animal-derived food/material chains (including eggs/meat and related ingredients). These examples do not narrow any broader project-wide absolute ban. |
 | PRE-G07 | Every stage contains real playable functionality; no empty interfaces/data-only shells | Each unit needs a complete UI-to-domain-to-persistence workflow and runnable tests |
 | PRE-G08 | Numeric values, formulas, professions, items, industries and rule packs are configurable, versioned, testable and adjustable | Avoid hard-coded isolated effects; persist versions and validate values |
 | PRE-G09 | AI may understand, propose, plan and narrate; authoritative world facts come from game rules and authorized execution | AI output is a candidate, not an authority or direct Store writer |
@@ -183,7 +183,7 @@ Any item/equipment/ability/technique explicitly carrying a female-only marker ca
 9. Single and batch completion are supported; completed definitions remain editable and can be added/deleted.
 10. Profession systems may be supplied by initial world factions, evolve as the world progresses, or be player-authored; all definitions are managed in the canonical profession library.
 11. Female-only world-generated professions are classified by actual function: non-erotic roles (e.g. female nurse/assistant/security) use ordinary path; erotic venue roles (e.g. nightclub dancer) use erotic path and examples. Both obey absolute content prohibitions.
-12. A complete profession system connects profession, profession skills, career progression, books, learning, facilities, qualifications, entry requirements and runtime use; do not deliver a profession name with empty or disconnected systems.
+12. A complete profession system connects profession, profession skills, career progression, books, learning, facilities, qualifications, entry requirements and runtime use; do not deliver a profession name with empty or disconnected systems. Explicit p.42 exclusions apply: do not generate prohibited animal/animal-product industries or professions such as animal breeding, beast taming, puppetry or cooking; preserve the broader global content policy.
 
 **Closure proof:** profession editor single/batch E2E, gender eligibility, uniqueness, AI candidate review, skills/qualification/book/course/facility references, save/load and NPC/player runtime tests.
 
