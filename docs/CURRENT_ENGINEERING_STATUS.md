@@ -45,7 +45,7 @@ PRE-01—PRE-12：**全部在各自预备工程范围内 CLOSED**
 - 环境：GitHub Actions Ubuntu 24.04、Node.js 22、Vite 5.4.21。
 - `npm run typecheck`：PASS；`npm run build`：PASS（Vite production build）。
 - 已上传 artifact：`PRE-V20.72.0-preparatory-release-candidate`，ID `18337070519`，大小 5,402,775 bytes，artifact digest `sha256:83979a19d2f62cb811135ed16314f783cdffef9a5617f9a86f8fa52cd9795a43`，有效期至 2027-03-31。
-- 最终 production build：Run `52983002567`，源 SHA `66021d7d27efad4a14c9cafe81f741a5dcda203550841e4ba454c4a638b985b8`，typecheck/build/bundle/upload 全部 PASS；最终 artifact ID `18336638285`，5,408,108 bytes，digest `sha256:f84da14cc3f8cfa08a062202e23aa416fe48349bc49c7cdbe88150d8092644e3`，有效期至 2027-03-31。
+- 最终 production build：Run `52984664016`，源 SHA `802a49efedb7fc30a281d90df9a48b902d624e52d1adf679b8ff4ca28b7acef1`，typecheck/build/bundle/upload 全部 PASS；最终 artifact ID `18337637128`，5,411,087 bytes，digest `sha256:727cf364a7a5e33f00434b7868fc43f74e9ebdc8f016e94bd4062a5bd7cba54d`，有效期至 2027-03-31。
 - Windows compatibility：Run `52982408105` SUCCESS，Windows Server 2022 / Node 22 / Chromium 140 + Playwright 1.55.0；full typecheck、Vite build、V545/V550/V551/V543/V537/V540/V541、V539 IndexedDB interruption、V550 opening-world bootstrap、B02 ten-year SaveBundle import/export/tamper rejection/backup restore 全部通过。
 - Windows 兼容报告 artifact ID `18336524765`。
 - Vite 提示主 JS chunk 约 3.15 MB（gzip 约 889 KB），构建成功但属于后续性能优化事项；不得以无关打包拆分重构影响本阶段成熟机制。
