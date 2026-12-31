@@ -18,6 +18,7 @@ on:
       - stores/useStoryArchiveStore.ts
       - tests/browser/prestage-turn-recovery.mjs
       - tests/browser/prestage-story-playable-e2e.mjs
+      - tests/browser/prestage-production-build-smoke.mjs
       - tests/browser/prestage-initial-technique-bootstrap.mjs
       - domain/initialTechniqueBootstrapRules.ts
       - domain/abilityCatalog.ts
@@ -121,10 +122,14 @@ jobs:
         run: node tests/v540-pre10-player-interview-browser.test.mjs
       - name: Run V541 GameCommand registry parity
         run: npm run test:v541-game-command-runtime-registry-parity
+      - name: Build production bundle for browser smoke validation
+        run: npm run build
       - name: Install pinned browser test runtime
         run: npm install --no-save --no-audit --no-fund playwright@1.55.0
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
+      - name: Run production build browser startup smoke
+        run: node tests/browser/prestage-production-build-smoke.mjs
       - name: Run real browser startup and interrupted-turn recovery
         run: node tests/browser/prestage-turn-recovery.mjs
       - name: Run real browser opening-world initial technique bootstrap

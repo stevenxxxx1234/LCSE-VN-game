@@ -82,6 +82,10 @@ jobs:
           npm install --no-save --no-audit --no-fund playwright@1.55.0
           npx playwright install chromium
 
+      - name: Run Windows Chromium production build startup smoke
+        shell: bash
+        run: node tests/browser/prestage-production-build-smoke.mjs
+
       - name: Run Windows Chromium startup and IndexedDB interrupted-turn recovery
         shell: bash
         run: node tests/browser/prestage-turn-recovery.mjs
