@@ -1,4 +1,5 @@
 name: PRE-stage release build and source bundle
+# The final source archive carries the release acceptance report and full PRE-01—PRE-12 crosswalk.
 
 on:
   push:
