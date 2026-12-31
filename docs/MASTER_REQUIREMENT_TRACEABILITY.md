@@ -10,6 +10,8 @@ This is the master cross-reference between the authoritative stage specification
 
 **Frozen R1 version crosswalk:** archive label `V20.73.72.4-R1`; npm package `20.73.72+4`; app-visible `VERSION`/`APP_VERSION` `20.73.72.1`; baseline SHA-256 `ca012c5fc0012f5bcd605c119699377d1f90e8642aa2f7ff5ac2fc7e6130ee31`. These identifiers are tracked separately; see `R1_BASELINE_VERSION_CROSSWALK.md`.
 
+**Current remediation document set (2027-01-01):** the original PRE source section is normalized in `docs/engineering/PRE_V20_72_PREPARATORY_REQUIREMENTS_COMPLETE_EXTRACTION_2027-01-01.md` (PRE-R01–PRE-R15, exact source-page anchors, PRE-01–PRE-12 crosswalk and one canonical unit-ownership map). User-reported defects and out-of-PRE follow-ups are tracked in `docs/engineering/PRE_V20_72_FINAL_REMEDIATION_ISSUE_REGISTER_2027-01-01.md`. The historical PRE acceptance table below describes the frozen baseline only; it must not be used as evidence that the remediation candidate has closed these newly reported issues.
+
 ## 1. How this matrix is used
 
 - Every requirement is assigned a stable ID.
