@@ -90,7 +90,7 @@ jobs:
           - Immutable R1 archive SHA-256: ${R1_ARCHIVE_SHA256}
           - TypeScript check: PASS (`npm run typecheck`)
           - Production build: PASS (`npm run build`)
-- Production-preview browser smoke: PASS (Linux Chromium and Windows 2022 Chromium)
+          - Production-preview browser smoke: PASS (Linux Chromium and Windows 2022 Chromium)
           - Full PRE regression run: ${PRE_FULL_CI_RUN} (success)
           - Real Chromium/IndexedDB acceptance run: ${PRE_BROWSER_ACCEPTANCE_RUN} (success)
           - Windows 2022 Chromium/IndexedDB compatibility run: ${PRE_WINDOWS_COMPATIBILITY_RUN} (success)
