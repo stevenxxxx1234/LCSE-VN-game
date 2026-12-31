@@ -122,9 +122,12 @@ Not claimed: Windows native packaging, arbitrary third-party legacy save corpus 
 
 - Environment: GitHub Actions Ubuntu 24.04; Node.js 22; Vite 5.4.21.
 - Commands: `npm install --no-audit --no-fund --package-lock=false`; `npm run typecheck`; `npm run build`.
-- Initial build workflow #52981314373: typecheck PASS; Vite production build PASS; artifact upload PASS.
+- Final build workflow [#52983002567](https://github.com/stevenxxxx1234/LCSE-VN-game/actions/runs/52983002567): typecheck PASS; Vite production build PASS; reproducible source/dist bundle assembly PASS; artifact upload PASS.
+- Build source SHA: `66021d7d27efad4a14c9cafe81f741a5dcda203550841e4ba454c4a638b985b8`.
 - Build output: `dist/index.html` 0.62 kB; CSS 52.84 kB; primary JS chunk 3,153.02 kB (gzip 889.14 kB); Vite emitted non-fatal chunk-size warnings.
-- Final accepted artifact ID, digest and exact source SHA are to be filled from the latest build after this report is committed.
+- Final artifact: ID `18336638285`, 5,408,108 bytes, digest `sha256:f84da14cc3f8cfa08a062202e23aa416fe48349bc49c7cdbe88150d8092644e3`, expires 2027-03-31.
+- Artifact contents: production `dist/`, `source.zip`, `BUILD_REPORT.md`, `DIST_SHA256SUMS.txt`, `BUNDLE_SHA256SUMS.txt`.
+- `BUILD_REPORT.md` records Full PRE #1520, Browser #87, Windows #52982408105 and the immutable R1 archive SHA-256.
 
 ## 9. Baseline hash and source delta
 
@@ -145,7 +148,7 @@ Not claimed: Windows native packaging, arbitrary third-party legacy save corpus 
 
 ## 11. Release acceptance
 
-<badge color="success">RELEASE_ACCEPTED</badge>
+**RELEASE_ACCEPTED**
 
 **Final state: PRE-V20.72.0 preparatory stage RELEASE_ACCEPTED.**
 
