@@ -205,7 +205,7 @@ try {
       import('/stores/useWorldStore.ts'),
       import('/domain/professionDefinitionLibrary.ts'),
     ]);
-    return resolveCurrentProfessionDefinitionCatalogV1(useWorldStore.getState().professionDefinitionLibrary, { includeRetired: true }).definitions.length;
+    return resolveCurrentProfessionDefinitionCatalogV1(useWorldStore.getState().professionDefinitionLibrary, { includeRetired: true }).length;
   });
   await page.evaluate(async () => {
     const fixture = await import('/tests/browser/mount-profession-definition-library.tsx');
@@ -221,7 +221,7 @@ try {
     const [{ useWorldStore }, { resolveCurrentProfessionDefinitionCatalogV1 }] = await Promise.all([
       import('/stores/useWorldStore.ts'), import('/domain/professionDefinitionLibrary.ts'),
     ]);
-    return resolveCurrentProfessionDefinitionCatalogV1(useWorldStore.getState().professionDefinitionLibrary, { includeRetired: true }).definitions.length;
+    return resolveCurrentProfessionDefinitionCatalogV1(useWorldStore.getState().professionDefinitionLibrary, { includeRetired: true }).length;
   });
   assert.equal(afterStoryPreview, professionLibraryBaseline, 'single-item AI completion must remain preview-only until explicit import');
   await page.getByRole('button', { name: 'AI 一键完善单个职业（情爱模式，仅预览）' }).click();
@@ -236,7 +236,7 @@ try {
     const [{ useWorldStore }, { resolveCurrentProfessionDefinitionCatalogV1 }] = await Promise.all([
       import('/stores/useWorldStore.ts'), import('/domain/professionDefinitionLibrary.ts'),
     ]);
-    return resolveCurrentProfessionDefinitionCatalogV1(useWorldStore.getState().professionDefinitionLibrary, { includeRetired: true }).definitions
+    return resolveCurrentProfessionDefinitionCatalogV1(useWorldStore.getState().professionDefinitionLibrary, { includeRetired: true })
       .filter(row => row.id.startsWith('profession.ai.life.'))
       .map(row => ({ id: row.id, femaleOnly: row.femaleOnly, templateClass: row.templateClass,
         lifecycle: row.lifecycle, genderEligibility: row.entryRequirements.genderEligibility }));
@@ -263,7 +263,7 @@ try {
     const [{ useWorldStore }, { resolveCurrentProfessionDefinitionCatalogV1 }] = await Promise.all([
       import('/stores/useWorldStore.ts'), import('/domain/professionDefinitionLibrary.ts'),
     ]);
-    return resolveCurrentProfessionDefinitionCatalogV1(useWorldStore.getState().professionDefinitionLibrary, { includeRetired: true }).definitions.length;
+    return resolveCurrentProfessionDefinitionCatalogV1(useWorldStore.getState().professionDefinitionLibrary, { includeRetired: true }).length;
   });
   assert.ok(afterNormalPreview > professionLibraryBaseline, 'only explicitly imported proposals may increase the library');
   assert.equal(professionProposalCalls, 4);
