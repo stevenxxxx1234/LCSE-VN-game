@@ -42,7 +42,7 @@ for (const file of ['services/openAICompatibleProvider.ts', 'services/geminiProv
   const end = source.indexOf('public async generateNextGameData', start);
   assert.ok(start >= 0 && end > start, `${file}: initial method boundaries found`);
   const method = source.slice(start, end);
-  assert.match(method, /createInitialGamePayload\(gameData/);
+  assert.match(method, /createInitialGamePayload[\\s\\S]{0,160}\\bgameData\\b/, `${file}: shared adapter receives this call's generated payload`);
   assert.doesNotMatch(method, /\bprotagonist\.(?:preventDeath|protagonistExclusive|lifeSupportHistory|lifespanBonusDays)\b/);
   const continuationStart = source.indexOf('public async generateNextGameData');
   const cruiseStart = source.indexOf('public async generateStoryCruiseGameData', continuationStart);
