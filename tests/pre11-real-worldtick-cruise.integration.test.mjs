@@ -771,7 +771,7 @@ async function runCruiseScenario(days, label) {
     `${label} actionHandler must invoke the production NPC work executor once per daily scheduled shift`);
   assert.equal(new Set(current.workShiftInvocations.map(row => row.contractId)).size, days,
     `${label} every scheduled NPC work shift must retain a distinct shift identity`);
-  const targetBookInvocations = current.bookStudyInvocations.filter(row => row.actorCharacterId === femaleNpcId && row.bookId === npcBookStudyItem.id);
+  const targetBookInvocations = current.bookStudyInvocations.filter(row => row.actorCharacterId === current.femaleNpcId && row.bookId === npcBookStudyItem.id);
   assert.equal(targetBookInvocations.length, 1,
     `${label} the female NPC's specific owned book must be studied exactly once; target invocations=${JSON.stringify(targetBookInvocations)}; all invocations=${JSON.stringify(current.bookStudyInvocations)}`);
   const bookStudyPairKeys = current.bookStudyInvocations.map(row => `${row.actorCharacterId}|${row.bookId}`);
@@ -786,11 +786,11 @@ async function runCruiseScenario(days, label) {
     `${label} every production insight must append one authoritative learning memory`);
   assert.equal(current.insightResults.length, current.insightInvocations.length,
     `${label} every scheduled insight must return an authoritative ability result`);
-  const targetBookStudyMemoryIds = [...current.bookStudyMemoryOwners.entries()].filter(([, ownerId]) => ownerId === femaleNpcId).map(([memoryId]) => memoryId);
+  const targetBookStudyMemoryIds = [...current.bookStudyMemoryOwners.entries()].filter(([, ownerId]) => ownerId === current.femaleNpcId).map(([memoryId]) => memoryId);
   assert.equal(targetBookStudyMemoryIds.length, 1,
     `${label} the female NPC's owned book must create exactly one persistent learning memory; target memory IDs=${JSON.stringify(targetBookStudyMemoryIds)}`);
   const bookStudyTaskRows = current.worldState.worldTickRuntime.tasks.filter(task => task.taskType === 'npc.book-study.execute'
-    && task.actorId === femaleNpcId && (task.payload || {}).bookId === npcBookStudyItem.id);
+    && task.actorId === current.femaleNpcId && (task.payload || {}).bookId === npcBookStudyItem.id);
   assert.equal(bookStudyTaskRows.length, 1, `${label} one stable task for the target NPC/book pair must be retained`);
   assert.equal(bookStudyTaskRows[0].status, 'COMPLETED', `${label} the target NPC/book study task must complete`);
   const practiceNpc = current.characters.find(row => row.characterId === current.practiceNpcId);
