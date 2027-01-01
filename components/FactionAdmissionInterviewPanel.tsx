@@ -483,17 +483,17 @@ export function FactionAdmissionInterviewPanel({ factionId, applicantCharacterId
               <p className="text-[10px] text-amber-300">尚未建立雇佣合同或结算工资；正式合同年薪只在 C 层审批成功时写入。</p>
             </div>
           : <div className="space-y-2">
-              {salaryQuotePreview.length === application.selection.jobOpeningIds.length
+              {salaryQuotePreview.length === application.selectedJobOptions.length
                 ? <>
                     {salaryQuotePreview.map(quote => <p key={quote.jobOpeningId} className="text-[10px] text-gray-300">
-                      {salaryOpenings.find(row => row.id === quote.jobOpeningId)?.title || quote.jobOpeningId}：公开年薪 {quote.baseAnnualSalary.toLocaleString()} · 区间 {quote.minimumAnnualSalary.toLocaleString()}–{quote.maximumAnnualSalary.toLocaleString()} · 本轮报价 {quote.quotedAnnualSalary.toLocaleString()} · 评分 {quote.score}/100
+                      {salaryOpenings.find(row => row.id === quote.jobOpeningId)?.title || quote.jobOpeningId}：薪资基准 {quote.baseAnnualSalary.toLocaleString()} · 区间 {quote.minimumAnnualSalary.toLocaleString()}–{quote.maximumAnnualSalary.toLocaleString()} · 本轮报价 {quote.quotedAnnualSalary.toLocaleString()} · 评分 {quote.score}/100
                     </p>)}
                     <button type="button" disabled={busy} onClick={acceptSalaryQuotes}
                       className="rounded bg-emerald-700 px-3 py-2 text-[10px] font-semibold text-white disabled:opacity-40">
                       {busy ? '提交中…' : '确认接受全部薪酬报价'}
                     </button>
                   </>
-                : <p className="text-[10px] text-amber-300">公开招聘岗位或面试凭证已变化，当前不能确认报价；请先核对岗位与面试记录。</p>}
+                : <p className="text-[10px] text-amber-300">本次申请岗位或面试凭证已变化，当前不能确认报价；请先核对岗位与面试记录。</p>}
             </div>}
       </div>}
       {(interview.status === 'interview-in-progress' || interview.status === 'completed')
