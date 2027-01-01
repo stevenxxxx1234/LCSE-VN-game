@@ -1,0 +1,10 @@
+# PRE-FIX-U04c — FactionScreen migration/canonicalization single-flight
+
+- Date: 2027-01-01
+- Owner: PRE-FIX-U04 (faction technique catalog and world/library integration)
+- Requirement mapping: PRE-R04, PRE-R05, PRE-R12, PRE-G15; PRE72-007, PRE72-023, PRE72-024.
+- Evidence: Windows Chromium run `53162310426` passed application opening, initial technique bootstrap, the ordinary story action, world advancement and archive readback. The later faction-screen flow failed with `已有游戏行动正在执行，请等待当前行动结束`. Inspection showed `FactionScreen` has a mount-time additive migration effect that commits organization migration and then canonicalizes faction technique catalogs. Updating `countries` during the migration re-renders the component and re-runs the effect; the second effect could start `ensureFactionTechniqueCatalogsCanonical` while the first `commitMapEdit` authoritative mutation was still active. The catalog service already has its own canonicalization single-flight, but that did not serialize the surrounding migration transaction.
+- Repair: add a module-level single-flight promise around the complete FactionScreen mount-time migration + canonicalization sequence. The effect now skips re-entry while that sequence is active; the first sequence awaits the migration commit and then awaits canonical catalog verification before releasing the guard. The global authoritative mutation lock and the intentional game-action busy guard remain unchanged.
+- Regression evidence: the existing `prestage-story-playable-e2e.mjs` is already run by both the Windows compatibility workflow and the Linux full acceptance workflow. It seeds legacy/unnormalized factions, opens FactionScreen, requires catalog canonicalization and a clear error state, then selects a canonical technique. The latest run must pass before this unit is closed.
+- Protected behavior: no faction membership/authority rules, technique definition semantics, progression, dual-mode rules, content policy, relationship logic or save format changed.
+- Validation: pending fresh typecheck/build, Linux and Windows browser acceptance. This report does not claim PRE-stage acceptance.
