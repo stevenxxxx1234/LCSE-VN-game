@@ -817,6 +817,9 @@ export function validateFactionAdmissionSelection(
   if (hasCustomProfessionRequest) {
     errors.push(...validateFactionCustomProfessionRequestShapeV1(selection.customProfessionRequest));
     if ((selection.jobOpeningIds || []).length > 0 || Object.keys(selection.jobSkillIdByOpeningId || {}).length > 0) errors.push('FACTION_ADMISSION_CUSTOM_PROFESSION_EXCLUSIVE_WITH_PUBLISHED_JOBS');
+    if (plan.jobs.some(job => job.eligibleSkills.length > 0 && !plan.existingActiveEmploymentJobOpeningIds.includes(job.jobOpeningId))) {
+      errors.push('FACTION_ADMISSION_CUSTOM_PROFESSION_ORDINARY_JOB_AVAILABLE');
+    }
   }
   if (selection.requestMembership && !plan.membership) errors.push('FACTION_ADMISSION_MEMBERSHIP_NOT_AVAILABLE');
   if (selection.requestMembership && plan.existingActiveMembership) errors.push('FACTION_ADMISSION_MEMBERSHIP_ALREADY_ACTIVE');

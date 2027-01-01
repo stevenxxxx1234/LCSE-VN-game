@@ -93,7 +93,8 @@ export function FactionAdmissionPanel({ factionId, applicantCharacterId: request
   const customProfessionValidation = customProfessionRequest && applicant
     ? validateFactionCustomProfessionRequestV1(customProfessionRequest, applicant, professionDefinitions)
     : { ok: false, errors: ['FACTION_ADMISSION_CUSTOM_PROFESSION_REFERENCE_OR_SKILL_REQUIRED'] };
-  const customProfessionReady = customProfessionEnabled && isPlayerApplicant && !!customProfessionRequest && customProfessionValidation.ok;
+  const hasEligibleStandardJob = !!plan?.jobs.some(job => job.eligibleSkills.length > 0 && !plan.existingActiveEmploymentJobOpeningIds.includes(job.jobOpeningId));
+  const customProfessionReady = customProfessionEnabled && isPlayerApplicant && !hasEligibleStandardJob && !!customProfessionRequest && customProfessionValidation.ok;
   const customProfessionValidationMessage = customProfessionValidation.ok ? '' : customProfessionValidation.errors.map(code => ({
     FACTION_ADMISSION_CUSTOM_PROFESSION_NAME_INVALID: '职业名称需为 2–80 个字符。',
     FACTION_ADMISSION_CUSTOM_PROFESSION_DUTIES_INVALID: '请填写至少 10 个字符的岗位职责，最多 1200 字。',
@@ -108,6 +109,7 @@ export function FactionAdmissionPanel({ factionId, applicantCharacterId: request
     FACTION_ADMISSION_CUSTOM_PROFESSION_SKILL_TIER_EXCEEDS_FACTION: '所选技能等阶超过该势力可设立岗位的最高等阶。',
     FACTION_ADMISSION_CUSTOM_PROFESSION_SALARY_RANGE_TOO_NARROW: '参考薪资范围过窄，无法容纳现有面试薪资调整区间。',
     FACTION_ADMISSION_CUSTOM_PROFESSION_CONTENT_FORBIDDEN: '申请文本包含禁止内容，已阻止提交。',
+    FACTION_ADMISSION_CUSTOM_PROFESSION_ORDINARY_JOB_AVAILABLE: '当前存在主角已符合技能资格的正常开放岗位，请先按正常岗位申请；仅在没有适配岗位时使用自拟职业。',
   } as Record<string, string>)[code] || '自拟职业申请资料尚未通过验证。').join('；');
 
   const dimensionHasErrors = (dimension: 'A' | 'B' | 'C') =>
@@ -334,7 +336,7 @@ export function FactionAdmissionPanel({ factionId, applicantCharacterId: request
           </label>}
         </div>)}
       {isPlayerApplicant && <div className="rounded border border-amber-900/60 bg-amber-950/10 p-2 space-y-2">
-        <label className="flex items-center gap-2 text-xs text-amber-200"><input type="checkbox" disabled={busy || dimensionHasErrors('C')} checked={customProfessionEnabled} onChange={event => {
+        <label className="flex items-center gap-2 text-xs text-amber-200"><input type="checkbox" disabled={busy || dimensionHasErrors('C') || hasEligibleStandardJob} checked={customProfessionEnabled} onChange={event => {
           const enabled = event.target.checked; setCustomProfessionEnabled(enabled);
           if (enabled) { setJobOpeningIds([]); setJobSkillIdByOpeningId({}); }
         }} />破格应聘 / 自拟职业（仅玩家主角；须经完整面试及薪资确认）</label>
@@ -357,6 +359,7 @@ export function FactionAdmissionPanel({ factionId, applicantCharacterId: request
             </select>
           </label>
           {selectedCustomProfessionReference?.salaryPolicy.kind === 'fixed-range' && <p className="text-amber-300">参考薪资范围：{selectedCustomProfessionReference.salaryPolicy.minimumAnnualSalary}–{selectedCustomProfessionReference.salaryPolicy.maximumAnnualSalary} {selectedCustomProfessionReference.salaryPolicy.currencyId}；面试报价的 ±20% 调整区间必须完整落在该范围内。</p>}
+          {hasEligibleStandardJob && <p className="text-amber-300">当前存在主角已符合技能资格的正常开放岗位；破格自拟职业申请仅用于没有适配岗位的情况。</p>}
           {customProfessionEnabled && !customProfessionReferences.length && <p className="text-amber-300">当前没有已激活、可重复且固定薪资范围的职业定义。请先在职业定义库完成规则验证与激活，再使用破格职业申请。</p>}
           {customProfessionEnabled && selectedCustomProfessionReference && !customProfessionSkillOptions.length && <p className="text-amber-300">当前主角没有与参考职业技能树匹配且不超过势力等阶的已有技能，无法提交该自拟职业。</p>}
           {customProfessionEnabled && !customProfessionReady && <p className="text-red-300">{customProfessionValidationMessage}</p>}
