@@ -92,21 +92,43 @@ function resolveAcceptedPlayerInterviewSalaryQuotesForApproval(
     throw new Error('PLAYER_JOB_INTERVIEW_SALARY_ACCEPTANCE_REQUIRED_BEFORE_HIRING');
   }
   const plan = buildFactionAdmissionPlan({ worldCountries: countries, factionId: faction.id, character: applicant });
-  const cSelection = {
-    jobOpeningIds: [...application.selection.jobOpeningIds],
-    jobSkillIdByOpeningId: { ...application.selection.jobSkillIdByOpeningId },
-    ...(application.selection.interviewerPreferenceText !== undefined
-      ? { interviewerPreferenceText: application.selection.interviewerPreferenceText } : {}),
-  };
-  const selectionValidation = validateFactionAdmissionCSelection(plan, cSelection);
-  if (!selectionValidation.ok) throw new Error('PLAYER_JOB_INTERVIEW_SALARY_ACCEPTANCE_C_SELECTION_STALE');
-  const openingRows = application.selectedJobOptions.map(option => {
-    const rows = (faction.jobOpenings || []).filter(row => row.id === option.jobOpeningId);
-    if (rows.length !== 1 || !rows[0].active || rows[0].openingsRemaining <= 0 || validateFactionJobOpening(rows[0]).length) {
-      throw new Error('PLAYER_JOB_INTERVIEW_SALARY_ACCEPTANCE_OPENING_STALE');
+  const customRequest = application.selection.customProfessionRequest;
+  let cSelection: { jobOpeningIds: string[]; jobSkillIdByOpeningId: Record<string, string>; interviewerPreferenceText?: string };
+  let openingRows: Array<any>;
+  if (customRequest) {
+    const snapshot = createFactionAdmissionCustomProfessionSnapshotV1({
+      faction, applicant, request: customRequest, applicationId: application.applicationId,
+      professionDefinitions: resolveCurrentProfessionDefinitionCatalogV1(useWorldStore.getState().professionDefinitionLibrary),
+    });
+    const stored = application.selectedJobOptions.length === 1 ? application.selectedJobOptions[0] : null;
+    if (!stored || stored.jobOpeningId !== snapshot.jobOption.jobOpeningId || stored.title !== snapshot.jobOption.title
+      || stored.skillTier !== snapshot.jobOption.skillTier || JSON.stringify(stored.customProfession) !== JSON.stringify(snapshot.jobOption.customProfession)
+      || stored.eligibleSkills.length !== 1 || stored.eligibleSkills[0].skillId !== customRequest.skillId) {
+      throw new Error('PLAYER_JOB_INTERVIEW_SALARY_ACCEPTANCE_CUSTOM_PROFESSION_STALE');
     }
-    return rows[0];
-  }).sort((a, b) => a.id.localeCompare(b.id));
+    cSelection = {
+      jobOpeningIds: [snapshot.jobOption.jobOpeningId],
+      jobSkillIdByOpeningId: { [snapshot.jobOption.jobOpeningId]: customRequest.skillId },
+      ...(application.selection.interviewerPreferenceText !== undefined ? { interviewerPreferenceText: application.selection.interviewerPreferenceText } : {}),
+    };
+    openingRows = [snapshot.opening];
+  } else {
+    cSelection = {
+      jobOpeningIds: [...application.selection.jobOpeningIds],
+      jobSkillIdByOpeningId: { ...application.selection.jobSkillIdByOpeningId },
+      ...(application.selection.interviewerPreferenceText !== undefined
+        ? { interviewerPreferenceText: application.selection.interviewerPreferenceText } : {}),
+    };
+    const selectionValidation = validateFactionAdmissionCSelection(plan, cSelection);
+    if (!selectionValidation.ok) throw new Error('PLAYER_JOB_INTERVIEW_SALARY_ACCEPTANCE_C_SELECTION_STALE');
+    openingRows = application.selectedJobOptions.map(option => {
+      const rows = (faction.jobOpenings || []).filter(row => row.id === option.jobOpeningId);
+      if (rows.length !== 1 || !rows[0].active || rows[0].openingsRemaining <= 0 || validateFactionJobOpening(rows[0]).length) {
+        throw new Error('PLAYER_JOB_INTERVIEW_SALARY_ACCEPTANCE_OPENING_STALE');
+      }
+      return rows[0];
+    }).sort((a, b) => a.id.localeCompare(b.id));
+  }
   const sourceFingerprint = fingerprintPlayerJobInterviewSourceV1({
     applicationId: application.applicationId,
     factionId: faction.id,
@@ -120,6 +142,7 @@ function resolveAcceptedPlayerInterviewSalaryQuotesForApproval(
       interviewerPreferenceText: cSelection.interviewerPreferenceText || '',
     },
     selectedJobOptions: application.selectedJobOptions,
+    customProfessionRequest: customRequest || null,
     openings: openingRows,
     applicant: { characterId: applicant.characterId, name: applicant.name, lifeStatus: applicant.lifeStatus },
   });
@@ -154,6 +177,11 @@ function resolveAcceptedPlayerInterviewSalaryQuotesForApproval(
       || quote.score !== result.threshold.compositeScore
       || quote.baseAnnualSalary !== openingRows.find(row => row.id === quote.jobOpeningId)?.annualSalary)) {
     throw new Error('PLAYER_JOB_INTERVIEW_SALARY_ACCEPTANCE_JOB_BINDING_MISMATCH');
+  }
+  if (customRequest && (acceptance.quotes.length !== 1
+    || acceptance.quotes[0].minimumAnnualSalary < application.selectedJobOptions[0].customProfession!.minimumAnnualSalary
+    || acceptance.quotes[0].maximumAnnualSalary > application.selectedJobOptions[0].customProfession!.maximumAnnualSalary)) {
+    throw new Error('PLAYER_JOB_INTERVIEW_CUSTOM_PROFESSION_SALARY_OUTSIDE_REFERENCE_RANGE');
   }
   const fingerprintInput = {
     policyVersion: 'pre10-salary-acceptance-v1',
@@ -637,12 +665,32 @@ export async function approveFactionAdmissionDimension(input: {
           && row.status === 'active');
         if (membershipRows.length !== 1) throw new Error('FACTION_ADMISSION_MEMBERSHIP_READBACK_MISMATCH');
       } else {
-        const currentFaction = findFaction(useWorldStore.getState().countries || [], faction.id);
+        let currentFaction = findFaction(useWorldStore.getState().countries || [], faction.id);
         const acceptedSalaryQuotes = application.playerInterview
           ? resolveAcceptedPlayerInterviewSalaryQuotesForApproval(
               currentFaction, application, applicant, useWorldStore.getState().countries || [],
             )
           : [];
+        if (application.selection.customProfessionRequest) {
+          const snapshot = createFactionAdmissionCustomProfessionSnapshotV1({
+            faction: currentFaction, applicant, request: application.selection.customProfessionRequest,
+            applicationId: application.applicationId,
+            professionDefinitions: resolveCurrentProfessionDefinitionCatalogV1(useWorldStore.getState().professionDefinitionLibrary),
+          });
+          const stored = application.selectedJobOptions.length === 1 ? application.selectedJobOptions[0] : null;
+          if (!stored || stored.jobOpeningId !== snapshot.jobOption.jobOpeningId
+            || JSON.stringify(stored.customProfession) !== JSON.stringify(snapshot.jobOption.customProfession)) {
+            throw new Error('FACTION_ADMISSION_CUSTOM_PROFESSION_SNAPSHOT_STALE');
+          }
+          if ((currentFaction.jobOpenings || []).some(row => row.id === snapshot.opening.id)) throw new Error('FACTION_ADMISSION_CUSTOM_PROFESSION_OPENING_ALREADY_EXISTS');
+          const updatedCountries = mapWorldFactions(useWorldStore.getState().countries || [], row => row.id === currentFaction.id
+            ? { ...row, jobOpenings: [...(row.jobOpenings || []), snapshot.opening] }
+            : row);
+          await useWorldStore.getState()._internal_setCountries(updatedCountries);
+          currentFaction = findFaction(useWorldStore.getState().countries || [], currentFaction.id);
+          const readback = (currentFaction.jobOpenings || []).filter(row => row.id === snapshot.opening.id);
+          if (readback.length !== 1 || validateFactionJobOpening(readback[0]).length) throw new Error('FACTION_ADMISSION_CUSTOM_PROFESSION_OPENING_READBACK_MISMATCH');
+        }
         for (const job of application.selectedJobOptions) {
           const opening = (currentFaction.jobOpenings || []).find(row => row.id === job.jobOpeningId);
           if (!opening || !opening.active || opening.openingsRemaining <= 0
@@ -656,7 +704,9 @@ export async function approveFactionAdmissionDimension(input: {
           if (application.playerInterview && !acceptedSalaryQuote) {
             throw new Error('FACTION_ADMISSION_INTERVIEW_SALARY_QUOTE_MISSING');
           }
-          const skillId = application.selection.jobSkillIdByOpeningId[job.jobOpeningId];
+          const skillId = application.selection.customProfessionRequest && job.customProfession
+            ? application.selection.customProfessionRequest.skillId
+            : application.selection.jobSkillIdByOpeningId[job.jobOpeningId];
           const skill = (applicant.skills || []).find(row => {
             // Profession category/subcategory are additive runtime metadata on
             // Skill rows; the protected base Skill interface intentionally stays generic.
