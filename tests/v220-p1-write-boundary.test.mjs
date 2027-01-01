@@ -147,7 +147,7 @@ assert.match(transactionBoundary, /export function canStartAuthoritativeTransact
 
 // Release identity must match the package and app-visible version.
 assert.equal(version.trim(), packageJson.version);
-assert.match(appVersion, new RegExp(`APP_VERSION = '${packageJson.version.replaceAll('.', '\\.')}'`),
+assert.ok(appVersion.includes(`APP_VERSION = '${packageJson.version}'`),
   'The in-app displayed version must not lag behind the package/release version');
 
 console.log('V20.20 P1 authoritative character/inventory/world-initialization write-boundary tests passed');

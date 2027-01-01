@@ -152,3 +152,9 @@ The following is the canonical unit ownership map and must match Section D of `P
 - This checkpoint records the state before the subsequent documentation-only commits in this audit turn. Always query the GitHub API again on resumption; never use this embedded SHA or timestamp as a live fact.
 
 | CROSS-STAGE-004 | Release metadata | VERSION and APP_VERSION remained at 20.73.72.1 while package.json declared 20.73.72+4 | The app-visible release identity, VERSION file and package version must match exactly | VERSION, domain/version.ts, package.json, V220 release-identity test | FIXED — V571 aligns VERSION and APP_VERSION to the immutable package.json release version 20.73.72+4; package.json is unchanged. |
+
+
+## 2027-01-01 release verification follow-up
+
+- PRE-FIX-REL-01 corrects a false-negative release-version assertion in `tests/v220-p1-write-boundary.test.mjs`: literal `+` in semver had been interpreted as a regex quantifier. The application and package versions matched; the test expression did not.
+- Previous CI run `53057792567`: typecheck and production build passed; aggregate tests stopped at this harness assertion, so later dedicated U03/dual-mode/browser jobs were skipped. Rerun full pipeline after this harness-only fix. No release acceptance is implied.
