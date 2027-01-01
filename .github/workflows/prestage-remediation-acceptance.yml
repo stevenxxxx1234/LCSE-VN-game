@@ -115,6 +115,7 @@ jobs:
           node tests/browser/prestage-turn-recovery.mjs 2>&1 | tee test-results/prestage-turn-recovery.log
           node tests/browser/prestage-production-build-smoke.mjs 2>&1 | tee test-results/prestage-production-build-smoke.log
           node tests/browser/prestage-faction-technique-catalog-e2e.mjs 2>&1 | tee test-results/prestage-faction-technique-catalog-e2e.log
+          node tests/browser/prestage-custom-profession-admission-e2e.mjs 2>&1 | tee test-results/prestage-custom-profession-admission-e2e.log
 
       - name: Upload browser diagnostics and test evidence
         if: always()
