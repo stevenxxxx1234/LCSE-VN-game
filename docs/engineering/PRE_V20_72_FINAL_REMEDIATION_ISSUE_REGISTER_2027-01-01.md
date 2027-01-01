@@ -429,3 +429,10 @@ The following is the canonical unit ownership map and must match Section D of `P
 - On relevant remediation code/test pushes it independently runs typecheck, production build, V241 initial payload, V432 unified admission/C interview gate, V586/V587 custom-profession contracts, and the real opening/story/FactionScreen migration browser E2E on Ubuntu Chromium.
 - This supplements, and does not replace, the full `npm test`, all other browser suites, Windows 2022 compatibility, protected-system audit or release artifact verification.
 - Workflow commit: `6aa1039aca60243bd99595d13af966e9b21552af367281b85b729e0c1a5f4db3`. The workflow itself is configured to run on its own path change, providing an immediate current-branch validation.
+
+
+## Fast preflight checkout correction (2027-01-01)
+
+- First fast-preflight run `53163103660` failed before any test: `actions/checkout@v4` initialized a SHA-1 repository and could not fetch the repository's 64-character SHA-256 commit ref (`fatal: couldn't find remote ref`).
+- Main and Windows acceptance workflows already use the repository's required `git init --object-format=sha256` + authenticated exact-`GITHUB_SHA` fetch. Replaced the fast workflow's generic checkout with that established SHA-256-aware checkout pattern.
+- Workflow commit: `872be571bc8a127eb8ca53db75c6e7627ed78d224bf2f1e313a7fca5c0eaf909`. Fresh fast preflight is required; the failed run did not execute any checks.
