@@ -385,7 +385,8 @@
     "test:v585-profession-ai-multi-template": "node tests/prepare-test-build.mjs && tsc --target ES2022 --module commonjs --moduleResolution node --lib ES2022,DOM --strict --skipLibCheck --rootDir . --outDir .test-build domain/professionDefinitionCatalog.ts domain/professionDefinitionAiProposalRules.ts && node tests/v585-profession-ai-multi-template.test.mjs && node tests/v585-profession-ai-multi-template-ui.test.mjs",
     "test:v586-custom-profession-request-validation": "node tests/prepare-test-build.mjs && tsc --target ES2022 --module commonjs --moduleResolution node --lib ES2022,DOM --strict --skipLibCheck --rootDir . --outDir .test-build domain/professionDefinitionCatalog.ts domain/factionAdmissionRules.ts && node tests/v586-custom-profession-request-validation.test.mjs",
     "test:v587-custom-profession-flow-contract": "node tests/v587-custom-profession-flow-contract.test.mjs",
-    "test:browser:prestage-custom-profession-admission": "node tests/browser/prestage-custom-profession-admission-e2e.mjs"
+    "test:browser:prestage-custom-profession-admission": "node tests/browser/prestage-custom-profession-admission-e2e.mjs",
+    "test:browser:prestage-profession-definition-library": "node tests/browser/prestage-profession-definition-library-e2e.mjs"
   },
   "dependencies": {
     "@google/genai": "^1.16.0",
