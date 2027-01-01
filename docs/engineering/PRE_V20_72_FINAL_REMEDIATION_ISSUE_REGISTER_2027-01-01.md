@@ -205,3 +205,9 @@ The following is the canonical unit ownership map and must match Section D of `P
 - Root cause: `ensureInsightTechniqueBook` passed a runtime `AbilityRecord` to `resolveAndValidateTechniqueDefinitionReference`, which is the strict full-snapshot validator for canonical book snapshots. Runtime ability records intentionally have a different effect projection and normalize optional metadata differently; the repository already provides `resolveAndValidateTechniqueAbilityReference` for this exact boundary.
 - V574 switches the resolver for the runtime AbilityRecord to the narrow ability-reference validator, then still builds the issued book from the exact canonical library definition/version via `buildTechniqueDefinitionBook`. Book snapshots continue using the strict full-snapshot validator.
 - Added a V552 source regression assertion. No change to progression values, skill eligibility, book ownership, dual-mode behavior or scene progression.
+
+
+## 2027-01-01 V573 exact-definition lookup correction
+
+- Follow-up review found the first V573 service draft used `resolveAndValidateTechniqueDefinitionReference` with only `{definitionId, definitionVersion}`. That validator intentionally requires a full book snapshot, so an ID-only lookup would reject a valid canonical definition. The grant service now resolves exactly one matching library row by ID/version and runs `validateTechniqueDefinitionRecord` plus active-status checks both before and inside the authoritative mutation. The final learned AbilityRecord still uses `resolveAndValidateTechniqueAbilityReference`.
+- This keeps the exact-version and no-stale-write guarantees without misusing the full snapshot validator.

@@ -1281,8 +1281,11 @@ export async function grantInitialTechniqueFromLibrary(
   const worldTimeHours = useGameStore.getState().gameTimeInHours;
   if (worldTimeHours !== 0) throw new Error('INITIAL_TECHNIQUE_GRANT_WINDOW_CLOSED');
   const rows = useWorldStore.getState().techniqueLibrary || [];
-  const definition = resolveAndValidateTechniqueDefinitionReference(rows, { definitionId, definitionVersion });
-  if (!definition || definition.status !== 'active' || !isTechniqueProgressionCategory(definition.category)) {
+  const definitionMatches = rows.filter(row => row.definitionId === definitionId && row.definitionVersion === definitionVersion);
+  if (definitionMatches.length !== 1) throw new Error('INITIAL_TECHNIQUE_DEFINITION_NOT_FOUND_OR_AMBIGUOUS');
+  const definition = definitionMatches[0];
+  const definitionErrors = validateTechniqueDefinitionRecord(definition);
+  if (definitionErrors.length || definition.status !== 'active' || !isTechniqueProgressionCategory(definition.category)) {
     throw new Error('INITIAL_TECHNIQUE_DEFINITION_NOT_ACTIVE_OR_UNSUPPORTED');
   }
   const grantId = initialTechniqueGrantIdentity(character.characterId, definition.definitionId, definition.definitionVersion);
@@ -1299,11 +1302,11 @@ export async function grantInitialTechniqueFromLibrary(
       if (current.lifeStatus === 'deceased') throw new Error('DECEASED_CHARACTER_CANNOT_RECEIVE_INITIAL_TECHNIQUE');
       const now = useGameStore.getState().gameTimeInHours;
       if (now !== 0) throw new Error('INITIAL_TECHNIQUE_GRANT_WINDOW_CLOSED');
-      const currentDefinition = resolveAndValidateTechniqueDefinitionReference(
-        useWorldStore.getState().techniqueLibrary || [], definition,
-      );
-      if (!currentDefinition || currentDefinition.status !== 'active'
-        || currentDefinition.definitionId !== definitionId || currentDefinition.definitionVersion !== definitionVersion) {
+      const currentMatches = (useWorldStore.getState().techniqueLibrary || []).filter(row =>
+        row.definitionId === definitionId && row.definitionVersion === definitionVersion);
+      if (currentMatches.length !== 1) throw new Error('INITIAL_TECHNIQUE_DEFINITION_VERSION_CONFLICT');
+      const currentDefinition = currentMatches[0];
+      if (validateTechniqueDefinitionRecord(currentDefinition).length || currentDefinition.status !== 'active') {
         throw new Error('INITIAL_TECHNIQUE_DEFINITION_VERSION_CONFLICT');
       }
       const currentSkills = normalizedSkills(current);
