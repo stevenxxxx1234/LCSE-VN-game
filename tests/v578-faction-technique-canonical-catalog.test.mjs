@@ -39,7 +39,7 @@ assert.equal(second.definitionsToCreate.length, 0);
 
 // Legacy technique rows stored inside learningOffers are split once and linked to the same canonical library.
 const legacyTechnique = structuredClone(originalOffers[0]);
-const legacyCourse = { ...structuredClone(originalOffers[0]), id: 'legacy-course-pre04-01', abilityId: 'ability_legacy_course_pre04', category: 'life_profession', subCategory: '制造与工艺', name: '传统工艺课程' };
+const legacyCourse = academy.createDefaultFactionLearningOffers({ idPrefix: factionId, organizationType: 'sect', factionName: '青云宗', factionDescription: '以修行为核心的传承组织。' })[0];
 const legacy = rules.canonicalizeFactionTechniqueCatalogs([{ ...country, factions: [{ ...country.factions[0], learningOffers: [legacyTechnique, legacyCourse], techniqueOffers: [], libraryOffers: [] }] }], [], 0);
 assert.equal(legacy.countries[0].factions[0].learningOffers.length, 1);
 assert.equal(legacy.countries[0].factions[0].learningOffers[0].id, legacyCourse.id);
