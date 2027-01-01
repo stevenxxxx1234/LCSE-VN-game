@@ -272,23 +272,27 @@ try {
   }, factionSeed);
   assert.ok(candidateDefinition, 'a canonical technique definition from the other faction must be selectable');
   await page.getByRole('button', { name: '从统一功法库添加', exact: true }).click();
-  await page.getByPlaceholder('搜索名称、类别、说明或定义 ID').last().fill(candidateDefinition.name);
-  const candidateText = page.getByText(candidateDefinition.name, { exact: true }).last();
+  const techniquePicker = page.locator('div.fixed.inset-0').filter({ hasText: '统一功法库' }).last();
+  const pickerSearch = techniquePicker.getByPlaceholder('搜索名称、类别、说明或定义 ID');
+  await pickerSearch.fill(candidateDefinition.name);
+  const candidateText = techniquePicker.getByText(candidateDefinition.name, { exact: true }).last();
   await candidateText.waitFor({ state: 'visible', timeout: 15_000 });
-  const targetProbe = await candidateText.evaluate(element => {
-    const button = element.closest('button');
-    return { tagName: element.tagName, text: element.textContent || '',
-      closestButton: button ? { text: button.textContent || '', className: button.className, disabled: button.disabled } : null };
-  });
-  assert.ok(targetProbe.closestButton && !targetProbe.closestButton.disabled,
-    'the canonical definition result must be an enabled row button');
-  await candidateText.click();
+  const candidateRowButton = candidateText.locator('xpath=ancestor::button[1]');
+  const targetProbe = await candidateRowButton.evaluate(button => ({
+    text: button.textContent || '', className: button.className, disabled: button.disabled,
+    matchesDisabled: button.matches(':disabled'), pointerEvents: getComputedStyle(button).pointerEvents,
+    parentPointerEvents: getComputedStyle(button.parentElement).pointerEvents,
+  }));
+  assert.equal(targetProbe.disabled, false, 'the canonical definition row must be enabled');
+  assert.equal(targetProbe.matchesDisabled, false, 'the canonical definition row must not inherit disabled fieldset state');
+  assert.equal(targetProbe.pointerEvents, 'auto', 'the canonical definition row must receive pointer events');
+  await candidateRowButton.click();
   try {
     await page.waitForFunction(name => [...document.querySelectorAll('button')].some(button =>
       button.textContent?.includes(name) && button.className.includes('border-indigo-400')), candidateDefinition.name, { timeout: 15_000 });
   } catch (error) {
-    const state = await page.evaluate(() => ({ errorText: (document.body?.innerText || '').slice(-3000),
-      selectedButtons: [...document.querySelectorAll('button')].filter(button => button.className.includes('border-indigo-400'))
+    const state = await techniquePicker.evaluate(root => ({ text: root.innerText.slice(0, 2500),
+      selectedButtons: [...root.querySelectorAll('button')].filter(button => button.className.includes('border-indigo-400'))
         .map(button => ({ text: button.textContent, className: button.className })) }));
     throw new Error('Technique picker row did not become selected after the game turn became idle: ' + JSON.stringify({ targetProbe, state, error: String(error) }));
   }
