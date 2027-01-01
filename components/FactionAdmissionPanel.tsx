@@ -72,7 +72,7 @@ export function FactionAdmissionPanel({ factionId, applicantCharacterId: request
 
   const professionLibrary = useWorldStore(state => state.professionDefinitionLibrary);
   const professionDefinitions = useMemo(() => resolveCurrentProfessionDefinitionCatalogV1(professionLibrary), [professionLibrary]);
-  const customProfessionReferences = useMemo(() => professionDefinitions.filter(row => row.lifecycle === 'active' && row.salaryPolicy.kind === 'fixed-range'), [professionDefinitions]);
+  const customProfessionReferences = useMemo(() => professionDefinitions.filter(row => row.lifecycle === 'active' && row.uniquenessPolicy?.scope === 'repeatable' && row.salaryPolicy.kind === 'fixed-range'), [professionDefinitions]);
   const applicant = useMemo(() => useCharacterStore.getState().getAllCharacters().find(row => row.characterId === applicantCharacterId) || null, [applicantCharacterId]);
   const isPlayerApplicant = !!applicantCharacterId && resolveCurrentApplicantCharacterId() === applicantCharacterId;
   const selectedCustomProfessionReference = customProfessionReferences.find(row => row.id === customProfessionReferenceId) || null;
@@ -100,6 +100,8 @@ export function FactionAdmissionPanel({ factionId, applicantCharacterId: request
     FACTION_ADMISSION_CUSTOM_PROFESSION_REFERENCE_INVALID: '请重新选择有效的薪资参考定义和技能。',
     FACTION_ADMISSION_CUSTOM_PROFESSION_REFERENCE_STALE: '薪资参考定义已变化或未激活，请重新选择。',
     FACTION_ADMISSION_CUSTOM_PROFESSION_SALARY_RANGE_REQUIRED: '参考职业必须配置已审核的固定薪资范围。',
+    FACTION_ADMISSION_CUSTOM_PROFESSION_UNIQUE_REFERENCE_NOT_ALLOWED: '唯一职业定义不能作为自拟岗位的通用薪资模板。',
+    FACTION_ADMISSION_CUSTOM_PROFESSION_UNIQUE_TITLE_CONFLICT: '自拟职业名称与受唯一性约束的职业定义冲突。',
     FACTION_ADMISSION_CUSTOM_PROFESSION_SKILL_EVIDENCE_REQUIRED: '主角必须选择与参考职业技能树匹配的已有技能。',
     FACTION_ADMISSION_CUSTOM_PROFESSION_SALARY_RANGE_TOO_NARROW: '参考薪资范围过窄，无法容纳现有面试薪资调整区间。',
     FACTION_ADMISSION_CUSTOM_PROFESSION_CONTENT_FORBIDDEN: '申请文本包含禁止内容，已阻止提交。',
@@ -352,7 +354,7 @@ export function FactionAdmissionPanel({ factionId, applicantCharacterId: request
             </select>
           </label>
           {selectedCustomProfessionReference?.salaryPolicy.kind === 'fixed-range' && <p className="text-amber-300">参考薪资范围：{selectedCustomProfessionReference.salaryPolicy.minimumAnnualSalary}–{selectedCustomProfessionReference.salaryPolicy.maximumAnnualSalary} {selectedCustomProfessionReference.salaryPolicy.currencyId}；面试报价的 ±20% 调整区间必须完整落在该范围内。</p>}
-          {customProfessionEnabled && !customProfessionReferences.length && <p className="text-amber-300">当前没有已激活且固定薪资范围的职业定义。请先在职业定义库完成规则验证与激活，再使用破格职业申请。</p>}
+          {customProfessionEnabled && !customProfessionReferences.length && <p className="text-amber-300">当前没有已激活、可重复且固定薪资范围的职业定义。请先在职业定义库完成规则验证与激活，再使用破格职业申请。</p>}
           {customProfessionEnabled && selectedCustomProfessionReference && !customProfessionSkillOptions.length && <p className="text-amber-300">当前主角没有与该参考职业技能树匹配的已有技能，无法提交该自拟职业。</p>}
           {customProfessionEnabled && !customProfessionReady && <p className="text-red-300">{customProfessionValidationMessage}</p>}
         </div>}

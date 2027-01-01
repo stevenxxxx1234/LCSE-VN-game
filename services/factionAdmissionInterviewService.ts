@@ -84,7 +84,7 @@ function resolvePlayerInterviewSource(factionId: string, applicationId: string):
   if (customRequest) {
     const snapshot = createFactionAdmissionCustomProfessionSnapshotV1({
       faction, applicant, request: customRequest, applicationId: application.applicationId,
-      professionDefinitions: resolveCurrentProfessionDefinitionCatalogV1(useWorldStore.getState().professionDefinitionLibrary),
+      professionDefinitions: resolveCurrentProfessionDefinitionCatalogV1(useWorldStore.getState().professionDefinitionLibrary, { includeRetired: true }),
     });
     const stored = application.selectedJobOptions.length === 1 ? application.selectedJobOptions[0] : null;
     if (!stored || stored.jobOpeningId !== snapshot.jobOption.jobOpeningId || stored.title !== snapshot.jobOption.title

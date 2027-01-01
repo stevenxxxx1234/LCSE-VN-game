@@ -117,7 +117,7 @@ export function FactionAdmissionInterviewPanel({ factionId, applicantCharacterId
   const savedStrategy = activeRoundNumber === 1 ? interview?.strategy
     : roundProgress?.roundStrategies?.find(row => row.round === activeRoundNumber);
   const professionLibrary = useWorldStore(state => state.professionDefinitionLibrary);
-  const professionDefinitions = useMemo(() => resolveCurrentProfessionDefinitionCatalogV1(professionLibrary), [professionLibrary]);
+  const professionDefinitions = useMemo(() => resolveCurrentProfessionDefinitionCatalogV1(professionLibrary, { includeRetired: true }), [professionLibrary]);
   const salaryOpenings = useMemo(() => {
     const factions = allWorldFactions(countries || []).filter(row => row.id === factionId);
     if (factions.length !== 1 || !application.selectedJobOptions.length) return [];

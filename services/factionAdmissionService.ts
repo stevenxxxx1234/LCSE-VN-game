@@ -56,7 +56,7 @@ function buildCustomProfessionApplicationJobOption(input: {
   request: NonNullable<FactionAdmissionSelection['customProfessionRequest']>;
   applicationId: string;
 }): FactionAdmissionJobOption {
-  const professionDefinitions = resolveCurrentProfessionDefinitionCatalogV1(useWorldStore.getState().professionDefinitionLibrary);
+  const professionDefinitions = resolveCurrentProfessionDefinitionCatalogV1(useWorldStore.getState().professionDefinitionLibrary, { includeRetired: true });
   return createFactionAdmissionCustomProfessionSnapshotV1({ ...input, professionDefinitions }).jobOption;
 }
 

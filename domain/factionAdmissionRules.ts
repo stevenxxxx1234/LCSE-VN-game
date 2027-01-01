@@ -341,6 +341,11 @@ export function validateFactionCustomProfessionRequestV1(
     || professionDefinition.definitionVersion !== request.referenceProfessionDefinitionVersion) {
     return { ok: false, errors: ['FACTION_ADMISSION_CUSTOM_PROFESSION_REFERENCE_STALE'] };
   }
+  if (professionDefinition.uniquenessPolicy?.scope !== 'repeatable') return { ok: false, errors: ['FACTION_ADMISSION_CUSTOM_PROFESSION_UNIQUE_REFERENCE_NOT_ALLOWED'] };
+  const normalizedRequestedTitle = request.professionName.normalize('NFKC').trim().replace(/\s+/gu, '').toLocaleLowerCase();
+  const uniqueTitleConflict = professionDefinitions.some(row => row.uniquenessPolicy?.scope !== 'repeatable'
+    && row.displayName.normalize('NFKC').trim().replace(/\s+/gu, '').toLocaleLowerCase() === normalizedRequestedTitle);
+  if (uniqueTitleConflict) return { ok: false, errors: ['FACTION_ADMISSION_CUSTOM_PROFESSION_UNIQUE_TITLE_CONFLICT'] };
   const policy = professionDefinition.salaryPolicy;
   if (policy.kind !== 'fixed-range' || !Number.isFinite(policy.minimumAnnualSalary)
     || !Number.isFinite(policy.referenceAnnualSalary) || !Number.isFinite(policy.maximumAnnualSalary)
