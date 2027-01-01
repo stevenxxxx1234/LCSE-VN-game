@@ -200,13 +200,33 @@ try {
   assert.notEqual(ability.effectProfile.cultivationGrowthBonusBps, 999999,
     'AI numeric effect payload must never survive canonical bootstrap');
 
-  const professionLibraryBaseline = await page.evaluate(async () => {
+  const professionLibraryProbe = await page.evaluate(async () => {
     const [{ useWorldStore }, { resolveCurrentProfessionDefinitionCatalogV1 }] = await Promise.all([
       import('/stores/useWorldStore.ts'),
       import('/domain/professionDefinitionLibrary.ts'),
     ]);
-    return resolveCurrentProfessionDefinitionCatalogV1(useWorldStore.getState().professionDefinitionLibrary, { includeRetired: true }).length;
+    const state = useWorldStore.getState();
+    const library = state.professionDefinitionLibrary;
+    try {
+      const catalog = resolveCurrentProfessionDefinitionCatalogV1(library, { includeRetired: true });
+      return {
+        hasLibrary: Boolean(library),
+        libraryType: typeof library,
+        hasRecords: Array.isArray(library?.records),
+        recordCount: Array.isArray(library?.records) ? library.records.length : null,
+        catalogIsArray: Array.isArray(catalog),
+        catalogCount: Array.isArray(catalog) ? catalog.length : null,
+        libraryKeys: library && typeof library === 'object' ? Object.keys(library) : [],
+      };
+    } catch (error) {
+      return { hasLibrary: Boolean(library), libraryType: typeof library, hasRecords: Array.isArray(library?.records),
+        recordCount: Array.isArray(library?.records) ? library.records.length : null,
+        error: error instanceof Error ? error.message : String(error) };
+    }
   });
+  assert.equal(professionLibraryProbe.catalogIsArray, true,
+    'opening-world profession library must expose a valid catalog array: ' + JSON.stringify(professionLibraryProbe));
+  const professionLibraryBaseline = professionLibraryProbe.catalogCount;
   await page.evaluate(async () => {
     const fixture = await import('/tests/browser/mount-profession-definition-library.tsx');
     fixture.mountProfessionDefinitionLibraryPanel();
