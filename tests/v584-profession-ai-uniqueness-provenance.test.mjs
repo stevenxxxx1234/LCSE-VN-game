@@ -21,6 +21,7 @@ assert.throws(()=>rules.buildProfessionDefinitionAiProposalsV1({templates:[uniqu
 assert.throws(()=>rules.buildProfessionDefinitionAiProposalsV1({templates:[reference],suggestions:[{index:0,displayName:'情爱参考模板复制',description:'仅用于受控人工审核的职业范例说明。'}],proposalIds:['profession.ai.v584.reference'],existingDefinitions:[life,female,reference]}),/PROFESSION_AI_REFERENCE_TEMPLATE_REQUIRES_HUMAN_REVIEW/u);
 const panel=readFileSync(new URL('../components/ProfessionDefinitionLibraryPanel.tsx',import.meta.url),'utf8');
 assert.ok(panel.includes("source.uniquenessPolicy.scope !== 'repeatable'"));
+assert.ok(panel.includes("source.lifecycle !== 'template' && source.lifecycle !== 'proposed'"));
 assert.ok(panel.includes('PROFESSION_UNIQUENESS_TEMPLATE_REQUIRES_HUMAN_REVIEW'));
 assert.ok(panel.includes("sourceId: source.id"));
 assert.ok(panel.includes("sourceId: template.id"));

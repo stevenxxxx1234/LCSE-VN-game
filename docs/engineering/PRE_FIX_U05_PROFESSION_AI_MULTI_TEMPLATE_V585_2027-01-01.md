@@ -7,3 +7,8 @@
 - Non-repeatable uniqueness templates are excluded from auto-cloning under V584; no world-unique or protagonist-only rule is weakened. Active/retired definitions are not offered as clone sources.
 - Proposal import records every source template ID/version/lifecycle and rejects the entire batch if any source changed since generation. AI proposals remain preview-only until explicit import as proposed candidates; they are not activated or written as world rules.
 - Added V585 builder and UI regression tests. Full browser/provider-mock interaction acceptance remains pending.
+
+
+### V585 follow-up
+
+- The template selector now includes only `template` and `proposed` lifecycle records; active/retired definitions cannot accidentally enter the clone path. The editor's “以此为模板” action is disabled for active definitions. Manual clone helper also rejects active/retired source records.
