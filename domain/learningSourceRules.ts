@@ -1,5 +1,5 @@
 /** Canonical provenance shared by every way a character learns an ability. */
-export type LearningSourceKind = 'book' | 'faction_course' | 'faction_technique' | 'mentor' | 'enlightenment' | 'ruin' | 'trade';
+export type LearningSourceKind = 'book' | 'faction_course' | 'faction_technique' | 'initial_grant' | 'mentor' | 'enlightenment' | 'ruin' | 'trade';
 
 export interface LearningSourceRecord {
   id: string;
@@ -10,7 +10,7 @@ export interface LearningSourceRecord {
   organizationId?: string;
 }
 
-const ALLOWED_KINDS = new Set<LearningSourceKind>(['book', 'faction_course', 'faction_technique', 'mentor', 'enlightenment', 'ruin', 'trade']);
+const ALLOWED_KINDS = new Set<LearningSourceKind>(['book', 'faction_course', 'faction_technique', 'initial_grant', 'mentor', 'enlightenment', 'ruin', 'trade']);
 
 export function createLearningSourceRecord(input: Omit<LearningSourceRecord, 'id'> & { id?: string }): LearningSourceRecord {
   if (!ALLOWED_KINDS.has(input.kind)) throw new Error('未知学习来源类型。');

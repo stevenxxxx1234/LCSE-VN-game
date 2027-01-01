@@ -1225,6 +1225,129 @@ function assertBoundProfessionBookStudyReceipt(input: {
   if (!receipt) throw new Error('PROFESSION_BOOK_STUDY_RECEIPT_FINAL_READBACK_MISSING');
 }
 
+
+function initialTechniqueGrantIdentity(characterId: string, definitionId: string, definitionVersion: number): string {
+  const source = characterId + '|' + definitionId + '@' + definitionVersion;
+  let hash = 14695981039346656037n;
+  for (let index = 0; index < source.length; index += 1) {
+    hash ^= BigInt(source.charCodeAt(index));
+    hash = (hash * 1099511628211n) & 0xffffffffffffffffn;
+  }
+  return 'initial-technique-grant:' + hash.toString(16).padStart(16, '0');
+}
+
+function buildInitialTechniqueGrantAbility(
+  character: Character, definition: TechniqueDefinitionRecord, worldTimeHours: number, grantId: string,
+): AbilityRecord {
+  const book = buildTechniqueDefinitionBook({
+    definition, bookInstanceId: 'initial-technique-grant-book:' + grantId.slice(-16), price: 0,
+  });
+  const candidate = toAbilityRecord({
+    book, definition: resolveBookAbility(book), gameTimeInHours: worldTimeHours,
+    capabilityContext: buildTechniqueCapabilityContext(character),
+  });
+  const learningSource = createLearningSourceRecord({
+    kind: 'initial_grant', sourceId: grantId, acquiredAtHours: worldTimeHours,
+  });
+  return {
+    ...candidate,
+    source: '初始',
+    sourceBookIds: [],
+    learningSources: appendLearningSource([], learningSource),
+    learnedAtHours: worldTimeHours,
+    tier: 1,
+    proficiency: 0,
+    masteryRealm: 1,
+    progressionModelVersion: 2,
+    potentialTier: definition.potentialTier,
+    creditedUseCount: 0,
+    uses: 0,
+    slotIndex: null,
+    lastUsedAtHours: undefined,
+  };
+}
+
+/**
+ * Assign one exact active library definition as a character's opening technique.
+ * This is a setup-only grant (world time must still be zero), not a substitute
+ * for book study, insight, faction courses or normal acquisition during play.
+ */
+export async function grantInitialTechniqueFromLibrary(
+  characterIdentifier: string, definitionId: string, definitionVersion: number,
+): Promise<AbilityRecord> {
+  const character = findCharacter(characterIdentifier);
+  if (!character.characterId) throw new Error('INITIAL_TECHNIQUE_CHARACTER_ID_REQUIRED');
+  if (character.lifeStatus === 'deceased') throw new Error('DECEASED_CHARACTER_CANNOT_RECEIVE_INITIAL_TECHNIQUE');
+  const worldTimeHours = useGameStore.getState().gameTimeInHours;
+  if (worldTimeHours !== 0) throw new Error('INITIAL_TECHNIQUE_GRANT_WINDOW_CLOSED');
+  const rows = useWorldStore.getState().techniqueLibrary || [];
+  const definition = resolveAndValidateTechniqueDefinitionReference(rows, { definitionId, definitionVersion });
+  if (!definition || definition.status !== 'active' || !isTechniqueProgressionCategory(definition.category)) {
+    throw new Error('INITIAL_TECHNIQUE_DEFINITION_NOT_ACTIVE_OR_UNSUPPORTED');
+  }
+  const grantId = initialTechniqueGrantIdentity(character.characterId, definition.definitionId, definition.definitionVersion);
+  const commandResult = await runAbilityCommand({
+    commandType: 'ability.skill.learn',
+    actorId: character.characterId,
+    targetId: character.characterId,
+    origin: 'ability:initial-technique-grant',
+    commandId: grantId,
+    parameters: { characterId: character.characterId, definitionId: definition.definitionId,
+      definitionVersion: definition.definitionVersion, acquisition: 'initial_grant' },
+    mutate: () => {
+      const current = findCharacter(character.characterId!);
+      if (current.lifeStatus === 'deceased') throw new Error('DECEASED_CHARACTER_CANNOT_RECEIVE_INITIAL_TECHNIQUE');
+      const now = useGameStore.getState().gameTimeInHours;
+      if (now !== 0) throw new Error('INITIAL_TECHNIQUE_GRANT_WINDOW_CLOSED');
+      const currentDefinition = resolveAndValidateTechniqueDefinitionReference(
+        useWorldStore.getState().techniqueLibrary || [], definition,
+      );
+      if (!currentDefinition || currentDefinition.status !== 'active'
+        || currentDefinition.definitionId !== definitionId || currentDefinition.definitionVersion !== definitionVersion) {
+        throw new Error('INITIAL_TECHNIQUE_DEFINITION_VERSION_CONFLICT');
+      }
+      const currentSkills = normalizedSkills(current);
+      const existing = currentSkills.find(skill => skill.definitionId === definitionId
+        && skill.definitionVersion === definitionVersion);
+      if (existing) {
+        const priorGrant = existing.learningSources?.find(source =>
+          source.kind === 'initial_grant' && source.sourceId === grantId);
+        if (priorGrant) return existing;
+        throw new Error('INITIAL_TECHNIQUE_ALREADY_KNOWN_WITHOUT_GRANT_PROVENANCE');
+      }
+      if (currentSkills.some(skill => skill.id === definitionId)) {
+        throw new Error('INITIAL_TECHNIQUE_ABILITY_ID_CONFLICT');
+      }
+      const ability = buildInitialTechniqueGrantAbility(current, currentDefinition, now, grantId);
+      assertDualCultivationAccess(current, ability);
+      const validation = validateAbilityLearning(
+        ability, buildAbilityLearningContext(current, currentSkills,
+          current.characterId !== useCharacterStore.getState().protagonistId),
+      );
+      if (!validation.ok) throw new Error(validation.error || 'INITIAL_TECHNIQUE_LEARNING_REQUIREMENTS_NOT_MET');
+      updateCharacterSkills(current.characterId!, [...currentSkills, ability]);
+      const readback = findCharacter(current.characterId!);
+      const learned = normalizedSkills(readback).find(skill => skill.id === ability.id);
+      const source = learned?.learningSources?.find(row => row.kind === 'initial_grant' && row.sourceId === grantId);
+      if (!learned || !source || learned.source !== '初始' || learned.sourceBookIds.length !== 0
+        || learned.definitionId !== definitionId || learned.definitionVersion !== definitionVersion) {
+        throw new Error('INITIAL_TECHNIQUE_GRANT_READBACK_MISMATCH');
+      }
+      resolveAndValidateTechniqueAbilityReference(useWorldStore.getState().techniqueLibrary || [], learned);
+      return learned;
+    },
+  });
+  const finalCharacter = findCharacter(character.characterId);
+  const finalAbility = normalizedSkills(finalCharacter).find(skill => skill.id === commandResult.id);
+  const finalSource = finalAbility?.learningSources?.find(row =>
+    row.kind === 'initial_grant' && row.sourceId === grantId);
+  if (!finalAbility || !finalSource || finalAbility.definitionId !== definitionId
+    || finalAbility.definitionVersion !== definitionVersion) {
+    throw new Error('INITIAL_TECHNIQUE_GRANT_POST_COMMAND_READBACK_MISMATCH');
+  }
+  return finalAbility;
+}
+
 export async function studyAbilityBook(characterIdentifier: string, bookId: string): Promise<AbilityRecord> {
   const character = findCharacter(characterIdentifier);
   const book = assertOwnedBook(bookId, character.characterId!);
