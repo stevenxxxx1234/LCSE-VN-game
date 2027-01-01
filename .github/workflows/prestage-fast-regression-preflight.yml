@@ -1,0 +1,66 @@
+name: PRE-stage fast remediation preflight
+
+on:
+  push:
+    branches:
+      - audit/pre-v20.72-final-remediation-20270101
+    paths:
+      - 'domain/initialGamePayload.ts'
+      - 'services/factionAdmissionService.ts'
+      - 'components/FactionScreen.tsx'
+      - 'tests/v241-regression.test.mjs'
+      - 'tests/v432-faction-admission-submission.test.mjs'
+      - 'tests/v586-custom-profession-request-validation.test.mjs'
+      - 'tests/v587-custom-profession-flow-contract.test.mjs'
+      - 'tests/browser/prestage-story-playable-e2e.mjs'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/prestage-fast-regression-preflight.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: prestage-fast-preflight-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  focused-preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout remediation branch
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install application dependencies
+        run: npm install --no-save --no-audit --no-fund
+
+      - name: TypeScript check
+        run: npm run typecheck
+
+      - name: Production build
+        run: npm run build
+
+      - name: Focused V241, V432, V586 and V587 regressions
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm run test:v241-regression
+          npm run test:v432-faction-admission-submission
+          npm run test:v586-custom-profession-request-validation
+          npm run test:v587-custom-profession-flow-contract
+
+      - name: Install Playwright Chromium
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@1.55.0
+          npx playwright install --with-deps chromium
+
+      - name: Real opening/story/faction migration E2E
+        run: node tests/browser/prestage-story-playable-e2e.mjs
