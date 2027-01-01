@@ -13,6 +13,7 @@ const suggestions=templates.map((t,index)=>({index,displayName:['多模板法务
 const ids=['profession.ai.v585.life.standard','profession.ai.v585.life.female','profession.ai.v585.cultivation'];
 const proposals=rules.buildProfessionDefinitionAiProposalsV1({templates,suggestions,proposalIds:ids,existingDefinitions:templates});
 assert.equal(proposals.length,3);
+assert.throws(()=>rules.buildProfessionDefinitionAiProposalsV1({templates:[life,life],suggestions:[{index:0,displayName:'法务助理甲',description:'负责专业资料整理、证据核验与合规记录。'},{index:1,displayName:'法务助理乙',description:'负责专业资料整理、证据核验与合规记录。'}],proposalIds:['profession.ai.v585.duplicate.a','profession.ai.v585.duplicate.b'],existingDefinitions:[life]}),/PROFESSION_AI_TEMPLATE_SOURCE_DUPLICATE/);
 assert.deepEqual(proposals.map(x=>x.careerTrack),templates.map(x=>x.careerTrack));
 assert.deepEqual(proposals.map(x=>x.femaleOnly),templates.map(x=>x.femaleOnly));
 assert.deepEqual(proposals.map(x=>x.careerTierCap),templates.map(x=>x.careerTierCap));

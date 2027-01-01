@@ -178,6 +178,9 @@ export function buildProfessionDefinitionAiProposalsV1(input: {
 }): ProfessionDefinitionV1[] {
   const templates = [...input.templates];
   const existing = [...input.existingDefinitions];
+  if (new Set(templates.map(template => template.id)).size !== templates.length) {
+    throw new Error('PROFESSION_AI_TEMPLATE_SOURCE_DUPLICATE');
+  }
   if (templates.some(template => template.templateClass === 'female-erotic-reference')) throw new Error('PROFESSION_AI_REFERENCE_TEMPLATE_REQUIRES_HUMAN_REVIEW');
   if (templates.some(template => template.uniquenessPolicy.scope !== 'repeatable')) throw new Error('PROFESSION_AI_UNIQUENESS_TEMPLATE_REQUIRES_HUMAN_REVIEW');
   if (templates.length < 1 || templates.length > MAX_PROFESSION_DEFINITION_AI_BATCH_V1
