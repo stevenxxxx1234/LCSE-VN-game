@@ -651,8 +651,10 @@ try {
     });
     const sceneDialog = scenePage.locator('#v537-dual-cultivation-dialog-root');
     await sceneDialog.getByText('双修参与者、功法与持续时间', { exact: true }).waitFor();
-    const firstAuxiliary = sceneDialog.locator('label').filter({ hasText: sceneFixture.femaleAuxName }).locator('input[type="checkbox"]');
-    const secondAuxiliary = sceneDialog.locator('label').filter({ hasText: sceneFixture.secondFemaleAuxName }).locator('input[type="checkbox"]');
+    const firstSceneParticipant = sceneDialog.locator('section').first();
+    const secondSceneParticipant = sceneDialog.locator('section').nth(1);
+    const firstAuxiliary = firstSceneParticipant.locator('label').filter({ hasText: sceneFixture.femaleAuxName }).locator('input[type="checkbox"]');
+    const secondAuxiliary = secondSceneParticipant.locator('label').filter({ hasText: sceneFixture.secondFemaleAuxName }).locator('input[type="checkbox"]');
     assert.equal(await firstAuxiliary.isChecked(), false);
     assert.equal(await secondAuxiliary.isChecked(), false);
     await firstAuxiliary.check();
