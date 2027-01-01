@@ -354,7 +354,7 @@ The following is the canonical unit ownership map and must match Section D of `P
 ## PRE-FIX-REL-11 — Windows Chromium technique-picker selection (2027-01-01)
 
 - Windows run `53154577502` passed opening generation, ordinary story-turn progression, authoritative world advancement/archive recovery and initial technique bootstrap. It failed in the later PRE-04/V580 faction technique picker because the E2E clicked a text node and immediately expected a conditional confirmation control.
-- The production component requires a selected canonical definition row before rendering `选择此定义`. The E2E now clicks the containing row button, explicitly waits for its selected-state class and waits for the confirmation control to become visible before clicking.
+- The production component requires a selected canonical definition row before rendering `选择此定义`. A first E2E locator change to click the containing row button still failed on Windows because the row did not enter its selected CSS state; this is not accepted as fixed. The test now captures pre/post-click row text/class/disabled state, matching buttons, confirmation-control presence and visible UI text to identify whether the event is not firing, the wrong row is targeted, or the component state is not updating. Await diagnostics and a verified correction.
 - Production code is unchanged; no gameplay behavior is bypassed. Commit `55b07cc826b6979f59414386d02bb949455437a7c3afb227c36152c6d9e295e9`; report `db1db6cc9106c610b2cc2be9c035ae6a475113c6443f7d5e95499daec3d7c580`.
 - Status: E2E LOCATOR/STATE ASSERTION CORRECTED; fresh Linux and Windows acceptance pending. Release remains OPEN.
 
@@ -366,3 +366,5 @@ The following is the canonical unit ownership map and must match Section D of `P
 - Added V432 service-level regression with an authorized reviewer. The approval command rolls back, the vacancy remains intact and no employment contract is written when interview evidence is absent.
 - Commits: service `6fdc8412a20bdeda2dedce36ccc16644278ac4e8b1dabd4fb8ebe09d308aa690`; regression `733eb76e7a4b691d0d1c56434cb650633a06df8a940a4246978626a150e71a54`; report `58745403b613c25845e97ae6ea0bcda8aa387c99ab919800d5d02075c3a9cf65`.
 - Status: FIX COMMITTED; full CI and three-archetype browser integration acceptance remain OPEN.
+
+- PRE-FIX-REL-11 status correction: Windows run `53158669707` on the first locator change failed at the new selected-state wait (15 seconds). Diagnostics committed in `a17239d818c16dc20df14f498c6e10a442d9465ded82968aa6b3e2433ada72f0`, with plain-JavaScript syntax correction `ac58ef94c65b187f9b3423de15324721a899aa4193bd86986fa73fbfe551e3ec`. Do not mark the picker E2E closed until the next run returns diagnostic state and a corrected interaction passes.
