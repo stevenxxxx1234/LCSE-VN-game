@@ -318,9 +318,16 @@ try {
     await page.waitForFunction(name => [...document.querySelectorAll('button')].some(button =>
       button.textContent?.includes(name) && button.className.includes('border-indigo-400')), candidateDefinition.name, { timeout: 15_000 });
   } catch (error) {
-    const state = await techniquePicker.evaluate(root => ({ text: root.innerText.slice(0, 2500),
-      selectedButtons: [...root.querySelectorAll('button')].filter(button => button.className.includes('border-indigo-400'))
-        .map(button => ({ text: button.textContent, className: button.className })) }));
+    const state = await page.evaluate(name => ({
+      bodyTail: (document.body?.innerText || '').slice(-5000),
+      fixedDialogs: [...document.querySelectorAll('div.fixed.inset-0')].map(root => ({
+        className: root.className, text: (root.innerText || '').slice(0, 2500),
+      })),
+      matchingRows: [...document.querySelectorAll('button')].filter(button => button.textContent?.includes(name))
+        .map(button => ({ text: button.textContent, className: button.className, disabled: button.disabled })),
+      selectedButtons: [...document.querySelectorAll('button')].filter(button => button.className.includes('border-indigo-400'))
+        .map(button => ({ text: button.textContent, className: button.className })),
+    }), candidateDefinition.name);
     throw new Error('Technique picker row did not become selected after the game turn became idle: ' + JSON.stringify({ targetProbe, state, error: String(error) }));
   }
   const chooseDefinitionButton = page.getByRole('button', { name: '选择此定义', exact: true });
