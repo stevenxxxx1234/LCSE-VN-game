@@ -473,11 +473,11 @@ export function FactionAdmissionInterviewPanel({ factionId, applicantCharacterId
       </div>}
       {interview.status === 'completed' && roundProgress?.status === 'passed' && <div className="space-y-2 rounded border border-emerald-900/60 bg-gray-950/60 p-3">
         <div className="text-xs font-semibold text-emerald-200">PRE-10 · 薪酬报价与应聘者确认</div>
-        <p className="text-[10px] text-gray-400">报价只取自已结束的通过轮次，并逐项绑定本次申请的公开招聘岗位。接受报价不等于录用；正式合同仍须组织授权主体批准 C 层申请。</p>
+        <p className="text-[10px] text-gray-400">报价只取自已结束的通过轮次，并逐项绑定本次申请岗位的薪资基准。自拟职业的可协商区间必须完全落在所引用职业定义的固定薪资范围内。接受报价不等于录用；正式合同仍须组织授权主体批准 C 层申请。</p>
         {interview.salaryAcceptance
           ? <div className="space-y-1">
               {interview.salaryAcceptance.quotes.map(quote => <p key={quote.jobOpeningId} className="text-[10px] text-emerald-200">
-                {salaryOpenings.find(row => row.id === quote.jobOpeningId)?.title || quote.jobOpeningId}：公开年薪 {quote.baseAnnualSalary.toLocaleString()} · 已接受年薪 {quote.quotedAnnualSalary.toLocaleString()} · 评分 {quote.score}/100
+                {salaryOpenings.find(row => row.id === quote.jobOpeningId)?.title || quote.jobOpeningId}：薪资基准 {quote.baseAnnualSalary.toLocaleString()} · 可协商区间 {quote.minimumAnnualSalary.toLocaleString()}–{quote.maximumAnnualSalary.toLocaleString()} · 接受年薪 {quote.quotedAnnualSalary.toLocaleString()} · 评分 {quote.score}/100
               </p>)}
               <p className="text-[10px] text-gray-500">应聘者已确认 · {interview.salaryAcceptance.acceptedAtWorldHours} 游戏小时 · 确认凭证 {interview.salaryAcceptance.requestFingerprint}</p>
               <p className="text-[10px] text-amber-300">尚未建立雇佣合同或结算工资；正式合同年薪只在 C 层审批成功时写入。</p>

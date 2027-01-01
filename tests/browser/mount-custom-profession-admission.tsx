@@ -7,11 +7,12 @@ import { getProfessionDefinitionByIdV1 } from '../../domain/professionDefinition
 import { activateProfessionDefinitionV1, createEmptyProfessionDefinitionLibraryStateV1, createProfessionDefinitionV1, resolveCurrentProfessionDefinitionCatalogV1 } from '../../domain/professionDefinitionLibrary';
 import { allWorldFactions } from '../../domain/worldTerritory';
 import { approveFactionAdmissionDimension } from '../../services/factionAdmissionService';
-import { ecsManager } from '../../domain/ecs/ecsManager';
+import { ecsManager } from '../../services/ecsManager';
 import { useCharacterStore } from '../../stores/useCharacterStore';
 import { useGameStore } from '../../stores/useGameStore';
 import { useWorldStore } from '../../stores/useWorldStore';
-import { createCharacterId, GamePhase, SkillType } from '../../types';
+import { createCharacterId } from '../../domain/characterIdentity';
+import { GamePhase, SkillType } from '../../types';
 
 function makeCharacter(name: string, gender: string, skills: any[] = []) {
   const characterId = createCharacterId();
