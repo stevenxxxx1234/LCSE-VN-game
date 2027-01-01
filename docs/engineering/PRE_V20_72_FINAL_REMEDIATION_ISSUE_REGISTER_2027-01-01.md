@@ -186,3 +186,8 @@ The following is the canonical unit ownership map and must match Section D of `P
 - PRE-FIX-REL-03 corrects a brittle static assertion in `tests/v226-p1ab-source-guards.test.mjs`. The production `advanceTimeAndWorld` implementation is unchanged from the immutable PRE baseline and still awaits `advanceTimeAndWorldCore` in `beforeExecute` before the synchronous command result projection. The test incorrectly required the entire handler on one physical line and omitted the existing third options argument.
 - The corrected assertion accepts formatting and the current `emitNarrativeWorldEvents` options object while preserving the important ordering invariant: world tick execution is awaited in `beforeExecute`, then the command's `mutate` result is committed.
 - No production source was changed. This is a regression-harness correction only.
+
+
+## 2027-01-01 V226 regex literal correction
+
+- The first PRE-FIX-REL-03 commit over-escaped backslashes in the JavaScript regex literal, so the test searched for literal `\\s` instead of whitespace. PRE-FIX-REL-04 corrects the regex source to use single escapes; the expression was separately checked against the current `actionHandler.ts` source. No production code changed.

@@ -30,7 +30,7 @@ for (const file of ['services/actionHandler.ts', 'services/abilityService.ts', '
 assert.deepEqual(clockCalls, ['services/actionHandler.ts'], 'GameClock may only advance through the authoritative world.advance core');
 const actionHandler = read('services/actionHandler.ts');
 assert.ok(actionHandler.includes('origin: \'world-clock:advance-and-simulate\''));
-assert.match(actionHandler, /beforeExecute:\\s*async\\s*\\(\\)\\s*=>\\s*\\{[\\s\\S]*?tickRuntimeSummary\\s*=\\s*await\\s+advanceTimeAndWorldCore\\(hoursToAdvance,\\s*tickId,\\s*\\{[\\s\\S]*?\\}\\);[\\s\\S]*?\\},\\s*mutate:\\s*\\(\\)\\s*=>/); 
+assert.match(actionHandler, /beforeExecute:\s*async\s*\(\)\s*=>\s*\{[\s\S]*?tickRuntimeSummary\s*=\s*await\s+advanceTimeAndWorldCore\(hoursToAdvance,\s*tickId,\s*\{[\s\S]*?\}\);[\s\S]*?\},\s*mutate:\s*\(\)\s*=>/);
 assert.ok(actionHandler.includes('const byId = allCharacters.find(character => character.characterId === characterIdentifier)'), 'AI character refresh must resolve CharacterId before unique-name compatibility');
 assert.ok(actionHandler.includes('await updateCharacterInfo(npc.characterId || npc.name)'), 'monthly refresh must use stable CharacterId');
 assert.ok(actionHandler.includes('_setLastNpcUpdate(gameTimeInHours);'), 'monthly NPC cursor must advance even when no followed NPCs exist');
