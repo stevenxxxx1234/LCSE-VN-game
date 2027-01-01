@@ -12,3 +12,11 @@
 ### V585 follow-up
 
 - The template selector now includes only `template` and `proposed` lifecycle records; active/retired definitions cannot accidentally enter the clone path. The editor's “以此为模板” action is disabled for active definitions. Manual clone helper also rejects active/retired source records.
+
+
+## V590 follow-up: distinct-source enforcement without breaking single-template batches
+
+- Multi-template AI completion now passes `requireDistinctTemplates: true` to the domain proposal builder; duplicate source definition IDs are rejected before candidate construction.
+- The guard is deliberately opt-in: ordinary single-template batch completion still supports multiple proposals derived from one selected template. This avoids collapsing two distinct user workflows into one restriction.
+- `tests/v585-profession-ai-multi-template.test.mjs` now verifies both duplicate-source rejection for multi-template proposals and preservation of the existing same-template multi-proposal path.
+- V591 adds a real Chromium browser test for female-only clone isolation, ordinary and erotic single-template AI preview routes, explicit proposed-only import, and distinct multi-template preview/import. The test is wired into the remediation acceptance workflow; its result is pending.
