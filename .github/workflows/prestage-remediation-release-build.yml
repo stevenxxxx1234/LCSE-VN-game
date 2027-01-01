@@ -1,6 +1,13 @@
 name: PRE-V20.72 remediation final source and production bundle
 
 on:
+  push:
+    branches:
+      - audit/pre-v20.72-final-remediation-20270101
+    paths:
+      - .github/workflows/prestage-remediation-release-build.yml
+      - docs/releases/PRE_V20_72_PREPARATORY_RELEASE_ACCEPTANCE.md
+      - docs/engineering/PRE_V20_72_FINAL_REMEDIATION_ISSUE_REGISTER_2027-01-01.md
   workflow_run:
     workflows:
       - PRE-V20.72 remediation acceptance
