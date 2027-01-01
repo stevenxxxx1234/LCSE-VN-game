@@ -359,7 +359,7 @@ const ProfessionDefinitionLibraryPanel: React.FC<ProfessionDefinitionLibraryPane
       const batchToken = Date.now().toString(36) + '.' + Math.floor(Math.random() * 0xffffff).toString(36);
       const proposalIds = suggestions.map((_, index) => 'profession.ai.' + selectedMultiTemplates[index].careerTrack + '.' + batchToken + '.' + (index + 1));
       const proposals = buildProfessionDefinitionAiProposalsV1({ templates: selectedMultiTemplates, suggestions, proposalIds,
-        existingDefinitions: definitions, completionMode, ...(referenceExamples ? { referenceExamples } : {}) });
+        existingDefinitions: definitions, completionMode, requireDistinctTemplates: true, ...(referenceExamples ? { referenceExamples } : {}) });
       const snapshots = selectedMultiTemplates.map(row => ({ id: row.id, version: row.definitionVersion, lifecycle: row.lifecycle }));
       setAiProposalDrafts(proposals); setAiProposalSourceSnapshots(snapshots);
       setAiProposalSourceId(snapshots[0].id); setAiProposalSourceVersion(snapshots[0].version);
