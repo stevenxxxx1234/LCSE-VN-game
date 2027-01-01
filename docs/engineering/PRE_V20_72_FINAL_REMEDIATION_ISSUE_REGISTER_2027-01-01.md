@@ -375,3 +375,10 @@ The following is the canonical unit ownership map and must match Section D of `P
 - Added a fast preflight before the long aggregate suite in `.github/workflows/prestage-remediation-acceptance.yml`: V241 initial-payload contract, V432 protagonist A/B/C application and missing-interview approval guard, V586 custom-profession request validation, and V587 custom-profession flow contract.
 - This does not replace `npm test`, the U03/protected-system suites, or real browser acceptance; it surfaces the currently changed contract failures before the long full regression run.
 - Workflow commit: `8634feff47fb24b83a72c225da6f240e93861fca9ae9b70f7173391b19d8d1bf`.
+
+
+## Immutable baseline protection expansion (2027-01-01)
+
+- Live API verification confirmed four refs and exact tips: `feature/pre-01-02-technique-progression` and `release/pre-v20.72.0-preparatory` both at `a5bd44879be467be25ecdf91e20d69b201fad806b712b432cc66a679b0ca9adf`; `candidate/pre-v20.72.0-r1` at `f02ca3aab18281c92756bfde5d75cf4123c836115ddbe8ebc082d352688397ac`; `source/r1-v20.73.72.4` at `fd8edb9dd04cfcde7d7c34d610c4218bbf58503c7188b3dc99d3c7a4d3d6deee`.
+- CI baseline guard now verifies all four refs against their respective immutable SHAs before tests/build/release. The remediation branch remains separate.
+- Workflow commit: `2644bf07edf975589513cb65c6d1377ee9a11252c708ba930b4fa894e492344d`.
