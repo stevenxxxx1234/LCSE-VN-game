@@ -306,3 +306,11 @@ The following is the canonical unit ownership map and must match Section D of `P
 - It exposed a browser-test-only failure at `prestage-turn-recovery.mjs:94`: a global label text locator matched both participants because the second technique label contained the first label as a substring.
 - Fixed by scoping each checkbox lookup to the corresponding participant section. No production UI or game-rule code changed.
 - Fresh acceptance runs are required; the previous Windows run remains FAILED and is not evidence of cross-platform acceptance.
+
+
+## PRE-FIX-REL-13 — V540 source-fingerprint fixture parity (2027-01-01)
+
+- Windows run #10 / `53152591437` passed the corrected dual-cultivation participant-scoped locators, V547 faction panel, V537 dual-cultivation UI, and V539 production cruise/IndexedDB rollback.
+- It then exposed a stale V540 browser fixture fingerprint: the production `resolvePlayerInterviewSource` includes `customProfessionRequest: customRequest || null`, but the ordinary-job fixture omitted the explicit `null` field.
+- The fixture now uses the exact production projection. This is a test-only parity repair; production interview/salary/hire behavior is unchanged.
+- Fresh Linux and Windows acceptance workflows are triggered. Windows run #10 remains FAILED and must not be counted as a pass.
