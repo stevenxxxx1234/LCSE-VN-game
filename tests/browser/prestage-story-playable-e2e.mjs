@@ -223,11 +223,21 @@ try {
       idPrefix: id, organizationType: 'sect', factionName,
       factionDescription: factionName + ' 的传承组织。', factionTier: 4, forceCultivation: true,
     }).map(offer => suffix ? { ...offer, name: offer.name + suffix, description: offer.description + ' ' + factionName + ' 传承。' } : offer);
+    const factionADefaultOffers = makeOffers(factionAId, '青云宗');
+    const factionBDefaultOffers = makeOffers(factionBId, '赤焰门', '（赤焰门）');
+    const sharedTechniqueTemplate = factionBDefaultOffers.find(row => row.category === 'technique') || factionBDefaultOffers[0];
+    const sharedTechniqueOffer = {
+      ...sharedTechniqueTemplate,
+      id: `${factionBId}:technique:shared-formation`,
+      name: '赤焰门·星河阵法',
+      description: '以星河方位与阵势协同为核心的独立传承。',
+      subCategory: '阵法统筹',
+    };
     const country = {
       id: 'pre04-ui-country', name: 'PRE-04测试地域', description: '真实浏览器势力功法目录验证。',
       cities: [], factions: [
-        { id: factionAId, name: '青云宗', description: '青云宗传承组织。', tier: 4, organizationType: 'sect', members: [], learningOffers: [], techniqueOffers: [], libraryOffers: [], jobOpenings: [] },
-        { id: factionBId, name: '赤焰门', description: '赤焰门传承组织。', tier: 4, organizationType: 'sect', members: [], learningOffers: [], techniqueOffers: makeOffers(factionBId, '赤焰门', '（赤焰门）'), libraryOffers: [], jobOpenings: [] },
+        { id: factionAId, name: '青云宗', description: '青云宗传承组织。', tier: 4, organizationType: 'sect', members: [], learningOffers: [], techniqueOffers: factionADefaultOffers, libraryOffers: [], jobOpenings: [] },
+        { id: factionBId, name: '赤焰门', description: '赤焰门传承组织。', tier: 4, organizationType: 'sect', members: [], learningOffers: [], techniqueOffers: [...factionBDefaultOffers, sharedTechniqueOffer], libraryOffers: [], jobOpenings: [] },
       ],
     };
     const current = useWorldStore.getState().countries || [];
@@ -268,7 +278,8 @@ try {
     ]);
     const target = factions.find(row => row.id === ids.factionAId);
     return state.techniqueLibrary.find(row => row.status === 'active' && row.category === 'technique'
-      && row.name.includes('赤焰门') && !target.techniqueOffers.some(offer => offer.definitionId === row.definitionId)) || null;
+      && row.subCategory === '阵法统筹' && row.name.includes('赤焰门')
+      && !target.techniqueOffers.some(offer => offer.definitionId === row.definitionId)) || null;
   }, factionSeed);
   assert.ok(candidateDefinition, 'a canonical technique definition from the other faction must be selectable');
   const organizationSection = page.getByText('组织申请、功法传承与职业课程', { exact: true })
