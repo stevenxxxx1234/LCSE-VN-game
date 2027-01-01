@@ -669,17 +669,17 @@ export async function approveFactionAdmissionDimension(input: {
         if (membershipRows.length !== 1) throw new Error('FACTION_ADMISSION_MEMBERSHIP_READBACK_MISMATCH');
       } else {
         let currentFaction = findFaction(useWorldStore.getState().countries || [], faction.id);
-        const currentProtagonistId = useCharacterStore.getState().getProtagonist()?.characterId;
-        const requiresPlayerInterview = applicant.characterId === currentProtagonistId
-          || !!application.selection.customProfessionRequest;
-        if (requiresPlayerInterview && !application.playerInterview) {
+        // Unified A/B/C admission applications are protagonist-submitted. The C
+        // approval boundary must not infer that an application became an NPC
+        // application merely because the player later switched protagonists.
+        // Legacy/NPC hiring uses its own service path; every C-layer admission
+        // approval therefore requires durable interview + salary acceptance.
+        if (!application.playerInterview) {
           throw new Error('PLAYER_JOB_INTERVIEW_REQUIRED_BEFORE_HIRING');
         }
-        const acceptedSalaryQuotes = application.playerInterview
-          ? resolveAcceptedPlayerInterviewSalaryQuotesForApproval(
-              currentFaction, application, applicant, useWorldStore.getState().countries || [],
-            )
-          : [];
+        const acceptedSalaryQuotes = resolveAcceptedPlayerInterviewSalaryQuotesForApproval(
+          currentFaction, application, applicant, useWorldStore.getState().countries || [],
+        );
         if (application.selection.customProfessionRequest) {
           const customPlan = buildFactionAdmissionPlan({ worldCountries: useWorldStore.getState().countries || [], factionId: currentFaction.id, character: applicant });
           if (hasEligiblePublishedFactionAdmissionJob(customPlan)) throw new Error('FACTION_ADMISSION_CUSTOM_PROFESSION_ORDINARY_JOB_AVAILABLE');
