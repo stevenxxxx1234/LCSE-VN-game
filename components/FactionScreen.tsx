@@ -296,6 +296,7 @@ const FactionScreen: React.FC<FactionScreenProps> = ({ onClose }) => {
     };
     const handleFactionTechniqueRemove = async (offerId: string) => {
         if (!selectedFaction || !protagonist?.characterId || academyBusy) return;
+        if (!window.confirm(`确定从「${selectedFaction.name}」的功法传承与典籍目录中移除该条目？已学技能、已购典籍和历史记录会按引用规则保留。`)) return;
         setAcademyBusy(true); setAcademyMessage('正在移除势力目录关联并检查历史引用…');
         try {
             const result = await removeFactionTechniqueFromCatalog({
@@ -1018,7 +1019,10 @@ const FactionScreen: React.FC<FactionScreenProps> = ({ onClose }) => {
                 />
             )}
             {factionTechniqueLibraryVisible && (
-                <TechniqueLibraryPanel onClose={() => setFactionTechniqueLibraryVisible(false)} />
+                <TechniqueLibraryPanel onClose={() => {
+                    setFactionTechniqueLibraryVisible(false);
+                    if (selectedFaction) refreshSelectedFaction(selectedFaction.id);
+                }} />
             )}
         </div>
     );

@@ -8,6 +8,7 @@ import type { TechniqueDefinitionRecord, TechniqueDefinitionSource } from '../do
 import type { CreateTechniqueDefinitionInput, TechniqueDefinitionReference } from '../domain/techniqueLibraryRules';
 import { isEroticTechniqueDefinitionSuggestionEligible, parseTechniqueDefinitionBatchJson, type TechniqueDefinitionCompletionMode } from '../domain/techniqueLibraryImportRules';
 import { generateTechniqueDefinitionSuggestions } from '../services/aiService';
+import { syncFactionTechniqueCatalogsFromLibrary } from '../services/factionTechniqueCatalogService';
 import { useSettingsStore } from '../stores/useSettingsStore';
 import { buildTechniqueExampleCreateInput, listTechniqueTemplateExamples, type TechniqueTemplateExample, type TechniqueTemplateExampleInput, type TechniqueTemplateExampleRecord } from '../domain/techniqueTemplateExamples';
 
@@ -180,7 +181,7 @@ const TechniqueLibraryPanel: React.FC<TechniqueLibraryPanelProps> = ({
         name: name.trim(), description: description.trim(), category, subCategory,
         potentialTier, qualityTier, effectKind: activeEffectKind as CreateTechniqueDefinitionInput['effectKind'],
         effectMode: template.allowedModes.includes(effectMode) ? effectMode : template.defaultMode,
-        effectScope: template.defaultScope,
+        effectScope: editing && selected ? selected.effectScope : template.defaultScope,
         femaleOnly: femaleOnly || isDual,
         dualCultivation: isDual,
         femaleNpcOnly: isDual,
@@ -198,8 +199,8 @@ const TechniqueLibraryPanel: React.FC<TechniqueLibraryPanelProps> = ({
             : requiresCombatChannel && damageMode === 'utility' ? 'utility' : undefined,
         physicalRatio: requiresCombatChannel && damageMode === 'hybrid' ? physicalRatio : undefined,
         energyRatio: requiresCombatChannel && damageMode === 'hybrid' ? energyRatio : undefined,
-        source: 'manual' as TechniqueDefinitionSource,
-        createdBy: sourceExampleOrigin
+        source: editing && selected ? selected.source : 'manual' as TechniqueDefinitionSource,
+        createdBy: editing && selected ? selected.createdBy : sourceExampleOrigin
           ? `template-example:${sourceExampleOrigin.exampleId}@${sourceExampleOrigin.exampleVersion}`
           : 'manual',
         createdAtWorldHours: now,
@@ -216,6 +217,7 @@ const TechniqueLibraryPanel: React.FC<TechniqueLibraryPanelProps> = ({
         loadDefinition(created);
         setMessage('功法定义已创建并写入统一功法库。');
       }
+      await syncFactionTechniqueCatalogsFromLibrary();
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : String(reason));
     } finally { setBusy(false); }
@@ -463,6 +465,7 @@ const TechniqueLibraryPanel: React.FC<TechniqueLibraryPanelProps> = ({
     setBusy(true); setError('');
     try {
       const result = await retireDefinition(selected.definitionId, selected.definitionVersion, now);
+      await syncFactionTechniqueCatalogsFromLibrary();
       setSelectedKey(`${result.definitionId}@${result.definitionVersion}`);
       setMessage('已退役；历史引用保持不变，不能再作为新内容来源。');
       resetEditor();
@@ -474,6 +477,7 @@ const TechniqueLibraryPanel: React.FC<TechniqueLibraryPanelProps> = ({
     setBusy(true); setError('');
     try {
       await deleteDefinition(selected.definitionId);
+      await syncFactionTechniqueCatalogsFromLibrary();
       setSelectedKey(''); setReferences([]); setMessage('未引用定义已删除。'); resetEditor();
     } catch (reason) { setError(reason instanceof Error ? reason.message : String(reason)); }
     finally { setBusy(false); }

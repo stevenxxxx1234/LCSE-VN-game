@@ -69,6 +69,7 @@ export async function ensureFactionTechniqueCatalogsCanonical(): Promise<{ chang
     const countries = initial.countries || [];
     if (!countries.length) return { changed: false, createdDefinitionCount: 0 };
     const now = useGameStore.getState().gameTimeInHours || 0;
+    const initialCountriesSnapshot = JSON.stringify(countries);
     const plan = canonicalizeFactionTechniqueCatalogs(countries, initial.techniqueLibrary || [], now);
     if (!plan.changed && plan.definitionsToCreate.length === 0) return { changed: false, createdDefinitionCount: 0 };
     let createdDefinitionCount = 0;
@@ -93,6 +94,8 @@ export async function ensureFactionTechniqueCatalogsCanonical(): Promise<{ chang
         }
       },
       mutate: async () => {
+        const currentCountries = useWorldStore.getState().countries || [];
+        if (JSON.stringify(currentCountries) !== initialCountriesSnapshot) throw new Error('FACTION_TECHNIQUE_CATALOG_STALE_COUNTRY_SNAPSHOT');
         await useWorldStore.getState()._internal_setCountries(plan.countries);
         assertCanonicalReadback();
         return { changed: true, createdDefinitionCount };
@@ -114,8 +117,8 @@ export async function addFactionTechniqueDefinitionToCatalog(input: {
   definitionId: string;
   definitionVersion: number;
 }): Promise<{ added: boolean; offerId: string }> {
-  await ensureFactionTechniqueCatalogsCanonical();
   assertPlayerActor(input.actorCharacterId);
+  await ensureFactionTechniqueCatalogsCanonical();
   const state = useWorldStore.getState();
   const definition = resolveCurrentTechniqueDefinition(state.techniqueLibrary || [], input.definitionId);
   if (!definition || definition.definitionVersion !== input.definitionVersion) {
@@ -138,13 +141,16 @@ export async function addFactionTechniqueDefinitionToCatalog(input: {
     libraryOffers: [...(faction.libraryOffers || []), book],
   };
   const nextCountries = replaceFaction(state.countries || [], input.factionId, nextFaction);
+  const expectedWorldVersion = useGameStore.getState().worldVersion;
   return executeAuthoritativeMutation({
     mode: 'story',
     commandType: 'world.countries.set',
     actorId: input.actorCharacterId,
+    expectedWorldVersion,
     origin: 'faction-technique-catalog:add',
     parameters: { factionId: input.factionId, definitionId: input.definitionId, definitionVersion: input.definitionVersion },
     mutate: async () => {
+      if (JSON.stringify(useWorldStore.getState().countries || []) !== JSON.stringify(state.countries || [])) throw new Error('FACTION_TECHNIQUE_ADD_STALE_COUNTRY_SNAPSHOT');
       await useWorldStore.getState()._internal_setCountries(nextCountries);
       const after = useWorldStore.getState();
       const updatedFaction = findFaction(after.countries || [], input.factionId);
@@ -174,8 +180,8 @@ export async function removeFactionTechniqueFromCatalog(input: {
   factionId: string;
   offerId: string;
 }): Promise<{ removed: boolean; definitionLifecycle: 'shared' | 'retired' | 'deleted' | 'none' }> {
-  await ensureFactionTechniqueCatalogsCanonical();
   assertPlayerActor(input.actorCharacterId);
+  await ensureFactionTechniqueCatalogsCanonical();
   const state = useWorldStore.getState();
   const faction = findFaction(state.countries || [], input.factionId);
   const offer = (faction.techniqueOffers || []).find(row => row.id === input.offerId);
@@ -192,13 +198,16 @@ export async function removeFactionTechniqueFromCatalog(input: {
   };
   const nextCountries = replaceFaction(state.countries || [], input.factionId, nextFaction);
   const now = useGameStore.getState().gameTimeInHours || 0;
+  const expectedWorldVersion = useGameStore.getState().worldVersion;
   return executeAuthoritativeMutation({
     mode: 'story',
     commandType: 'world.countries.set',
     actorId: input.actorCharacterId,
+    expectedWorldVersion,
     origin: 'faction-technique-catalog:remove',
     parameters: { factionId: input.factionId, offerId: input.offerId, definitionId: offer.definitionId },
     mutate: async () => {
+      if (JSON.stringify(useWorldStore.getState().countries || []) !== JSON.stringify(state.countries || [])) throw new Error('FACTION_TECHNIQUE_REMOVE_STALE_COUNTRY_SNAPSHOT');
       await useWorldStore.getState()._internal_setCountries(nextCountries);
       const afterCountries = useWorldStore.getState().countries || [];
       const stillInFactionCatalog = listFactionLocations(afterCountries).some(row =>

@@ -7,6 +7,7 @@ import {
   type CreateTechniqueDefinitionInput,
   type TechniqueDefinitionRecord,
 } from './techniqueLibraryRules';
+import { ABILITY_CATEGORY_CATALOG } from './abilityCatalog';
 import { TECHNIQUE_EFFECT_KINDS, type TechniqueEffectKind } from './techniqueRules';
 import { createDefaultFactionLibraryOffers, validateFactionLibraryOffer } from './factionLibraryRules';
 import {
@@ -142,6 +143,7 @@ export function buildFactionTechniqueOfferSnapshot(
     subCategory: definition.subCategory,
     tier: definition.potentialTier,
     qualityTier: definition.qualityTier,
+    requiresCultivation: ABILITY_CATEGORY_CATALOG.find(row => row.id === definition.category)?.requiresCultivation ?? false,
     ...(definition.minimumCultivationTier !== undefined ? { minimumCultivationTier: definition.minimumCultivationTier } : { minimumCultivationTier: undefined }),
     ...(definition.minimumEnlightenmentTier !== undefined ? { minimumEnlightenmentTier: definition.minimumEnlightenmentTier } : { minimumEnlightenmentTier: undefined }),
     minimumAptitudeTier: definition.minimumAptitudeTier ?? 1,
@@ -186,7 +188,7 @@ export function buildFactionTechniqueOfferFromDefinition(
     tier: definition.potentialTier,
     qualityTier: definition.qualityTier,
     tuition: 0,
-    requiresCultivation: true,
+    requiresCultivation: ABILITY_CATEGORY_CATALOG.find(row => row.id === definition.category)?.requiresCultivation ?? false,
     ...(definition.minimumCultivationTier !== undefined ? { minimumCultivationTier: definition.minimumCultivationTier } : {}),
     ...(definition.minimumEnlightenmentTier !== undefined ? { minimumEnlightenmentTier: definition.minimumEnlightenmentTier } : {}),
     minimumAptitudeTier: definition.minimumAptitudeTier ?? 1,
@@ -277,7 +279,6 @@ function canonicalizeFaction(
   const split = splitLegacyFactionCatalogs(faction);
   const existingBooks = Array.isArray(faction.libraryOffers) ? faction.libraryOffers : [];
   const techniqueBooks = existingBooks.filter(isFactionTechniqueOffer);
-  const courseBooks = existingBooks.filter(book => !isFactionTechniqueOffer(book));
   const sourceOffers = [...split.techniqueOffers];
   for (const book of techniqueBooks) {
     const linked = sourceOffers.some(offer => offer.id === book.sourceOfferId
@@ -313,9 +314,11 @@ function canonicalizeFaction(
       const history = definitions.filter(row => row.definitionId === input.definitionId);
       const existing = history.filter(row => row.status === 'active');
       if (existing.length > 1) throw new Error(`FACTION_TECHNIQUE_STABLE_ID_AMBIGUOUS:${faction.id}:${offer.id}`);
-      if (existing.length === 0 && history.length > 0
-        && history.sort((a, b) => b.definitionVersion - a.definitionVersion)[0].status === 'retired') {
-        throw new Error(`FACTION_TECHNIQUE_STABLE_ID_RETIRED:${faction.id}:${offer.id}`);
+      if (existing.length === 0 && history.length > 0) {
+        const latest = [...history].sort((a, b) => b.definitionVersion - a.definitionVersion)[0];
+        throw new Error(latest.status === 'retired'
+          ? `FACTION_TECHNIQUE_STABLE_ID_RETIRED:${faction.id}:${offer.id}`
+          : `FACTION_TECHNIQUE_STABLE_ID_NO_ACTIVE_VERSION:${faction.id}:${offer.id}`);
       }
       if (existing.length === 1) {
         definition = existing[0];
@@ -346,11 +349,22 @@ function canonicalizeFaction(
     if (matches.length > 1) throw new Error(`FACTION_TECHNIQUE_LIBRARY_LINK_AMBIGUOUS:${faction.id}:${offer.id}`);
     return buildFactionTechniqueLibrarySnapshot(faction.id, offer, matches[0]);
   });
+  const remainingBooks = [...nextBooks];
+  const nextLibraryOffers = existingBooks.flatMap(book => {
+    if (!isFactionTechniqueOffer(book)) return [book];
+    const index = remainingBooks.findIndex(candidate => book.sourceOfferId !== undefined
+      ? candidate.sourceOfferId === book.sourceOfferId
+      : candidate.abilityId === book.abilityId && candidate.category === book.category
+        && candidate.subCategory === book.subCategory && candidate.tier === book.tier
+        && candidate.qualityTier === book.qualityTier);
+    return index < 0 ? [] : [remainingBooks.splice(index, 1)[0]];
+  });
+  nextLibraryOffers.push(...remainingBooks);
   const nextFaction: Faction = {
     ...faction,
     learningOffers: split.learningOffers,
     techniqueOffers: canonicalOffers,
-    libraryOffers: [...courseBooks, ...nextBooks],
+    libraryOffers: nextLibraryOffers,
   };
   const changed = stableValue({
     learningOffers: faction.learningOffers || [],
