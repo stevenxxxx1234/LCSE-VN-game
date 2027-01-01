@@ -215,7 +215,7 @@ try {
   }, null, { timeout: 60_000 });
 
   const factionSeed = await page.evaluate(async () => {
-    const [{ useWorldStore }, { createDefaultFactionTechniqueOffers }] = await Promise.all([
+    const [{ useWorldStore }, { createDefaultFactionTechniqueOffers, validateFactionLearningOffer }] = await Promise.all([
       import('/stores/useWorldStore.ts'), import('/domain/factionAcademyRules.ts'),
     ]);
     const factionAId = 'pre04-ui-faction-a', factionBId = 'pre04-ui-faction-b';
@@ -225,14 +225,26 @@ try {
     }).map(offer => suffix ? { ...offer, name: offer.name + suffix, description: offer.description + ' ' + factionName + ' 传承。' } : offer);
     const factionADefaultOffers = makeOffers(factionAId, '青云宗');
     const factionBDefaultOffers = makeOffers(factionBId, '赤焰门', '（赤焰门）');
-    const sharedTechniqueTemplate = factionBDefaultOffers.find(row => row.category === 'technique') || factionBDefaultOffers[0];
+    const sharedTechniqueTemplate = factionBDefaultOffers.find(row => row.category === 'spirit_technique') || factionBDefaultOffers[0];
+    const { damageMode: _damageMode, elementalAffinity: _elementalAffinity,
+      templateId: _templateId, templateVersion: _templateVersion, ...sharedTechniqueBase } = sharedTechniqueTemplate;
     const sharedTechniqueOffer = {
-      ...sharedTechniqueTemplate,
-      id: `${factionBId}:technique:shared-formation`,
-      name: '赤焰门·星河阵法',
-      description: '以星河方位与阵势协同为核心的独立传承。',
-      subCategory: '阵法统筹',
+      ...sharedTechniqueBase,
+      id: `${factionBId}:technique:shared-spirit-growth`,
+      abilityId: `${factionBId}:ability:shared-spirit-growth`,
+      name: '赤焰门·神识修炼法',
+      description: '通过稳定的神识修炼提升精神成长效率。',
+      category: 'spirit_technique',
+      subCategory: '精神修炼',
+      effectMode: 'passive',
+      effectScope: 'self',
+      femaleOnly: false,
+      dualCultivation: false,
+      femaleNpcOnly: false,
+      effectProfile: { spiritGrowthBonusBps: 500 },
     };
+    const sharedOfferErrors = validateFactionLearningOffer(sharedTechniqueOffer);
+    if (sharedOfferErrors.length) throw new Error('PRE04 shared technique fixture invalid: ' + sharedOfferErrors.join('|'));
     const country = {
       id: 'pre04-ui-country', name: 'PRE-04测试地域', description: '真实浏览器势力功法目录验证。',
       cities: [], factions: [
@@ -277,8 +289,8 @@ try {
       ...(country.factions || []), ...(country.cities || []).flatMap(city => city.factions || []),
     ]);
     const target = factions.find(row => row.id === ids.factionAId);
-    return state.techniqueLibrary.find(row => row.status === 'active' && row.category === 'technique'
-      && row.subCategory === '阵法统筹' && row.name.includes('赤焰门')
+    return state.techniqueLibrary.find(row => row.status === 'active' && row.category === 'spirit_technique'
+      && row.subCategory === '精神修炼' && row.name.includes('赤焰门')
       && !target.techniqueOffers.some(offer => offer.definitionId === row.definitionId)) || null;
   }, factionSeed);
   assert.ok(candidateDefinition, 'a canonical technique definition from the other faction must be selectable');
