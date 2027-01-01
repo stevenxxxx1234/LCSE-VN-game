@@ -8,16 +8,15 @@ import {
   type TechniqueDefinitionRecord,
 } from './techniqueLibraryRules';
 import { TECHNIQUE_EFFECT_KINDS, type TechniqueEffectKind } from './techniqueRules';
-import {
-  createDefaultFactionLibraryOffers,
-  validateFactionLearningOffer,
-  validateFactionLibraryOffer,
-} from './factionLibraryRules';
+import { createDefaultFactionLibraryOffers, validateFactionLibraryOffer } from './factionLibraryRules';
 import {
   isFactionTechniqueOffer,
   splitLegacyFactionCatalogs,
+  validateFactionLearningOffer,
   validateFactionProgramCatalogs,
 } from './factionAcademyRules';
+import './v213ModelExtensions';
+import './v215ModelExtensions';
 
 const TECHNIQUE_CATEGORIES = new Set(['technique', 'spirit_technique', 'secret_art']);
 const EFFECT_CHANNELS = new Set(['physical', 'elemental_energy', 'pure_energy', 'mental', 'hybrid', 'utility']);
