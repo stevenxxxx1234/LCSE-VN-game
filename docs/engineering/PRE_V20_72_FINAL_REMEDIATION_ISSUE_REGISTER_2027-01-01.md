@@ -399,3 +399,5 @@ The following is the canonical unit ownership map and must match Section D of `P
 - Latest Windows run `53161387559` and latest full remediation run `53161387548` on `38cad789...` are pending; the full run includes the focused V241/V432/V586/V587 preflight and four immutable-ref checks.
 - Older full run `53154577563` on `d9193f3a...` remains in progress in the long aggregate `npm test` step. It predates the corrected V241 regex and V593 guard, so even if it completes it cannot establish current acceptance.
 - Release acceptance remains OPEN. Wait for the latest 38cad-based Windows and full runs, then address their exact results before adding further acceptance claims.
+
+- PRE-FIX-REL-11 additional sequencing correction: run `53161292976` still observed the game-busy error after the faction tab transition. Added a separate fully-idle/error-clear wait after clicking the 势力 tab and before selecting 青云宗, while retaining the post-selection catalog-idle gate. Commit `0a431c22ac7a25aaf1832d700fdd6f588c2c0cfb3d39484d7778414dbe24f151`; report `7f7643a501adba563a456ab9764917b7b44ad557434db7750fdcffc2bde94722`.
