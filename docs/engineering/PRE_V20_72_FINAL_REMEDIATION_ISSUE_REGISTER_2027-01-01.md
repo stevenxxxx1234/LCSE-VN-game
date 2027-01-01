@@ -289,3 +289,12 @@ The following is the canonical unit ownership map and must match Section D of `P
 - Windows 2022 workflow run #9 / ID `53152236704` was triggered on commit `dfd977bb3a839690b43d3cfc486d550b5f43c8e9b4f43466e2b53e2cd09e7277`.
 - The workflow repeats TypeScript and production build on Windows, then runs PRE browser contract fixtures, Chromium production-startup, interrupted-turn/IndexedDB recovery, initial technique bootstrap, actual opening/ordinary story progression, and SaveBundle/archive export-import.
 - Status at this checkpoint: IN_PROGRESS; no Windows acceptance claim until every job step completes successfully.
+
+
+## PRE-FIX-REL-11 — Gated final bundle construction (2027-01-01)
+
+- Added `.github/workflows/prestage-remediation-release-build.yml`.
+- The final source + production bundle is gated on the latest completed Linux remediation acceptance workflow and latest completed Windows 2022 compatibility workflow both concluding `success`.
+- Before packaging, the workflow compares each tested commit with the current remediation branch head and rejects any intervening application/test changes; only documentation and the two release/compatibility workflow files are allowed to differ.
+- It reruns full TypeScript and production build on the exact bundled branch head, then archives the complete tracked source tree and `dist`, with SHA-256 manifests and acceptance run IDs.
+- Status: WORKFLOW ADDED; release artifact is intentionally not generated until both current acceptance gates pass. No candidate artifact has been declared final.
