@@ -8,8 +8,9 @@ import { dispatchGameAction, awaitPostCommitEroticStatusRefresh } from './action
 import { beginTurnTransaction, hasActiveTurnTransaction, rollbackTurnTransaction } from './turnTransaction';
 import { executeAuthoritativeMutation } from './authoritativeMutation';
 import { allWorldFactions, mapWorldFactions } from '../domain/worldTerritory';
-import { buildFactionAdmissionPlan, validateFactionAdmissionCSelection, fingerprintPlayerJobInterviewSourceV1, type FactionAdmissionApplicationRecord, type FactionAdmissionPlayerInterviewV1, type FactionAdmissionInterviewStrategyV1, type FactionAdmissionInterviewEvaluationV1, type FactionAdmissionInterviewProgressV1, type FactionAdmissionInterviewRoundReceiptV1, type FactionAdmissionInterviewRoundResultV1, type FactionAdmissionInterviewRoundDecisionV1 } from '../domain/factionAdmissionRules';
+import { buildFactionAdmissionPlan, validateFactionAdmissionCSelection, fingerprintPlayerJobInterviewSourceV1, createFactionAdmissionCustomProfessionSnapshotV1, type FactionAdmissionApplicationRecord, type FactionAdmissionPlayerInterviewV1, type FactionAdmissionInterviewStrategyV1, type FactionAdmissionInterviewEvaluationV1, type FactionAdmissionInterviewProgressV1, type FactionAdmissionInterviewRoundReceiptV1, type FactionAdmissionInterviewRoundResultV1, type FactionAdmissionInterviewRoundDecisionV1 } from '../domain/factionAdmissionRules';
 import { validatePlayerJobInterviewerSelectionV1 } from '../domain/playerJobInterviewRules';
+import { resolveCurrentProfessionDefinitionCatalogV1 } from '../domain/professionDefinitionLibrary';
 import { validateFactionJobOpening } from '../domain/professionRules';
 import { assertGeneratedWorldPayload, assertFemaleDescriptionPayload, assertWorldTextAllowed } from '../domain/worldContentPolicy';
 import { useCharacterStore } from '../stores/useCharacterStore';
@@ -77,30 +78,55 @@ function resolvePlayerInterviewSource(factionId: string, applicationId: string):
   const plan = buildFactionAdmissionPlan({ worldCountries: countries, factionId, character: applicant });
   // Interview preparation is a C-layer workflow. Revalidate only its own job selection;
   // independent A/B decisions must not invalidate a still-pending C application.
-  const cSelection = {
-    jobOpeningIds: [...application.selection.jobOpeningIds],
-    jobSkillIdByOpeningId: { ...application.selection.jobSkillIdByOpeningId },
-    ...(application.selection.interviewerPreferenceText !== undefined
-      ? { interviewerPreferenceText: application.selection.interviewerPreferenceText } : {}),
-  };
-  const selectionValidation = validateFactionAdmissionCSelection(plan, cSelection);
-  if (!selectionValidation.ok) {
-    throw new Error('PLAYER_JOB_INTERVIEW_C_APPLICATION_SELECTION_STALE:' + selectionValidation.errors.join(';'));
-  }
-  const openingRows = application.selectedJobOptions.map(option => {
-    const found = (faction.jobOpenings || []).filter(row => row.id === option.jobOpeningId);
-    if (found.length !== 1) throw new Error('PLAYER_JOB_INTERVIEW_JOB_OPENING_UNKNOWN_OR_AMBIGUOUS');
-    const opening = found[0];
-    if (!opening.active || opening.openingsRemaining <= 0 || validateFactionJobOpening(opening).length) {
-      throw new Error('PLAYER_JOB_INTERVIEW_JOB_OPENING_NOT_AVAILABLE');
+  const customRequest = application.selection.customProfessionRequest;
+  let cSelection: { jobOpeningIds: string[]; jobSkillIdByOpeningId: Record<string, string>; interviewerPreferenceText?: string };
+  let openingRows: Array<any>;
+  if (customRequest) {
+    const snapshot = createFactionAdmissionCustomProfessionSnapshotV1({
+      faction, applicant, request: customRequest, applicationId: application.applicationId,
+      professionDefinitions: resolveCurrentProfessionDefinitionCatalogV1(useWorldStore.getState().professionDefinitionLibrary),
+    });
+    const stored = application.selectedJobOptions.length === 1 ? application.selectedJobOptions[0] : null;
+    if (!stored || stored.jobOpeningId !== snapshot.jobOption.jobOpeningId || stored.title !== snapshot.jobOption.title
+      || stored.skillTier !== snapshot.jobOption.skillTier || JSON.stringify(stored.customProfession) !== JSON.stringify(snapshot.jobOption.customProfession)
+      || stored.eligibleSkills.length !== 1 || stored.eligibleSkills[0].skillId !== customRequest.skillId) {
+      throw new Error('PLAYER_JOB_INTERVIEW_CUSTOM_PROFESSION_SNAPSHOT_STALE');
     }
-    return opening;
-  }).sort((a, b) => a.id.localeCompare(b.id));
+    cSelection = {
+      jobOpeningIds: [snapshot.jobOption.jobOpeningId],
+      jobSkillIdByOpeningId: { [snapshot.jobOption.jobOpeningId]: customRequest.skillId },
+      ...(application.selection.interviewerPreferenceText !== undefined ? { interviewerPreferenceText: application.selection.interviewerPreferenceText } : {}),
+    };
+    openingRows = [snapshot.opening];
+  } else {
+    cSelection = {
+      jobOpeningIds: [...application.selection.jobOpeningIds],
+      jobSkillIdByOpeningId: { ...application.selection.jobSkillIdByOpeningId },
+      ...(application.selection.interviewerPreferenceText !== undefined ? { interviewerPreferenceText: application.selection.interviewerPreferenceText } : {}),
+    };
+    const selectionValidation = validateFactionAdmissionCSelection(plan, cSelection);
+    if (!selectionValidation.ok) {
+      throw new Error('PLAYER_JOB_INTERVIEW_C_APPLICATION_SELECTION_STALE:' + selectionValidation.errors.join(';'));
+    }
+    openingRows = application.selectedJobOptions.map(option => {
+      const found = (faction.jobOpenings || []).filter(row => row.id === option.jobOpeningId);
+      if (found.length !== 1) throw new Error('PLAYER_JOB_INTERVIEW_JOB_OPENING_UNKNOWN_OR_AMBIGUOUS');
+      const opening = found[0];
+      if (!opening.active || opening.openingsRemaining <= 0 || validateFactionJobOpening(opening).length) {
+        throw new Error('PLAYER_JOB_INTERVIEW_JOB_OPENING_NOT_AVAILABLE');
+      }
+      return opening;
+    }).sort((a, b) => a.id.localeCompare(b.id));
+  }
   const names = interviewNameHints(useCharacterStore.getState().getAllCharacters());
   const openingIds = openingRows.map(row => row.id);
   const openingKey = openingIds.length === 1 ? openingIds[0] : 'multi:' + interviewFingerprint(openingIds);
   const jobTitle = openingRows.length === 1 ? openingRows[0].title : '多岗位联合面试（' + openingRows.length + ' 个岗位）';
-  const jobDescription = openingRows.map(row => row.title + '：' + row.description).join('\n').slice(0, 1200);
+  const jobDescription = (customRequest
+    ? [openingRows[0].title + '：' + openingRows[0].description, '申请人职业经验：' + customRequest.careerExperience, '专业背景：' + customRequest.professionalBackground,
+      '薪资参考区间：' + application.selectedJobOptions[0].customProfession.minimumAnnualSalary + '–' + application.selectedJobOptions[0].customProfession.maximumAnnualSalary,
+      '相关技能证据：' + application.selectedJobOptions[0].eligibleSkills[0].skillName + '（等级 ' + application.selectedJobOptions[0].eligibleSkills[0].tier + '）'].join('\n')
+    : openingRows.map(row => row.title + '：' + row.description).join('\n')).slice(0, 1200);
   const context = {
     applicationId: application.applicationId,
     factionId: faction.id,
@@ -126,6 +152,7 @@ function resolvePlayerInterviewSource(factionId: string, applicationId: string):
       interviewerPreferenceText: cSelection.interviewerPreferenceText || '',
     },
     selectedJobOptions: application.selectedJobOptions,
+    customProfessionRequest: customRequest || null,
     openings: openingRows,
     applicant: { characterId: applicant.characterId, name: applicant.name, lifeStatus: applicant.lifeStatus },
   });
@@ -1925,7 +1952,7 @@ export async function acceptPlayerInterviewSalaryQuoteForAdmission(input: {
     acceptedByCharacterId: input.actorCharacterId,
     acceptedAtWorldHours: useGameStore.getState().gameTimeInHours,
     progress,
-    selectedJobOpeningIds: initial.application.selection.jobOpeningIds,
+    selectedJobOpeningIds: initial.application.selectedJobOptions.map(row => row.jobOpeningId),
     openings: initial.openings,
   });
   const expectedWorldVersion = useGameStore.getState().worldVersion || 0;
