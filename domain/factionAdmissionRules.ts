@@ -394,6 +394,7 @@ export function createFactionAdmissionCustomProfessionSnapshotV1(input: {
   if (!Array.isArray((input.faction as any).jobOpenings) || typeof (input.faction as any).organizationType !== 'string' || !(input.faction as any).organizationType.trim()) {
     throw new Error('FACTION_ADMISSION_CUSTOM_PROFESSION_EMPLOYER_NOT_CONFIGURED');
   }
+  if (!Number.isInteger(input.faction.tier) || input.faction.tier < validation.skill.tier) throw new Error('FACTION_ADMISSION_CUSTOM_PROFESSION_SKILL_TIER_EXCEEDS_FACTION');
   const positionPolicy = (input.faction as any).positionPolicy;
   let organizationPositionRoleKind: FactionPositionRoleKind | undefined;
   let organizationPositionTier: FactionPositionTier | undefined;

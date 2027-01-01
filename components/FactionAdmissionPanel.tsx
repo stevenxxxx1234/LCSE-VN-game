@@ -7,6 +7,7 @@ import type {
 } from '../domain/factionAdmissionRules';
 import { buildFactionAdmissionPlan, validateFactionCustomProfessionRequestV1 } from '../domain/factionAdmissionRules';
 import { resolveCurrentProfessionDefinitionCatalogV1 } from '../domain/professionDefinitionLibrary';
+import { allWorldFactions } from '../domain/worldTerritory';
 import { useWorldStore } from '../stores/useWorldStore';
 import { useCharacterStore } from '../stores/useCharacterStore';
 import { useGameStore } from '../stores/useGameStore';
@@ -75,12 +76,13 @@ export function FactionAdmissionPanel({ factionId, applicantCharacterId: request
   const customProfessionReferences = useMemo(() => professionDefinitions.filter(row => row.lifecycle === 'active' && row.uniquenessPolicy?.scope === 'repeatable' && row.salaryPolicy.kind === 'fixed-range'), [professionDefinitions]);
   const applicant = useMemo(() => useCharacterStore.getState().getAllCharacters().find(row => row.characterId === applicantCharacterId) || null, [applicantCharacterId]);
   const isPlayerApplicant = !!applicantCharacterId && resolveCurrentApplicantCharacterId() === applicantCharacterId;
+  const factionTier = allWorldFactions(worldCountries || []).find(row => row.id === factionId)?.tier ?? 0;
   const selectedCustomProfessionReference = customProfessionReferences.find(row => row.id === customProfessionReferenceId) || null;
   const customProfessionSkillOptions = useMemo(() => {
     if (!applicant || !selectedCustomProfessionReference) return [];
     return (applicant.skills || []).filter(skill => selectedCustomProfessionReference.skillTree.nodes.some(node =>
-      node.skillCategory === (skill as any).category && node.skillSubCategory === (skill as any).subCategory));
-  }, [applicant, selectedCustomProfessionReference]);
+      node.skillCategory === (skill as any).category && node.skillSubCategory === (skill as any).subCategory) && skill.tier <= factionTier);
+  }, [applicant, selectedCustomProfessionReference, factionTier]);
   const customProfessionRequest: FactionCustomProfessionRequestV1 | undefined = customProfessionEnabled && selectedCustomProfessionReference ? {
     schemaVersion: 1, professionName: customProfessionName, duties: customProfessionDuties,
     careerExperience: customProfessionCareerExperience, professionalBackground: customProfessionBackground,
@@ -103,6 +105,7 @@ export function FactionAdmissionPanel({ factionId, applicantCharacterId: request
     FACTION_ADMISSION_CUSTOM_PROFESSION_UNIQUE_REFERENCE_NOT_ALLOWED: '唯一职业定义不能作为自拟岗位的通用薪资模板。',
     FACTION_ADMISSION_CUSTOM_PROFESSION_UNIQUE_TITLE_CONFLICT: '自拟职业名称与受唯一性约束的职业定义冲突。',
     FACTION_ADMISSION_CUSTOM_PROFESSION_SKILL_EVIDENCE_REQUIRED: '主角必须选择与参考职业技能树匹配的已有技能。',
+    FACTION_ADMISSION_CUSTOM_PROFESSION_SKILL_TIER_EXCEEDS_FACTION: '所选技能等阶超过该势力可设立岗位的最高等阶。',
     FACTION_ADMISSION_CUSTOM_PROFESSION_SALARY_RANGE_TOO_NARROW: '参考薪资范围过窄，无法容纳现有面试薪资调整区间。',
     FACTION_ADMISSION_CUSTOM_PROFESSION_CONTENT_FORBIDDEN: '申请文本包含禁止内容，已阻止提交。',
   } as Record<string, string>)[code] || '自拟职业申请资料尚未通过验证。').join('；');
@@ -355,7 +358,7 @@ export function FactionAdmissionPanel({ factionId, applicantCharacterId: request
           </label>
           {selectedCustomProfessionReference?.salaryPolicy.kind === 'fixed-range' && <p className="text-amber-300">参考薪资范围：{selectedCustomProfessionReference.salaryPolicy.minimumAnnualSalary}–{selectedCustomProfessionReference.salaryPolicy.maximumAnnualSalary} {selectedCustomProfessionReference.salaryPolicy.currencyId}；面试报价的 ±20% 调整区间必须完整落在该范围内。</p>}
           {customProfessionEnabled && !customProfessionReferences.length && <p className="text-amber-300">当前没有已激活、可重复且固定薪资范围的职业定义。请先在职业定义库完成规则验证与激活，再使用破格职业申请。</p>}
-          {customProfessionEnabled && selectedCustomProfessionReference && !customProfessionSkillOptions.length && <p className="text-amber-300">当前主角没有与该参考职业技能树匹配的已有技能，无法提交该自拟职业。</p>}
+          {customProfessionEnabled && selectedCustomProfessionReference && !customProfessionSkillOptions.length && <p className="text-amber-300">当前主角没有与参考职业技能树匹配且不超过势力等阶的已有技能，无法提交该自拟职业。</p>}
           {customProfessionEnabled && !customProfessionReady && <p className="text-red-300">{customProfessionValidationMessage}</p>}
         </div>}
       </div>}
