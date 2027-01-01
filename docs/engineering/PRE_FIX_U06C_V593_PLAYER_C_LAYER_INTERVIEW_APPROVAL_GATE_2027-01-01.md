@@ -1,0 +1,10 @@
+# PRE-FIX-U06c / V593 — Protagonist C-layer approval must require interview and salary acceptance
+
+- Date: 2027-01-01
+- Owner: PRE-FIX-U06 (admission / membership / employment integration)
+- Requirement mapping: PRE-R08–R10, PRE-R13; PRE72-012, PRE72-013, PRE72-015, PRE72-026.
+- Finding: `submitFactionAdmissionApplication` is explicitly protagonist-only, and the applicant UI states that C-layer employment requires skills, position, interview, salary and employer-funds review. However, `approveFactionAdmissionDimension` previously treated the interview as optional: when `application.playerInterview` was absent, it skipped `resolveAcceptedPlayerInterviewSalaryQuotesForApproval` and passed the opening's base salary directly to `hireCharacterToFaction`. This allowed an authorized reviewer to approve a protagonist's C-layer application without any interview or salary acceptance.
+- Repair: before C-layer hiring, the service now determines whether the applicant is the current protagonist (or the application is a custom-profession request). Such applications fail closed with `PLAYER_JOB_INTERVIEW_REQUIRED_BEFORE_HIRING` when no interview record exists. When an interview record exists, the existing resolver still requires completed seven-round outcome, passed progress and durable applicant salary acceptance. Legacy non-protagonist records without player-interview data retain their prior compatibility path.
+- Regression: extended `tests/v432-faction-admission-submission.test.mjs` with a real service-level C-approval attempt by the authorized faction controller. It asserts the command rolls back, the vacancy is not consumed and no employment contract is created when the protagonist has no interview.
+- Protected invariants: no changes to A/B approval, B-layer membership, NPC admission rules, ordinary job eligibility, interview round design, salary policy, dual-mode, relationship authority, content policy or save schema.
+- Validation: pending fresh typecheck, full regression, targeted V432/V586/V587 and browser acceptance. This report does not claim PRE-stage acceptance.
