@@ -7,3 +7,5 @@
 - Repair: matcher now checks for the shared adapter name followed within a bounded source window by the current method's `gameData` variable. This accommodates a typed generic invocation without weakening the requirement that the provider uses the shared initial-payload adapter and its own generated payload.
 - Production files unchanged. No gameplay, initial character, dual-mode, relationship, content-policy, save, or world-simulation semantics changed.
 - Validation: pending fresh full acceptance workflow. This report does not claim stage acceptance.
+
+- Follow-up correction: the first committed matcher contained over-escaped regex metacharacters. Before relying on it, the matcher was corrected to the actual whitespace-class/backreference-safe source regex `/createInitialGamePayload[\\s\\S]{0,160}\\bgameData\\b/` in commit `a587c583c25b0e5ce4d933536265133a1d156538176f58a5d954febcf51810db`. The fresh acceptance run must validate this corrected version.
