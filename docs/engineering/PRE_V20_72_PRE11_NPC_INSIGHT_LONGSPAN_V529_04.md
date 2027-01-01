@@ -90,3 +90,11 @@
 - This is a test expectation correction only; no candidate order, combat behavior, damage mode or insight rules are changed.
 - Run #1429 / `52476404199`: source-level mismatch removed; final category-aware assertion correction is pending a new full CI run.
 - **Status: IMPLEMENTED / CI_PENDING.** V529-04 remains open until the new targeted step and full workflow pass.
+
+
+## R9 — Fixture-local NPC identity readback
+
+- The first full aggregate run after V573's source-guard corrections reached the real 360-day/3,600-day PRE-11 integration entry point, then stopped in the test harness before its first scenario assertions: three book-study assertions referenced the `femaleNpcId` local from `createHarness` outside that function's scope.
+- Corrected those three references to `current.femaleNpcId`, the active scenario fixture's authoritative identity. The global immutable `npcBookStudyItem` fixture remains unchanged.
+- This is a test-harness scope correction only; production NPC simulation, work, book-study, insight, practice, social and world-tick code are unchanged.
+- New full run #51 is queued for commit `5402b21...`; V529-04 and PRE-11 remain OPEN until the 360-day and 3,600-day scenarios pass and the full workflow completes.
