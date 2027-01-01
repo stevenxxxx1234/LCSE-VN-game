@@ -19,6 +19,7 @@ on:
   workflow_dispatch:
 
 permissions:
+  actions: read
   contents: read
 
 concurrency:
@@ -117,6 +118,78 @@ jobs:
           node tests/browser/prestage-faction-technique-catalog-e2e.mjs 2>&1 | tee test-results/prestage-faction-technique-catalog-e2e.log
           node tests/browser/prestage-custom-profession-admission-e2e.mjs 2>&1 | tee test-results/prestage-custom-profession-admission-e2e.log
           node tests/browser/prestage-profession-definition-library-e2e.mjs 2>&1 | tee test-results/prestage-profession-definition-library-e2e.log
+
+      - name: Verify current Windows 2022 compatibility acceptance
+        id: windows-acceptance
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          BRANCH: audit/pre-v20.72-final-remediation-20270101
+        run: |
+          set -euo pipefail
+          windows_json="$(gh api "repos/$REPO/actions/workflows/475744762/runs?branch=$BRANCH&per_page=20")"
+          windows="$(jq -c '.workflow_runs[0] // empty' <<<"$windows_json")"
+          test -n "$windows" || { echo "No Windows 2022 compatibility run found."; exit 1; }
+          test "$(jq -r '.status' <<<"$windows")" = completed && test "$(jq -r '.conclusion' <<<"$windows")" = success || {
+            echo "Latest Windows 2022 compatibility run has not passed."
+            jq '{id,status,conclusion,head_sha}' <<<"$windows"
+            exit 1
+          }
+          windows_sha="$(jq -r '.head_sha' <<<"$windows")"
+          windows_id="$(jq -r '.id' <<<"$windows")"
+          git fetch --no-tags origin "$windows_sha"
+          changed="$(git diff --name-only "$windows_sha" "$GITHUB_SHA")"
+          unexpected="$(grep -Ev '^(docs/|\.github/workflows/prestage-remediation-acceptance\.yml$|\.github/workflows/prestage-windows-compatibility\.yml$|\.github/workflows/prestage-remediation-release-build\.yml$)' <<<"$changed" || true)"
+          if test -n "$unexpected"; then
+            echo "Application/test source changed after Windows acceptance commit $windows_sha:"
+            echo "$unexpected"
+            exit 1
+          fi
+          echo "windows_run_id=$windows_id" >> "$GITHUB_OUTPUT"
+          echo "windows_sha=$windows_sha" >> "$GITHUB_OUTPUT"
+          echo "Windows 2022 run $windows_id passed; application/test source matches this Linux acceptance snapshot."
+
+      - name: Assemble complete PRE-V20.72 final source and production bundle
+        shell: bash
+        env:
+          WINDOWS_RUN_ID: ${{ steps.windows-acceptance.outputs.windows_run_id }}
+          WINDOWS_SHA: ${{ steps.windows-acceptance.outputs.windows_sha }}
+        run: |
+          set -euo pipefail
+          mkdir -p release-bundle
+          git archive --format=zip --prefix=LCSE-VN-game/ HEAD -o release-bundle/source.zip
+          cp -R dist release-bundle/dist
+          if test -d test-results; then cp -R test-results release-bundle/test-results; fi
+          package_version="$(node -p "require('./package.json').version")"
+          cat > release-bundle/BUILD_REPORT.md <<EOF
+          # PRE-V20.72.0 Preparatory Engineering — final candidate
+
+          - Package version: ${package_version}
+          - Roadmap stage: PRE-V20.72.0 preparatory engineering before V20.72.0 runtime expansion
+          - Branch: ${GITHUB_REF_NAME}
+          - Source commit: ${GITHUB_SHA}
+          - Linux full regression, U03, protected-system and real Chromium acceptance: PASS (run ${GITHUB_RUN_ID})
+          - Windows 2022 Chromium, IndexedDB recovery, opening/bootstrap, ordinary play and SaveBundle acceptance: PASS (run ${WINDOWS_RUN_ID}, tested commit ${WINDOWS_SHA})
+          - TypeScript check: PASS
+          - Vite production build: PASS
+          - The Windows-tested application/test source matches this source snapshot; intervening changes are limited to documentation and workflow configuration.
+          - V20.72.0+ world-system expansion is not included in this preparatory stage.
+          EOF
+          (
+            cd release-bundle
+            find dist -type f -print0 | sort -z | xargs -0 sha256sum > DIST_SHA256SUMS.txt
+            sha256sum source.zip BUILD_REPORT.md DIST_SHA256SUMS.txt > BUNDLE_SHA256SUMS.txt
+          )
+          zip -qr PRE-V20.72.0-preparatory-engineering-final.zip release-bundle
+
+      - name: Upload complete PRE-V20.72.0 final candidate
+        uses: actions/upload-artifact@v4
+        with:
+          name: PRE-V20.72.0-preparatory-engineering-final
+          path: PRE-V20.72.0-preparatory-engineering-final.zip
+          if-no-files-found: error
+          retention-days: 90
 
       - name: Upload browser diagnostics and test evidence
         if: always()
