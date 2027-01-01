@@ -42,7 +42,7 @@ const makeWorld = () => {
   const barVenue = faction('f:v432:bar-venue', '青石酒馆', {
     organizationType: 'service', venueType: 'bar', positionPolicy: position.createDefaultFactionPositionPolicy(),
     jobOpenings: [{ id: 'job:v432:bar', title: '酒馆运营专员', description: '酒馆运营岗位', active: true,
-      openingsRemaining: 1, annualSalary: 700, positionTier: 2, minimumSkillTier: 3,
+      openingsRemaining: 1, annualSalary: 700, positionTier: 4, minimumSkillTier: 3,
       requiredSkillCategory: 'life_profession', requiredSkillSubCategory: '经营与管理',
       organizationPositionRoleKind: 'custom', organizationPositionTier: 1 }],
   });
@@ -141,6 +141,8 @@ const barPlan = admissionRules.buildFactionAdmissionPlan({ worldCountries: count
 assert.equal(barPlan.territorial.length, 0, 'bar/venue employer has no territorial identity');
 assert.ok(!barPlan.membership, 'employment-only venue has no fictitious B-layer membership');
 assert.equal(barPlan.jobs.length, 1, 'bar/venue employer exposes its C-layer employment path');
+assert.ok(barPlan.jobs[0].eligibleSkills.some(skill => skill.id === 'skill:v432:operations'),
+  'venue C-layer job is eligible only when its position tier is not below the required skill tier');
 const barSelection = { territorialOptionIds: [], requestMembership: false, jobOpeningIds: ['job:v432:bar'],
   jobSkillIdByOpeningId: { 'job:v432:bar': 'skill:v432:operations' },
   retainExistingTerritorialAffiliationIds: [], endExistingTerritorialAffiliationIds: [] };
