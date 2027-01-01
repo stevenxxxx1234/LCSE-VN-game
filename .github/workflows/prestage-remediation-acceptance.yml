@@ -109,6 +109,7 @@ jobs:
           set -euo pipefail
           mkdir -p test-results
           node tests/browser/prestage-story-playable-e2e.mjs 2>&1 | tee test-results/prestage-story-playable-e2e.log
+          node tests/browser/prestage-dual-cultivation-character-skill-library.mjs 2>&1 | tee test-results/prestage-dual-cultivation-character-skill-library.log
           node tests/browser/prestage-initial-technique-bootstrap.mjs 2>&1 | tee test-results/prestage-initial-technique-bootstrap.log
           node tests/browser/prestage-dual-cultivation-character-skill-library.mjs 2>&1 | tee test-results/prestage-dual-cultivation-character-skill-library.log
           node tests/browser/prestage-save-bundle-roundtrip.mjs 2>&1 | tee test-results/prestage-save-bundle-roundtrip.log
