@@ -273,7 +273,7 @@ function createHarness(label) {
     label, protagonistId, femaleNpcId, insightNpcId, practiceNpcId, socialActorId, socialTargetId,
     characters: [protagonist, femaleNpc, insightNpc, practiceNpc, socialActor, socialTarget],
     workAttendanceReceiptIds: new Set(), workShiftInvocations: [],
-    bookStudyInvocations: [], bookStudyMemoryIds: new Set(),
+    bookStudyInvocations: [], bookStudyMemoryIds: new Set(), bookStudyMemoryOwners: new Map(),
     practiceInvocations: [], practiceResults: [], practiceMemoryIds: new Set(),
     socialEncounterInvocations: [], socialEncounterResults: [], socialMemoryIds: new Set(), socialTimelineReceiptIds: new Set(),
     insightInvocations: [], insightResults: [], insightMemoryIds: new Set(),
@@ -527,7 +527,7 @@ const ecsManager = {
     }
     for (const memory of next.npcAgent?.memories || []) {
       if (memory.id?.startsWith('memory:npc-work-shift:')) current.workAttendanceReceiptIds.add(memory.id);
-      if (memory.id?.startsWith('memory:npc-book-study:')) current.bookStudyMemoryIds.add(memory.id);
+      if (memory.id?.startsWith('memory:npc-book-study:')) { current.bookStudyMemoryIds.add(memory.id); current.bookStudyMemoryOwners.set(memory.id, next.characterId); }
       if (memory.id?.startsWith('memory:npc-practice:')) current.practiceMemoryIds.add(memory.id);
       if (memory.id?.startsWith('memory:npc-social:')) current.socialMemoryIds.add(memory.id);
       if (memory.id?.startsWith('memory:npc-insight:')) current.insightMemoryIds.add(memory.id);
@@ -697,7 +697,7 @@ serviceModules['./abilityService'] = {
     return productionAbilityService.executeNpcWorkShiftDuringWorldTick(input);
   },
   async executeNpcBookStudyDuringWorldTick(input) {
-    current.bookStudyInvocations.push({ worldTimeHours: input.worldTimeHours, taskId: input.taskId, bookId: input.contract.bookId });
+    current.bookStudyInvocations.push({ worldTimeHours: input.worldTimeHours, taskId: input.taskId, actorCharacterId: input.characterId, bookId: input.contract.bookId });
     return productionAbilityService.executeNpcBookStudyDuringWorldTick(input);
   },
   async executeNpcPracticeDuringWorldTick(input) {
@@ -771,8 +771,12 @@ async function runCruiseScenario(days, label) {
     `${label} actionHandler must invoke the production NPC work executor once per daily scheduled shift`);
   assert.equal(new Set(current.workShiftInvocations.map(row => row.contractId)).size, days,
     `${label} every scheduled NPC work shift must retain a distinct shift identity`);
-  assert.equal(current.bookStudyInvocations.length, 1,
-    `${label} the NPC's already-owned technique book must be studied once through the production task executor`);
+  const targetBookInvocations = current.bookStudyInvocations.filter(row => row.actorCharacterId === femaleNpcId && row.bookId === npcBookStudyItem.id);
+  assert.equal(targetBookInvocations.length, 1,
+    `${label} the female NPC's specific owned book must be studied exactly once; target invocations=${JSON.stringify(targetBookInvocations)}; all invocations=${JSON.stringify(current.bookStudyInvocations)}`);
+  const bookStudyPairKeys = current.bookStudyInvocations.map(row => `${row.actorCharacterId}|${row.bookId}`);
+  assert.equal(new Set(bookStudyPairKeys).size, bookStudyPairKeys.length,
+    `${label} each NPC/book pair may be studied only once; invocations=${JSON.stringify(current.bookStudyInvocations)}`);
   const insightNpc = current.characters.find(row => row.characterId === current.insightNpcId);
   assert.ok(current.insightInvocations.length >= 1,
     `${label} an eligible NPC must complete a production insight task through the real WorldTick scheduler; goals=${JSON.stringify(insightNpc?.npcAgent?.goals || [])}; intent=${JSON.stringify(insightNpc?.npcAgent?.currentIntent || null)}; insightTasks=${JSON.stringify(current.worldState.worldTickRuntime.tasks.filter(task => task.taskType === 'npc.insight.execute').map(task => ({ status: task.status, errorCode: task.errorCode })))}`);
@@ -782,11 +786,13 @@ async function runCruiseScenario(days, label) {
     `${label} every production insight must append one authoritative learning memory`);
   assert.equal(current.insightResults.length, current.insightInvocations.length,
     `${label} every scheduled insight must return an authoritative ability result`);
-  assert.equal(current.bookStudyMemoryIds.size, 1,
-    `${label} successful book study must append one authoritative NPC learning memory`);
-  const bookStudyTaskRows = current.worldState.worldTickRuntime.tasks.filter(task => task.taskType === 'npc.book-study.execute');
-  assert.equal(bookStudyTaskRows.length, 1, `${label} one stable book-study task must be scheduled`);
-  assert.equal(bookStudyTaskRows[0].status, 'COMPLETED', `${label} the scheduled book-study task must complete`);
+  const targetBookStudyMemoryIds = [...current.bookStudyMemoryOwners.entries()].filter(([, ownerId]) => ownerId === femaleNpcId).map(([memoryId]) => memoryId);
+  assert.equal(targetBookStudyMemoryIds.length, 1,
+    `${label} the female NPC's owned book must create exactly one persistent learning memory; target memory IDs=${JSON.stringify(targetBookStudyMemoryIds)}`);
+  const bookStudyTaskRows = current.worldState.worldTickRuntime.tasks.filter(task => task.taskType === 'npc.book-study.execute'
+    && task.actorId === femaleNpcId && (task.payload || {}).bookId === npcBookStudyItem.id);
+  assert.equal(bookStudyTaskRows.length, 1, `${label} one stable task for the target NPC/book pair must be retained`);
+  assert.equal(bookStudyTaskRows[0].status, 'COMPLETED', `${label} the target NPC/book study task must complete`);
   const practiceNpc = current.characters.find(row => row.characterId === current.practiceNpcId);
   assert.ok(current.practiceInvocations.length >= 1,
     `${label} an NPC with a known trainable main-heart method must execute production practice through WorldTick; goals=${JSON.stringify(practiceNpc?.npcAgent?.goals || [])}; intent=${JSON.stringify(practiceNpc?.npcAgent?.currentIntent || null)}; practiceTasks=${JSON.stringify(current.worldState.worldTickRuntime.tasks.filter(task => task.taskType === 'npc.practice.execute').map(task => ({ status: task.status, errorCode: task.errorCode }))) }`);

@@ -254,3 +254,9 @@ The following is the canonical unit ownership map and must match Section D of `P
 ## 2027-01-01 aggregate suite ordering
 
 - V552 canonical book snapshot and V573 initial grant contract suites now run before the long PRE-11 one-year cruise. This ensures focused U03 regressions are executed even when the long simulation reveals a later runtime issue; it does not remove or weaken the cruise gate.
+
+
+## 2027-01-01 PRE-11 book-study assertion scope correction
+
+- The 365-day world cruise correctly schedules book-study work for multiple NPCs with their own books. The previous integration assertion incorrectly required exactly one book-study invocation and one memory across the entire simulated world, although its stated requirement concerned one named female NPC and her specific owned book.
+- PRE-FIX-REL-08 now records actorCharacterId and memory ownership, asserts exactly one invocation, one persistent learning memory, and one completed task for that target NPC/book pair, and separately asserts no duplicate actor/book study pairs anywhere in the cruise. This keeps the anti-repeat invariant while allowing other NPCs to study their own books.
