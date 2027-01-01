@@ -72,7 +72,9 @@ assert.equal(editedBook.definitionVersion, 2);
 assert.equal(editedBook.name, revisedDefinition.name);
 
 assert.throws(() => rules.canonicalizeFactionTechniqueCatalogs([{ ...country, factions: [{ ...country.factions[0], techniqueOffers: [{ ...originalOffers[0], definitionId: 'techdef:partial' }] }] }], [], 0), /FACTION_TECHNIQUE_REFERENCE_PARTIAL/u);
-assert.throws(() => rules.canonicalizeFactionTechniqueCatalogs(first.countries, first.definitionsToCreate.map(row => ({ ...row, status: 'retired' })), 0), /FACTION_TECHNIQUE_REFERENCE_NOT_ACTIVE/u);
+const allRetired = rules.canonicalizeFactionTechniqueCatalogs(first.countries, first.definitionsToCreate.map(row => ({ ...row, status: 'retired' })), 0);
+assert.equal(allRetired.countries[0].factions[0].techniqueOffers.length, 0);
+assert.equal(allRetired.countries[0].factions[0].libraryOffers.length, 0);
 
 // Dual-cultivation flags remain a strict subset of female-only definitions.
 const dualProfile = techniqueRules.createTechniqueEffectProfile({ category: 'technique', subCategory: '主修心法', tier: 2, qualityTier: 2, dualCultivation: true });
