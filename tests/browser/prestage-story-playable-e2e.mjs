@@ -333,7 +333,32 @@ try {
   const chooseDefinitionButton = page.getByRole('button', { name: '选择此定义', exact: true });
   await chooseDefinitionButton.waitFor({ state: 'visible', timeout: 15_000 });
   await chooseDefinitionButton.click();
-  await page.getByText(/已添加统一功法/).waitFor({ timeout: 30_000 });
+  try {
+    await page.getByText(/已添加统一功法/).waitFor({ timeout: 30_000 });
+  } catch (error) {
+    const addState = await page.evaluate(async ({ ids, definitionId }) => {
+      const { useWorldStore } = await import('/stores/useWorldStore.ts');
+      const state = useWorldStore.getState();
+      const factions = (state.countries || []).flatMap(country => [
+        ...(country.factions || []), ...(country.cities || []).flatMap(city => city.factions || []),
+      ]);
+      const target = factions.find(row => row.id === ids.factionAId);
+      const source = factions.find(row => row.id === ids.factionBId);
+      return {
+        bodyTail: (document.body?.innerText || '').slice(-3500),
+        targetOffers: (target?.techniqueOffers || []).map(row => ({
+          id: row.id, name: row.name, category: row.category, subCategory: row.subCategory,
+          definitionId: row.definitionId, definitionVersion: row.definitionVersion,
+        })),
+        sourceOffers: (source?.techniqueOffers || []).filter(row => row.definitionId === definitionId)
+          .map(row => ({ id: row.id, name: row.name, definitionId: row.definitionId, definitionVersion: row.definitionVersion })),
+        targetReferencesCandidate: (target?.techniqueOffers || []).filter(row => row.definitionId === definitionId)
+          .map(row => ({ id: row.id, name: row.name, definitionId: row.definitionId })),
+        candidate: state.techniqueLibrary.find(row => row.definitionId === definitionId) || null,
+      };
+    }, { ids: factionSeed, definitionId: candidateDefinition.definitionId });
+    throw new Error('Faction technique add did not produce the expected new-association message: ' + JSON.stringify({ addState, error: String(error) }));
+  }
   await page.waitForFunction(async ({ ids, definitionId }) => {
     const { useWorldStore } = await import('/stores/useWorldStore.ts');
     const state = useWorldStore.getState();
