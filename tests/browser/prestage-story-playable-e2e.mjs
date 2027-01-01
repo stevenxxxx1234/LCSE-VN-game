@@ -256,9 +256,23 @@ try {
   await page.getByPlaceholder('搜索名称、类别、说明或定义 ID').last().fill(candidateDefinition.name);
   const candidateRow = page.getByRole('button').filter({ hasText: candidateDefinition.name }).last();
   await candidateRow.waitFor({ state: 'visible', timeout: 15_000 });
+  const rowBeforeClick = await candidateRow.evaluate(button => ({
+    text: button.textContent || '', className: button.className, disabled: (button as HTMLButtonElement).disabled,
+  }));
   await candidateRow.click();
-  await page.waitForFunction(name => [...document.querySelectorAll('button')].some(button =>
-    button.textContent?.includes(name) && button.className.includes('border-indigo-400')), candidateDefinition.name, { timeout: 15_000 });
+  await page.waitForTimeout(250);
+  const rowAfterClick = await candidateRow.evaluate(button => ({
+    text: button.textContent || '', className: button.className, disabled: (button as HTMLButtonElement).disabled,
+  }));
+  const pickerState = await page.evaluate(name => ({
+    matchingButtons: [...document.querySelectorAll('button')].filter(button => button.textContent?.includes(name))
+      .map(button => ({ text: button.textContent, className: button.className, disabled: (button as HTMLButtonElement).disabled })),
+    hasConfirmation: [...document.querySelectorAll('button')].some(button => button.textContent?.trim() === '选择此定义'),
+    visibleTail: (document.body?.innerText || '').slice(-5000),
+  }), candidateDefinition.name);
+  if (!rowAfterClick.className.includes('border-indigo-400')) {
+    throw new Error('Technique definition row click did not update selected state: ' + JSON.stringify({ rowBeforeClick, rowAfterClick, pickerState }));
+  }
   const chooseDefinitionButton = page.getByRole('button', { name: '选择此定义', exact: true });
   await chooseDefinitionButton.waitFor({ state: 'visible', timeout: 15_000 });
   await chooseDefinitionButton.click();
