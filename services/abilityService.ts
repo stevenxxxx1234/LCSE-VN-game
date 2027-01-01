@@ -226,7 +226,7 @@ async function ensureInsightTechniqueBook(
 ): Promise<Item | null> {
   if (!isTechniqueProgressionCategory(ability.category)) return null;
   const rows = useWorldStore.getState().techniqueLibrary || [];
-  const definition = resolveAndValidateTechniqueDefinitionReference(rows, ability);
+  const definition = resolveAndValidateTechniqueAbilityReference(rows, ability);
   if (!definition) throw new Error('INSIGHT_TECHNIQUE_BOOK_DEFINITION_MISSING');
   const bookInstanceId = insightTechniqueBookInstanceId(
     characterId, ability.id, definition.definitionId, definition.definitionVersion,

@@ -103,6 +103,8 @@ assert.ok(itemService.includes('export async function grantCreatedItemToCharacte
 assert.ok(service.includes('buildTechniqueDefinitionBook'));
 assert.ok(service.includes('grantCreatedItemToCharacter'));
 assert.ok(service.includes('ensureInsightTechniqueBook'));
+assert.ok(service.includes('resolveAndValidateTechniqueAbilityReference(rows, ability)'), 'runtime AbilityRecord snapshots must use the narrower immutable-reference validator');
+assert.ok(!service.includes('resolveAndValidateTechniqueDefinitionReference(rows, ability)'), 'full definition snapshot validation is reserved for canonical books, not runtime ability projections');
 assert.ok(service.includes("import { buildTechniqueDefinitionBook, resolveAndValidateTechniqueDefinitionReference"), 'insight book issuance must import the canonical Item builder from techniqueLibraryRules');
 assert.ok(service.includes('buildTechniqueDefinitionBook({ definition, bookInstanceId, price: 0 })'), 'insight issuance must construct a physical owned-book Item from the exact definition version');
 assert.ok(!service.includes('buildBookTechniqueDefinition({ definition, bookInstanceId, price: 0 })'), 'the canonical-definition builder must not be confused with the owned-book Item builder');
