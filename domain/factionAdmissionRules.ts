@@ -320,11 +320,13 @@ export function validateFactionCustomProfessionRequestShapeV1(request: FactionCu
   return [...new Set(errors)];
 }
 
+export type FactionAdmissionCustomProfessionSkillV1 = Character['skills'][number] & { category: string; subCategory: string };
+
 export interface FactionCustomProfessionRequestValidationV1 {
   ok: boolean;
   errors: string[];
   professionDefinition?: ProfessionDefinitionV1;
-  skill?: Character['skills'][number];
+  skill?: FactionAdmissionCustomProfessionSkillV1;
   baseAnnualSalary?: number;
   salaryRange?: { minimumAnnualSalary: number; referenceAnnualSalary: number; maximumAnnualSalary: number; currencyId: string };
 }
@@ -353,8 +355,10 @@ export function validateFactionCustomProfessionRequestV1(
     || policy.referenceAnnualSalary > policy.maximumAnnualSalary || !policy.currencyId.trim()) {
     return { ok: false, errors: ['FACTION_ADMISSION_CUSTOM_PROFESSION_SALARY_RANGE_REQUIRED'] };
   }
-  const skill = (applicant.skills || []).find(row => row.id === request.skillId);
-  if (!skill || !Number.isFinite(skill.tier) || skill.tier < 1
+  const rawSkill = (applicant.skills || []).find(row => row.id === request.skillId);
+  const skill = rawSkill as FactionAdmissionCustomProfessionSkillV1 | undefined;
+  if (!skill || typeof skill.category !== 'string' || !skill.category.trim() || typeof skill.subCategory !== 'string' || !skill.subCategory.trim()
+    || !Number.isFinite(skill.tier) || skill.tier < 1
     || !professionDefinition.skillTree.nodes.some(node => node.skillCategory === skill.category && node.skillSubCategory === skill.subCategory)) {
     return { ok: false, errors: ['FACTION_ADMISSION_CUSTOM_PROFESSION_SKILL_EVIDENCE_REQUIRED'] };
   }
