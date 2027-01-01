@@ -93,7 +93,7 @@ export function FactionAdmissionPanel({ factionId, applicantCharacterId: request
   const customProfessionValidation = customProfessionRequest && applicant
     ? validateFactionCustomProfessionRequestV1(customProfessionRequest, applicant, professionDefinitions)
     : { ok: false, errors: ['FACTION_ADMISSION_CUSTOM_PROFESSION_REFERENCE_OR_SKILL_REQUIRED'] };
-  const hasEligibleStandardJob = !!plan?.jobs.some(job => job.eligibleSkills.length > 0 && !plan.existingActiveEmploymentJobOpeningIds.includes(job.jobOpeningId));
+  const hasEligibleStandardJob = plan ? plan.jobs.some(job => job.eligibleSkills.length > 0 && !plan.existingActiveEmploymentJobOpeningIds.includes(job.jobOpeningId)) : false;
   const customProfessionReady = customProfessionEnabled && isPlayerApplicant && !hasEligibleStandardJob && !!customProfessionRequest && customProfessionValidation.ok;
   const customProfessionValidationMessage = customProfessionValidation.ok ? '' : customProfessionValidation.errors.map(code => ({
     FACTION_ADMISSION_CUSTOM_PROFESSION_NAME_INVALID: '职业名称需为 2–80 个字符。',
