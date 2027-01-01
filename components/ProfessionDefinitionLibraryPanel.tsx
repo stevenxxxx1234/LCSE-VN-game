@@ -33,6 +33,7 @@ function duplicateForBulk(
 ): ProfessionDefinitionV1 {
   const isReferenceTemplate = source.templateClass === 'female-erotic-reference';
   if (isReferenceTemplate) throw new Error('PROFESSION_REFERENCE_TEMPLATE_CANNOT_BE_CLONED');
+  if (source.lifecycle !== 'template' && source.lifecycle !== 'proposed') throw new Error('PROFESSION_CLONE_SOURCE_MUST_BE_NONACTIVE_TEMPLATE');
   if (source.uniquenessPolicy.scope !== 'repeatable') throw new Error('PROFESSION_UNIQUENESS_TEMPLATE_REQUIRES_HUMAN_REVIEW');
   const femaleOnly = femaleOnlyOverride ?? source.femaleOnly;
   const templateClass = isReferenceTemplate ? 'female-erotic-reference' : femaleOnly ? 'female-exclusive' : 'standard';
@@ -167,7 +168,7 @@ const ProfessionDefinitionLibraryPanel: React.FC<ProfessionDefinitionLibraryPane
       return [];
     }
   }, [library]);
-  const templateChoices = useMemo(() => definitions.filter(row => row.lifecycle !== 'retired'), [definitions]);
+  const templateChoices = useMemo(() => definitions.filter(row => row.lifecycle === 'template' || row.lifecycle === 'proposed'), [definitions]);
   const selected = definitions.find(row => row.id === selectedId)
     || definitions.find(row => row.lifecycle !== 'retired')
     || null;
@@ -550,7 +551,7 @@ const ProfessionDefinitionLibraryPanel: React.FC<ProfessionDefinitionLibraryPane
               <div className="mt-3 grid grid-cols-1 gap-2 md:grid-cols-2">
                 <label className="text-[10px] text-gray-400">基础模板
                   <select value={templateId} onChange={event => {
-                    setTemplateId(event.target.value);
+                    setTemplateId(event.target.value); setAiProposalDrafts([]); setAiProposalSourceSnapshots([]); setAiProposalSourceId(''); setAiProposalSourceVersion(0);
                     setAiProposalDrafts([]);
                     setAiProposalSourceId('');
                     setAiProposalSourceVersion(0);
@@ -681,7 +682,7 @@ const ProfessionDefinitionLibraryPanel: React.FC<ProfessionDefinitionLibraryPane
                     {['template', 'proposed'].includes(selected.lifecycle) && <button type="button" disabled={busy || validationErrors.length > 0 || !protagonistId}
                       onClick={() => void activate()} className="rounded border border-emerald-700 px-3 py-1.5 text-[10px] text-emerald-200 disabled:opacity-40">主角审批激活</button>}
                     <button type="button" disabled={busy || validationErrors.length > 0 || selected.lifecycle === 'retired'} onClick={() => void retire()} className="rounded border border-amber-800 px-3 py-1.5 text-[10px] text-amber-200 disabled:opacity-40">退役（保留历史）</button>
-                    <button type="button" disabled={busy} onClick={() => { setTemplateId(selected.id); setNewId(''); setNewName(''); }} className="rounded border border-gray-600 px-3 py-1.5 text-[10px] text-gray-200">以此为模板</button>
+                    <button type="button" disabled={busy} onClick={() => { setTemplateId(selected.id); setNewId(''); setNewName(''); setAiProposalDrafts([]); setAiProposalSourceSnapshots([]); setAiProposalSourceId(''); setAiProposalSourceVersion(0); }} className="rounded border border-gray-600 px-3 py-1.5 text-[10px] text-gray-200">以此为模板</button>
                   </div>
                 </div>
                 <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
