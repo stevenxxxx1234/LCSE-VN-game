@@ -190,6 +190,10 @@ try {
   assert.equal(characters[0].professions.length, 0,
     'submission does not bypass the C-layer hiring contract');
 
+  // The application was created by the protagonist, but the player may switch
+  // protagonists before a reviewer acts. That must not downgrade this C approval
+  // into an NPC/legacy path and bypass the mandatory interview.
+  characters = characters.map(row => row.characterId === 'char:v432:applicant' ? { ...row, isProtagonist: false } : row);
   await assert.rejects(service.approveFactionAdmissionDimension({
     factionId: 'f:v432:government',
     applicationId: application.applicationId,
@@ -203,6 +207,7 @@ try {
     'C-layer approval without the protagonist interview must not create an employment contract');
   assert.equal(commandEvents.at(-1).status, 'rolled_back',
     'the missing-interview guard must fail inside the authoritative mutation boundary');
+  characters = characters.map(row => row.characterId === 'char:v432:applicant' ? { ...row, isProtagonist: true } : row);
 
   const replay = await service.submitFactionAdmissionApplication({
     factionId: 'f:v432:government',
