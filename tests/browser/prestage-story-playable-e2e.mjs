@@ -271,8 +271,35 @@ try {
       && row.name.includes('赤焰门') && !target.techniqueOffers.some(offer => offer.definitionId === row.definitionId)) || null;
   }, factionSeed);
   assert.ok(candidateDefinition, 'a canonical technique definition from the other faction must be selectable');
-  await page.getByRole('button', { name: '从统一功法库添加', exact: true }).click();
+  const organizationSection = page.getByText('组织申请、功法传承与职业课程', { exact: true })
+    .locator('xpath=ancestor::div[contains(@class,"space-y-2")][1]');
+  await organizationSection.waitFor({ state: 'visible', timeout: 15_000 });
+  const addTechniqueButton = organizationSection.getByRole('button', { name: '从统一功法库添加', exact: true });
+  await addTechniqueButton.waitFor({ state: 'visible', timeout: 15_000 });
+  await page.waitForFunction(() => {
+    const section = [...document.querySelectorAll('div')].find(node =>
+      node.textContent?.includes('组织申请、功法传承与职业课程'));
+    const button = section?.querySelector('button');
+    return !!button && !button.disabled;
+  }, null, { timeout: 30_000 });
+  const addButtonProbe = await addTechniqueButton.evaluate(button => ({
+    text: button.textContent || '', disabled: button.disabled, className: button.className,
+    parentText: button.parentElement?.parentElement?.innerText || '',
+  }));
+  assert.equal(addButtonProbe.disabled, false, 'faction technique picker entry must be enabled after faction initialization');
+  await addTechniqueButton.click();
   const techniquePicker = page.locator('div.fixed.inset-0').filter({ hasText: '统一功法库' }).last();
+  try {
+    await techniquePicker.waitFor({ state: 'visible', timeout: 10_000 });
+  } catch (error) {
+    const uiState = await page.evaluate(() => ({
+      body: (document.body?.innerText || '').slice(-5000),
+      fixedDialogs: [...document.querySelectorAll('div.fixed.inset-0')].map(node => node.innerText.slice(0, 600)),
+      addButtons: [...document.querySelectorAll('button')].filter(button => button.textContent?.includes('从统一功法库添加'))
+        .map(button => ({ text: button.textContent, disabled: button.disabled, className: button.className })),
+    }));
+    throw new Error('Faction technique picker did not open from the selected faction section: ' + JSON.stringify({ addButtonProbe, uiState, error: String(error) }));
+  }
   const pickerSearch = techniquePicker.getByPlaceholder('搜索名称、类别、说明或定义 ID');
   await pickerSearch.fill(candidateDefinition.name);
   const candidateText = techniquePicker.getByText(candidateDefinition.name, { exact: true }).last();
