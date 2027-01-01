@@ -40,11 +40,11 @@ jobs:
           set -euo pipefail
           linux_json="$(gh api "repos/$REPO/actions/workflows/476159087/runs?branch=$BRANCH&per_page=20")"
           windows_json="$(gh api "repos/$REPO/actions/workflows/475744762/runs?branch=$BRANCH&per_page=20")"
-          linux="$(jq -c '[.workflow_runs[] | select(.status == "completed")][0] // empty' <<<"$linux_json")"
-          windows="$(jq -c '[.workflow_runs[] | select(.status == "completed")][0] // empty' <<<"$windows_json")"
+          linux="$(jq -c '.workflow_runs[0] // empty' <<<"$linux_json")"
+          windows="$(jq -c '.workflow_runs[0] // empty' <<<"$windows_json")"
           test -n "$linux" && test -n "$windows" || { echo "Both completed acceptance runs are required."; exit 1; }
-          test "$(jq -r '.conclusion' <<<"$linux")" = success || { echo "Latest Linux acceptance is not successful."; exit 1; }
-          test "$(jq -r '.conclusion' <<<"$windows")" = success || { echo "Latest Windows acceptance is not successful."; exit 1; }
+          test "$(jq -r '.status' <<<"$linux")" = completed && test "$(jq -r '.conclusion' <<<"$linux")" = success || { echo "Latest Linux acceptance is not completed successfully."; exit 1; }
+          test "$(jq -r '.status' <<<"$windows")" = completed && test "$(jq -r '.conclusion' <<<"$windows")" = success || { echo "Latest Windows acceptance is not completed successfully."; exit 1; }
           linux_sha="$(jq -r '.head_sha' <<<"$linux")"
           windows_sha="$(jq -r '.head_sha' <<<"$windows")"
           linux_id="$(jq -r '.id' <<<"$linux")"
