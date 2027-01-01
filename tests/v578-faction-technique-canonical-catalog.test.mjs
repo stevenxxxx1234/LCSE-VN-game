@@ -72,6 +72,7 @@ assert.equal(editedBook.definitionVersion, 2);
 assert.equal(editedBook.name, revisedDefinition.name);
 
 assert.throws(() => rules.canonicalizeFactionTechniqueCatalogs([{ ...country, factions: [{ ...country.factions[0], techniqueOffers: [{ ...originalOffers[0], definitionId: 'techdef:partial' }] }] }], [], 0), /FACTION_TECHNIQUE_REFERENCE_PARTIAL/u);
+assert.throws(() => rules.canonicalizeFactionTechniqueCatalogs([{ ...country, factions: [{ ...country.factions[0], techniqueOffers: [structuredClone(originalOffers[0])] }] }], [{ ...first.definitionsToCreate[0], status: 'superseded' }], 0), /FACTION_TECHNIQUE_STABLE_ID_NO_ACTIVE_VERSION/u);
 const allRetired = rules.canonicalizeFactionTechniqueCatalogs(first.countries, first.definitionsToCreate.map(row => ({ ...row, status: 'retired' })), 0);
 assert.equal(allRetired.countries[0].factions[0].techniqueOffers.length, 0);
 assert.equal(allRetired.countries[0].factions[0].libraryOffers.length, 0);
@@ -95,6 +96,7 @@ assert.equal(dual.countries[0].factions[0].techniqueOffers[0].femaleOnly, true);
 const selected = rules.buildFactionTechniqueOfferFromDefinition(factionId, first.definitionsToCreate[0]);
 assert.ok(selected.definitionId);
 assert.equal(selected.abilityId, first.definitionsToCreate[0].definitionId);
+assert.equal(selected.requiresCultivation, true);
 assert.equal(selected.femaleOnly, first.definitionsToCreate[0].femaleOnly);
 assert.equal(selected.dualCultivation, first.definitionsToCreate[0].dualCultivation);
 assert.equal(rules.factionTechniqueOfferId(factionId, first.definitionsToCreate[0].definitionId), selected.id);

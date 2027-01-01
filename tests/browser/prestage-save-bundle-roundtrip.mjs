@@ -94,13 +94,51 @@ try {
   assert.equal(archiveScale.cursor, 3_600, 'ten 360-day game years must persist 3,600 daily scenes');
   assert.ok(archiveScale.pageCount > 0, 'the live archive must contain immutable chunks');
 
+  // PRE-04/V580: include canonical faction technique and book references in the SaveBundle.
+  const factionCatalogSeed = await page.evaluate(async () => {
+    const [{ useWorldStore }, { createDefaultFactionTechniqueOffers }, { canonicalizeFactionTechniqueCatalogs }] = await Promise.all([
+      import('/stores/useWorldStore.ts'), import('/domain/factionAcademyRules.ts'), import('/domain/factionTechniqueCatalogRules.ts'),
+    ]);
+    const current = useWorldStore.getState(), factionId = 'pre12-save-faction-technique';
+    const offers = createDefaultFactionTechniqueOffers({
+      idPrefix: factionId, organizationType: 'sect', factionName: '存档验证宗门',
+      factionDescription: '验证统一功法定义与典籍目录的存档闭合。', factionTier: 4, forceCultivation: true,
+    }).slice(0, 2);
+    const country = {
+      id: 'pre12-save-faction-country', name: '存档验证地域', description: 'PRE-04 SaveBundle fixture。',
+      cities: [], factions: [{
+        id: factionId, name: '存档验证宗门', description: '验证统一功法定义与典籍目录的存档闭合。',
+        tier: 4, organizationType: 'sect', members: [], learningOffers: [], techniqueOffers: offers,
+        libraryOffers: [], jobOpenings: [],
+      }],
+    };
+    const plan = canonicalizeFactionTechniqueCatalogs([...(current.countries || []), country], current.techniqueLibrary || [], 0);
+    useWorldStore.setState({ countries: plan.countries, techniqueLibrary: [...(current.techniqueLibrary || []), ...plan.definitionsToCreate] });
+    const faction = plan.countries.flatMap(row => row.factions || []).find(row => row.id === factionId);
+    const offer = faction.techniqueOffers[0], book = faction.libraryOffers.find(row => row.sourceOfferId === offer.id);
+    return { factionId, offerId: offer.id, definitionId: offer.definitionId, definitionVersion: offer.definitionVersion,
+      bookId: book.id, bookDefinitionId: book.definitionId, bookDefinitionVersion: book.definitionVersion };
+  });
+  await page.evaluate(async () => {
+    const { flushPendingStorageWrites } = await import('/services/persistentStorage.ts');
+    await flushPendingStorageWrites();
+  });
+
   const before = await page.evaluate(async () => {
     const { useGameStore } = await import('/stores/useGameStore.ts');
     const { getActiveStoryArchiveManifest } = await import('/services/storyArchiveRepository.ts');
     const manifest = await getActiveStoryArchiveManifest();
+    const { useWorldStore } = await import('/stores/useWorldStore.ts');
+    const world = useWorldStore.getState();
+    const faction = world.countries.flatMap(row => row.factions || []).find(row => row.id === 'pre12-save-faction-technique');
+    const offer = faction?.techniqueOffers?.[0], book = faction?.libraryOffers?.find(row => row.sourceOfferId === offer?.id);
     return {
       gameTimeInHours: useGameStore.getState().gameTimeInHours,
       archiveCursor: manifest.cursor,
+      factionCatalog: { factionId: faction?.id, offerId: offer?.id, definitionId: offer?.definitionId,
+        definitionVersion: offer?.definitionVersion, bookId: book?.id, bookDefinitionId: book?.definitionId,
+        bookDefinitionVersion: book?.definitionVersion, libraryDefinitionPresent: world.techniqueLibrary.some(row =>
+          row.definitionId === offer?.definitionId && row.definitionVersion === offer?.definitionVersion) },
     };
   });
 
@@ -153,11 +191,18 @@ try {
     const { useGameStore } = await import('/stores/useGameStore.ts');
     const { getActiveStoryArchiveManifest } = await import('/services/storyArchiveRepository.ts');
     const manifest = await getActiveStoryArchiveManifest();
-    return { gameTimeInHours: useGameStore.getState().gameTimeInHours, archiveCursor: manifest.cursor };
+    const { useWorldStore } = await import('/stores/useWorldStore.ts');
+    const world = useWorldStore.getState();
+    const faction = world.countries.flatMap(row => row.factions || []).find(row => row.id === 'pre12-save-faction-technique');
+    const offer = faction?.techniqueOffers?.[0], book = faction?.libraryOffers?.find(row => row.sourceOfferId === offer?.id);
+    return { gameTimeInHours: useGameStore.getState().gameTimeInHours, archiveCursor: manifest.cursor,
+      factionCatalog: { definitionId: offer?.definitionId, definitionVersion: offer?.definitionVersion,
+        bookDefinitionId: book?.definitionId, bookDefinitionVersion: book?.definitionVersion } };
   });
   assert.equal(unchangedAfterRejectedImport.gameTimeInHours, before.gameTimeInHours);
   assert.equal(unchangedAfterRejectedImport.archiveCursor, 3_600,
     'rejected archive import must preserve the ten-year live manifest and cursor');
+  assert.deepEqual(unchangedAfterRejectedImport.factionCatalog, { definitionId: before.factionCatalog.definitionId, definitionVersion: before.factionCatalog.definitionVersion, bookDefinitionId: before.factionCatalog.bookDefinitionId, bookDefinitionVersion: before.factionCatalog.bookDefinitionVersion }, 'rejected import must preserve faction technique references');
 
   await page.evaluate(async expected => {
     const [
@@ -204,17 +249,24 @@ try {
       await import('/services/storyArchiveRepository.ts');
     const manifest = await getActiveStoryArchiveManifest();
     const finalPage = await getStoryArchivePage(manifest.activeGenerationId, 3_584, 16);
+    const { useWorldStore } = await import('/stores/useWorldStore.ts');
+    const world = useWorldStore.getState();
+    const faction = world.countries.flatMap(row => row.factions || []).find(row => row.id === 'pre12-save-faction-technique');
+    const offer = faction?.techniqueOffers?.[0], book = faction?.libraryOffers?.find(row => row.sourceOfferId === offer?.id);
     return {
-      storeCursor: useStoryArchiveStore.getState().cursor,
-      manifestCursor: manifest.cursor,
-      finalSceneId: finalPage.at(-1)?.id || null,
-      finalSceneStory: finalPage.at(-1)?.story || null,
+      storeCursor: useStoryArchiveStore.getState().cursor, manifestCursor: manifest.cursor,
+      finalSceneId: finalPage.at(-1)?.id || null, finalSceneStory: finalPage.at(-1)?.story || null,
+      factionCatalog: { factionId: faction?.id, offerId: offer?.id, definitionId: offer?.definitionId,
+        definitionVersion: offer?.definitionVersion, bookId: book?.id, bookDefinitionId: book?.definitionId,
+        bookDefinitionVersion: book?.definitionVersion, libraryDefinitionPresent: world.techniqueLibrary.some(row =>
+          row.definitionId === offer?.definitionId && row.definitionVersion === offer?.definitionVersion) },
     };
   });
   assert.equal(restoredArchive.storeCursor, 3_600);
   assert.equal(restoredArchive.manifestCursor, 3_600);
   assert.equal(restoredArchive.finalSceneId, 'pre12-archive-day-3600');
   assert.equal(restoredArchive.finalSceneStory, 'PRE-12 ten-year archive fixture: committed game day 3600.');
+  assert.deepEqual(restoredArchive.factionCatalog, factionCatalogSeed, 'SaveBundle import must restore exact faction offer, book and canonical definition references');
 
   // PRE-12/V549: restore the automatically captured pre-import backup. The
   // backup must recover the exact pre-import world time and archive reference.
@@ -241,11 +293,17 @@ try {
       await import('/services/storyArchiveRepository.ts');
     const manifest = await getActiveStoryArchiveManifest();
     const finalPage = await getStoryArchivePage(manifest.activeGenerationId, 3_584, 16);
+    const { useWorldStore } = await import('/stores/useWorldStore.ts');
+    const world = useWorldStore.getState();
+    const faction = world.countries.flatMap(row => row.factions || []).find(row => row.id === 'pre12-save-faction-technique');
+    const offer = faction?.techniqueOffers?.[0], book = faction?.libraryOffers?.find(row => row.sourceOfferId === offer?.id);
     return {
-      gameTimeInHours: useGameStore.getState().gameTimeInHours,
-      archiveCursor: manifest.cursor,
-      finalSceneId: finalPage.at(-1)?.id || null,
-      finalSceneStory: finalPage.at(-1)?.story || null,
+      gameTimeInHours: useGameStore.getState().gameTimeInHours, archiveCursor: manifest.cursor,
+      finalSceneId: finalPage.at(-1)?.id || null, finalSceneStory: finalPage.at(-1)?.story || null,
+      factionCatalog: { factionId: faction?.id, offerId: offer?.id, definitionId: offer?.definitionId,
+        definitionVersion: offer?.definitionVersion, bookId: book?.id, bookDefinitionId: book?.definitionId,
+        bookDefinitionVersion: book?.definitionVersion, libraryDefinitionPresent: world.techniqueLibrary.some(row =>
+          row.definitionId === offer?.definitionId && row.definitionVersion === offer?.definitionVersion) },
     };
   });
   assert.equal(restoredPreImportBackup.gameTimeInHours, before.gameTimeInHours + 48,
@@ -254,6 +312,7 @@ try {
     'pre-import backup must restore the prior ten-year archive cursor');
   assert.equal(restoredPreImportBackup.finalSceneId, 'pre12-archive-day-3600');
   assert.equal(restoredPreImportBackup.finalSceneStory, 'PRE-12 ten-year archive fixture: committed game day 3600.');
+  assert.deepEqual(restoredPreImportBackup.factionCatalog, factionCatalogSeed, 'pre-import backup must restore faction technique catalog and library references');
 
   assert.deepEqual(pageErrors, [],
     'browser SaveBundle export/import must not produce uncaught page errors: ' + pageErrors.join('; '));

@@ -204,6 +204,117 @@ try {
   assert.ok(end.time > start.time);
   assert.ok(end.version > start.version);
   assert.equal(end.pending, 0);
+
+  // PRE-04/V580: real FactionScreen -> unified technique picker -> shared definition edit -> remove.
+  const factionSeed = await page.evaluate(async () => {
+    const [{ useWorldStore }, { createDefaultFactionTechniqueOffers }] = await Promise.all([
+      import('/stores/useWorldStore.ts'), import('/domain/factionAcademyRules.ts'),
+    ]);
+    const factionAId = 'pre04-ui-faction-a', factionBId = 'pre04-ui-faction-b';
+    const makeOffers = (id, factionName, suffix = '') => createDefaultFactionTechniqueOffers({
+      idPrefix: id, organizationType: 'sect', factionName,
+      factionDescription: factionName + ' 的传承组织。', factionTier: 4, forceCultivation: true,
+    }).map(offer => suffix ? { ...offer, name: offer.name + suffix, description: offer.description + ' ' + factionName + ' 传承。' } : offer);
+    const country = {
+      id: 'pre04-ui-country', name: 'PRE-04测试地域', description: '真实浏览器势力功法目录验证。',
+      cities: [], factions: [
+        { id: factionAId, name: '青云宗', description: '青云宗传承组织。', tier: 4, organizationType: 'sect', members: [], learningOffers: [], techniqueOffers: makeOffers(factionAId, '青云宗'), libraryOffers: [], jobOpenings: [] },
+        { id: factionBId, name: '赤焰门', description: '赤焰门传承组织。', tier: 4, organizationType: 'sect', members: [], learningOffers: [], techniqueOffers: makeOffers(factionBId, '赤焰门', '（赤焰门）'), libraryOffers: [], jobOpenings: [] },
+      ],
+    };
+    const current = useWorldStore.getState().countries || [];
+    await useWorldStore.getState()._internal_setCountries([...current.filter(row => row.id !== country.id), country]);
+    return { factionAId, factionBId, countryId: country.id };
+  });
+  await page.getByRole('button', { name: '势力', exact: true }).click();
+  await page.getByRole('button', { name: /青云宗/ }).waitFor({ timeout: 30_000 });
+  await page.getByRole('button', { name: /青云宗/ }).click();
+  await page.waitForFunction(async ids => {
+    const { useWorldStore } = await import('/stores/useWorldStore.ts');
+    const state = useWorldStore.getState();
+    const factions = (state.countries || []).flatMap(country => [
+      ...(country.factions || []), ...(country.cities || []).flatMap(city => city.factions || []),
+    ]);
+    const faction = factions.find(row => row.id === ids.factionAId);
+    const source = factions.find(row => row.id === ids.factionBId);
+    return faction?.techniqueOffers?.length > 0 && source?.techniqueOffers?.length > 0
+      && faction.techniqueOffers.every(row => row.definitionId && row.definitionVersion)
+      && source.techniqueOffers.every(row => row.definitionId && row.definitionVersion);
+  }, factionSeed, { timeout: 60_000 });
+  const candidateDefinition = await page.evaluate(async ids => {
+    const { useWorldStore } = await import('/stores/useWorldStore.ts');
+    const state = useWorldStore.getState();
+    const factions = (state.countries || []).flatMap(country => [
+      ...(country.factions || []), ...(country.cities || []).flatMap(city => city.factions || []),
+    ]);
+    const target = factions.find(row => row.id === ids.factionAId);
+    return state.techniqueLibrary.find(row => row.status === 'active' && row.category === 'technique'
+      && row.name.includes('赤焰门') && !target.techniqueOffers.some(offer => offer.definitionId === row.definitionId)) || null;
+  }, factionSeed);
+  assert.ok(candidateDefinition, 'a canonical technique definition from the other faction must be selectable');
+  await page.getByRole('button', { name: '从统一功法库添加', exact: true }).click();
+  await page.getByPlaceholder('搜索名称、类别、说明或定义 ID').last().fill(candidateDefinition.name);
+  await page.getByText(candidateDefinition.name, { exact: true }).last().click();
+  await page.getByRole('button', { name: '选择此定义', exact: true }).click();
+  await page.getByText(/已添加统一功法/).waitFor({ timeout: 30_000 });
+  await page.waitForFunction(async ({ ids, definitionId }) => {
+    const { useWorldStore } = await import('/stores/useWorldStore.ts');
+    const state = useWorldStore.getState();
+    const target = (state.countries || []).flatMap(country => [
+      ...(country.factions || []), ...(country.cities || []).flatMap(city => city.factions || []),
+    ]).find(row => row.id === ids.factionAId);
+    const offer = target?.techniqueOffers?.find(row => row.definitionId === definitionId);
+    return !!offer && target.libraryOffers?.some(book => book.sourceOfferId === offer.id && book.definitionId === definitionId);
+  }, { ids: factionSeed, definitionId: candidateDefinition.definitionId }, { timeout: 30_000 });
+
+  await page.getByRole('button', { name: '管理统一功法库（编辑/删除）', exact: true }).click();
+  await page.getByPlaceholder('搜索名称、类别、说明或定义 ID').last().fill(candidateDefinition.name);
+  await page.getByText(candidateDefinition.name, { exact: true }).last().click();
+  const revisedName = candidateDefinition.name + '·PRE同步修订';
+  await page.getByLabel('名称').fill(revisedName);
+  await page.getByLabel('说明').fill(candidateDefinition.description + ' 本次修订通过真实浏览器统一同步。');
+  await page.getByRole('button', { name: '保存为新版本', exact: true }).click();
+  await page.getByText(/已创建版本/).waitFor({ timeout: 30_000 });
+  await page.waitForFunction(async ({ ids, definitionId, revisedName }) => {
+    const { useWorldStore } = await import('/stores/useWorldStore.ts');
+    const state = useWorldStore.getState();
+    const factions = (state.countries || []).flatMap(country => [
+      ...(country.factions || []), ...(country.cities || []).flatMap(city => city.factions || []),
+    ]);
+    const active = state.techniqueLibrary.find(row => row.definitionId === definitionId && row.status === 'active');
+    const a = factions.find(row => row.id === ids.factionAId), b = factions.find(row => row.id === ids.factionBId);
+    const offerA = a?.techniqueOffers?.find(row => row.definitionId === definitionId);
+    const offerB = b?.techniqueOffers?.find(row => row.definitionId === definitionId);
+    const bookA = a?.libraryOffers?.find(row => row.sourceOfferId === offerA?.id);
+    const bookB = b?.libraryOffers?.find(row => row.sourceOfferId === offerB?.id);
+    return active?.name === revisedName && offerA?.name === revisedName && offerB?.name === revisedName
+      && offerA.definitionVersion === active.definitionVersion && offerB.definitionVersion === active.definitionVersion
+      && bookA?.name === revisedName && bookB?.name === revisedName
+      && bookA.definitionVersion === active.definitionVersion && bookB.definitionVersion === active.definitionVersion;
+  }, { ids: factionSeed, definitionId: candidateDefinition.definitionId, revisedName }, { timeout: 60_000 });
+  await page.getByRole('button', { name: '关闭', exact: true }).last().click();
+  page.on('dialog', dialog => dialog.accept());
+  await page.getByRole('button', { name: '从势力目录移除', exact: true }).last().click();
+  await page.getByText(/统一定义仍被其他势力\/目录引用/).waitFor({ timeout: 30_000 });
+  const factionRemoval = await page.evaluate(async ids => {
+    const { useWorldStore } = await import('/stores/useWorldStore.ts');
+    const state = useWorldStore.getState();
+    const factions = (state.countries || []).flatMap(country => [
+      ...(country.factions || []), ...(country.cities || []).flatMap(city => city.factions || []),
+    ]);
+    const a = factions.find(row => row.id === ids.factionAId), b = factions.find(row => row.id === ids.factionBId);
+    const candidate = state.techniqueLibrary.find(row => row.name.endsWith('·PRE同步修订') && row.status === 'active');
+    return {
+      removedFromTarget: !a?.techniqueOffers?.some(row => row.definitionId === candidate?.definitionId)
+        && !a?.libraryOffers?.some(row => row.definitionId === candidate?.definitionId),
+      retainedBySource: !!b?.techniqueOffers?.some(row => row.definitionId === candidate?.definitionId),
+      definitionStillActive: !!candidate,
+    };
+  }, factionSeed);
+  assert.equal(factionRemoval.removedFromTarget, true);
+  assert.equal(factionRemoval.retainedBySource, true);
+  assert.equal(factionRemoval.definitionStillActive, true);
+
   assert.deepEqual([templateCalls, openingCalls, mapCalls, nextCalls], [1, 1, 1, 1]);
   assert.deepEqual(unexpectedRequests, []);
   assert.deepEqual(pageErrors, []);
