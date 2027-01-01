@@ -314,3 +314,11 @@ The following is the canonical unit ownership map and must match Section D of `P
 - It then exposed a stale V540 browser fixture fingerprint: the production `resolvePlayerInterviewSource` includes `customProfessionRequest: customRequest || null`, but the ordinary-job fixture omitted the explicit `null` field.
 - The fixture now uses the exact production projection. This is a test-only parity repair; production interview/salary/hire behavior is unchanged.
 - Fresh Linux and Windows acceptance workflows are triggered. Windows run #10 remains FAILED and must not be counted as a pass.
+
+
+## PRE-FIX-REL-14 — V542 second-dialog locator scope (2027-01-01)
+
+- Windows run #11 / `53152838462` reached V542 after passing the previous V537, V539 and V540 browser steps.
+- It exposed the same substring ambiguity in the second dual-cultivation dialog's auxiliary-skill locators.
+- Scoped the V542 auxiliary selectors to the first and second participant sections respectively. No production code changed.
+- Fresh Linux and Windows acceptance runs are required; run #11 remains FAILED and is not acceptance evidence.
