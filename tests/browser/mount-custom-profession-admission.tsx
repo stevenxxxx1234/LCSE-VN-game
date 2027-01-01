@@ -1,7 +1,6 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { FactionAdmissionPanel } from '../../components/FactionAdmissionPanel';
-import { createDefaultFactionAdmissionPolicy } from '../../domain/factionAcademyRules';
 import { createFactionAdmissionCustomProfessionSnapshotV1, fingerprintPlayerJobInterviewSourceV1 } from '../../domain/factionAdmissionRules';
 import { getProfessionDefinitionByIdV1 } from '../../domain/professionDefinitionCatalog';
 import { activateProfessionDefinitionV1, createEmptyProfessionDefinitionLibraryStateV1, createProfessionDefinitionV1, resolveCurrentProfessionDefinitionCatalogV1 } from '../../domain/professionDefinitionLibrary';
@@ -66,7 +65,7 @@ export function mountCustomProfessionAdmissionFixture() {
     id: factionId, name: 'V588 测试势力', tier: 3, description: '提供专业岗位并接受玩家破格职业申请。',
     organizationType: 'sect', controllerCharacterId: reviewer.characterId, leader: reviewer.name,
     members: [], assets: { currency: 1000000 }, diplomacy: [], jobOpenings: [], factionAdmissionApplications: [],
-    admissionPolicy: createDefaultFactionAdmissionPolicy({ organizationType: 'sect', factionName: 'V588 测试势力', tier: 3, administrativeLevel: 3 }),
+    admissionPolicy: { applicationFee: 0 },
     memberCohorts: [], unitTemplates: [], unitCohorts: [], territorialAffiliations: [], membershipRecords: [],
   };
   const countries: any[] = [{ id: 'country.custom.v588', name: 'V588 测试国', description: '', cities: [{
