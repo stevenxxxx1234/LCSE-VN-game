@@ -238,8 +238,11 @@ try {
   await page.getByRole('button', { name: /青云宗/ }).waitFor({ timeout: 30_000 });
   await page.getByRole('button', { name: /青云宗/ }).click();
   await page.waitForFunction(async ids => {
-    const { useWorldStore } = await import('/stores/useWorldStore.ts');
+    const [{ useWorldStore }, { useGameStore }, { isTurnTransactionActive }] = await Promise.all([
+      import('/stores/useWorldStore.ts'), import('/stores/useGameStore.ts'), import('/services/turnTransaction.ts'),
+    ]);
     const state = useWorldStore.getState();
+    const game = useGameStore.getState();
     const factions = (state.countries || []).flatMap(country => [
       ...(country.factions || []), ...(country.cities || []).flatMap(city => city.factions || []),
     ]);
@@ -247,7 +250,8 @@ try {
     const source = factions.find(row => row.id === ids.factionBId);
     return faction?.techniqueOffers?.length > 0 && source?.techniqueOffers?.length > 0
       && faction.techniqueOffers.every(row => row.definitionId && row.definitionVersion)
-      && source.techniqueOffers.every(row => row.definitionId && row.definitionVersion);
+      && source.techniqueOffers.every(row => row.definitionId && row.definitionVersion)
+      && !game.isLoading && !isTurnTransactionActive();
   }, factionSeed, { timeout: 60_000 });
   const candidateDefinition = await page.evaluate(async ids => {
     const { useWorldStore } = await import('/stores/useWorldStore.ts');
