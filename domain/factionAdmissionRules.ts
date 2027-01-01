@@ -394,13 +394,13 @@ export function createFactionAdmissionCustomProfessionSnapshotV1(input: {
     const policyErrors = validateFactionPositionPolicy(positionPolicy);
     if (policyErrors.length) throw new Error('FACTION_ADMISSION_CUSTOM_PROFESSION_POSITION_POLICY_INVALID:' + policyErrors.join(';'));
     const tier = positionPolicy.initialTierByRoleKind?.custom;
-    if (!isTier(tier)) throw new Error('FACTION_ADMISSION_CUSTOM_PROFESSION_POSITION_TIER_INVALID');
+    if (!Number.isInteger(tier) || tier < 1 || tier > 5) throw new Error('FACTION_ADMISSION_CUSTOM_PROFESSION_POSITION_TIER_INVALID');
     organizationPositionRoleKind = 'custom';
     organizationPositionTier = tier;
     gradeMode = 'five-tier';
   }
-  if (!/^[a-zA-Z0-9:._-]{3,160}$/.test(input.applicationId || '')) throw new Error('FACTION_ADMISSION_CUSTOM_PROFESSION_APPLICATION_ID_INVALID');
-  const jobOpeningId = 'custom-profession:' + input.applicationId;
+  if (!/^[a-zA-Z0-9:._-]{3,200}$/.test(input.applicationId || '')) throw new Error('FACTION_ADMISSION_CUSTOM_PROFESSION_APPLICATION_ID_INVALID');
+  const jobOpeningId = 'custom-profession:' + input.applicationId.slice(-80) + ':' + fingerprintPlayerJobInterviewSourceV1(input.applicationId);
   const opening = {
     id: jobOpeningId,
     title: input.request.professionName,
