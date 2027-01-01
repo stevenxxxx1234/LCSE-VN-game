@@ -318,7 +318,7 @@ This is the single authoritative mapping for this remediation. It reconciles the
 
 **Already accepted historical units that must not be rebuilt by default:** PRE-05 is the primary existing owner for PRE-R07; PRE-06 for the profession eligibility foundation in PRE-R08; PRE-07 for the A/B/C identity graph in PRE-R09; PRE-11 for the existing cruise scope in PRE-R14; PRE-12 for archive infrastructure in PRE-R15. U06/U10 may close demonstrated integration gaps but must reuse those authoritative implementations.
 
-**Remediation code checkpoints (not unit acceptance):** U03's implementation is committed at `8f897389...` and its targeted tests pass, but full application typecheck/CI and multi-participant browser E2E remain open. U09's Fish-only timeout patch is committed at `d6d44b5...` and provider-path tests pass; no live Fish Audio request was sent. Do not repeat either code patch; continue only the explicitly open verification/integration gates.
+**Remediation code checkpoints (not unit acceptance; refreshed 2027-01-01):** U03's insight/technique/book work, V573 time-zero library-grant service and CharacterScreen selection flow, and V574–V577 snapshot/reference corrections are committed on the remediation branch. Full TypeScript and production build have passed on the current candidate; the full regression suite is currently re-running after two stale V573 source-assertion corrections. Multi-participant browser E2E and a real UI grant + SaveBundle roundtrip remain open. U09's Fish-only timeout patch remains committed at `d6d44b5...` with targeted provider-path tests; no live Fish Audio request was sent. Do not repeat either code patch; continue only the explicitly open verification/integration gates.
 
 ## E. Required release acceptance
 
