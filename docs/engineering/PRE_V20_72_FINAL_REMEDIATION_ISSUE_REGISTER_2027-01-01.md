@@ -293,11 +293,11 @@ The following is the canonical unit ownership map and must match Section D of `P
 
 ## PRE-FIX-REL-11 — Gated final bundle construction (2027-01-01)
 
-- Added `.github/workflows/prestage-remediation-release-build.yml`.
-- The final source + production bundle is gated on the latest completed Linux remediation acceptance workflow and latest completed Windows 2022 compatibility workflow both concluding `success`.
-- Before packaging, the workflow compares each tested commit with the current remediation branch head and rejects any intervening application/test changes; only documentation and the two release/compatibility workflow files are allowed to differ.
-- It reruns full TypeScript and production build on the exact bundled branch head, then archives the complete tracked source tree and `dist`, with SHA-256 manifests and acceptance run IDs.
-- Status: WORKFLOW ADDED; release artifact is intentionally not generated until both current acceptance gates pass. No candidate artifact has been declared final.
+- Final packaging was consolidated into `.github/workflows/prestage-remediation-acceptance.yml` rather than left in a separate workflow, so the release artifact is emitted by the same full acceptance job after all Linux gates and the latest Windows 2022 gate pass.
+- The job queries the latest Windows compatibility run for the remediation branch, requires completed/success, and compares its tested commit with the Linux acceptance commit. Any intervening application/test changes fail closed; only documentation and workflow configuration may differ.
+- Only after this check does the same job archive the complete tracked source tree, production `dist`, browser test evidence, run IDs and SHA-256 manifests into `PRE-V20.72.0-preparatory-engineering-final.zip`.
+- The temporary standalone `.github/workflows/prestage-remediation-release-build.yml` was removed to avoid duplicate or default-branch-dependent release triggers.
+- Status: PACKAGING GATE WIRED; artifact is intentionally absent until both current acceptance gates pass.
 
 
 ## PRE-FIX-REL-12 — Windows Chromium strict locator scope (2027-01-01)
