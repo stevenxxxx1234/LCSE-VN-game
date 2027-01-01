@@ -20,10 +20,13 @@
 6. PRE-stage work must be fully playable, not an empty interface, schema-only implementation, mock-only acceptance, or an unconnected collection of data structures.
 7. Each engineering unit must have a unique ID, one authoritative owner/module, declared dependencies, UI/runtime/persistence boundaries, tests, and explicit closure evidence. Search existing units before creating another; consolidate duplicates rather than building parallel systems.
 
-## Latest CI blocker and correction checkpoint (2027-01-01)
+## CI blocker history and live acceptance checkpoint (2027-01-01)
 
-- Latest candidate `e945e1a3b51b5a4c79bf41569e52f20dac9d1a80aa76f22f5b874a0dd200448a` failed run `53077831993` at the full TypeScript check: `domain/factionTechniqueCatalogRules.ts(403,40): TS7006` (`city` implicitly `any`). All later acceptance steps were skipped. The exact log was retrieved from job `164371855299`.
-- PRE-FIX-U04/V556 applies only an explicit `Country['cities'][number]` callback annotation. The issue register remains OPEN until a fresh full workflow passes; do not infer successful acceptance from the source edit.
+- Historical U04 blocker: candidate `e945e1a3b51b5a4c79bf41569e52f20dac9d1a80aa76f22f5b874a0dd200448a` failed run `53077831993` at TypeScript check (`factionTechniqueCatalogRules.ts(403,40)`, implicit-any `city`). PRE-FIX-U04/V556 added the explicit `Country['cities'][number]` callback annotation. This is not the current blocker.
+- Subsequent run `53099801969` on `3c635cd0...` passed TypeScript, production build, and the 3,600-day PRE-11 world-tick integration, then failed at the contradictory V241 test assertion (`tests/v241-regression.test.mjs:26`).
+- PRE-FIX-REL-09 corrected the test contract only: provider-supplied `isFollowed=true` must be stripped and replaced with the game-owned `isFollowed=false`. No production code or game semantics changed.
+- Fresh full acceptance run `53149438606` (run #108) was triggered from test commit `d5384093...`; latest observed state is IN_PROGRESS. TypeScript and production build have passed; full regression suite is still running. U03, dual-mode/archive and browser steps remain pending until the aggregate suite completes.
+- Do not infer release acceptance from partial CI success; final acceptance remains OPEN.
 
 ## Issue ledger
 
