@@ -1,0 +1,9 @@
+# PRE-FIX-U06a / V586 — Custom profession request contract and authoritative salary/skill reference validation
+
+- Canonical owner: U06 / PRE-R10; no new hiring subsystem.
+- Adds an application-scoped `FactionCustomProfessionRequestV1`: custom title/duties, career experience/background, exact active profession-definition ID/version, and an explicitly selected existing applicant skill.
+- The request is player-application data only. It does not create a global profession definition, job opening, eligibility rule or employment contract at submission time.
+- Validation requires an active, exact-version profession definition with a fixed salary range; the selected applicant skill must match a node in that definition's skill tree. The ordinary minimum skill-tier gate is not applied here; the seven-round interview remains the exceptional assessment gate.
+- The existing salary quote engine uses ±20% around a base salary. To keep every possible quote inside the selected profession's fixed salary band without changing normal job salary behavior, the validator computes a safe base salary and rejects bands too narrow to contain that quote interval.
+- Custom C selection is mutually exclusive with published job openings, may coexist with A/B, and remains player-only at the authoritative service boundary.
+- V586 adds structural/content-ban/skill/salary-range validation. UI, interview source, salary acceptance, final approval/contract creation and browser proof are separate open subunits; do not treat U06 as closed.

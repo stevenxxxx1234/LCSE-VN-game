@@ -10,6 +10,7 @@ import { validateTerritorialAuthorityWorldGraph } from './territorialAuthorityRu
 import { resolveFactionMembershipApplicationMode } from './factionMembershipApplicationRules';
 import type { PlayerJobInterviewStrategyTextAssessmentV1, PlayerJobInterviewProfessionFitV1, PlayerJobInterviewInterviewerRelationV1, PlayerJobInterviewThresholdPreviewV1 } from './playerJobInterviewAssessmentRules';
 import type { PlayerJobInterviewRoundThoughtSetV1 } from './playerJobInterviewRoundResultRules';
+import type { ProfessionDefinitionV1 } from './professionDefinitionCatalog';
 import type { InterviewSalaryAcceptanceV1 } from './playerJobInterviewSalaryPolicy';
 import { validateFactionJobOpening } from './professionRules';
 import { validateFactionPositionPolicy, type FactionPositionRoleKind, type FactionPositionTier } from './factionPositionRules';
@@ -247,6 +248,8 @@ export interface FactionAdmissionJobOption {
   gradeMode: 'five-tier' | 'legacy-ungraded';
   openingsRemaining: number;
   eligibleSkills: Array<{ skillId: string; skillName: string; tier: number }>;
+  /** Snapshot metadata for a player-only custom profession request; never a published opening before approval. */
+  customProfession?: { referenceDefinitionId: string; referenceDefinitionVersion: number; baseAnnualSalary: number; minimumAnnualSalary: number; maximumAnnualSalary: number; currencyId: string };
 }
 
 export type FactionAdmissionDimensionErrors = Record<FactionAdmissionDimension, string[]>;
@@ -268,6 +271,17 @@ export interface FactionAdmissionPlan {
   errors: string[];
 }
 
+export interface FactionCustomProfessionRequestV1 {
+  schemaVersion: 1;
+  professionName: string;
+  duties: string;
+  careerExperience: string;
+  professionalBackground: string;
+  referenceProfessionDefinitionId: string;
+  referenceProfessionDefinitionVersion: number;
+  skillId: string;
+}
+
 export interface FactionAdmissionSelection {
   /** Explicit A-layer grants requested by this applicant. */
   territorialOptionIds: string[];
@@ -279,10 +293,78 @@ export interface FactionAdmissionSelection {
   jobSkillIdByOpeningId: Record<string, string>;
   /** Optional untrusted interviewer preference for a player C-layer application only. */
   interviewerPreferenceText?: string;
+  /** Player-only, application-scoped custom profession request; no global job is created until C approval. */
+  customProfessionRequest?: FactionCustomProfessionRequestV1;
   /** Required only when requesting a new A-layer identity and prior A identities exist. */
   retainExistingTerritorialAffiliationIds: string[];
   /** Voluntary renunciation of selected resident/citizen records; military discharge is never self-service. */
   endExistingTerritorialAffiliationIds: string[];
+}
+
+export function validateFactionCustomProfessionRequestShapeV1(request: FactionCustomProfessionRequestV1 | undefined): string[] {
+  if (request === undefined) return [];
+  const errors: string[] = [];
+  if (!request || typeof request !== 'object' || Array.isArray(request) || request.schemaVersion !== 1) return ['FACTION_ADMISSION_CUSTOM_PROFESSION_REQUEST_INVALID'];
+  if (typeof request.professionName !== 'string' || request.professionName.trim().length < 2 || request.professionName.length > 80) errors.push('FACTION_ADMISSION_CUSTOM_PROFESSION_NAME_INVALID');
+  if (typeof request.duties !== 'string' || request.duties.trim().length < 10 || request.duties.length > 1200) errors.push('FACTION_ADMISSION_CUSTOM_PROFESSION_DUTIES_INVALID');
+  if (typeof request.careerExperience !== 'string' || request.careerExperience.length > 1200) errors.push('FACTION_ADMISSION_CUSTOM_PROFESSION_EXPERIENCE_INVALID');
+  if (typeof request.professionalBackground !== 'string' || request.professionalBackground.length > 1200) errors.push('FACTION_ADMISSION_CUSTOM_PROFESSION_BACKGROUND_INVALID');
+  if (!/^[a-zA-Z0-9:._-]{3,120}$/.test(request.referenceProfessionDefinitionId || '')
+    || !Number.isInteger(request.referenceProfessionDefinitionVersion) || request.referenceProfessionDefinitionVersion < 1
+    || !/^[a-zA-Z0-9:._-]{3,120}$/.test(request.skillId || '')) errors.push('FACTION_ADMISSION_CUSTOM_PROFESSION_REFERENCE_INVALID');
+  for (const [value, label] of [[request.professionName, '自拟职业名称'], [request.duties, '自拟职业职责'], [request.careerExperience, '职业经验说明'], [request.professionalBackground, '专业背景说明']] as const) {
+    if (typeof value !== 'string' || !value.trim()) continue;
+    try { assertWorldTextAllowed(value, label); } catch { errors.push('FACTION_ADMISSION_CUSTOM_PROFESSION_CONTENT_FORBIDDEN'); }
+  }
+  return [...new Set(errors)];
+}
+
+export interface FactionCustomProfessionRequestValidationV1 {
+  ok: boolean;
+  errors: string[];
+  professionDefinition?: ProfessionDefinitionV1;
+  skill?: Character['skills'][number];
+  baseAnnualSalary?: number;
+  salaryRange?: { minimumAnnualSalary: number; referenceAnnualSalary: number; maximumAnnualSalary: number; currencyId: string };
+}
+
+export function validateFactionCustomProfessionRequestV1(
+  request: FactionCustomProfessionRequestV1,
+  applicant: Character,
+  professionDefinitions: readonly ProfessionDefinitionV1[],
+): FactionCustomProfessionRequestValidationV1 {
+  const errors = validateFactionCustomProfessionRequestShapeV1(request);
+  if (errors.length) return { ok: false, errors };
+  const professionDefinition = professionDefinitions.find(row => row.id === request.referenceProfessionDefinitionId);
+  if (!professionDefinition || professionDefinition.lifecycle !== 'active'
+    || professionDefinition.definitionVersion !== request.referenceProfessionDefinitionVersion) {
+    return { ok: false, errors: ['FACTION_ADMISSION_CUSTOM_PROFESSION_REFERENCE_STALE'] };
+  }
+  const policy = professionDefinition.salaryPolicy;
+  if (policy.kind !== 'fixed-range' || !Number.isFinite(policy.minimumAnnualSalary)
+    || !Number.isFinite(policy.referenceAnnualSalary) || !Number.isFinite(policy.maximumAnnualSalary)
+    || policy.minimumAnnualSalary <= 0 || policy.minimumAnnualSalary > policy.referenceAnnualSalary
+    || policy.referenceAnnualSalary > policy.maximumAnnualSalary || !policy.currencyId.trim()) {
+    return { ok: false, errors: ['FACTION_ADMISSION_CUSTOM_PROFESSION_SALARY_RANGE_REQUIRED'] };
+  }
+  const skill = (applicant.skills || []).find(row => row.id === request.skillId);
+  if (!skill || !Number.isFinite(skill.tier) || skill.tier < 1
+    || !professionDefinition.skillTree.nodes.some(node => node.skillCategory === skill.category && node.skillSubCategory === skill.subCategory)) {
+    return { ok: false, errors: ['FACTION_ADMISSION_CUSTOM_PROFESSION_SKILL_EVIDENCE_REQUIRED'] };
+  }
+  const minimumAnnualSalary = Math.ceil(policy.minimumAnnualSalary);
+  const maximumAnnualSalary = Math.floor(policy.maximumAnnualSalary);
+  const lowestSafeBase = Math.ceil(minimumAnnualSalary / 0.8);
+  const highestSafeBase = Math.floor(maximumAnnualSalary / 1.2);
+  if (lowestSafeBase > highestSafeBase) return { ok: false, errors: ['FACTION_ADMISSION_CUSTOM_PROFESSION_SALARY_RANGE_TOO_NARROW'] };
+  const baseAnnualSalary = Math.min(highestSafeBase, Math.max(lowestSafeBase, Math.round(policy.referenceAnnualSalary)));
+  if (Math.floor(baseAnnualSalary * 0.8) < minimumAnnualSalary || Math.ceil(baseAnnualSalary * 1.2) > maximumAnnualSalary) {
+    return { ok: false, errors: ['FACTION_ADMISSION_CUSTOM_PROFESSION_SALARY_RANGE_INVALID'] };
+  }
+  return {
+    ok: true, errors: [], professionDefinition: structuredClone(professionDefinition), skill: structuredClone(skill), baseAnnualSalary,
+    salaryRange: { minimumAnnualSalary, referenceAnnualSalary: policy.referenceAnnualSalary, maximumAnnualSalary, currencyId: policy.currencyId },
+  };
 }
 
 export interface FactionAdmissionSelectionValidation {
@@ -591,7 +673,9 @@ export function validateFactionAdmissionSelection(
 ): FactionAdmissionSelectionValidation {
   const requestedA = Array.isArray(selection?.territorialOptionIds) && selection.territorialOptionIds.length > 0;
   const requestedB = selection?.requestMembership === true;
+  const hasCustomProfessionRequest = selection?.customProfessionRequest !== undefined;
   const requestedC = (Array.isArray(selection?.jobOpeningIds) && selection.jobOpeningIds.length > 0)
+    || hasCustomProfessionRequest
     || (typeof selection?.interviewerPreferenceText === 'string' && !!selection.interviewerPreferenceText.trim());
   const errors = [
     ...(requestedA ? getFactionAdmissionDimensionErrors(plan, 'A') : []),
@@ -638,10 +722,14 @@ export function validateFactionAdmissionSelection(
     if (typeof selection.interviewerPreferenceText !== 'string' || selection.interviewerPreferenceText.length > 1200) {
       errors.push('FACTION_ADMISSION_INTERVIEW_PREFERENCE_INVALID');
     } else if (selection.interviewerPreferenceText.trim()) {
-      if (selectedJobs.length === 0) errors.push('FACTION_ADMISSION_INTERVIEW_PREFERENCE_WITHOUT_C_APPLICATION');
+      if (selectedJobs.length === 0 && !hasCustomProfessionRequest) errors.push('FACTION_ADMISSION_INTERVIEW_PREFERENCE_WITHOUT_C_APPLICATION');
       try { assertWorldTextAllowed(selection.interviewerPreferenceText, '求职面试官偏好说明'); }
       catch { errors.push('FACTION_ADMISSION_INTERVIEW_PREFERENCE_CONTENT_FORBIDDEN'); }
     }
+  }
+  if (hasCustomProfessionRequest) {
+    errors.push(...validateFactionCustomProfessionRequestShapeV1(selection.customProfessionRequest));
+    if ((selection.jobOpeningIds || []).length > 0 || Object.keys(selection.jobSkillIdByOpeningId || {}).length > 0) errors.push('FACTION_ADMISSION_CUSTOM_PROFESSION_EXCLUSIVE_WITH_PUBLISHED_JOBS');
   }
   if (selection.requestMembership && !plan.membership) errors.push('FACTION_ADMISSION_MEMBERSHIP_NOT_AVAILABLE');
   if (selection.requestMembership && plan.existingActiveMembership) errors.push('FACTION_ADMISSION_MEMBERSHIP_ALREADY_ACTIVE');
@@ -653,7 +741,7 @@ export function validateFactionAdmissionSelection(
   const selectedDimensions: FactionAdmissionDimension[] = [
     ...(selectsA ? ['A' as const] : []),
     ...(selection.requestMembership ? ['B' as const] : []),
-    ...(selectedJobs.length ? ['C' as const] : []),
+    ...((selectedJobs.length || hasCustomProfessionRequest) ? ['C' as const] : []),
   ];
   if (selectedDimensions.length === 0) errors.push('FACTION_ADMISSION_SELECTION_EMPTY');
 
