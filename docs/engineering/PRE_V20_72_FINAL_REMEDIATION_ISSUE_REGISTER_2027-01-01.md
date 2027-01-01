@@ -211,3 +211,9 @@ The following is the canonical unit ownership map and must match Section D of `P
 
 - Follow-up review found the first V573 service draft used `resolveAndValidateTechniqueDefinitionReference` with only `{definitionId, definitionVersion}`. That validator intentionally requires a full book snapshot, so an ID-only lookup would reject a valid canonical definition. The grant service now resolves exactly one matching library row by ID/version and runs `validateTechniqueDefinitionRecord` plus active-status checks both before and inside the authoritative mutation. The final learned AbilityRecord still uses `resolveAndValidateTechniqueAbilityReference`.
 - This keeps the exact-version and no-stale-write guarantees without misusing the full snapshot validator.
+
+
+## 2027-01-01 V573 initial technique grant regression test
+
+- Added `test:v573-initial-technique-grant` to the aggregate regression suite. It verifies `initial_grant` provenance survives canonical normalization, unknown source kinds remain rejected, exact definition/version resolution is repeated inside the authoritative command, the time-zero gate is enforced, canonical book/ability builders are reused, female/dual eligibility is checked, and the selected character UI is connected to the existing TechniqueLibraryPanel.
+- This is a targeted source/contract suite; browser interaction and SaveBundle roundtrip remain separate required acceptance evidence.
