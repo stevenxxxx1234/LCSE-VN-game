@@ -322,3 +322,11 @@ The following is the canonical unit ownership map and must match Section D of `P
 - It exposed the same substring ambiguity in the second dual-cultivation dialog's auxiliary-skill locators.
 - Scoped the V542 auxiliary selectors to the first and second participant sections respectively. No production code changed.
 - Fresh Linux and Windows acceptance runs are required; run #11 remains FAILED and is not acceptance evidence.
+
+
+## PRE-FIX-REL-15 — Profession library browser fixture return shape (2027-01-01)
+
+- Windows run #12 / `53153160613` passed TypeScript, production build, V537/V539/V540/V542 browser acceptance, including the real salary acceptance receipt and two-participant scene dispatch/settlement/archive reload.
+- It then failed in `prestage-initial-technique-bootstrap.mjs`: the fixture treated `resolveCurrentProfessionDefinitionCatalogV1` as an object with `.definitions`, while the production API correctly returns an array.
+- Corrected all baseline-count, preview-count and imported-proposal projections to use the returned array directly. Production catalog API and game behavior were not changed.
+- Fresh Linux and Windows workflows are required; run #12 remains FAILED and is not acceptance evidence.
