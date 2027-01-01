@@ -3,8 +3,10 @@ import type {
   FactionAdmissionPlan,
   FactionAdmissionSelection,
   FactionAdmissionApplicationRecord,
+  FactionCustomProfessionRequestV1,
 } from '../domain/factionAdmissionRules';
-import { buildFactionAdmissionPlan } from '../domain/factionAdmissionRules';
+import { buildFactionAdmissionPlan, validateFactionCustomProfessionRequestV1 } from '../domain/factionAdmissionRules';
+import { resolveCurrentProfessionDefinitionCatalogV1 } from '../domain/professionDefinitionLibrary';
 import { useWorldStore } from '../stores/useWorldStore';
 import { useCharacterStore } from '../stores/useCharacterStore';
 import { useGameStore } from '../stores/useGameStore';
@@ -55,11 +57,41 @@ export function FactionAdmissionPanel({ factionId, applicantCharacterId: request
   const [jobOpeningIds, setJobOpeningIds] = useState<string[]>([]);
   const [jobSkillIdByOpeningId, setJobSkillIdByOpeningId] = useState<Record<string, string>>({});
   const [interviewerPreferenceText, setInterviewerPreferenceText] = useState('');
+  const [customProfessionEnabled, setCustomProfessionEnabled] = useState(false);
+  const [customProfessionName, setCustomProfessionName] = useState('');
+  const [customProfessionDuties, setCustomProfessionDuties] = useState('');
+  const [customProfessionCareerExperience, setCustomProfessionCareerExperience] = useState('');
+  const [customProfessionBackground, setCustomProfessionBackground] = useState('');
+  const [customProfessionReferenceId, setCustomProfessionReferenceId] = useState('');
+  const [customProfessionSkillId, setCustomProfessionSkillId] = useState('');
   const [retainedAffiliationIds, setRetainedAffiliationIds] = useState<string[]>([]);
   const [endedAffiliationIds, setEndedAffiliationIds] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+
+  const professionLibrary = useWorldStore(state => state.professionDefinitionLibrary);
+  const professionDefinitions = useMemo(() => resolveCurrentProfessionDefinitionCatalogV1(professionLibrary), [professionLibrary]);
+  const customProfessionReferences = useMemo(() => professionDefinitions.filter(row => row.lifecycle === 'active' && row.salaryPolicy.kind === 'fixed-range'), [professionDefinitions]);
+  const applicant = useMemo(() => useCharacterStore.getState().getAllCharacters().find(row => row.characterId === applicantCharacterId) || null, [applicantCharacterId]);
+  const isPlayerApplicant = !!applicantCharacterId && resolveCurrentApplicantCharacterId() === applicantCharacterId;
+  const selectedCustomProfessionReference = customProfessionReferences.find(row => row.id === customProfessionReferenceId) || null;
+  const customProfessionSkillOptions = useMemo(() => {
+    if (!applicant || !selectedCustomProfessionReference) return [];
+    return (applicant.skills || []).filter(skill => selectedCustomProfessionReference.skillTree.nodes.some(node =>
+      node.skillCategory === (skill as any).category && node.skillSubCategory === (skill as any).subCategory));
+  }, [applicant, selectedCustomProfessionReference]);
+  const customProfessionRequest: FactionCustomProfessionRequestV1 | undefined = customProfessionEnabled && selectedCustomProfessionReference ? {
+    schemaVersion: 1, professionName: customProfessionName, duties: customProfessionDuties,
+    careerExperience: customProfessionCareerExperience, professionalBackground: customProfessionBackground,
+    referenceProfessionDefinitionId: selectedCustomProfessionReference.id,
+    referenceProfessionDefinitionVersion: selectedCustomProfessionReference.definitionVersion,
+    skillId: customProfessionSkillId,
+  } : undefined;
+  const customProfessionValidation = customProfessionRequest && applicant
+    ? validateFactionCustomProfessionRequestV1(customProfessionRequest, applicant, professionDefinitions)
+    : { ok: false, errors: ['FACTION_ADMISSION_CUSTOM_PROFESSION_REFERENCE_OR_SKILL_REQUIRED'] };
+  const customProfessionReady = customProfessionEnabled && isPlayerApplicant && !!customProfessionRequest && customProfessionValidation.ok;
 
   const dimensionHasErrors = (dimension: 'A' | 'B' | 'C') =>
     !!(plan?.dimensionErrors?.[dimension] ?? plan?.errors ?? []).length;
@@ -82,6 +114,12 @@ export function FactionAdmissionPanel({ factionId, applicantCharacterId: request
       setJobOpeningIds([]);
       setJobSkillIdByOpeningId({});
       setInterviewerPreferenceText('');
+      setCustomProfessionEnabled(false);
+      setCustomProfessionName('');
+      setCustomProfessionDuties('');
+      setCustomProfessionCareerExperience('');
+      setCustomProfessionBackground('');
+      setCustomProfessionSkillId('');
       setRetainedAffiliationIds([]);
       setEndedAffiliationIds([]);
       setError(nextPlan.errors.join('；'));
@@ -95,6 +133,16 @@ export function FactionAdmissionPanel({ factionId, applicantCharacterId: request
   useEffect(() => {
     refresh();
   }, [factionId, applicantCharacterId]);
+
+  useEffect(() => {
+    if (!customProfessionReferences.length) { setCustomProfessionReferenceId(''); return; }
+    if (!customProfessionReferences.some(row => row.id === customProfessionReferenceId)) setCustomProfessionReferenceId(customProfessionReferences[0].id);
+  }, [customProfessionReferences, customProfessionReferenceId]);
+
+  useEffect(() => {
+    if (!customProfessionSkillOptions.length) { setCustomProfessionSkillId(''); return; }
+    if (!customProfessionSkillOptions.some(row => row.id === customProfessionSkillId)) setCustomProfessionSkillId(customProfessionSkillOptions[0].id);
+  }, [customProfessionSkillOptions, customProfessionSkillId]);
 
   const pendingApplications = useMemo(() => {
     const rows = worldCountries || [];
@@ -115,6 +163,7 @@ export function FactionAdmissionPanel({ factionId, applicantCharacterId: request
       : current.filter(id => id !== optionId));
   };
   const toggleJob = (jobOpeningId: string, checked: boolean) => {
+    if (customProfessionEnabled) return;
     setJobOpeningIds(current => checked
       ? [...new Set([...current, jobOpeningId])]
       : current.filter(id => id !== jobOpeningId));
@@ -145,7 +194,8 @@ export function FactionAdmissionPanel({ factionId, applicantCharacterId: request
         requestMembership,
         jobOpeningIds,
         jobSkillIdByOpeningId,
-        ...(jobOpeningIds.length > 0 && interviewerPreferenceText.trim() ? { interviewerPreferenceText: interviewerPreferenceText.trim() } : {}),
+        ...(jobOpeningIds.length > 0 || customProfessionEnabled ? (interviewerPreferenceText.trim() ? { interviewerPreferenceText: interviewerPreferenceText.trim() } : {}) : {}),
+        ...(customProfessionRequest ? { customProfessionRequest } : {}),
         retainExistingTerritorialAffiliationIds: retainedAffiliationIds,
         endExistingTerritorialAffiliationIds: endedAffiliationIds,
       };
@@ -248,7 +298,7 @@ export function FactionAdmissionPanel({ factionId, applicantCharacterId: request
       {plan.jobs.length === 0 ? <p className="text-[10px] text-gray-600">当前没有可申请的开放岗位。</p>
         : plan.jobs.map(job => <div key={job.jobOpeningId} className="rounded bg-gray-900/70 p-2 space-y-1">
           <label className="flex items-start gap-2 text-xs text-gray-300">
-            <input type="checkbox" className="mt-0.5" disabled={busy || dimensionHasErrors('C') || plan.existingActiveEmploymentJobOpeningIds.includes(job.jobOpeningId) || job.eligibleSkills.length === 0}
+            <input type="checkbox" className="mt-0.5" disabled={busy || customProfessionEnabled || dimensionHasErrors('C') || plan.existingActiveEmploymentJobOpeningIds.includes(job.jobOpeningId) || job.eligibleSkills.length === 0}
               checked={jobOpeningIds.includes(job.jobOpeningId)}
               onChange={event => toggleJob(job.jobOpeningId, event.target.checked)} />
             <span>{job.title} · 技能资格 {job.skillTier}/12
@@ -258,7 +308,7 @@ export function FactionAdmissionPanel({ factionId, applicantCharacterId: request
             </span>
           </label>
           {jobOpeningIds.includes(job.jobOpeningId) && <label className="ml-6 block text-[10px] text-gray-400">选择本次应聘使用的技能
-            <select className="mt-1 w-full rounded border border-gray-700 bg-gray-950 p-1 text-xs" disabled={busy}
+            <select className="mt-1 w-full rounded border border-gray-700 bg-gray-950 p-1 text-xs" disabled={busy || customProfessionEnabled}
               value={jobSkillIdByOpeningId[job.jobOpeningId] || ''}
               onChange={event => setJobSkillIdByOpeningId(current => ({ ...current, [job.jobOpeningId]: event.target.value }))}>
               <option value="">请选择符合岗位要求的技能</option>
@@ -266,7 +316,34 @@ export function FactionAdmissionPanel({ factionId, applicantCharacterId: request
             </select>
           </label>}
         </div>)}
-      {jobOpeningIds.length > 0 && <label className="ml-6 block text-[10px] text-gray-400">
+      {isPlayerApplicant && <div className="rounded border border-amber-900/60 bg-amber-950/10 p-2 space-y-2">
+        <label className="flex items-center gap-2 text-xs text-amber-200"><input type="checkbox" disabled={busy || dimensionHasErrors('C')} checked={customProfessionEnabled} onChange={event => {
+          const enabled = event.target.checked; setCustomProfessionEnabled(enabled);
+          if (enabled) { setJobOpeningIds([]); setJobSkillIdByOpeningId({}); }
+        }} />破格应聘 / 自拟职业（仅玩家主角；须经完整面试及薪资确认）</label>
+        {customProfessionEnabled && <div className="space-y-2 text-[10px] text-gray-300">
+          <p>本申请仅记录自拟岗位意向，不会立即创建职业定义、公开岗位或雇佣合同。必须引用已激活的固定薪资范围职业定义及主角已有相关技能；最终薪资报价仍受该定义的薪资区间约束。</p>
+          <label className="block">薪资与技能参考职业定义
+            <select value={customProfessionReferenceId} disabled={busy || !customProfessionReferences.length} onChange={event => { setCustomProfessionReferenceId(event.target.value); setCustomProfessionSkillId(''); }} className="mt-1 w-full rounded border border-gray-700 bg-gray-950 p-2 text-xs">
+              <option value="">请选择已激活的固定薪资范围定义</option>
+              {customProfessionReferences.map(row => <option key={row.id} value={row.id}>{row.displayName} · {row.salaryPolicy.kind === 'fixed-range' ? row.salaryPolicy.minimumAnnualSalary + '–' + row.salaryPolicy.maximumAnnualSalary + ' ' + row.salaryPolicy.currencyId : ''}</option>)}
+            </select>
+          </label>
+          <label className="block">自拟职业名称<input value={customProfessionName} maxLength={80} disabled={busy} onChange={event => setCustomProfessionName(event.target.value)} className="mt-1 w-full rounded border border-gray-700 bg-gray-950 p-2 text-xs" placeholder="填写希望应聘的具体职业名称" /></label>
+          <label className="block">岗位职责与具体信息<textarea value={customProfessionDuties} maxLength={1200} rows={3} disabled={busy} onChange={event => setCustomProfessionDuties(event.target.value)} className="mt-1 w-full rounded border border-gray-700 bg-gray-950 p-2 text-xs" placeholder="描述岗位工作内容、职责边界、业务范围与预期交付。" /></label>
+          <label className="block">职业经验<textarea value={customProfessionCareerExperience} maxLength={1200} rows={2} disabled={busy} onChange={event => setCustomProfessionCareerExperience(event.target.value)} className="mt-1 w-full rounded border border-gray-700 bg-gray-950 p-2 text-xs" placeholder="填写相关职业实践、项目经验与已完成工作（可选）。" /></label>
+          <label className="block">专业背景<textarea value={customProfessionBackground} maxLength={1200} rows={2} disabled={busy} onChange={event => setCustomProfessionBackground(event.target.value)} className="mt-1 w-full rounded border border-gray-700 bg-gray-950 p-2 text-xs" placeholder="填写相关专业知识、训练经历与背景（可选）。" /></label>
+          <label className="block">用于证明相关经验的主角技能
+            <select value={customProfessionSkillId} disabled={busy || !customProfessionSkillOptions.length} onChange={event => setCustomProfessionSkillId(event.target.value)} className="mt-1 w-full rounded border border-gray-700 bg-gray-950 p-2 text-xs">
+              <option value="">请选择与参考职业技能树匹配的已有技能</option>
+              {customProfessionSkillOptions.map(skill => <option key={skill.id} value={skill.id}>{skill.name} · {(skill as any).tier} 阶</option>)}
+            </select>
+          </label>
+          {selectedCustomProfessionReference?.salaryPolicy.kind === 'fixed-range' && <p className="text-amber-300">参考薪资范围：{selectedCustomProfessionReference.salaryPolicy.minimumAnnualSalary}–{selectedCustomProfessionReference.salaryPolicy.maximumAnnualSalary} {selectedCustomProfessionReference.salaryPolicy.currencyId}；面试报价的 ±20% 调整区间必须完整落在该范围内。</p>}
+          {customProfessionEnabled && !customProfessionReady && <p className="text-red-300">{customProfessionValidation.errors.join('；') || '请补全自拟职业名称、职责、参考职业定义和相关技能。'}</p>}
+        </div>}
+      </div>}
+      {(jobOpeningIds.length > 0 || customProfessionEnabled) && <label className="ml-6 block text-[10px] text-gray-400">
         面试官偏好（可选，最多 1200 字）
         <textarea value={interviewerPreferenceText} maxLength={1200} rows={3} disabled={busy}
           onChange={event => setInterviewerPreferenceText(event.target.value)}
@@ -302,8 +379,9 @@ export function FactionAdmissionPanel({ factionId, applicantCharacterId: request
       || (territorialOptionIds.length > 0 && dimensionHasErrors('A'))
       || (requestMembership && dimensionHasErrors('B'))
       || (jobOpeningIds.length > 0 && dimensionHasErrors('C'))
-      || (!territorialOptionIds.length && !requestMembership && !jobOpeningIds.length)
+      || (!territorialOptionIds.length && !requestMembership && !jobOpeningIds.length && !customProfessionEnabled)
       || jobOpeningIds.some(id => !jobSkillIdByOpeningId[id])
+      || (customProfessionEnabled && !customProfessionReady)
       || (territorialOptionIds.length > 0 && plan.existingActiveTerritorialAffiliations.some(row =>
         !retainedAffiliationIds.includes(row.affiliationId) && !endedAffiliationIds.includes(row.affiliationId)))}
       onClick={submit}
