@@ -8,8 +8,10 @@ import {
   buildFactionAdmissionPlan,
   validateFactionAdmissionSelection,
   validateFactionAdmissionCSelection,
+  validateFactionCustomProfessionRequestV1,
   fingerprintPlayerJobInterviewSourceV1,
   type FactionAdmissionApplicationRecord,
+  type FactionAdmissionJobOption,
   type FactionAdmissionSelection,
 } from '../domain/factionAdmissionRules';
 import '../domain/v432ModelExtensions';
@@ -17,6 +19,8 @@ import { assertTerritorialAuthorityController } from '../domain/territorialAutho
 import { findWorldFactionLocations } from '../domain/worldTerritory';
 import { applyToFaction } from './factionAcademyService';
 import { validateFactionJobOpening } from '../domain/professionRules';
+import { resolveCurrentProfessionDefinitionCatalogV1 } from '../domain/professionDefinitionLibrary';
+import { validateFactionPositionPolicy } from '../domain/factionPositionRules';
 import { grantTerritorialAffiliation, endTerritorialAffiliation } from './territorialAffiliationService';
 import { hireCharacterToFaction } from './professionalService';
 import type { FactionAdmissionDimension } from '../domain/factionAdmissionRules';
@@ -44,6 +48,48 @@ function findFaction(countries: ReturnType<typeof useWorldStore.getState>['count
     throw new Error(matches.length ? 'FACTION_ADMISSION_FACTION_ID_AMBIGUOUS' : 'FACTION_ADMISSION_FACTION_NOT_FOUND');
   }
   return matches[0];
+}
+
+function buildCustomProfessionApplicationJobOption(input: {
+  faction: Faction;
+  applicant: Character;
+  request: NonNullable<FactionAdmissionSelection['customProfessionRequest']>;
+  applicationId: string;
+}): FactionAdmissionJobOption {
+  const professionDefinitions = resolveCurrentProfessionDefinitionCatalogV1(useWorldStore.getState().professionDefinitionLibrary);
+  const validation = validateFactionCustomProfessionRequestV1(input.request, input.applicant, professionDefinitions);
+  if (!validation.ok || !validation.professionDefinition || !validation.skill || validation.baseAnnualSalary === undefined || !validation.salaryRange) {
+    throw new Error('FACTION_ADMISSION_CUSTOM_PROFESSION_INVALID:' + validation.errors.join(';'));
+  }
+  const positionPolicy = (input.faction as any).positionPolicy;
+  let organizationPositionRoleKind: 'custom' | undefined;
+  let organizationPositionTier: number | undefined;
+  let gradeMode: 'five-tier' | 'legacy-ungraded' = 'legacy-ungraded';
+  if (positionPolicy?.enabled === true) {
+    const policyErrors = validateFactionPositionPolicy(positionPolicy);
+    if (policyErrors.length) throw new Error('FACTION_ADMISSION_CUSTOM_PROFESSION_POSITION_POLICY_INVALID:' + policyErrors.join(';'));
+    const tier = positionPolicy.initialTierByRoleKind?.custom;
+    if (!Number.isInteger(tier) || tier < 1 || tier > 5) throw new Error('FACTION_ADMISSION_CUSTOM_PROFESSION_POSITION_TIER_INVALID');
+    organizationPositionRoleKind = 'custom';
+    organizationPositionTier = tier;
+    gradeMode = 'five-tier';
+  }
+  const jobOpeningId = 'custom-profession:' + input.applicationId;
+  return {
+    optionId: 'C:' + jobOpeningId, dimension: 'C', jobOpeningId,
+    title: input.request.professionName, skillTier: validation.skill.tier,
+    ...(organizationPositionRoleKind ? { organizationPositionRoleKind, organizationPositionTier } : {}),
+    gradeMode, openingsRemaining: 1,
+    eligibleSkills: [{ skillId: validation.skill.id, skillName: validation.skill.name, tier: validation.skill.tier }],
+    customProfession: {
+      referenceDefinitionId: validation.professionDefinition.id,
+      referenceDefinitionVersion: validation.professionDefinition.definitionVersion,
+      baseAnnualSalary: validation.baseAnnualSalary,
+      minimumAnnualSalary: validation.salaryRange.minimumAnnualSalary,
+      maximumAnnualSalary: validation.salaryRange.maximumAnnualSalary,
+      currencyId: validation.salaryRange.currencyId,
+    },
+  };
 }
 
 function findCharacter(characterId: string): Character {
@@ -165,6 +211,7 @@ function cloneSelection(selection: FactionAdmissionSelection): FactionAdmissionS
     jobOpeningIds: [...selection.jobOpeningIds],
     jobSkillIdByOpeningId: { ...selection.jobSkillIdByOpeningId },
     ...(selection.interviewerPreferenceText !== undefined ? { interviewerPreferenceText: selection.interviewerPreferenceText } : {}),
+    ...(selection.customProfessionRequest ? { customProfessionRequest: structuredClone(selection.customProfessionRequest) } : {}),
     retainExistingTerritorialAffiliationIds: [...selection.retainExistingTerritorialAffiliationIds],
     endExistingTerritorialAffiliationIds: [...selection.endExistingTerritorialAffiliationIds],
   };
@@ -187,6 +234,7 @@ function cloneApplicationRecord(record: FactionAdmissionApplicationRecord): Fact
     selectedJobOptions: record.selectedJobOptions.map(row => ({
       ...row,
       eligibleSkills: row.eligibleSkills.map(skill => ({ ...skill })),
+      ...(row.customProfession ? { customProfession: { ...row.customProfession } } : {}),
     })),
     ...(record.playerInterview ? { playerInterview: structuredClone(record.playerInterview) } : {}),
     ...(record.playerInterview ? { playerInterview: structuredClone(record.playerInterview) } : {}),
@@ -261,6 +309,14 @@ export async function submitFactionAdmissionApplication(input: {
         throw new Error('FACTION_ADMISSION_PENDING_APPLICATION_ALREADY_EXISTS');
       }
 
+      const customProfessionJobOption = snapshotSelection.customProfessionRequest
+        ? buildCustomProfessionApplicationJobOption({ faction, applicant, request: snapshotSelection.customProfessionRequest, applicationId })
+        : null;
+      const selectedJobOptions: FactionAdmissionJobOption[] = [
+        ...validation.selectedJobs.map(row => ({ ...row, eligibleSkills: row.eligibleSkills.map(skill => ({ ...skill })) })),
+        ...(customProfessionJobOption ? [customProfessionJobOption] : []),
+      ];
+
       const record: FactionAdmissionApplicationRecord = {
         schemaVersion: 1,
         applicationId,
@@ -279,10 +335,7 @@ export async function submitFactionAdmissionApplication(input: {
         ...(plan.membership && snapshotSelection.requestMembership
           ? { selectedMembershipOption: { ...plan.membership } }
           : {}),
-        selectedJobOptions: validation.selectedJobs.map(row => ({
-          ...row,
-          eligibleSkills: row.eligibleSkills.map(skill => ({ ...skill })),
-        })),
+        selectedJobOptions,
       };
       const updatedCountries = mapWorldFactions(countries, row => row.id === faction.id
         ? { ...row, factionAdmissionApplications: [...currentApplications, record] }
