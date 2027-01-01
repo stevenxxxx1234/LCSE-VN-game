@@ -149,7 +149,7 @@ export function buildFactionTechniqueOfferSnapshot(
     ...(definition.minimumProfessionTier !== undefined ? { minimumProfessionTier: definition.minimumProfessionTier } : { minimumProfessionTier: undefined }),
     ...(definition.damageMode === 'hybrid' ? { damageMode: 'dual' as const }
       : definition.damageMode === 'physical' || definition.damageMode === 'energy' ? { damageMode: definition.damageMode } : { damageMode: undefined }),
-    ...(definition.elementalAffinity?.length ? { elementalAffinity: [...definition.elementalAffinity] } : { elementalAffinity: undefined }),
+    ...(definition.elementalAffinity?.length ? { elementalAffinity: [...definition.elementalAffinity] as NonNullable<FactionLearningOffer['elementalAffinity']> } : { elementalAffinity: undefined }),
     definitionId: definition.definitionId,
     definitionVersion: definition.definitionVersion,
     templateId: definition.templateId,
