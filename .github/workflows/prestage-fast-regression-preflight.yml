@@ -70,7 +70,7 @@ jobs:
       - name: Install Playwright Chromium
         run: |
           npm install --no-save --no-audit --no-fund playwright@1.55.0
-          npx playwright install --with-deps chromium
+          npx playwright install chromium
 
       - name: Real opening/story/faction migration E2E
         run: node tests/browser/prestage-story-playable-e2e.mjs
