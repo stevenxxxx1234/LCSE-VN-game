@@ -8,7 +8,7 @@ import { dispatchGameAction, awaitPostCommitEroticStatusRefresh } from './action
 import { beginTurnTransaction, hasActiveTurnTransaction, rollbackTurnTransaction } from './turnTransaction';
 import { executeAuthoritativeMutation } from './authoritativeMutation';
 import { allWorldFactions, mapWorldFactions } from '../domain/worldTerritory';
-import { buildFactionAdmissionPlan, validateFactionAdmissionCSelection, fingerprintPlayerJobInterviewSourceV1, createFactionAdmissionCustomProfessionSnapshotV1, type FactionAdmissionApplicationRecord, type FactionAdmissionPlayerInterviewV1, type FactionAdmissionInterviewStrategyV1, type FactionAdmissionInterviewEvaluationV1, type FactionAdmissionInterviewProgressV1, type FactionAdmissionInterviewRoundReceiptV1, type FactionAdmissionInterviewRoundResultV1, type FactionAdmissionInterviewRoundDecisionV1 } from '../domain/factionAdmissionRules';
+import { buildFactionAdmissionPlan, hasEligiblePublishedFactionAdmissionJob, validateFactionAdmissionCSelection, fingerprintPlayerJobInterviewSourceV1, createFactionAdmissionCustomProfessionSnapshotV1, type FactionAdmissionApplicationRecord, type FactionAdmissionPlayerInterviewV1, type FactionAdmissionInterviewStrategyV1, type FactionAdmissionInterviewEvaluationV1, type FactionAdmissionInterviewProgressV1, type FactionAdmissionInterviewRoundReceiptV1, type FactionAdmissionInterviewRoundResultV1, type FactionAdmissionInterviewRoundDecisionV1 } from '../domain/factionAdmissionRules';
 import { validatePlayerJobInterviewerSelectionV1 } from '../domain/playerJobInterviewRules';
 import { resolveCurrentProfessionDefinitionCatalogV1 } from '../domain/professionDefinitionLibrary';
 import { validateFactionJobOpening } from '../domain/professionRules';
