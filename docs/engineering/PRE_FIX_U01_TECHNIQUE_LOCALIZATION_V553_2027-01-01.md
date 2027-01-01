@@ -1,7 +1,7 @@
 # PRE-FIX-U01 / V553 — Technique effect localization
 
 - Engineering owner: PRE-FIX-U01 (existing canonical owner; no new parallel unit)
-- Status: editor dropdown localization implemented; targeted regression test added. Broader UI projection sweep remains open.
+- Status: player-facing effect-kind/effect-mode localization is implemented across the technique editor, character skill projection/insight creation, and faction technique-offer editor; targeted regression test now covers all three surfaces. Full CI run pending.
 - Branch: `audit/pre-v20.72-final-remediation-20270101`
 - Baseline: immutable PRE candidate `a5bd44879be467be25ecdf91e20d69b201fad806b712b432cc66a679b0ca9adf`
 
@@ -25,3 +25,14 @@ The technique editor's effect-kind dropdown rendered internal values such as `am
 ## Remaining closure
 
 This closes the confirmed raw-English labels in the technique editor only. U01 must still sweep all player-facing technique list/detail/character projections for raw internal effect identifiers before PRE72-001 can be marked fully closed.
+
+
+## V591 follow-up: player-facing projection sweep
+
+A component-tree audit of all 49 `components/*.tsx` files on the remediation branch found technique effect metadata rendered in four places only:
+- `TechniqueLibraryPanel`: effect-kind and effect-mode editor dropdowns use the shared Chinese label functions.
+- `CharacterScreen`: auxiliary-technique skill cards use `AUXILIARY_EFFECT_LABELS`; insight creation renders Chinese effect-kind and dual-skill-mode option labels.
+- `FactionOrganizationEditor`: faction technique-offer effect-kind options use Chinese labels while preserving internal values.
+- `DualCultivationSceneDialog`: reads the dual-cultivation marker only for eligibility/participant selection; it does not display the internal effect-kind token.
+
+All other component files were scanned for `techniqueEffectKind`, `effectProfile`, `effectMode` and `effectKind` references; no additional player-facing effect-kind projection was found. V591 extends `tests/v553-technique-localization.test.mjs` to assert the character and faction-editor labels and dual-mode labels. This closes the previously open UI projection sweep at source level; the aggregate CI run remains the final verification gate.

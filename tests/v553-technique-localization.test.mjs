@@ -34,5 +34,17 @@ assert.ok(panel.includes("import { getTechniqueEffectKindLabel, getTechniqueEffe
 assert.ok(panel.includes('value={value}>{getTechniqueEffectModeLabel(value)}</option>'));
 assert.ok(panel.includes('value={value}>{getTechniqueEffectKindLabel(value)}</option>'));
 assert.ok(!panel.includes("value={value}>{value}</option>"), 'technique editor must not render raw internal values in these dropdowns');
+const characterScreen = readFileSync('components/CharacterScreen.tsx', 'utf8');
+const factionEditor = readFileSync('components/FactionOrganizationEditor.tsx', 'utf8');
+for (const [id, label] of Object.entries({ amplification: '增幅类', escape: '遁法类', longevity: '延寿类（稀有）', dualCultivation: '双修类', enlightenment: '悟性类' })) {
+  assert.ok(characterScreen.includes(id + ": '" + label + "'"), 'character skill projection localizes ' + id);
+  assert.ok(factionEditor.includes('<option value="' + id + '">' + label + '</option>'), 'faction technique editor localizes ' + id);
+}
+assert.ok(characterScreen.includes('{abilitySubcategoryDisplay(ability)}'), 'character skill list uses the localized auxiliary effect projection');
+assert.ok(characterScreen.includes('<option value="state">状态增益（自动生效）</option>'));
+assert.ok(characterScreen.includes('<option value="active">主动双修技能（每轮选择）</option>'));
+assert.ok(characterScreen.includes('<option value="passive">被动双修技能（装备后生效）</option>'));
+assert.ok(factionEditor.includes('<option value="dualCultivation">双修类（女性专属）</option>'));
+
 
 console.log('PRE-01/V553 technique effect kind and mode localization; stable internal identifiers preserved — PASS');
