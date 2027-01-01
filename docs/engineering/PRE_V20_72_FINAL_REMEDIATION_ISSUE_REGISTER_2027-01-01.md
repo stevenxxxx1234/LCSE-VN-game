@@ -249,3 +249,8 @@ The following is the canonical unit ownership map and must match Section D of `P
 
 - The V552 strict book snapshot regression next exposed the same class of normalization mismatch for `minimumAptitudeTier`: the book resolver supplies its canonical default of 1, while the immutable definition may omit the optional field. V577 normalizes the definition-side comparison to `minimumAptitudeTier ?? 1`, preserving non-default numeric values exactly.
 - V552 now asserts both empty elemental-affinity normalization and the aptitude default. This does not relax user-configured aptitude requirements.
+
+
+## 2027-01-01 aggregate suite ordering
+
+- V552 canonical book snapshot and V573 initial grant contract suites now run before the long PRE-11 one-year cruise. This ensures focused U03 regressions are executed even when the long simulation reveals a later runtime issue; it does not remove or weaken the cruise gate.
