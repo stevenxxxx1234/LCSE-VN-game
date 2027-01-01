@@ -281,3 +281,11 @@ The following is the canonical unit ownership map and must match Section D of `P
 - Corrected the test fixture to send the untrusted value `true`, and asserted the returned object owns `isFollowed` with value `false`. Production code and game semantics remain unchanged.
 - Commits: test `d5384093f42fc6863ecec6df233c655924f3de56bbed8c912ffe1cfee0b8bad4`; report `d045d9846b63f3894ef5a2099027c670c6af423e9eaa05014140600b87398400`.
 - Status: TEST CONTRACT CORRECTED; fresh full workflow and all downstream acceptance gates pending. This is not release acceptance.
+
+
+## PRE-FIX-REL-10 — Current remediation branch Windows compatibility gate (2027-01-01)
+
+- Added the remediation branch to `.github/workflows/prestage-windows-compatibility.yml` without changing application source or the immutable candidate baselines.
+- Windows 2022 workflow run #9 / ID `53152236704` was triggered on commit `dfd977bb3a839690b43d3cfc486d550b5f43c8e9b4f43466e2b53e2cd09e7277`.
+- The workflow repeats TypeScript and production build on Windows, then runs PRE browser contract fixtures, Chromium production-startup, interrupted-turn/IndexedDB recovery, initial technique bootstrap, actual opening/ordinary story progression, and SaveBundle/archive export-import.
+- Status at this checkpoint: IN_PROGRESS; no Windows acceptance claim until every job step completes successfully.
