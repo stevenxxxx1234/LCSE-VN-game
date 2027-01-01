@@ -25,6 +25,8 @@ const selectionResult=admission.validateFactionAdmissionSelection(plan,selection
 const eligibleOrdinaryPlan={...plan,jobs:[{jobOpeningId:'published-eligible-job',eligibleSkills:[{skillId:skill.id,skillName:skill.name,tier:skill.tier}]}]};
 assert.ok(admission.validateFactionAdmissionSelection(eligibleOrdinaryPlan,selection).errors.includes('FACTION_ADMISSION_CUSTOM_PROFESSION_ORDINARY_JOB_AVAILABLE'));
 const unavailableOrdinaryPlan={...plan,jobs:[{jobOpeningId:'published-ineligible-job',eligibleSkills:[]}]};
+assert.equal(admission.hasEligiblePublishedFactionAdmissionJob(eligibleOrdinaryPlan),true);
+assert.equal(admission.hasEligiblePublishedFactionAdmissionJob(unavailableOrdinaryPlan),false);
 assert.equal(admission.validateFactionAdmissionSelection(unavailableOrdinaryPlan,selection).ok,true,'custom request remains available when no published job matches applicant skills');assert.deepEqual(selectionResult.selectedJobs,[]);
 const mixed=admission.validateFactionAdmissionSelection(plan,{...selection,jobOpeningIds:['published-job'],jobSkillIdByOpeningId:{'published-job':skill.id}});assert.ok(mixed.errors.includes('FACTION_ADMISSION_CUSTOM_PROFESSION_EXCLUSIVE_WITH_PUBLISHED_JOBS'));
 assert.ok(admission.validateFactionCustomProfessionRequestShapeV1({...request,professionName:'x'}).includes('FACTION_ADMISSION_CUSTOM_PROFESSION_NAME_INVALID'));

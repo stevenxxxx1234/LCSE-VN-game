@@ -6,6 +6,7 @@ import { executeAuthoritativeMutation } from './authoritativeMutation';
 import { allWorldFactions, mapWorldFactions } from '../domain/worldTerritory';
 import {
   buildFactionAdmissionPlan,
+  hasEligiblePublishedFactionAdmissionJob,
   validateFactionAdmissionSelection,
   validateFactionAdmissionCSelection,
   createFactionAdmissionCustomProfessionSnapshotV1,
@@ -96,6 +97,7 @@ function resolveAcceptedPlayerInterviewSalaryQuotesForApproval(
   let cSelection: { jobOpeningIds: string[]; jobSkillIdByOpeningId: Record<string, string>; interviewerPreferenceText?: string };
   let openingRows: Array<any>;
   if (customRequest) {
+    if (hasEligiblePublishedFactionAdmissionJob(plan)) throw new Error('PLAYER_JOB_INTERVIEW_SALARY_ACCEPTANCE_CUSTOM_PROFESSION_ORDINARY_JOB_AVAILABLE');
     if ((plan.dimensionErrors?.C || []).length) throw new Error('PLAYER_JOB_INTERVIEW_SALARY_ACCEPTANCE_CUSTOM_PROFESSION_C_LAYER_CONFIG_STALE:' + (plan.dimensionErrors?.C || []).join(';'));
     const snapshot = createFactionAdmissionCustomProfessionSnapshotV1({
       faction, applicant, request: customRequest, applicationId: application.applicationId,
@@ -674,6 +676,7 @@ export async function approveFactionAdmissionDimension(input: {
           : [];
         if (application.selection.customProfessionRequest) {
           const customPlan = buildFactionAdmissionPlan({ worldCountries: useWorldStore.getState().countries || [], factionId: currentFaction.id, character: applicant });
+          if (hasEligiblePublishedFactionAdmissionJob(customPlan)) throw new Error('FACTION_ADMISSION_CUSTOM_PROFESSION_ORDINARY_JOB_AVAILABLE');
           if ((customPlan.dimensionErrors?.C || []).length) throw new Error('FACTION_ADMISSION_CUSTOM_PROFESSION_C_LAYER_CONFIG_STALE:' + (customPlan.dimensionErrors?.C || []).join(';'));
           const snapshot = createFactionAdmissionCustomProfessionSnapshotV1({
             faction: currentFaction, applicant, request: application.selection.customProfessionRequest,

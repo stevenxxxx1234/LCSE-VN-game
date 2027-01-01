@@ -473,6 +473,11 @@ function sameStringSet(values: readonly string[]): boolean {
 }
 
 /** Legacy plans without dimensionErrors retain their prior fail-closed aggregate behavior. */
+export function hasEligiblePublishedFactionAdmissionJob(plan: FactionAdmissionPlan): boolean {
+  return plan.jobs.some(job => job.eligibleSkills.length > 0
+    && !plan.existingActiveEmploymentJobOpeningIds.includes(job.jobOpeningId));
+}
+
 export function getFactionAdmissionDimensionErrors(
   plan: FactionAdmissionPlan,
   dimension: FactionAdmissionDimension,
@@ -817,7 +822,7 @@ export function validateFactionAdmissionSelection(
   if (hasCustomProfessionRequest) {
     errors.push(...validateFactionCustomProfessionRequestShapeV1(selection.customProfessionRequest));
     if ((selection.jobOpeningIds || []).length > 0 || Object.keys(selection.jobSkillIdByOpeningId || {}).length > 0) errors.push('FACTION_ADMISSION_CUSTOM_PROFESSION_EXCLUSIVE_WITH_PUBLISHED_JOBS');
-    if (plan.jobs.some(job => job.eligibleSkills.length > 0 && !plan.existingActiveEmploymentJobOpeningIds.includes(job.jobOpeningId))) {
+    if (hasEligiblePublishedFactionAdmissionJob(plan)) {
       errors.push('FACTION_ADMISSION_CUSTOM_PROFESSION_ORDINARY_JOB_AVAILABLE');
     }
   }
