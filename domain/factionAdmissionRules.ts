@@ -11,6 +11,7 @@ import { resolveFactionMembershipApplicationMode } from './factionMembershipAppl
 import type { PlayerJobInterviewStrategyTextAssessmentV1, PlayerJobInterviewProfessionFitV1, PlayerJobInterviewInterviewerRelationV1, PlayerJobInterviewThresholdPreviewV1 } from './playerJobInterviewAssessmentRules';
 import type { PlayerJobInterviewRoundThoughtSetV1 } from './playerJobInterviewRoundResultRules';
 import type { ProfessionDefinitionV1 } from './professionDefinitionCatalog';
+import type { FactionJobOpening } from './v215ModelExtensions';
 import type { InterviewSalaryAcceptanceV1 } from './playerJobInterviewSalaryPolicy';
 import { validateFactionJobOpening } from './professionRules';
 import { validateFactionPositionPolicy, type FactionPositionRoleKind, type FactionPositionTier } from './factionPositionRules';
@@ -365,6 +366,77 @@ export function validateFactionCustomProfessionRequestV1(
     ok: true, errors: [], professionDefinition: structuredClone(professionDefinition), skill: structuredClone(skill), baseAnnualSalary,
     salaryRange: { minimumAnnualSalary, referenceAnnualSalary: policy.referenceAnnualSalary, maximumAnnualSalary, currencyId: policy.currencyId },
   };
+}
+
+export interface FactionAdmissionCustomProfessionSnapshotV1 {
+  jobOption: FactionAdmissionJobOption;
+  opening: FactionJobOpening & { organizationPositionRoleKind?: FactionPositionRoleKind; organizationPositionTier?: FactionPositionTier };
+  professionDefinition: ProfessionDefinitionV1;
+  skill: Character['skills'][number];
+}
+
+export function createFactionAdmissionCustomProfessionSnapshotV1(input: {
+  faction: Faction;
+  applicant: Character;
+  request: FactionCustomProfessionRequestV1;
+  applicationId: string;
+  professionDefinitions: readonly ProfessionDefinitionV1[];
+}): FactionAdmissionCustomProfessionSnapshotV1 {
+  const validation = validateFactionCustomProfessionRequestV1(input.request, input.applicant, input.professionDefinitions);
+  if (!validation.ok || !validation.professionDefinition || !validation.skill || validation.baseAnnualSalary === undefined || !validation.salaryRange) {
+    throw new Error('FACTION_ADMISSION_CUSTOM_PROFESSION_INVALID:' + validation.errors.join(';'));
+  }
+  const positionPolicy = (input.faction as any).positionPolicy;
+  let organizationPositionRoleKind: FactionPositionRoleKind | undefined;
+  let organizationPositionTier: FactionPositionTier | undefined;
+  let gradeMode: FactionAdmissionJobOption['gradeMode'] = 'legacy-ungraded';
+  if (positionPolicy?.enabled === true) {
+    const policyErrors = validateFactionPositionPolicy(positionPolicy);
+    if (policyErrors.length) throw new Error('FACTION_ADMISSION_CUSTOM_PROFESSION_POSITION_POLICY_INVALID:' + policyErrors.join(';'));
+    const tier = positionPolicy.initialTierByRoleKind?.custom;
+    if (!isTier(tier)) throw new Error('FACTION_ADMISSION_CUSTOM_PROFESSION_POSITION_TIER_INVALID');
+    organizationPositionRoleKind = 'custom';
+    organizationPositionTier = tier;
+    gradeMode = 'five-tier';
+  }
+  if (!/^[a-zA-Z0-9:._-]{3,160}$/.test(input.applicationId || '')) throw new Error('FACTION_ADMISSION_CUSTOM_PROFESSION_APPLICATION_ID_INVALID');
+  const jobOpeningId = 'custom-profession:' + input.applicationId;
+  const opening = {
+    id: jobOpeningId,
+    title: input.request.professionName,
+    description: input.request.duties,
+    requiredSkillCategory: validation.skill.category,
+    requiredSkillSubCategory: validation.skill.subCategory,
+    minimumSkillTier: 1,
+    positionTier: validation.skill.tier,
+    annualSalary: validation.baseAnnualSalary,
+    openingsRemaining: 1,
+    active: true,
+    source: 'manual' as const,
+    department: validation.professionDefinition.displayName,
+    businessDomain: validation.professionDefinition.careerTrack,
+    ...(organizationPositionRoleKind ? { organizationPositionRoleKind, organizationPositionTier } : {}),
+  } as FactionJobOpening & { organizationPositionRoleKind?: FactionPositionRoleKind; organizationPositionTier?: FactionPositionTier };
+  const jobOption: FactionAdmissionJobOption = {
+    optionId: 'C:' + jobOpeningId,
+    dimension: 'C',
+    jobOpeningId,
+    title: input.request.professionName,
+    skillTier: validation.skill.tier,
+    ...(organizationPositionRoleKind ? { organizationPositionRoleKind, organizationPositionTier } : {}),
+    gradeMode,
+    openingsRemaining: 1,
+    eligibleSkills: [{ skillId: validation.skill.id, skillName: validation.skill.name, tier: validation.skill.tier }],
+    customProfession: {
+      referenceDefinitionId: validation.professionDefinition.id,
+      referenceDefinitionVersion: validation.professionDefinition.definitionVersion,
+      baseAnnualSalary: validation.baseAnnualSalary,
+      minimumAnnualSalary: validation.salaryRange.minimumAnnualSalary,
+      maximumAnnualSalary: validation.salaryRange.maximumAnnualSalary,
+      currencyId: validation.salaryRange.currencyId,
+    },
+  };
+  return { jobOption, opening, professionDefinition: validation.professionDefinition, skill: validation.skill };
 }
 
 export interface FactionAdmissionSelectionValidation {

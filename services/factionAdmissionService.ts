@@ -8,7 +8,7 @@ import {
   buildFactionAdmissionPlan,
   validateFactionAdmissionSelection,
   validateFactionAdmissionCSelection,
-  validateFactionCustomProfessionRequestV1,
+  createFactionAdmissionCustomProfessionSnapshotV1,
   fingerprintPlayerJobInterviewSourceV1,
   type FactionAdmissionApplicationRecord,
   type FactionAdmissionJobOption,
@@ -20,7 +20,7 @@ import { findWorldFactionLocations } from '../domain/worldTerritory';
 import { applyToFaction } from './factionAcademyService';
 import { validateFactionJobOpening } from '../domain/professionRules';
 import { resolveCurrentProfessionDefinitionCatalogV1 } from '../domain/professionDefinitionLibrary';
-import { validateFactionPositionPolicy } from '../domain/factionPositionRules';
+
 import { grantTerritorialAffiliation, endTerritorialAffiliation } from './territorialAffiliationService';
 import { hireCharacterToFaction } from './professionalService';
 import type { FactionAdmissionDimension } from '../domain/factionAdmissionRules';
@@ -57,39 +57,7 @@ function buildCustomProfessionApplicationJobOption(input: {
   applicationId: string;
 }): FactionAdmissionJobOption {
   const professionDefinitions = resolveCurrentProfessionDefinitionCatalogV1(useWorldStore.getState().professionDefinitionLibrary);
-  const validation = validateFactionCustomProfessionRequestV1(input.request, input.applicant, professionDefinitions);
-  if (!validation.ok || !validation.professionDefinition || !validation.skill || validation.baseAnnualSalary === undefined || !validation.salaryRange) {
-    throw new Error('FACTION_ADMISSION_CUSTOM_PROFESSION_INVALID:' + validation.errors.join(';'));
-  }
-  const positionPolicy = (input.faction as any).positionPolicy;
-  let organizationPositionRoleKind: 'custom' | undefined;
-  let organizationPositionTier: number | undefined;
-  let gradeMode: 'five-tier' | 'legacy-ungraded' = 'legacy-ungraded';
-  if (positionPolicy?.enabled === true) {
-    const policyErrors = validateFactionPositionPolicy(positionPolicy);
-    if (policyErrors.length) throw new Error('FACTION_ADMISSION_CUSTOM_PROFESSION_POSITION_POLICY_INVALID:' + policyErrors.join(';'));
-    const tier = positionPolicy.initialTierByRoleKind?.custom;
-    if (!Number.isInteger(tier) || tier < 1 || tier > 5) throw new Error('FACTION_ADMISSION_CUSTOM_PROFESSION_POSITION_TIER_INVALID');
-    organizationPositionRoleKind = 'custom';
-    organizationPositionTier = tier;
-    gradeMode = 'five-tier';
-  }
-  const jobOpeningId = 'custom-profession:' + input.applicationId;
-  return {
-    optionId: 'C:' + jobOpeningId, dimension: 'C', jobOpeningId,
-    title: input.request.professionName, skillTier: validation.skill.tier,
-    ...(organizationPositionRoleKind ? { organizationPositionRoleKind, organizationPositionTier } : {}),
-    gradeMode, openingsRemaining: 1,
-    eligibleSkills: [{ skillId: validation.skill.id, skillName: validation.skill.name, tier: validation.skill.tier }],
-    customProfession: {
-      referenceDefinitionId: validation.professionDefinition.id,
-      referenceDefinitionVersion: validation.professionDefinition.definitionVersion,
-      baseAnnualSalary: validation.baseAnnualSalary,
-      minimumAnnualSalary: validation.salaryRange.minimumAnnualSalary,
-      maximumAnnualSalary: validation.salaryRange.maximumAnnualSalary,
-      currencyId: validation.salaryRange.currencyId,
-    },
-  };
+  return createFactionAdmissionCustomProfessionSnapshotV1({ ...input, professionDefinitions }).jobOption;
 }
 
 function findCharacter(characterId: string): Character {
