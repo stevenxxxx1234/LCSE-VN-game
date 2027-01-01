@@ -20,7 +20,7 @@ assert.ok(grantService.includes('definitionMatches = rows.filter'));
 assert.ok(grantService.includes('validateTechniqueDefinitionRecord(definition)'));
 assert.ok(grantService.includes('resolveAndValidateTechniqueDefinitionReference(currentRows, definition)'), 'the exact full definition snapshot is revalidated at commit time');
 assert.ok(grantService.includes('resolveAndValidateTechniqueDefinitionReference(currentRows, definition)'), 'the immutable definition snapshot is revalidated inside the authoritative command before the initial grant is committed');
-assert.ok(grantService.includes('buildTechniqueDefinitionBook({'));
+assert.ok(service.includes('const book = buildTechniqueDefinitionBook({'), 'the grant helper reuses the canonical technique-book builder to derive a runtime ability');
 assert.ok(grantService.includes("kind: 'initial_grant'"));
 assert.ok(grantService.includes("source: '初始'"));
 assert.ok(grantService.includes('sourceBookIds: []'));
