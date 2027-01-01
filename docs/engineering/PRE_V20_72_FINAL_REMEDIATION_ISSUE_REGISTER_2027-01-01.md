@@ -390,3 +390,12 @@ The following is the canonical unit ownership map and must match Section D of `P
 - PRE-FIX-REL-11 follow-up: Windows run `53160503581` showed a second transaction race after the test selected the faction: faction technique-catalog canonicalization was still executing while the picker was opened. Added the same `isTurnTransactionActive()`/loading quiescence requirement to the canonical catalog readiness wait, so the test now waits for both canonical catalog refs and a fully idle faction-selection transaction. Commit `f57876d6dbeb300e6d3bee0760a386e2d13fe600793efecbe67b8373072c6728`; report `7149d793cfdf1e3dfcea44cd2e9c3554e611f37550619adc840bbbb9e98f21a9`. Await new Windows pass.
 
 - The faction picker readiness gate now also requires `useGameStore.error` to be clear; a blocked operation cannot be misclassified as a completed/idle catalog update. Commit `38cad78976d50670e4947dadcac4756ccd49ab285a05bef2e5ab1e674fd9717c`; report `2b0aa1413c6103c571f03261dd287d98547b2d66dabdb4c08affc3e2d0a7d5f0`.
+
+
+## Live CI checkpoint — 2027-01-01 15:50 UTC
+
+- Live repository API: branch `audit/pre-v20.72-final-remediation-20270101`; HEAD `451ee21454209187d5baaf14c99186ed1a2f2533dcc676a368cd0ed51148a32b`; latest push `2027-01-01T15:50:27Z`. This HEAD contains documentation updates after the latest source/test commit `38cad78976d50670e4947dadcac4756ccd49ab285a05bef2e5ab1e674fd9717c`; no production source changes followed that test commit.
+- Windows run `53161292976` on `f57876d6...` is in progress; it includes transaction-idle waits after the story turn and faction catalog readiness but predates the additional `game.error === null` readiness assertion. Do not treat it as the final Windows verification.
+- Latest Windows run `53161387559` and latest full remediation run `53161387548` on `38cad789...` are pending; the full run includes the focused V241/V432/V586/V587 preflight and four immutable-ref checks.
+- Older full run `53154577563` on `d9193f3a...` remains in progress in the long aggregate `npm test` step. It predates the corrected V241 regex and V593 guard, so even if it completes it cannot establish current acceptance.
+- Release acceptance remains OPEN. Wait for the latest 38cad-based Windows and full runs, then address their exact results before adding further acceptance claims.
