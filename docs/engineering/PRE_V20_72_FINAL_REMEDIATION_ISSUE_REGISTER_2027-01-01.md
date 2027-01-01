@@ -403,3 +403,13 @@ The following is the canonical unit ownership map and must match Section D of `P
 - PRE-FIX-REL-11 additional sequencing correction: run `53161292976` still observed the game-busy error after the faction tab transition. Added a separate fully-idle/error-clear wait after clicking the 势力 tab and before selecting 青云宗, while retaining the post-selection catalog-idle gate. Commit `0a431c22ac7a25aaf1832d700fdd6f588c2c0cfb3d39484d7778414dbe24f151`; report `7f7643a501adba563a456ab9764917b7b44ad557434db7750fdcffc2bde94722`.
 
 - V593 hardening: removed reliance on the *current* protagonist ID at approval time. Every unified C-layer application must carry interview evidence even if the player switches protagonists after submitting. V432 now explicitly switches the protagonist marker before attempting the unauthorized no-interview approval and still expects rollback/no vacancy consumption/no contract. Commits: service `07fb54b6a5d50495f5535f596fa8da764a12e292e533cf6dbc40c0c7e481ef97`, regression `99576d445c07c926511e3e1e1b24afaebe017b1591183e49229a75a9c6e0f504`, report `67277ae4cfab9b0a803c0b7e78087a57a1b7f7fe38503f2a50a13378742d8a6e`. Fresh CI pending.
+
+
+## Live CI checkpoint — 2027-01-01 15:58 UTC
+
+- Live repository API: branch `audit/pre-v20.72-final-remediation-20270101`; HEAD `37e8b3b564da905cbf4ace38e9d80ec6c79507b2607c6dbbeca7c7b9a3f3b6e3`; last push `2027-01-01T15:58:26Z`. Latest code/test checkpoint is `99576d445c07c926511e3e1e1b24afaebe017b1591183e49229a75a9c6e0f504`; later commits are report/register documentation only.
+- Latest Windows run `53162310426` is IN_PROGRESS on the code/test checkpoint. It includes story-turn idle waits, faction-tab idle/error-clear wait, and faction-catalog idle/error-clear wait. It also includes the unconditional V593 C-layer interview gate and the protagonist-switch regression.
+- Latest full remediation run `53162310344` is PENDING on the same code/test checkpoint; it includes fast V241/V432/V586/V587 preflight and four frozen-ref checks.
+- Old full run `53154577563` on `d9193f3a...` is still IN_PROGRESS in the aggregate `npm test` step after more than an hour. It predates the final V241 regex correction, V593 unconditional guard, and transaction-aware Windows E2E. It cannot certify current acceptance.
+- The latest prior Windows run `53161698691` failed because the E2E still raced faction-tab/catalog initialization and hit the correct game-wide busy lock. The latest run adds separate idle/error-clear waits at both boundaries; do not mark the UI flow closed until it passes.
+- Release acceptance remains OPEN.
