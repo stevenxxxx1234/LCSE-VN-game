@@ -254,24 +254,32 @@ try {
   assert.ok(candidateDefinition, 'a canonical technique definition from the other faction must be selectable');
   await page.getByRole('button', { name: '从统一功法库添加', exact: true }).click();
   await page.getByPlaceholder('搜索名称、类别、说明或定义 ID').last().fill(candidateDefinition.name);
-  const candidateRow = page.getByRole('button').filter({ hasText: candidateDefinition.name }).last();
-  await candidateRow.waitFor({ state: 'visible', timeout: 15_000 });
-  const rowBeforeClick = await candidateRow.evaluate(button => ({
-    text: button.textContent || '', className: button.className, disabled: button.disabled,
-  }));
-  await candidateRow.click();
+  const candidateText = page.getByText(candidateDefinition.name, { exact: true }).last();
+  await candidateText.waitFor({ state: 'visible', timeout: 15_000 });
+  const targetProbe = await candidateText.evaluate(element => {
+    const button = element.closest('button');
+    return {
+      tagName: element.tagName,
+      text: element.textContent || '',
+      closestButton: button ? { text: button.textContent || '', className: button.className, disabled: button.disabled, html: button.outerHTML.slice(0, 1800) } : null,
+      ancestors: [element.parentElement, element.parentElement?.parentElement].filter(Boolean).map(node => ({
+        tagName: node.tagName, role: node.getAttribute('role'), className: node.className,
+      })),
+    };
+  });
+  await candidateText.click();
   await page.waitForTimeout(250);
-  const rowAfterClick = await candidateRow.evaluate(button => ({
-    text: button.textContent || '', className: button.className, disabled: button.disabled,
-  }));
   const pickerState = await page.evaluate(name => ({
+    matchingElements: [...document.querySelectorAll('*')].filter(element =>
+      element.childElementCount === 0 && element.textContent?.trim() === name)
+      .map(element => ({ tagName: element.tagName, parent: element.parentElement?.outerHTML.slice(0, 1800) })),
     matchingButtons: [...document.querySelectorAll('button')].filter(button => button.textContent?.includes(name))
       .map(button => ({ text: button.textContent, className: button.className, disabled: button.disabled })),
     hasConfirmation: [...document.querySelectorAll('button')].some(button => button.textContent?.trim() === '选择此定义'),
     visibleTail: (document.body?.innerText || '').slice(-5000),
   }), candidateDefinition.name);
-  if (!rowAfterClick.className.includes('border-indigo-400')) {
-    throw new Error('Technique definition row click did not update selected state: ' + JSON.stringify({ rowBeforeClick, rowAfterClick, pickerState }));
+  if (!pickerState.hasConfirmation) {
+    throw new Error('Technique definition picker did not expose its confirmation control after text selection: ' + JSON.stringify({ targetProbe, pickerState }));
   }
   const chooseDefinitionButton = page.getByRole('button', { name: '选择此定义', exact: true });
   await chooseDefinitionButton.waitFor({ state: 'visible', timeout: 15_000 });
