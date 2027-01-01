@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { createRoot } from 'react-dom/client';
 import DualCultivationSceneDialog from '../../components/DualCultivationSceneDialog';
+import CharacterScreen from '../../components/CharacterScreen';
 import { createCharacterId } from '../../domain/characterIdentity';
 import { createTechniqueEffectProfile } from '../../domain/techniqueRules';
 import { ecsManager } from '../../services/ecsManager';
@@ -100,6 +101,26 @@ export function mountDualCultivationSceneDialogFixture() {
     secondFemaleAuxName: secondFemaleAux.name,
     before,
   };
+}
+
+
+export function mountDualCultivationCharacterSkillPanelFixture(characterId: string) {
+  if (root) throw new Error('V537 fixture root is already mounted.');
+  const character = fixtureCharacters.find(row => row.characterId === characterId);
+  if (!character) throw new Error('V537 character skill panel target not found.');
+  rootNode = document.createElement('div');
+  rootNode.id = 'v537-character-skill-panel-root';
+  document.body.appendChild(rootNode);
+  root = createRoot(rootNode);
+  root.render(React.createElement(CharacterScreen, { onClose: () => unmountDualCultivationCharacterSkillPanelFixture(), initialSelectedCharacterId: characterId }));
+  return { characterId, characterName: (character as any).name };
+}
+
+export function unmountDualCultivationCharacterSkillPanelFixture() {
+  root?.unmount();
+  root = null;
+  rootNode?.remove();
+  rootNode = null;
 }
 
 export function mountDualCultivationSceneDispatchFixture() {
