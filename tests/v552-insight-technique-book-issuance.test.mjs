@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 
 const require = createRequire(import.meta.url);
 const transactions = require('../.test-build/domain/itemTransaction.js');
+const abilityCatalog = require('../.test-build/domain/abilityCatalog.js');
 const insight = require('../.test-build/domain/techniqueInsightDefinitionRules.js');
 const library = require('../.test-build/domain/techniqueLibraryRules.js');
 const templates = require('../.test-build/domain/techniqueTemplateRules.js');
@@ -66,6 +67,10 @@ assert.equal(book.type, '功法书');
 assert.equal(book.femaleOnly, true);
 assert.equal(book.effects.abilityDefinition.definitionId, definition.definitionId);
 assert.equal(book.effects.abilityDefinition.effectMode, 'active');
+const resolvedBookAbility = abilityCatalog.resolveBookAbility(book);
+assert.deepEqual(resolvedBookAbility.elementalAffinity, [], 'book resolution normalizes absent elemental affinity to an empty list');
+assert.equal(library.resolveAndValidateTechniqueDefinitionReference([definition], resolvedBookAbility), definition,
+  'strict book snapshot validation treats absent and empty elemental affinity as the same canonical value');
 
 const emptyState = { inventory: [], characterInventories: {}, systemInventory: [] };
 const npcPlan = transactions.planGrantCreatedItemToCharacter({

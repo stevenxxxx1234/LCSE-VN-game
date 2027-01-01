@@ -236,3 +236,10 @@ The following is the canonical unit ownership map and must match Section D of `P
 - Source-document cross-check (PRE page 22) confirms that female-only main cultivation has an erotic-description completion route; the route itself does not necessarily imply the dual-cultivation gameplay marker. Auxiliary and secret-art erotic branches remain specifically dual-cultivation branches. Page 25 separately states that female NPC insight-created main cultivation receives the dual marker; that insight-generation rule must not be generalized to every manually authored female-only main-heart definition.
 - V575 removes the erroneous requirement that every erotic-route candidate have `dualCultivation=true`. It still requires the marker for auxiliary dual and secret-art dual branches. Single and batch text completion now preserve the user's existing main-heart dual marker rather than setting it merely because the erotic description route was chosen. The prompt explicitly forbids AI from changing/inferencing the marker.
 - Added regression for female-only main heart with `dualCultivation=false`, plus prompt and UI assertions. This preserves the distinction between descriptive route and authoritative gameplay metadata.
+
+
+## 2027-01-01 V576 canonical book snapshot empty-affinity normalization
+
+- After V574 corrected runtime AbilityRecord validation, the PRE-11 cruise progressed to NPC book study and exposed a second strict-snapshot boundary defect: `resolveBookAbility` normalizes missing elemental affinity to `[]`, while the immutable definition may omit the optional field. The full book snapshot validator compared `[]` and `undefined` as different despite identical semantics.
+- V576 normalizes both sides of the strict book-snapshot comparison to `elementalAffinity || []`. This does not relax non-empty affinity matching or other metadata checks. V552 now exercises the complete definition → physical book → resolved book snapshot → strict validator path, and the one-year cruise covers NPC book study during world ticks.
+- The V552 suite is now included in aggregate `npm test` so this boundary remains continuously tested.
