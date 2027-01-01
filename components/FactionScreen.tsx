@@ -595,7 +595,12 @@ const FactionScreen: React.FC<FactionScreenProps> = ({ onClose }) => {
     const selectedFactionRosterLayers = selectedFaction ? deriveFactionRosterLayers(selectedFaction, getAllCharacters()) : { members: [], positions: [], employees: [] };
 
     return (
-        <div className="fixed inset-0 bg-black/70 z-40 flex items-center justify-center animate-fade-in" onClick={event => { event.stopPropagation(); onClose(); }}>
+        <div className="fixed inset-0 bg-black/70 z-40 flex items-center justify-center animate-fade-in" onClick={event => {
+            if (event.target === event.currentTarget) {
+                event.stopPropagation();
+                onClose();
+            }
+        }}>
             <div className="bg-gray-800 rounded-lg shadow-2xl w-full max-w-5xl h-[90vh] flex flex-col overflow-hidden" onClick={e => e.stopPropagation()}>
                 <div className="flex justify-between items-center p-4 border-b border-gray-700 gap-3">
                     <div className="flex min-w-0 items-center gap-3">
