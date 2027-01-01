@@ -44,6 +44,11 @@ interface FactionScreenProps {
 
 type FlatFaction = Faction & { regionPath: string; countryId: string; cityId: string; countryName: string; cityName: string };
 
+// Single-flight guard for the mount-time additive migration and its canonical catalog pass.
+// Store updates from the migration re-render this screen; without this guard the effect
+// could start a second authoritative mutation while the first one is still committing.
+let factionScreenMigrationInFlight: Promise<void> | null = null;
+
 const FactionScreen: React.FC<FactionScreenProps> = ({ onClose }) => {
     const countries = useWorldStore(s => s.countries);
     const techniqueLibrary = useWorldStore(s => s.techniqueLibrary || []);
@@ -69,7 +74,7 @@ const FactionScreen: React.FC<FactionScreenProps> = ({ onClose }) => {
     // One-time additive migration for AI-generated and legacy factions. Existing
     // user-authored courses and admission policies are never overwritten.
     useEffect(() => {
-        if (!countries?.length) return;
+        if (!countries?.length || factionScreenMigrationInFlight) return;
         let changed = false;
         const migrateFaction = (faction: Faction): Faction => {
             const hasLegacyTechniqueRows = (faction.learningOffers || []).some(isFactionTechniqueOffer);
@@ -126,17 +131,16 @@ const FactionScreen: React.FC<FactionScreenProps> = ({ onClose }) => {
                 factions: (city.factions || []).map(migrateFaction),
             })),
         }));
-        const syncCanonicalTechniqueCatalogs = () => {
-            void ensureFactionTechniqueCatalogsCanonical().catch(error =>
-                useGameStore.getState()._setError(error instanceof Error ? error.message : String(error)));
-        };
-        if (changed) {
-            void commitMapEdit('组织数据兼容迁移', migrated)
-                .then(syncCanonicalTechniqueCatalogs)
-                .catch(error => useGameStore.getState()._setError(error instanceof Error ? error.message : String(error)));
-        } else {
-            syncCanonicalTechniqueCatalogs();
-        }
+        const task = (async () => {
+            if (changed) await commitMapEdit('组织数据兼容迁移', migrated);
+            await ensureFactionTechniqueCatalogsCanonical();
+        })();
+        factionScreenMigrationInFlight = task;
+        void task
+            .catch(error => useGameStore.getState()._setError(error instanceof Error ? error.message : String(error)))
+            .finally(() => {
+                if (factionScreenMigrationInFlight === task) factionScreenMigrationInFlight = null;
+            });
     }, [countries, characterVersion, techniqueLibrary]);
 
     const allFactions: FlatFaction[] = useMemo(() => {
