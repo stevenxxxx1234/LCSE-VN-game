@@ -226,7 +226,7 @@ try {
     const country = {
       id: 'pre04-ui-country', name: 'PRE-04测试地域', description: '真实浏览器势力功法目录验证。',
       cities: [], factions: [
-        { id: factionAId, name: '青云宗', description: '青云宗传承组织。', tier: 4, organizationType: 'sect', members: [], learningOffers: [], techniqueOffers: makeOffers(factionAId, '青云宗'), libraryOffers: [], jobOpenings: [] },
+        { id: factionAId, name: '青云宗', description: '青云宗传承组织。', tier: 4, organizationType: 'sect', members: [], learningOffers: [], techniqueOffers: [], libraryOffers: [], jobOpenings: [] },
         { id: factionBId, name: '赤焰门', description: '赤焰门传承组织。', tier: 4, organizationType: 'sect', members: [], learningOffers: [], techniqueOffers: makeOffers(factionBId, '赤焰门', '（赤焰门）'), libraryOffers: [], jobOpenings: [] },
       ],
     };
