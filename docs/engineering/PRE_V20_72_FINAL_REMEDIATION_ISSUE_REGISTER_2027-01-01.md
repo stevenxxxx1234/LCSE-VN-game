@@ -436,3 +436,5 @@ The following is the canonical unit ownership map and must match Section D of `P
 - First fast-preflight run `53163103660` failed before any test: `actions/checkout@v4` initialized a SHA-1 repository and could not fetch the repository's 64-character SHA-256 commit ref (`fatal: couldn't find remote ref`).
 - Main and Windows acceptance workflows already use the repository's required `git init --object-format=sha256` + authenticated exact-`GITHUB_SHA` fetch. Replaced the fast workflow's generic checkout with that established SHA-256-aware checkout pattern.
 - Workflow commit: `872be571bc8a127eb8ca53db75c6e7627ed78d224bf2f1e313a7fca5c0eaf909`. Fresh fast preflight is required; the failed run did not execute any checks.
+
+- Fast preflight run `53163355830` passed the SHA-256-aware checkout, then failed in `actions/setup-node` because the repository has no committed npm lockfile and `cache: npm` requires one. Removed the unsupported npm cache setting; dependency installation remains explicit via `npm install --no-save`. Workflow commit `1866f76d63b02e31cc0078feb80e740b1a148aadf5df0359b81967909cfb34de`. Fresh preflight required; no tests ran in the failed attempt.
