@@ -82,7 +82,8 @@ export function buildFactionTechniqueDefinitionInput(
     throw new Error('FACTION_TECHNIQUE_EFFECT_KIND_INVALID');
   }
   const rawChannel = inferredCombatChannel(offer, profile);
-  const rawDamageMode = offer.damageMode === 'dual' ? 'hybrid' : offer.damageMode;
+  const rawDamageMode = offer.category === 'spirit_technique' && offer.subCategory === '精神攻击'
+    ? 'mental' : offer.damageMode === 'dual' ? 'hybrid' : offer.damageMode;
   const activeCombat = offer.category === 'technique' && offer.subCategory === '杀法'
     || offer.category === 'spirit_technique' && offer.subCategory === '精神攻击'
     || offer.category === 'secret_art' && offer.subCategory === '爆发绝招'
