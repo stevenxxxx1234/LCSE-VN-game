@@ -138,23 +138,30 @@ jobs:
           }
           windows_sha="$(jq -r '.head_sha' <<<"$windows")"
           windows_id="$(jq -r '.id' <<<"$windows")"
-          git fetch --no-tags origin "$windows_sha"
-          changed="$(git diff --name-only "$windows_sha" "$GITHUB_SHA")"
-          unexpected="$(grep -Ev '^(docs/|\.github/workflows/prestage-remediation-acceptance\.yml$|\.github/workflows/prestage-windows-compatibility\.yml$|\.github/workflows/prestage-remediation-release-build\.yml$)' <<<"$changed" || true)"
-          if test -n "$unexpected"; then
-            echo "Application/test source changed after Windows acceptance commit $windows_sha:"
-            echo "$unexpected"
-            exit 1
-          fi
+          current_sha="$(gh api "repos/$REPO/git/ref/heads/$BRANCH" --jq '.object.sha')"
+          git fetch --no-tags origin "$windows_sha" "$current_sha"
+          allowed='^(docs/|\.github/workflows/prestage-remediation-acceptance\.yml$|\.github/workflows/prestage-windows-compatibility\.yml$)'
+          for tested_sha in "$windows_sha" "$GITHUB_SHA"; do
+            changed="$(git diff --name-only "$tested_sha" "$current_sha")"
+            unexpected="$(grep -Ev "$allowed" <<<"$changed" || true)"
+            if test -n "$unexpected"; then
+              echo "Application/test source changed after tested commit $tested_sha:"
+              echo "$unexpected"
+              exit 1
+            fi
+          done
+          git checkout --detach "$current_sha"
           echo "windows_run_id=$windows_id" >> "$GITHUB_OUTPUT"
           echo "windows_sha=$windows_sha" >> "$GITHUB_OUTPUT"
-          echo "Windows 2022 run $windows_id passed; application/test source matches this Linux acceptance snapshot."
+          echo "current_sha=$current_sha" >> "$GITHUB_OUTPUT"
+          echo "Windows 2022 run $windows_id passed; Linux and Windows tested application/test source match current branch head $current_sha."
 
       - name: Assemble complete PRE-V20.72 final source and production bundle
         shell: bash
         env:
           WINDOWS_RUN_ID: ${{ steps.windows-acceptance.outputs.windows_run_id }}
           WINDOWS_SHA: ${{ steps.windows-acceptance.outputs.windows_sha }}
+          CURRENT_SHA: ${{ steps.windows-acceptance.outputs.current_sha }}
         run: |
           set -euo pipefail
           mkdir -p release-bundle
@@ -168,7 +175,7 @@ jobs:
           - Package version: ${package_version}
           - Roadmap stage: PRE-V20.72.0 preparatory engineering before V20.72.0 runtime expansion
           - Branch: ${GITHUB_REF_NAME}
-          - Source commit: ${GITHUB_SHA}
+          - Source commit: ${CURRENT_SHA}
           - Linux full regression, U03, protected-system and real Chromium acceptance: PASS (run ${GITHUB_RUN_ID})
           - Windows 2022 Chromium, IndexedDB recovery, opening/bootstrap, ordinary play and SaveBundle acceptance: PASS (run ${WINDOWS_RUN_ID}, tested commit ${WINDOWS_SHA})
           - TypeScript check: PASS
