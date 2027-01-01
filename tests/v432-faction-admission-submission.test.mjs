@@ -141,7 +141,7 @@ const barPlan = admissionRules.buildFactionAdmissionPlan({ worldCountries: count
 assert.equal(barPlan.territorial.length, 0, 'bar/venue employer has no territorial identity');
 assert.ok(!barPlan.membership, 'employment-only venue has no fictitious B-layer membership');
 assert.equal(barPlan.jobs.length, 1, 'bar/venue employer exposes its C-layer employment path');
-assert.ok(barPlan.jobs[0].eligibleSkills.some(skill => skill.id === 'skill:v432:operations'),
+assert.ok(barPlan.jobs[0].eligibleSkills.some(skill => skill.skillId === 'skill:v432:operations'),
   'venue C-layer job is eligible only when its position tier is not below the required skill tier');
 const barSelection = { territorialOptionIds: [], requestMembership: false, jobOpeningIds: ['job:v432:bar'],
   jobSkillIdByOpeningId: { 'job:v432:bar': 'skill:v432:operations' },
