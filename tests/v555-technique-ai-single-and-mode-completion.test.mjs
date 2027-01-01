@@ -30,6 +30,9 @@ assert.ok(service.includes('assertTechniqueDefinitionSuggestionSeeds(seeds)'));
 for(const provider of [openai,gemini]){assert.ok(provider.includes('completionMode'));assert.ok(provider.includes('story 为剧情互动普通描述'));assert.ok(provider.includes('erotic 为情爱交互描述'));assert.ok(provider.includes('绝不改变数值'))}
 assert.ok(gemini.includes('WORLD_CONTENT_POLICY_PROMPT'));
 assert.ok(panel.includes('generateTechniqueDefinitionSuggestions(['));assert.ok(panel.includes('setName(suggestions[0].name)'));assert.ok(panel.includes('setDescription(suggestions[0].description)'));
-assert.ok(panel.includes('setFemaleOnly(true); setDualCultivation(true)'));assert.ok(panel.includes("improveBulkDefinitionsWithAi('auto')"));assert.ok(panel.includes('femaleNpcOnly: dual'));
+assert.ok(panel.includes('if (dual) { setFemaleOnly(true); setDualCultivation(true); }'));
+assert.ok(panel.includes('femaleOnly: femaleOnly || dualCultivation || activeEffectKind === \'dualCultivation\' || subCategory === \'双修\''));
+assert.ok(panel.includes('const normalizedSeed = { ...item, femaleOnly: female, dualCultivation: dual }'));
+assert.ok(panel.includes('femaleOnly: erotic || dual || item.femaleOnly === true'));assert.ok(panel.includes("improveBulkDefinitionsWithAi('auto')"));assert.ok(panel.includes('femaleNpcOnly: dual'));
 assert.ok(panel.includes('AI 未写入功法库或数值规则'));
 console.log('PRE-03/V555 single-item and batch technique AI completion routes; eligibility and global content-policy guards — PASS');
