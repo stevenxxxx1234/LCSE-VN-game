@@ -16,6 +16,7 @@ const faction = (id, name, extra = {}) => ({
 });
 const makeWorld = () => {
   const government = faction('f:v432:government', '北境政务机关', {
+    controllerCharacterId: 'char:v432:reviewer',
     membershipPolicy: membership.createDefaultFactionMembershipPolicy({
       organizationType: 'company',
       programKind: 'commercial-subscriber',
@@ -78,6 +79,13 @@ let characters = [{
     subTier: 0,
     currentEP: 0,
   }],
+}, {
+  characterId: 'char:v432:reviewer',
+  name: '准入审核负责人',
+  lifeStatus: 'alive',
+  territorialAffiliations: [],
+  professions: [],
+  skills: [],
 }];
 let worldVersion = 0;
 let gameTimeInHours = 123;
@@ -181,6 +189,20 @@ try {
     'submission does not bypass B-layer membership approval');
   assert.equal(characters[0].professions.length, 0,
     'submission does not bypass the C-layer hiring contract');
+
+  await assert.rejects(service.approveFactionAdmissionDimension({
+    factionId: 'f:v432:government',
+    applicationId: application.applicationId,
+    dimension: 'C',
+    reviewerCharacterId: 'char:v432:reviewer',
+    requestId: 'request:v432:c-approval-without-interview',
+  }), /PLAYER_JOB_INTERVIEW_REQUIRED_BEFORE_HIRING/);
+  assert.equal(countries[0].factions[0].jobOpenings[0].openingsRemaining, 1,
+    'C-layer approval without the protagonist interview must not consume a vacancy');
+  assert.equal(characters[0].professions.length, 0,
+    'C-layer approval without the protagonist interview must not create an employment contract');
+  assert.equal(commandEvents.at(-1).status, 'rolled_back',
+    'the missing-interview guard must fail inside the authoritative mutation boundary');
 
   const replay = await service.submitFactionAdmissionApplication({
     factionId: 'f:v432:government',
