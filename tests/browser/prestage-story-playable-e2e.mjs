@@ -277,9 +277,9 @@ try {
   const addTechniqueButton = organizationSection.getByRole('button', { name: '从统一功法库添加', exact: true });
   await addTechniqueButton.waitFor({ state: 'visible', timeout: 15_000 });
   await page.waitForFunction(() => {
-    const section = [...document.querySelectorAll('div')].find(node =>
-      node.textContent?.includes('组织申请、功法传承与职业课程'));
-    const button = section?.querySelector('button');
+    const buttons = [...document.querySelectorAll('button')].filter(button =>
+      button.textContent?.trim() === '从统一功法库添加');
+    const button = buttons.at(-1);
     return !!button && !button.disabled;
   }, null, { timeout: 30_000 });
   const addButtonProbe = await addTechniqueButton.evaluate(button => ({
