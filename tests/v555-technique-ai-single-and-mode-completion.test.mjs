@@ -9,6 +9,9 @@ const eligible = [
  { category:'secret_art',subCategory:'双修',effectKind:'dualCultivation',femaleOnly:true,dualCultivation:true },
 ];
 for (const seed of eligible) { assert.equal(rules.isEroticTechniqueDefinitionSuggestionEligible(seed),true); rules.assertTechniqueDefinitionSuggestionSeeds([{index:0,...seed,completionMode:'erotic'}]); }
+const femaleMainHeartWithoutDual = {category:'technique',subCategory:'主修心法',femaleOnly:true,dualCultivation:false};
+assert.equal(rules.isEroticTechniqueDefinitionSuggestionEligible(femaleMainHeartWithoutDual),true);
+rules.assertTechniqueDefinitionSuggestionSeeds([{index:0,...femaleMainHeartWithoutDual,completionMode:'erotic'}]);
 const ineligible = [
  {category:'technique',subCategory:'杀法',femaleOnly:true,dualCultivation:false},
  {category:'technique',subCategory:'辅助功法',effectKind:'amplification',femaleOnly:true,dualCultivation:false},
@@ -29,8 +32,12 @@ assert.ok(domain.includes('assertTechniqueDefinitionSuggestionSeeds(seeds)'));
 assert.ok(service.includes('assertTechniqueDefinitionSuggestionSeeds(seeds)'));
 for(const provider of [openai,gemini]){assert.ok(provider.includes('completionMode'));assert.ok(provider.includes('story 为剧情互动普通描述'));assert.ok(provider.includes('erotic 为情爱交互描述'));assert.ok(provider.includes('绝不改变数值'))}
 assert.ok(gemini.includes('WORLD_CONTENT_POLICY_PROMPT'));
+assert.ok(openai.includes('情爱描述路径本身不得自动写入或推断双修标记'));
+assert.ok(gemini.includes('情爱描述路径本身不得自动写入或推断双修标记'));
 assert.ok(panel.includes('generateTechniqueDefinitionSuggestions(['));assert.ok(panel.includes('setName(suggestions[0].name)'));assert.ok(panel.includes('setDescription(suggestions[0].description)'));
-assert.ok(panel.includes('if (dual) { setFemaleOnly(true); setDualCultivation(true); }'));
+assert.ok(panel.includes("if (completionMode === 'erotic') setFemaleOnly(true);"));
+assert.ok(panel.includes('if (dual) setDualCultivation(true);'));
+assert.ok(panel.includes("const dual = dualCultivation || activeEffectKind === 'dualCultivation' || subCategory === '双修';"));
 assert.ok(panel.includes('femaleOnly: femaleOnly || dualCultivation || activeEffectKind === \'dualCultivation\' || subCategory === \'双修\''));
 assert.ok(panel.includes('const normalizedSeed = { ...item, femaleOnly: female, dualCultivation: dual }'));
 assert.ok(panel.includes('femaleOnly: erotic || dual || item.femaleOnly === true'));assert.ok(panel.includes("improveBulkDefinitionsWithAi('auto')"));assert.ok(panel.includes('femaleNpcOnly: dual'));

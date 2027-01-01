@@ -69,7 +69,12 @@ export function assertTechniqueDefinitionSuggestionSeeds(seeds: readonly Techniq
   for (let index = 0; index < seeds.length; index += 1) {
     const seed = seeds[index], mode = seed.completionMode ?? 'story';
     if (mode !== 'story' && mode !== 'erotic') throw new Error('TECHNIQUE_AI_COMPLETION_MODE_INVALID:' + index);
-    if (mode === 'erotic' && (!isEroticTechniqueDefinitionSuggestionEligible(seed) || seed.dualCultivation !== true)) throw new Error('TECHNIQUE_AI_EROTIC_COMPLETION_NOT_ALLOWED:' + index);
+    const requiresDualMarker = (seed.category === 'technique' && seed.subCategory === '辅助功法')
+      || (seed.category === 'secret_art' && seed.subCategory === '双修');
+    if (mode === 'erotic' && (!isEroticTechniqueDefinitionSuggestionEligible(seed)
+      || (requiresDualMarker && seed.dualCultivation !== true))) {
+      throw new Error('TECHNIQUE_AI_EROTIC_COMPLETION_NOT_ALLOWED:' + index);
+    }
   }
 }
 

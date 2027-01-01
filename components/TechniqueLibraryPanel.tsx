@@ -372,14 +372,14 @@ const TechniqueLibraryPanel: React.FC<TechniqueLibraryPanelProps> = ({
   const completeSingleDefinitionWithAi = async (completionMode: TechniqueDefinitionCompletionMode) => {
     setBusy(true); setError(''); setMessage('');
     try {
-      const dual = completionMode === 'erotic' || dualCultivation || activeEffectKind === 'dualCultivation' || subCategory === '双修';
+      const dual = dualCultivation || activeEffectKind === 'dualCultivation' || subCategory === '双修';
       // The canonical template treats every dual-marked technique as female-only,
       // even when the editor checkbox has not yet been toggled by the user.
       const female = femaleOnly || dual;
       const seed = { index: 0, category, subCategory, effectKind: activeEffectKind || undefined, effectMode: effectiveEffectMode,
         femaleOnly: female, dualCultivation: dual, completionMode, name: name.trim() || undefined, description: description.trim() || undefined };
       if (completionMode === 'erotic' && !isEroticTechniqueDefinitionSuggestionEligible(seed)) throw new Error('当前功法类别或女性专属条件不允许使用情爱模式完善。');
-      const kind = dual ? 'dual-cultivation' as const : female ? 'female-exclusive' as const : 'standard' as const;
+      const kind = completionMode === 'erotic' || dual ? 'dual-cultivation' as const : female ? 'female-exclusive' as const : 'standard' as const;
       const activeExamples = listTechniqueTemplateExamples(undefined, templateExamples);
       const exact = activeExamples.filter(example => example.kind === kind && example.input.category === category && example.input.subCategory === subCategory
         && (activeEffectKind === undefined || example.input.effectKind === activeEffectKind));
@@ -387,7 +387,8 @@ const TechniqueLibraryPanel: React.FC<TechniqueLibraryPanelProps> = ({
         .map(example => ({ name: example.input.name, description: example.input.description.slice(0, 600) }));
       const suggestions = await generateTechniqueDefinitionSuggestions([{ ...seed, ...(references.length ? { referenceExamples: references } : {}) }], aiConfig);
       setName(suggestions[0].name); setDescription(suggestions[0].description);
-      if (dual) { setFemaleOnly(true); setDualCultivation(true); }
+      if (completionMode === 'erotic') setFemaleOnly(true);
+      if (dual) setDualCultivation(true);
       setMessage(completionMode === 'erotic' ? '情爱模式文字候选已填入编辑器，并按确定性规则标记女性专属与双修；请审核后手动保存。AI 未写入功法库或数值规则。' : '剧情互动模式文字候选已填入编辑器；请审核后手动保存。AI 未写入功法库或数值规则。');
     } catch (reason) { setError(reason instanceof Error ? reason.message : String(reason)); }
     finally { setBusy(false); }
@@ -403,7 +404,7 @@ const TechniqueLibraryPanel: React.FC<TechniqueLibraryPanelProps> = ({
         const female = item.femaleOnly === true || dual;
         const normalizedSeed = { ...item, femaleOnly: female, dualCultivation: dual };
         const completionMode: TechniqueDefinitionCompletionMode = batchMode === 'auto' && isEroticTechniqueDefinitionSuggestionEligible(normalizedSeed) ? 'erotic' : 'story';
-        const kind = dual ? 'dual-cultivation' as const : female ? 'female-exclusive' as const : 'standard' as const;
+        const kind = completionMode === 'erotic' || dual ? 'dual-cultivation' as const : female ? 'female-exclusive' as const : 'standard' as const;
         const exact = activeExamples.filter(example => example.kind === kind && example.input.category === item.category && example.input.subCategory === item.subCategory
           && (item.effectKind === undefined || example.input.effectKind === item.effectKind));
         const references = (exact.length ? exact : activeExamples.filter(example => example.kind === kind)).slice(0, 2)

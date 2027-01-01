@@ -229,3 +229,10 @@ The following is the canonical unit ownership map and must match Section D of `P
 
 - Commit-time initial-grant validation now compares the complete preflight `TechniqueDefinitionRecord` snapshot against the current library row with `resolveAndValidateTechniqueDefinitionReference(currentRows, definition)`. The first draft only rechecked ID/version and record validity; the full snapshot comparison additionally prevents a same-version metadata mutation between UI selection and commit.
 - This is the intended use of the strict snapshot validator (unlike the runtime AbilityRecord path corrected in V574). The runtime skill still uses `resolveAndValidateTechniqueAbilityReference` after readback.
+
+
+## 2027-01-01 V575 main-heart erotic route semantics correction
+
+- Source-document cross-check (PRE page 22) confirms that female-only main cultivation has an erotic-description completion route; the route itself does not necessarily imply the dual-cultivation gameplay marker. Auxiliary and secret-art erotic branches remain specifically dual-cultivation branches. Page 25 separately states that female NPC insight-created main cultivation receives the dual marker; that insight-generation rule must not be generalized to every manually authored female-only main-heart definition.
+- V575 removes the erroneous requirement that every erotic-route candidate have `dualCultivation=true`. It still requires the marker for auxiliary dual and secret-art dual branches. Single and batch text completion now preserve the user's existing main-heart dual marker rather than setting it merely because the erotic description route was chosen. The prompt explicitly forbids AI from changing/inferencing the marker.
+- Added regression for female-only main heart with `dualCultivation=false`, plus prompt and UI assertions. This preserves the distinction between descriptive route and authoritative gameplay metadata.
