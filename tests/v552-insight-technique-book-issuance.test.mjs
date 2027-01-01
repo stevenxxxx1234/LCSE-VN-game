@@ -69,6 +69,9 @@ assert.equal(book.effects.abilityDefinition.definitionId, definition.definitionI
 assert.equal(book.effects.abilityDefinition.effectMode, 'active');
 const resolvedBookAbility = abilityCatalog.resolveBookAbility(book);
 assert.deepEqual(resolvedBookAbility.elementalAffinity, [], 'book resolution normalizes absent elemental affinity to an empty list');
+assert.equal(resolvedBookAbility.minimumAptitudeTier, 1, 'book resolution applies the canonical default aptitude requirement');
+assert.equal(library.resolveAndValidateTechniqueDefinitionReference([definition], resolvedBookAbility), definition,
+  'strict book snapshot validation normalizes an omitted aptitude requirement to the same default');
 assert.equal(library.resolveAndValidateTechniqueDefinitionReference([definition], resolvedBookAbility), definition,
   'strict book snapshot validation treats absent and empty elemental affinity as the same canonical value');
 

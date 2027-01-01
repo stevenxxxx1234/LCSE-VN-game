@@ -243,3 +243,9 @@ The following is the canonical unit ownership map and must match Section D of `P
 - After V574 corrected runtime AbilityRecord validation, the PRE-11 cruise progressed to NPC book study and exposed a second strict-snapshot boundary defect: `resolveBookAbility` normalizes missing elemental affinity to `[]`, while the immutable definition may omit the optional field. The full book snapshot validator compared `[]` and `undefined` as different despite identical semantics.
 - V576 normalizes both sides of the strict book-snapshot comparison to `elementalAffinity || []`. This does not relax non-empty affinity matching or other metadata checks. V552 now exercises the complete definition → physical book → resolved book snapshot → strict validator path, and the one-year cruise covers NPC book study during world ticks.
 - The V552 suite is now included in aggregate `npm test` so this boundary remains continuously tested.
+
+
+## 2027-01-01 V577 canonical book snapshot aptitude default normalization
+
+- The V552 strict book snapshot regression next exposed the same class of normalization mismatch for `minimumAptitudeTier`: the book resolver supplies its canonical default of 1, while the immutable definition may omit the optional field. V577 normalizes the definition-side comparison to `minimumAptitudeTier ?? 1`, preserving non-default numeric values exactly.
+- V552 now asserts both empty elemental-affinity normalization and the aptitude default. This does not relax user-configured aptitude requirements.

@@ -478,7 +478,7 @@ export function resolveAndValidateTechniqueDefinitionReference(
     femaleNpcOnly: definition.femaleNpcOnly,
     minimumCultivationTier: definition.minimumCultivationTier,
     minimumEnlightenmentTier: definition.minimumEnlightenmentTier,
-    minimumAptitudeTier: definition.minimumAptitudeTier,
+    minimumAptitudeTier: definition.minimumAptitudeTier ?? 1,
     requiredProfessionCategory: definition.requiredProfessionCategory,
     minimumProfessionTier: definition.minimumProfessionTier,
     elementalAffinity: definition.elementalAffinity || [],
