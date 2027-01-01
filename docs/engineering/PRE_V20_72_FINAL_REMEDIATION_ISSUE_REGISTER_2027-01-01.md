@@ -298,3 +298,11 @@ The following is the canonical unit ownership map and must match Section D of `P
 - Before packaging, the workflow compares each tested commit with the current remediation branch head and rejects any intervening application/test changes; only documentation and the two release/compatibility workflow files are allowed to differ.
 - It reruns full TypeScript and production build on the exact bundled branch head, then archives the complete tracked source tree and `dist`, with SHA-256 manifests and acceptance run IDs.
 - Status: WORKFLOW ADDED; release artifact is intentionally not generated until both current acceptance gates pass. No candidate artifact has been declared final.
+
+
+## PRE-FIX-REL-12 — Windows Chromium strict locator scope (2027-01-01)
+
+- Windows run #9 / `53152236704` passed TypeScript, production build, browser contract fixtures, Playwright installation and production-preview startup smoke.
+- It exposed a browser-test-only failure at `prestage-turn-recovery.mjs:94`: a global label text locator matched both participants because the second technique label contained the first label as a substring.
+- Fixed by scoping each checkbox lookup to the corresponding participant section. No production UI or game-rule code changed.
+- Fresh acceptance runs are required; the previous Windows run remains FAILED and is not evidence of cross-platform acceptance.
