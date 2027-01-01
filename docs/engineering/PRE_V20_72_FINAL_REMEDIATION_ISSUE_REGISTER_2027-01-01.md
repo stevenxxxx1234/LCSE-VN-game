@@ -338,3 +338,12 @@ The following is the canonical unit ownership map and must match Section D of `P
 - The fixture attempted to create `profession.life.legal-services` even though that stable ID already exists in the default profession catalog; the library correctly rejected the duplicate.
 - Updated the fixture to preserve the live profession library, resolve existing IDs first, and seed only genuinely absent definitions. This removes test setup's collision without weakening production stable-ID checks.
 - Fresh Linux and Windows acceptance runs are required; run #14 remains FAILED.
+
+
+## PRE-FIX-REL-10 — V241 typed shared-adapter call matcher (2027-01-01)
+
+- Run `53149438606` passed TypeScript and production build; aggregate regression then reached the V241 provider source-contract assertion and failed because it only matched the non-generic spelling `createInitialGamePayload(gameData`.
+- The OpenAI-compatible provider legitimately uses a typed generic invocation and a multiline `gameData as ...` argument; Gemini uses the direct `gameData` argument. Both invoke the shared adapter with the current method's generated payload.
+- Updated the source-contract matcher to recognize the adapter name followed by the current method's `gameData` within a bounded window. No production/gameplay code changed.
+- Commits: matcher `9cc96e56b689c8c8cd43ac73eb9230347ce48076787792febd977c96249297ea`; report `25e5dda7622d51f3e7296fe19733beeccb82be153fd9754a6daf0caa245449aa`.
+- Status: FIX COMMITTED; full workflow rerun and downstream gates pending. PRE-stage release remains OPEN.
