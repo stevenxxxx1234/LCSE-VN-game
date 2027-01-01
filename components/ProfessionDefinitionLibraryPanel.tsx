@@ -32,7 +32,9 @@ function duplicateForBulk(
   femaleOnlyOverride?: boolean,
 ): ProfessionDefinitionV1 {
   const isReferenceTemplate = source.templateClass === 'female-erotic-reference';
-  const femaleOnly = isReferenceTemplate ? true : (femaleOnlyOverride ?? source.femaleOnly);
+  if (isReferenceTemplate) throw new Error('PROFESSION_REFERENCE_TEMPLATE_CANNOT_BE_CLONED');
+  if (source.uniquenessPolicy.scope !== 'repeatable') throw new Error('PROFESSION_UNIQUENESS_TEMPLATE_REQUIRES_HUMAN_REVIEW');
+  const femaleOnly = femaleOnlyOverride ?? source.femaleOnly;
   const templateClass = isReferenceTemplate ? 'female-erotic-reference' : femaleOnly ? 'female-exclusive' : 'standard';
   const nodeMap = new Map(source.skillTree.nodes.map((node, index) =>
     [node.nodeId, newId + '.skill.' + (index + 1)] as const));
@@ -68,10 +70,10 @@ function duplicateForBulk(
     careerTransitions: source.careerTransitions.map(rule => ({
       ...structuredClone(rule), requiredSkillNodeIds: remap(rule.requiredSkillNodeIds),
     })),
-    uniquenessPolicy: { scope: 'repeatable', uniqueAbilityDefinitionIds: [] },
+    uniquenessPolicy: structuredClone(source.uniquenessPolicy),
     provenance: {
       sourceKind: 'player-authored',
-      sourceId: newId,
+      sourceId: source.id,
       createdUnderCatalogVersion: 1,
     },
   };
