@@ -14,6 +14,8 @@ const ids=['profession.ai.v585.life.standard','profession.ai.v585.life.female','
 const proposals=rules.buildProfessionDefinitionAiProposalsV1({templates,suggestions,proposalIds:ids,existingDefinitions:templates,requireDistinctTemplates:true});
 assert.equal(proposals.length,3);
 assert.throws(()=>rules.buildProfessionDefinitionAiProposalsV1({templates:[life,life],suggestions:[{index:0,displayName:'法务助理甲',description:'负责专业资料整理、证据核验与合规记录。'},{index:1,displayName:'法务助理乙',description:'负责专业资料整理、证据核验与合规记录。'}],proposalIds:['profession.ai.v585.duplicate.a','profession.ai.v585.duplicate.b'],existingDefinitions:[life],requireDistinctTemplates:true}),/PROFESSION_AI_TEMPLATE_SOURCE_DUPLICATE/);
+const sameTemplateBatch=rules.buildProfessionDefinitionAiProposalsV1({templates:[life,life],suggestions:[{index:0,displayName:'法务助理丙',description:'负责专业资料整理、证据核验与合规记录。'},{index:1,displayName:'法务助理丁',description:'负责专业资料整理、证据核验与合规记录。'}],proposalIds:['profession.ai.v585.single-source.a','profession.ai.v585.single-source.b'],existingDefinitions:[life]});
+assert.equal(sameTemplateBatch.length,2,'single-template completion may still generate multiple proposals');
 assert.deepEqual(proposals.map(x=>x.careerTrack),templates.map(x=>x.careerTrack));
 assert.deepEqual(proposals.map(x=>x.femaleOnly),templates.map(x=>x.femaleOnly));
 assert.deepEqual(proposals.map(x=>x.careerTierCap),templates.map(x=>x.careerTierCap));
