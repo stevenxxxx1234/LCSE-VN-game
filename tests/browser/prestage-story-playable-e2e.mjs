@@ -139,11 +139,11 @@ try {
   assert.ok(actionProbe.lastStory, 'the second scene must contain committed narrative text');
   await page.waitForFunction(expectedStory => (document.body?.innerText || '').includes(expectedStory), actionProbe.lastStory, { timeout: 20_000 });
   await page.waitForFunction(async ({ before, expectedStory }) => {
-    const [{ useGameStore }, { useStoryArchiveStore }] = await Promise.all([
-      import('/stores/useGameStore.ts'), import('/stores/useStoryArchiveStore.ts'),
+    const [{ useGameStore }, { useStoryArchiveStore }, { isTurnTransactionActive }] = await Promise.all([
+      import('/stores/useGameStore.ts'), import('/stores/useStoryArchiveStore.ts'), import('/services/turnTransaction.ts'),
     ]);
     const game = useGameStore.getState(), archive = useStoryArchiveStore.getState();
-    return !game.isLoading && game.storyHistory.length === 2 && game.gameTimeInHours > before
+    return !game.isLoading && !isTurnTransactionActive() && game.storyHistory.length === 2 && game.gameTimeInHours > before
       && archive.hydrated && archive.pendingSegments.length === 0
       && archive.segments.some(segment => segment.story === expectedStory);
   }, { before: start.time, expectedStory: actionProbe.lastStory }, { timeout: 120_000 });
@@ -152,21 +152,21 @@ try {
   for (let attempt = 0; attempt < 12; attempt += 1) {
     await page.waitForTimeout(500);
     const probe = await page.evaluate(async () => {
-      const [{ useGameStore }, { useStoryArchiveStore }] = await Promise.all([
-        import('/stores/useGameStore.ts'), import('/stores/useStoryArchiveStore.ts'),
+      const [{ useGameStore }, { useStoryArchiveStore }, { isTurnTransactionActive }] = await Promise.all([
+        import('/stores/useGameStore.ts'), import('/stores/useStoryArchiveStore.ts'), import('/services/turnTransaction.ts'),
       ]);
       const game = useGameStore.getState(), archive = useStoryArchiveStore.getState();
-      return { loading: game.isLoading, count: game.storyHistory.length, time: game.gameTimeInHours,
+      return { loading: game.isLoading, transactionActive: isTurnTransactionActive(), count: game.storyHistory.length, time: game.gameTimeInHours,
         version: game.worldVersion, pending: archive.pendingSegments.length, cursor: archive.cursor };
     });
-    if (!probe.loading && probe.count === 2 && probe.time > start.time && probe.version > start.version && probe.pending === 0) {
+    if (!probe.loading && !probe.transactionActive && probe.count === 2 && probe.time > start.time && probe.version > start.version && probe.pending === 0) {
       await page.waitForTimeout(500);
       const confirmation = await page.evaluate(async () => {
-        const [{ useGameStore }, { useStoryArchiveStore }] = await Promise.all([
-          import('/stores/useGameStore.ts'), import('/stores/useStoryArchiveStore.ts'),
+        const [{ useGameStore }, { useStoryArchiveStore }, { isTurnTransactionActive }] = await Promise.all([
+          import('/stores/useGameStore.ts'), import('/stores/useStoryArchiveStore.ts'), import('/services/turnTransaction.ts'),
         ]);
         const game = useGameStore.getState(), archive = useStoryArchiveStore.getState();
-        return { loading: game.isLoading, count: game.storyHistory.length, time: game.gameTimeInHours,
+        return { loading: game.isLoading, transactionActive: isTurnTransactionActive(), count: game.storyHistory.length, time: game.gameTimeInHours,
           version: game.worldVersion, pending: archive.pendingSegments.length };
       });
       if (!confirmation.loading && confirmation.count === 2 && confirmation.time > start.time
@@ -178,11 +178,11 @@ try {
   }
   if (!settled) {
     const diagnostic = await page.evaluate(async () => {
-      const [{ useGameStore }, { useStoryArchiveStore }] = await Promise.all([
-        import('/stores/useGameStore.ts'), import('/stores/useStoryArchiveStore.ts'),
+      const [{ useGameStore }, { useStoryArchiveStore }, { isTurnTransactionActive }] = await Promise.all([
+        import('/stores/useGameStore.ts'), import('/stores/useStoryArchiveStore.ts'), import('/services/turnTransaction.ts'),
       ]);
       const game = useGameStore.getState(), archive = useStoryArchiveStore.getState();
-      return { loading: game.isLoading, error: game.error || null, count: game.storyHistory.length,
+      return { loading: game.isLoading, transactionActive: isTurnTransactionActive(), error: game.error || null, count: game.storyHistory.length,
         time: game.gameTimeInHours, version: game.worldVersion, pending: archive.pendingSegments.length,
         cursor: archive.cursor };
     });
@@ -190,15 +190,16 @@ try {
   }
 
   const end = await page.evaluate(async () => {
-    const [{ useGameStore }, { useStoryArchiveStore }] = await Promise.all([
-      import('/stores/useGameStore.ts'), import('/stores/useStoryArchiveStore.ts'),
+    const [{ useGameStore }, { useStoryArchiveStore }, { isTurnTransactionActive }] = await Promise.all([
+      import('/stores/useGameStore.ts'), import('/stores/useStoryArchiveStore.ts'), import('/services/turnTransaction.ts'),
     ]);
     const game = useGameStore.getState(), archive = useStoryArchiveStore.getState();
-    return { loading: game.isLoading, error: game.error || null, count: game.storyHistory.length,
+    return { loading: game.isLoading, transactionActive: isTurnTransactionActive(), error: game.error || null, count: game.storyHistory.length,
       time: game.gameTimeInHours, version: game.worldVersion, cursor: archive.cursor,
       pending: archive.pendingSegments.length };
   });
   assert.equal(end.loading, false);
+  assert.equal(end.transactionActive, false, 'the turn transaction must be fully idle before the next UI workflow');
   assert.equal(end.error, null);
   assert.equal(end.count, 2);
   assert.ok(end.time > start.time);
@@ -206,6 +207,13 @@ try {
   assert.equal(end.pending, 0);
 
   // PRE-04/V580: real FactionScreen -> unified technique picker -> shared definition edit -> remove.
+  await page.waitForFunction(async () => {
+    const [{ useGameStore }, { isTurnTransactionActive }] = await Promise.all([
+      import('/stores/useGameStore.ts'), import('/services/turnTransaction.ts'),
+    ]);
+    return !useGameStore.getState().isLoading && !isTurnTransactionActive();
+  }, null, { timeout: 60_000 });
+
   const factionSeed = await page.evaluate(async () => {
     const [{ useWorldStore }, { createDefaultFactionTechniqueOffers }] = await Promise.all([
       import('/stores/useWorldStore.ts'), import('/domain/factionAcademyRules.ts'),
@@ -258,30 +266,14 @@ try {
   await candidateText.waitFor({ state: 'visible', timeout: 15_000 });
   const targetProbe = await candidateText.evaluate(element => {
     const button = element.closest('button');
-    return {
-      tagName: element.tagName,
-      text: element.textContent || '',
-      closestButton: button ? { text: button.textContent || '', className: button.className, disabled: button.disabled, html: button.outerHTML.slice(0, 1800) } : null,
-      ancestors: [element.parentElement, element.parentElement?.parentElement].filter(Boolean).map(node => ({
-        tagName: node.tagName, role: node.getAttribute('role'), className: node.className,
-      })),
-    };
+    return { tagName: element.tagName, text: element.textContent || '',
+      closestButton: button ? { text: button.textContent || '', className: button.className, disabled: button.disabled } : null };
   });
   await candidateText.click();
-  await page.waitForTimeout(250);
-  const pickerState = await page.evaluate(name => ({
-    matchingElements: [...document.querySelectorAll('*')].filter(element =>
-      element.childElementCount === 0 && element.textContent?.trim() === name)
-      .map(element => ({ tagName: element.tagName, parent: element.parentElement?.outerHTML.slice(0, 1800) })),
-    matchingButtons: [...document.querySelectorAll('button')].filter(button => button.textContent?.includes(name))
-      .map(button => ({ text: button.textContent, className: button.className, disabled: button.disabled })),
-    hasConfirmation: [...document.querySelectorAll('button')].some(button => button.textContent?.trim() === '选择此定义'),
-    visibleTail: (document.body?.innerText || '').slice(-5000),
-  }), candidateDefinition.name);
-  if (!pickerState.hasConfirmation) {
-    throw new Error('Technique definition picker did not expose its confirmation control after text selection: ' + JSON.stringify({ targetProbe, pickerState }));
-  }
+  await page.waitForFunction(name => [...document.querySelectorAll('button')].some(button =>
+    button.textContent?.includes(name) && button.className.includes('border-indigo-400')), candidateDefinition.name, { timeout: 15_000 });
   const chooseDefinitionButton = page.getByRole('button', { name: '选择此定义', exact: true });
+  await chooseDefinitionButton.waitFor({ state: 'visible', timeout: 15_000 });
   await chooseDefinitionButton.waitFor({ state: 'visible', timeout: 15_000 });
   await chooseDefinitionButton.click();
   await page.getByText(/已添加统一功法/).waitFor({ timeout: 30_000 });
