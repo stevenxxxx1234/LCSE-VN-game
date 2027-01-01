@@ -1,0 +1,11 @@
+# PRE-FIX-U04d — FactionScreen nested-modal backdrop propagation
+
+- Date: 2027-01-01
+- Owner: PRE-FIX-U04 (faction technique catalog / organization UI integration)
+- Requirement mapping: PRE-R04, PRE-R05, PRE-R12; PRE72-007, PRE72-023, PRE72-024.
+- Evidence: after PRE-FIX-U04c removed the mount-time busy-lock collision, Windows and Linux story-playable E2E reached the technique-library picker. Clicking a canonical technique row caused the entire FactionScreen to close, so the picker disappeared before selection could be confirmed.
+- Root cause: the FactionScreen backdrop root called `onClose()` on every bubbled click. Several nested modal components (`TechniqueLibraryPanel`, `ProfessionDefinitionLibraryPanel`, `FactionOrganizationEditor`, and `CharacterScreen`) are rendered as siblings of the inner content wrapper, still beneath the backdrop root. Their interactions therefore bubbled to the backdrop and closed the entire FactionScreen.
+- Repair: the outer backdrop now closes only when `event.target === event.currentTarget`. Clicks inside nested modal content no longer close the parent; clicking the actual backdrop still closes it. The existing inner content propagation stop remains unchanged.
+- Regression: the existing `prestage-story-playable-e2e.mjs` opens FactionScreen, opens the nested unified technique library, selects a canonical row, confirms adding it and verifies the faction catalog. This is the direct regression path; fresh Windows and Linux browser runs are required.
+- Protected behavior: no faction rules, membership, hiring, technique progression, dual-mode behavior, content policy, relationship model or save format changed.
+- Validation: pending typecheck/build and fresh Linux/Windows browser acceptance. This report does not claim PRE-stage acceptance.
