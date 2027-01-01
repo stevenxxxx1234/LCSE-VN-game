@@ -669,6 +669,12 @@ export async function approveFactionAdmissionDimension(input: {
         if (membershipRows.length !== 1) throw new Error('FACTION_ADMISSION_MEMBERSHIP_READBACK_MISMATCH');
       } else {
         let currentFaction = findFaction(useWorldStore.getState().countries || [], faction.id);
+        const currentProtagonistId = useCharacterStore.getState().getProtagonist()?.characterId;
+        const requiresPlayerInterview = applicant.characterId === currentProtagonistId
+          || !!application.selection.customProfessionRequest;
+        if (requiresPlayerInterview && !application.playerInterview) {
+          throw new Error('PLAYER_JOB_INTERVIEW_REQUIRED_BEFORE_HIRING');
+        }
         const acceptedSalaryQuotes = application.playerInterview
           ? resolveAcceptedPlayerInterviewSalaryQuotesForApproval(
               currentFaction, application, applicant, useWorldStore.getState().countries || [],
