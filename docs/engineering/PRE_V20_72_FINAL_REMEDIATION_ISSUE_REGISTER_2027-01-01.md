@@ -347,3 +347,5 @@ The following is the canonical unit ownership map and must match Section D of `P
 - Updated the source-contract matcher to recognize the adapter name followed by the current method's `gameData` within a bounded window. No production/gameplay code changed.
 - Commits: matcher `9cc96e56b689c8c8cd43ac73eb9230347ce48076787792febd977c96249297ea`; report `25e5dda7622d51f3e7296fe19733beeccb82be153fd9754a6daf0caa245449aa`.
 - Status: FIX COMMITTED; full workflow rerun and downstream gates pending. PRE-stage release remains OPEN.
+
+- Matcher follow-up: corrected regex escaping committed as `a587c583c25b0e5ce4d933536265133a1d156538176f58a5d954febcf51810db`; report updated at `6bf134467ae01f2c2d8c5112144ffbb1d6d9a34dd891a343a5be65c98b929dae`. Acceptance must validate this corrected revision, not the initial matcher commit.
