@@ -310,7 +310,7 @@ export function FactionAdmissionInterviewPanel({ factionId, applicantCharacterId
 
   const acceptSalaryQuotes = async () => {
     if (busy || interview?.status !== 'completed' || roundProgress?.status !== 'passed'
-      || interview.salaryAcceptance || salaryQuotePreview.length !== application.selection.jobOpeningIds.length) return;
+      || interview.salaryAcceptance || salaryQuotePreview.length !== application.selectedJobOptions.length) return;
     setBusy(true); setError(''); setMessage('');
     try {
       await acceptPlayerInterviewSalaryQuoteForAdmission({
