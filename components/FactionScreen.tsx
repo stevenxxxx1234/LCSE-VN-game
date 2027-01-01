@@ -680,7 +680,7 @@ const FactionScreen: React.FC<FactionScreenProps> = ({ onClose }) => {
                                     <label className="text-xs text-gray-400">势力等阶<input type="number" min="1" max="12" className="w-full bg-gray-900 border border-gray-600 rounded px-2 py-1 text-white" value={newFaction.tier} onChange={e => setNewFaction(f => ({ ...f, tier: Number(e.target.value) }))} /></label>
                                     <label className="text-xs text-gray-400">行政级别 1-5<input type="number" min="1" max="5" className="w-full bg-gray-900 border border-gray-600 rounded px-2 py-1 text-white" value={newFaction.administrativeLevel} onChange={e => setNewFaction(f => ({ ...f, administrativeLevel: Number(e.target.value) }))} /></label>
                                 </div>
-                                {newFaction.organizationType === 'association' && newFaction.administrativeLevel < 5 && <label className="block text-xs text-gray-400">所属上级协会/总势力（可选）
+                                {newFaction.organizationType === 'association' && newFaction.administrativeLevel < 5 && <label className="block text-xs text-gray-400">所属上位协会/总势力（可选）
                                     <select className="w-full mt-1 bg-gray-900 border border-gray-600 rounded px-2 py-1 text-white" value={newFaction.headquartersFactionId} onChange={e => setNewFaction(f => ({ ...f, headquartersFactionId: e.target.value }))}>
                                         <option value="">独立协会 / 暂无总部</option>
                                         {availableHeadquarters.map(headquarters => <option key={headquarters.id} value={headquarters.id}>{headquarters.name}（行政级别{headquarters.administrativeLevel || 3}）</option>)}

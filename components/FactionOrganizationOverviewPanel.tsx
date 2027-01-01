@@ -56,15 +56,15 @@ const FactionOrganizationOverviewPanel: React.FC<{
             <div className="rounded bg-gray-900 p-2 space-y-1">
               <div className="text-[11px] text-gray-500">组织节点类型</div>
               <div className="text-sm text-white">{NODE_LABELS[overview.nodeKind || ''] || overview.nodeKind}</div>
-              <div className="text-[11px] text-gray-500">上级总势力/组织</div>
+              <div className="text-[11px] text-gray-500">上位势力/总势力</div>
               {overview.parent ? (
                 <div className="text-xs text-gray-200">
                   {overview.parent.factionName} · {NODE_LABELS[overview.parent.nodeKind] || overview.parent.nodeKind}
                   <div className={overview.parent.isExplicitController ? 'text-emerald-300' : 'text-amber-300'}>
-                    {overview.parent.isExplicitController ? '上级总势力/组织同时是显式控制者' : '仅层级隶属，不代表指挥/治理控制'}
+                    {overview.parent.isExplicitController ? '上位势力/总势力同时是显式控制者' : '仅层级隶属，不代表指挥/治理控制'}
                   </div>
                 </div>
-              ) : <div className="text-xs text-gray-400">无上级总势力/组织（根组织）</div>}
+              ) : <div className="text-xs text-gray-400">无上位势力/总势力（根组织）</div>}
             </div>
             <div className="rounded bg-gray-900 p-2 space-y-1">
               <div className="text-[11px] text-gray-500">本组织显式控制权</div>

@@ -555,7 +555,7 @@ const FactionOrganizationEditor: React.FC<{
       <section className="space-y-3 border-t border-gray-700 pt-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div><h4 className="font-semibold text-emerald-300">总势力 / 下属公司·机构·势力组织结构</h4>
-            <p className="text-xs text-gray-500">总势力归属、指挥控制和股权持有是三张独立结构；不会根据地理位置、上级总势力/组织或持股比例自动推断控制权。</p></div>
+            <p className="text-xs text-gray-500">总势力归属、指挥控制和股权持有是三张独立结构；不会根据地理位置、上位势力/总势力或持股比例自动推断控制权。</p></div>
           {!organizationStructure && <button type="button" disabled={busy}
             onClick={() => setOrganizationStructure(createDefaultFactionOrganizationStructure('headquarters'))}
             className="rounded bg-emerald-800 px-3 py-1.5 text-xs text-white disabled:opacity-40">显式建立总势力结构</button>}
@@ -563,21 +563,21 @@ const FactionOrganizationEditor: React.FC<{
         {organizationStructure && <>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-2 rounded border border-emerald-900/60 bg-gray-950/50 p-2">
             <label className="text-xs text-gray-400">组织节点类型
-              <select className={fieldClass} value={organizationStructure.nodeKind} disabled={busy}
-                onChange={event => selectOrganizationNodeKind(event.target.value as FactionOrganizationNodeKind)}>
+              <select className={fieldClass} value={organizationStructure.nodeKind === 'branch' || organizationStructure.nodeKind === 'subsidiary' ? 'subordinate' : organizationStructure.nodeKind} disabled={busy}
+                onChange={event => selectOrganizationNodeKind((event.target.value === 'subordinate' ? 'subsidiary' : event.target.value) as FactionOrganizationNodeKind)}>
                 <option value="independent">独立组织</option><option value="headquarters">总势力 / 总部</option>
-                <option value="branch">下属公司 / 机构 / 势力</option><option value="subsidiary">下属公司 / 机构 / 势力</option><option value="division">内部部门 / 事业部</option>
+                <option value="subordinate">下属公司 / 机构 / 势力</option><option value="division">内部部门 / 事业部</option>
               </select>
             </label>
             {organizationStructure.nodeKind !== 'independent' && organizationStructure.nodeKind !== 'headquarters'
-              ? <label className="text-xs text-gray-400">所属上级总势力/组织（Faction ID）
+              ? <label className="text-xs text-gray-400">所属上位势力/总势力（Faction ID）
                 <select className={fieldClass} value={organizationStructure.parentFactionId || ''} disabled={busy}
                   onChange={event => selectOrganizationParent(event.target.value)}>
-                  <option value="">请选择所属上级总势力/组织</option>
+                  <option value="">请选择所属上位势力/总势力</option>
                   {organizationFactionOptions.map(row => <option key={row.id} value={row.id}>{row.name} · {row.id}</option>)}
                 </select>
               </label>
-              : <div className="text-xs text-gray-500 flex items-center">根节点不设置组织父节点；地理 Country/City 仍由世界地图独立管理。</div>}
+              : <div className="text-xs text-gray-500 flex items-center">根势力不设置上位势力；地理 Country/City 仍由世界地图独立管理。</div>}
           </div>
           <div className="rounded border border-gray-800 bg-gray-950/40 p-2 space-y-2">
             <label className="text-xs text-gray-400">指挥 / 治理控制模式
@@ -595,7 +595,7 @@ const FactionOrganizationEditor: React.FC<{
                 <span>{row.name}</span><span className="text-[10px] text-gray-600">{row.id}</span>
               </label>)}
             </div>
-            {organizationStructure.nodeKind === 'branch' && <p className="text-[10px] text-amber-400">下属分支必须显式由其上级总势力/组织实施运营/全面/共同控制；仅设置层级归属不代表指挥或治理控制。</p>}
+            {organizationStructure.nodeKind === 'branch' && <p className="text-[10px] text-amber-400">下属分支必须显式由其上位势力/总势力实施运营/全面/共同控制；仅设置层级归属不代表指挥或治理控制。</p>}
           </div>
           <div className="rounded border border-gray-800 bg-gray-950/40 p-2 space-y-2">
             <div className="flex items-center justify-between gap-2"><span className="text-xs text-gray-300">股权 / 所有权持有人（基点，10,000 = 100%）</span>
@@ -620,7 +620,7 @@ const FactionOrganizationEditor: React.FC<{
             <p className="text-[10px] text-gray-500">股权持有人与控制组织分别填写。多数持股不会自动变成运营/治理控制；分支与内部部门不发行股权。</p>
           </div>
           <button type="button" disabled={busy} onClick={() => setOrganizationStructure(null)}
-            className="rounded bg-red-950/50 px-3 py-1.5 text-xs text-red-300">移除组织结构配置（若仍有下属分支引用将被拒绝）</button>
+            className="rounded bg-red-950/50 px-3 py-1.5 text-xs text-red-300">移除组织结构配置（若仍有下属组织引用将被拒绝）</button>
         </>}
       </section>
 
