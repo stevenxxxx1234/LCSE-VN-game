@@ -349,3 +349,11 @@ The following is the canonical unit ownership map and must match Section D of `P
 - Status: FIX COMMITTED; full workflow rerun and downstream gates pending. PRE-stage release remains OPEN.
 
 - Matcher follow-up: corrected regex escaping committed as `a587c583c25b0e5ce4d933536265133a1d156538176f58a5d954febcf51810db`; report updated at `6bf134467ae01f2c2d8c5112144ffbb1d6d9a34dd891a343a5be65c98b929dae`. Acceptance must validate this corrected revision, not the initial matcher commit.
+
+ 
+## PRE-FIX-REL-11 — Windows Chromium technique-picker selection (2027-01-01)
+
+- Windows run `53154577502` passed opening generation, ordinary story-turn progression, authoritative world advancement/archive recovery and initial technique bootstrap. It failed in the later PRE-04/V580 faction technique picker because the E2E clicked a text node and immediately expected a conditional confirmation control.
+- The production component requires a selected canonical definition row before rendering `选择此定义`. The E2E now clicks the containing row button, explicitly waits for its selected-state class and waits for the confirmation control to become visible before clicking.
+- Production code is unchanged; no gameplay behavior is bypassed. Commit `55b07cc826b6979f59414386d02bb949455437a7c3afb227c36152c6d9e295e9`; report `db1db6cc9106c610b2cc2be9c035ae6a475113c6443f7d5e95499daec3d7c580`.
+- Status: E2E LOCATOR/STATE ASSERTION CORRECTED; fresh Linux and Windows acceptance pending. Release remains OPEN.
