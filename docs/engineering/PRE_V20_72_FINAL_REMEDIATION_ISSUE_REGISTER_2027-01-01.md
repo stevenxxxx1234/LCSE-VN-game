@@ -191,3 +191,9 @@ The following is the canonical unit ownership map and must match Section D of `P
 ## 2027-01-01 V226 regex literal correction
 
 - The first PRE-FIX-REL-03 commit over-escaped backslashes in the JavaScript regex literal, so the test searched for literal `\\s` instead of whitespace. PRE-FIX-REL-04 corrects the regex source to use single escapes; the expression was separately checked against the current `actionHandler.ts` source. No production code changed.
+
+
+## 2027-01-01 V232 character-policy source guard correction
+
+- PRE-FIX-REL-05 corrects an obsolete source assertion in `tests/v232-character-policy-source-guards.test.mjs`. The immutable baseline `stores/useCharacterStore.ts` already initializes new characters with `existingCharacter ? existingCharacter.preventDeath === true : false`, and independently preserves `protagonistExclusive` only for an existing character. The old assertion incorrectly referred to a nonexistent `existing.characterId` variable.
+- The updated guard verifies both no-protection defaults for new AI characters and preservation of existing user-owned flags, plus the final sanitizer's protected-death and female-only protagonist-exclusive projection. No production source changed.

@@ -18,8 +18,11 @@ assert.match(store, /assertCharacterDeathTransitionAllowed\(char, updates\)/,
   'every official character update rejects death transitions for protected living people');
 assert.match(store, /assertCharacterPolicyMutationAllowed/,
   'AI or generic profile updates cannot toggle player-owned no-death/exclusive policies');
-assert.match(store, /preventDeath: existing\.characterId \? existing\.preventDeath === true : false/,
-  'new AI-generated characters start without player-owned protection flags');
+assert.match(store, /preventDeath:\s*existingCharacter\s*\?\s*existingCharacter\.preventDeath\s*===\s*true\s*:\s*false/,
+  'new AI-generated characters start without player-owned protection flags while existing characters preserve their owned setting');
+assert.match(store, /protagonistExclusive:\s*existingCharacter\s*\?\s*existingCharacter\.protagonistExclusive\s*===\s*true\s*:\s*false/);
+assert.match(store, /preventDeath:\s*protectedFromDeath/);
+assert.match(store, /protagonistExclusive:\s*!isMale\s*&&\s*merged\.protagonistExclusive\s*===\s*true/);
 assert.match(store, /assertExclusivePolicyTargetAllowed/,
   'store write paths prevent assigning the female-NPC-only exclusive policy to the protagonist or male characters');
 assert.match(store, /assertCharacterRelationshipProjectionAllowed/,
