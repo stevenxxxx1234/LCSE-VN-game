@@ -400,7 +400,7 @@ export function canonicalizeFactionTechniqueCatalogs(
   const next = countries.map(country => ({
     ...country,
     factions: (country.factions || []).map(canonicalize),
-    cities: (country.cities || []).map(city => ({
+    cities: (country.cities || []).map((city: Country['cities'][number]) => ({
       ...city,
       factions: (city.factions || []).map(canonicalize),
     })),

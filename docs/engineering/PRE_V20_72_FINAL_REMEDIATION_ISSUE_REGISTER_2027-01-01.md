@@ -20,6 +20,11 @@
 6. PRE-stage work must be fully playable, not an empty interface, schema-only implementation, mock-only acceptance, or an unconnected collection of data structures.
 7. Each engineering unit must have a unique ID, one authoritative owner/module, declared dependencies, UI/runtime/persistence boundaries, tests, and explicit closure evidence. Search existing units before creating another; consolidate duplicates rather than building parallel systems.
 
+## Latest CI blocker and correction checkpoint (2027-01-01)
+
+- Latest candidate `e945e1a3b51b5a4c79bf41569e52f20dac9d1a80aa76f22f5b874a0dd200448a` failed run `53077831993` at the full TypeScript check: `domain/factionTechniqueCatalogRules.ts(403,40): TS7006` (`city` implicitly `any`). All later acceptance steps were skipped. The exact log was retrieved from job `164371855299`.
+- PRE-FIX-U04/V556 applies only an explicit `Country['cities'][number]` callback annotation. The issue register remains OPEN until a fresh full workflow passes; do not infer successful acceptance from the source edit.
+
 ## Issue ledger
 
 The ledger began from user reports and has since been partially audited against the immutable baseline source. Status is issue-specific: `CONFIRMED`, `PARTIAL`, `CONDITIONAL_BY_DESIGN`, `FIXED_IN_CODE_AND_TARGETED_TESTS_PASS`, or `OPEN` as recorded per row. A code finding or targeted unit test is not full workflow acceptance. The “requirement” column records the expected behavior to validate against the original design text and the exact source anchors in the extraction matrix.
