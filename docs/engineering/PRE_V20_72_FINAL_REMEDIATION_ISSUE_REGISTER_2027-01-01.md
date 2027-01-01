@@ -223,3 +223,9 @@ The following is the canonical unit ownership map and must match Section D of `P
 
 - After V574 removed the actual NPC insight reference-validation defect, the PRE-11 one-year cruise advanced to the canonical book issuance path and exposed a test-harness error: `useInventoryStore.setState` was not implemented in the integration mocks, while the real `itemTransactionService.applyPlan` correctly commits through Zustand `setState` for global, character and system inventory containers.
 - PRE-FIX-REL-06 adds faithful mock setters for all three inventory stores. This is test infrastructure only; production item transaction code is unchanged. The full cruise must rerun to prove actual insight/book issuance and save/readback.
+
+
+## 2027-01-01 V573 immutable snapshot revalidation hardening
+
+- Commit-time initial-grant validation now compares the complete preflight `TechniqueDefinitionRecord` snapshot against the current library row with `resolveAndValidateTechniqueDefinitionReference(currentRows, definition)`. The first draft only rechecked ID/version and record validity; the full snapshot comparison additionally prevents a same-version metadata mutation between UI selection and commit.
+- This is the intended use of the strict snapshot validator (unlike the runtime AbilityRecord path corrected in V574). The runtime skill still uses `resolveAndValidateTechniqueAbilityReference` after readback.

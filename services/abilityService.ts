@@ -1302,11 +1302,10 @@ export async function grantInitialTechniqueFromLibrary(
       if (current.lifeStatus === 'deceased') throw new Error('DECEASED_CHARACTER_CANNOT_RECEIVE_INITIAL_TECHNIQUE');
       const now = useGameStore.getState().gameTimeInHours;
       if (now !== 0) throw new Error('INITIAL_TECHNIQUE_GRANT_WINDOW_CLOSED');
-      const currentMatches = (useWorldStore.getState().techniqueLibrary || []).filter(row =>
-        row.definitionId === definitionId && row.definitionVersion === definitionVersion);
-      if (currentMatches.length !== 1) throw new Error('INITIAL_TECHNIQUE_DEFINITION_VERSION_CONFLICT');
-      const currentDefinition = currentMatches[0];
-      if (validateTechniqueDefinitionRecord(currentDefinition).length || currentDefinition.status !== 'active') {
+      const currentRows = useWorldStore.getState().techniqueLibrary || [];
+      const currentDefinition = resolveAndValidateTechniqueDefinitionReference(currentRows, definition);
+      if (!currentDefinition || validateTechniqueDefinitionRecord(currentDefinition).length
+        || currentDefinition.status !== 'active' || !isTechniqueProgressionCategory(currentDefinition.category)) {
         throw new Error('INITIAL_TECHNIQUE_DEFINITION_VERSION_CONFLICT');
       }
       const currentSkills = normalizedSkills(current);

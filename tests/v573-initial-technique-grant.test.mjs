@@ -18,7 +18,7 @@ assert.ok(rules.includes("'initial_grant'"));
 assert.ok(grantService.includes("if (worldTimeHours !== 0) throw new Error('INITIAL_TECHNIQUE_GRANT_WINDOW_CLOSED')"));
 assert.ok(grantService.includes('definitionMatches = rows.filter'));
 assert.ok(grantService.includes('validateTechniqueDefinitionRecord(definition)'));
-assert.ok(grantService.includes('currentMatches = (useWorldStore.getState().techniqueLibrary || []).filter'));
+assert.ok(grantService.includes('resolveAndValidateTechniqueDefinitionReference(currentRows, definition)'), 'the exact full definition snapshot is revalidated at commit time');
 assert.ok(!grantService.includes('resolveAndValidateTechniqueDefinitionReference'));
 assert.ok(grantService.includes('buildTechniqueDefinitionBook({'));
 assert.ok(grantService.includes("kind: 'initial_grant'"));
