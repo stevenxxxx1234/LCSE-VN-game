@@ -217,3 +217,9 @@ The following is the canonical unit ownership map and must match Section D of `P
 
 - Added `test:v573-initial-technique-grant` to the aggregate regression suite. It verifies `initial_grant` provenance survives canonical normalization, unknown source kinds remain rejected, exact definition/version resolution is repeated inside the authoritative command, the time-zero gate is enforced, canonical book/ability builders are reused, female/dual eligibility is checked, and the selected character UI is connected to the existing TechniqueLibraryPanel.
 - This is a targeted source/contract suite; browser interaction and SaveBundle roundtrip remain separate required acceptance evidence.
+
+
+## 2027-01-01 PRE-11 integration harness inventory-store correction
+
+- After V574 removed the actual NPC insight reference-validation defect, the PRE-11 one-year cruise advanced to the canonical book issuance path and exposed a test-harness error: `useInventoryStore.setState` was not implemented in the integration mocks, while the real `itemTransactionService.applyPlan` correctly commits through Zustand `setState` for global, character and system inventory containers.
+- PRE-FIX-REL-06 adds faithful mock setters for all three inventory stores. This is test infrastructure only; production item transaction code is unchanged. The full cruise must rerun to prove actual insight/book issuance and save/readback.

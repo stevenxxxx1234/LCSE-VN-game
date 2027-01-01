@@ -422,9 +422,22 @@ const useSettingsStore = { getState: () => current.settingsState };
 const useJournalStore = { getState: () => current.journalState };
 const useInteractionStore = { getState: () => current.interactionState };
 const useStoryArchiveStore = { getState: () => current.storyArchiveState };
-const useInventoryStore = { getState: () => current.inventoryState };
-const useCharacterInventoryStore = { getState: () => current.characterInventoryState };
-const useSystemInventoryStore = { getState: () => current.systemInventoryState };
+const applyStorePatch = (state, updater) => {
+  const patch = typeof updater === 'function' ? updater(state) : updater;
+  Object.assign(state, patch || {});
+};
+const useInventoryStore = {
+  getState: () => current.inventoryState,
+  setState: updater => applyStorePatch(current.inventoryState, updater),
+};
+const useCharacterInventoryStore = {
+  getState: () => current.characterInventoryState,
+  setState: updater => applyStorePatch(current.characterInventoryState, updater),
+};
+const useSystemInventoryStore = {
+  getState: () => current.systemInventoryState,
+  setState: updater => applyStorePatch(current.systemInventoryState, updater),
+};
 const useWorldEventStore = { getState: () => current.worldEventState };
 const useNpcAgentStore = { getState: () => current.npcAgentState };
 const useEroticStatusStore = { getState: () => current.eroticState };
