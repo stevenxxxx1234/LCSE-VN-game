@@ -386,6 +386,9 @@ export function createFactionAdmissionCustomProfessionSnapshotV1(input: {
   if (!validation.ok || !validation.professionDefinition || !validation.skill || validation.baseAnnualSalary === undefined || !validation.salaryRange) {
     throw new Error('FACTION_ADMISSION_CUSTOM_PROFESSION_INVALID:' + validation.errors.join(';'));
   }
+  if (!Array.isArray((input.faction as any).jobOpenings) || typeof (input.faction as any).organizationType !== 'string' || !(input.faction as any).organizationType.trim()) {
+    throw new Error('FACTION_ADMISSION_CUSTOM_PROFESSION_EMPLOYER_NOT_CONFIGURED');
+  }
   const positionPolicy = (input.faction as any).positionPolicy;
   let organizationPositionRoleKind: FactionPositionRoleKind | undefined;
   let organizationPositionTier: FactionPositionTier | undefined;
@@ -417,6 +420,8 @@ export function createFactionAdmissionCustomProfessionSnapshotV1(input: {
     businessDomain: validation.professionDefinition.careerTrack,
     ...(organizationPositionRoleKind ? { organizationPositionRoleKind, organizationPositionTier } : {}),
   } as FactionJobOpening & { organizationPositionRoleKind?: FactionPositionRoleKind; organizationPositionTier?: FactionPositionTier };
+  const openingErrors = validateFactionJobOpening(opening);
+  if (openingErrors.length) throw new Error('FACTION_ADMISSION_CUSTOM_PROFESSION_OPENING_INVALID:' + openingErrors.join(';'));
   const jobOption: FactionAdmissionJobOption = {
     optionId: 'C:' + jobOpeningId,
     dimension: 'C',

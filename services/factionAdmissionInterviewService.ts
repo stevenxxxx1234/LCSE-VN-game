@@ -124,8 +124,8 @@ function resolvePlayerInterviewSource(factionId: string, applicationId: string):
   const jobTitle = openingRows.length === 1 ? openingRows[0].title : '多岗位联合面试（' + openingRows.length + ' 个岗位）';
   const jobDescription = (customRequest
     ? [openingRows[0].title + '：' + openingRows[0].description, '申请人职业经验：' + customRequest.careerExperience, '专业背景：' + customRequest.professionalBackground,
-      '薪资参考区间：' + application.selectedJobOptions[0].customProfession.minimumAnnualSalary + '–' + application.selectedJobOptions[0].customProfession.maximumAnnualSalary,
-      '相关技能证据：' + application.selectedJobOptions[0].eligibleSkills[0].skillName + '（等级 ' + application.selectedJobOptions[0].eligibleSkills[0].tier + '）'].join('\n')
+      '薪资参考区间：' + application.selectedJobOptions[0].customProfession?.minimumAnnualSalary ?? 0 + '–' + application.selectedJobOptions[0].customProfession?.maximumAnnualSalary ?? 0,
+      '相关技能证据：' + application.selectedJobOptions[0].eligibleSkills[0]?.skillName ?? '' + '（等级 ' + application.selectedJobOptions[0].eligibleSkills[0]?.tier ?? 0 + '）'].join('\n')
     : openingRows.map(row => row.title + '：' + row.description).join('\n')).slice(0, 1200);
   const context = {
     applicationId: application.applicationId,
@@ -2079,7 +2079,7 @@ export function resolveAcceptedPlayerJobInterviewSalaryQuotesForAdmission(input:
     acceptedByCharacterId: acceptance.acceptedByCharacterId,
     acceptedAtWorldHours: acceptance.acceptedAtWorldHours,
     progress,
-    selectedJobOpeningIds: initial.application.selection.jobOpeningIds,
+    selectedJobOpeningIds: initial.application.selectedJobOptions.map(row => row.jobOpeningId),
     openings: initial.openings,
   });
   if (JSON.stringify(reconstructed) !== JSON.stringify(acceptance)) {
