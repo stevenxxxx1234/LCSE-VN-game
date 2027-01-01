@@ -161,6 +161,7 @@ export function mountPlayerJobInterviewSalaryAcceptanceFixture() {
       interviewerPreferenceText: cSelection.interviewerPreferenceText || '',
     },
     selectedJobOptions: liveApplication.selectedJobOptions,
+    customProfessionRequest: liveApplication.selection.customProfessionRequest || null,
     openings: openingRows,
     applicant: { characterId: liveApplicant.characterId, name: liveApplicant.name, lifeStatus: liveApplicant.lifeStatus },
   });
