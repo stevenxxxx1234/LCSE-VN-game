@@ -235,6 +235,13 @@ try {
     return { factionAId, factionBId, countryId: country.id };
   });
   await page.getByRole('button', { name: '势力', exact: true }).click();
+  await page.waitForFunction(async () => {
+    const [{ useGameStore }, { isTurnTransactionActive }] = await Promise.all([
+      import('/stores/useGameStore.ts'), import('/services/turnTransaction.ts'),
+    ]);
+    const game = useGameStore.getState();
+    return !game.isLoading && !isTurnTransactionActive() && !game.error;
+  }, null, { timeout: 60_000 });
   await page.getByRole('button', { name: /青云宗/ }).waitFor({ timeout: 30_000 });
   await page.getByRole('button', { name: /青云宗/ }).click();
   await page.waitForFunction(async ids => {
