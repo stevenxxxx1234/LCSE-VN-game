@@ -15,6 +15,9 @@ import TerritorialGovernancePanel from './TerritorialGovernancePanel';
 import FactionMemberCohortPanel from './FactionMemberCohortPanel';
 import FactionUnitCohortPanel from './FactionUnitCohortPanel';
 import ProfessionDefinitionLibraryPanel from './ProfessionDefinitionLibraryPanel';
+import TechniqueLibraryPanel from './TechniqueLibraryPanel';
+import type { TechniqueDefinitionRecord } from '../domain/techniqueLibraryRules';
+import { ensureFactionTechniqueCatalogsCanonical, addFactionTechniqueDefinitionToCatalog, removeFactionTechniqueFromCatalog } from '../services/factionTechniqueCatalogService';
 import '../domain/v441ModelExtensions';
 import '../domain/v444ModelExtensions';
 import { deriveFactionRosterLayers } from '../domain/factionIdentityRules';
@@ -43,6 +46,7 @@ type FlatFaction = Faction & { regionPath: string; countryId: string; cityId: st
 
 const FactionScreen: React.FC<FactionScreenProps> = ({ onClose }) => {
     const countries = useWorldStore(s => s.countries);
+    const techniqueLibrary = useWorldStore(s => s.techniqueLibrary || []);
     const characterVersion = useCharacterStore(s => s.version);
     const { getAllCharacters } = useCharacterStore.getState();
     const allCharacters = useMemo(() => getAllCharacters(), [characterVersion]);
@@ -50,6 +54,8 @@ const FactionScreen: React.FC<FactionScreenProps> = ({ onClose }) => {
 
     const [selectedFaction, setSelectedFaction] = useState<FlatFaction | null>(null);
     const [professionLibraryVisible, setProfessionLibraryVisible] = useState(false);
+    const [factionTechniquePickerVisible, setFactionTechniquePickerVisible] = useState(false);
+    const [factionTechniqueLibraryVisible, setFactionTechniqueLibraryVisible] = useState(false);
     const [snapshotBusy, setSnapshotBusy] = useState(false);
     const [editingFaction, setEditingFaction] = useState<FlatFaction | null>(null);
     const [panelChar, setPanelChar] = useState<string | null>(null);
@@ -120,8 +126,18 @@ const FactionScreen: React.FC<FactionScreenProps> = ({ onClose }) => {
                 factions: (city.factions || []).map(migrateFaction),
             })),
         }));
-        if (changed) void commitMapEdit('组织数据兼容迁移', migrated).catch(error => useGameStore.getState()._setError(error instanceof Error ? error.message : String(error)));
-    }, [countries, characterVersion]);
+        const syncCanonicalTechniqueCatalogs = () => {
+            void ensureFactionTechniqueCatalogsCanonical().catch(error =>
+                useGameStore.getState()._setError(error instanceof Error ? error.message : String(error)));
+        };
+        if (changed) {
+            void commitMapEdit('组织数据兼容迁移', migrated)
+                .then(syncCanonicalTechniqueCatalogs)
+                .catch(error => useGameStore.getState()._setError(error instanceof Error ? error.message : String(error)));
+        } else {
+            syncCanonicalTechniqueCatalogs();
+        }
+    }, [countries, characterVersion, techniqueLibrary]);
 
     const allFactions: FlatFaction[] = useMemo(() => {
         return (countries || []).flatMap((country: Country) => [
@@ -262,6 +278,38 @@ const FactionScreen: React.FC<FactionScreenProps> = ({ onClose }) => {
         try { const learned = await studyFactionOffer(protagonist.characterId, selectedFaction.id, offerId); setAcademyMessage(`研修完成：${learned.name}（${learned.tier}阶）`); refreshSelectedFaction(selectedFaction.id); }
         catch (error) { setAcademyMessage(error instanceof Error ? error.message : String(error)); }
         finally { setAcademyBusy(false); }
+    };
+    const handleFactionTechniqueAdd = async (definition: TechniqueDefinitionRecord) => {
+        if (!selectedFaction || !protagonist?.characterId || academyBusy) return;
+        setAcademyBusy(true); setAcademyMessage('正在将统一功法定义关联到该势力…');
+        try {
+            const result = await addFactionTechniqueDefinitionToCatalog({
+                actorCharacterId: protagonist.characterId, factionId: selectedFaction.id,
+                definitionId: definition.definitionId, definitionVersion: definition.definitionVersion,
+            });
+            setAcademyMessage(result.added ? `已添加统一功法：${definition.name}。` : `该势力已关联统一功法：${definition.name}。`);
+            refreshSelectedFaction(selectedFaction.id);
+            setFactionTechniquePickerVisible(false);
+        } catch (error) {
+            setAcademyMessage(error instanceof Error ? error.message : String(error));
+        } finally { setAcademyBusy(false); }
+    };
+    const handleFactionTechniqueRemove = async (offerId: string) => {
+        if (!selectedFaction || !protagonist?.characterId || academyBusy) return;
+        setAcademyBusy(true); setAcademyMessage('正在移除势力目录关联并检查历史引用…');
+        try {
+            const result = await removeFactionTechniqueFromCatalog({
+                actorCharacterId: protagonist.characterId, factionId: selectedFaction.id, offerId,
+            });
+            const lifecycle = result.definitionLifecycle === 'shared' ? '统一定义仍被其他势力/目录引用，予以保留'
+                : result.definitionLifecycle === 'retired' ? '统一定义仍有历史引用，已退役保留'
+                    : result.definitionLifecycle === 'deleted' ? '统一定义无任何引用，已安全清理'
+                        : '仅移除该势力目录关联';
+            setAcademyMessage(`已从势力目录移除。 ${lifecycle}。`);
+            refreshSelectedFaction(selectedFaction.id);
+        } catch (error) {
+            setAcademyMessage(error instanceof Error ? error.message : String(error));
+        } finally { setAcademyBusy(false); }
     };
     const handleFactionBookPurchase = async (offerId: string) => {
         if (!selectedFaction || !protagonist?.characterId || academyBusy) return;
@@ -724,6 +772,10 @@ const FactionScreen: React.FC<FactionScreenProps> = ({ onClose }) => {
                                         <span className="text-xs text-gray-400">{selectedFaction.organizationType || 'general'} · 行政级别 {selectedFaction.administrativeLevel || 3}</span>
                                     </div>
                                     <p className="text-xs text-gray-400">申请后由程序根据年龄、修为、职业能力和组织等级审核。低阶基础课程可免费，高阶课程由组织设置学费与门槛。</p>
+                                    <div className="flex flex-wrap gap-2">
+                                        <button type="button" disabled={academyBusy || !protagonist?.characterId} onClick={() => setFactionTechniquePickerVisible(true)} className="rounded bg-amber-800 px-3 py-1.5 text-xs text-white disabled:opacity-40">从统一功法库添加</button>
+                                        <button type="button" disabled={academyBusy || !protagonist?.characterId} onClick={() => setFactionTechniqueLibraryVisible(true)} className="rounded bg-indigo-800 px-3 py-1.5 text-xs text-white disabled:opacity-40">管理统一功法库（编辑/删除）</button>
+                                    </div>
                                     <div className="rounded border border-gray-700 bg-gray-950/50 p-2 space-y-1">
                                         <h5 className="text-xs font-semibold text-cyan-200">加入准入条件</h5>
                                         <ul className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-gray-300">
@@ -759,8 +811,11 @@ const FactionScreen: React.FC<FactionScreenProps> = ({ onClose }) => {
                                             {membershipProgramDisabled && <p className="text-xs text-gray-500">该组织仅开放运营岗位，不设立正式聚集成员/会员体系；可继续申请下方公开招聘岗位。</p>}
                                             {(selectedFaction.techniqueOffers || []).map(offer => (
                                                 <div key={offer.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-amber-900/50 pt-2">
-                                                    <div className="min-w-0"><div className="text-sm text-amber-100">修行功法：{offer.name} · {offer.tier}阶 / 品质{offer.qualityTier}</div><div className="text-xs text-gray-400">{offer.category} / {offer.subCategory} · 研修 {offer.tier}天 · {offer.description}</div></div>
-                                                    <button type="button" disabled={academyBusy || !protagonist?.characterId || !isMember} className="px-2 py-1 rounded bg-amber-800 text-white text-xs disabled:opacity-50" onClick={() => handleFactionStudy(offer.id)}>修习功法</button>
+                                                    <div className="min-w-0"><div className="text-sm text-amber-100">修行功法：{offer.name} · {offer.tier}阶 / 品质{offer.qualityTier}</div><div className="text-xs text-gray-400">{offer.category} / {offer.subCategory} · 研修 {offer.tier}天 · 统一定义 {offer.definitionId || '待同步'}@{offer.definitionVersion || '—'} · {offer.description}</div></div>
+                                                    <div className="flex flex-wrap gap-2">
+                                                        <button type="button" disabled={academyBusy || !protagonist?.characterId || !isMember} className="px-2 py-1 rounded bg-amber-800 text-white text-xs disabled:opacity-50" onClick={() => handleFactionStudy(offer.id)}>修习功法</button>
+                                                        <button type="button" disabled={academyBusy || !protagonist?.characterId} className="px-2 py-1 rounded bg-red-900 text-white text-xs disabled:opacity-50" onClick={() => void handleFactionTechniqueRemove(offer.id)}>从势力目录移除</button>
+                                                    </div>
                                                 </div>
                                             ))}
                                             {(selectedFaction.learningOffers || []).map(offer => (
@@ -953,6 +1008,17 @@ const FactionScreen: React.FC<FactionScreenProps> = ({ onClose }) => {
             )}
             {professionLibraryVisible && (
                 <ProfessionDefinitionLibraryPanel onClose={() => setProfessionLibraryVisible(false)} />
+            )}
+            {factionTechniquePickerVisible && (
+                <TechniqueLibraryPanel
+                    onClose={() => setFactionTechniquePickerVisible(false)}
+                    selectionMode
+                    selectionCategories={['technique', 'spirit_technique', 'secret_art']}
+                    onSelectDefinition={definition => { void handleFactionTechniqueAdd(definition); }}
+                />
+            )}
+            {factionTechniqueLibraryVisible && (
+                <TechniqueLibraryPanel onClose={() => setFactionTechniqueLibraryVisible(false)} />
             )}
         </div>
     );

@@ -15,6 +15,7 @@ interface TechniqueLibraryPanelProps {
   onClose: () => void;
   onSelectDefinition?: (definition: TechniqueDefinitionRecord) => void;
   selectionMode?: boolean;
+  selectionCategories?: readonly string[];
 }
 
 const makeDefinitionId = () => {
@@ -24,7 +25,7 @@ const makeDefinitionId = () => {
 };
 
 const TechniqueLibraryPanel: React.FC<TechniqueLibraryPanelProps> = ({
-  onClose, onSelectDefinition, selectionMode = false,
+  onClose, onSelectDefinition, selectionMode = false, selectionCategories,
 }) => {
   const definitions = useWorldStore(state => state.techniqueLibrary || []);
   const templateExamples = useWorldStore(state => state.techniqueTemplateExamples || []);
@@ -125,9 +126,10 @@ const TechniqueLibraryPanel: React.FC<TechniqueLibraryPanelProps> = ({
   const rows = useMemo(() => definitions.filter(row => {
     const term = search.trim().toLowerCase();
     return (!term || `${row.name} ${row.description} ${row.category} ${row.subCategory} ${row.definitionId}`.toLowerCase().includes(term))
-      && (!selectionMode || row.status === 'active');
+      && (!selectionMode || row.status === 'active')
+      && (!selectionCategories || selectionCategories.includes(row.category));
   }).sort((a, b) => a.category.localeCompare(b.category) || a.subCategory.localeCompare(b.subCategory)
-    || a.name.localeCompare(b.name) || b.definitionVersion - a.definitionVersion), [definitions, search, selectionMode]);
+    || a.name.localeCompare(b.name) || b.definitionVersion - a.definitionVersion), [definitions, search, selectionMode, selectionCategories]);
   const bulkHasEroticEligible = useMemo(() => {
     try { return parseTechniqueDefinitionBatchJson(bulkJson, { nowWorldHours: now, source: 'ai-assisted' }).some(item => isEroticTechniqueDefinitionSuggestionEligible(item)); }
     catch { return false; }
