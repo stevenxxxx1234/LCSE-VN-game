@@ -330,3 +330,11 @@ The following is the canonical unit ownership map and must match Section D of `P
 - It then failed in `prestage-initial-technique-bootstrap.mjs`: the fixture treated `resolveCurrentProfessionDefinitionCatalogV1` as an object with `.definitions`, while the production API correctly returns an array.
 - Corrected all baseline-count, preview-count and imported-proposal projections to use the returned array directly. Production catalog API and game behavior were not changed.
 - Fresh Linux and Windows workflows are required; run #12 remains FAILED and is not acceptance evidence.
+
+
+## PRE-FIX-REL-16 — Profession browser fixture baseline identity collision (2027-01-01)
+
+- Windows run #14 / `53154142014` passed V537/V539/V540/V542 and reached the profession library fixture.
+- The fixture attempted to create `profession.life.legal-services` even though that stable ID already exists in the default profession catalog; the library correctly rejected the duplicate.
+- Updated the fixture to preserve the live profession library, resolve existing IDs first, and seed only genuinely absent definitions. This removes test setup's collision without weakening production stable-ID checks.
+- Fresh Linux and Windows acceptance runs are required; run #14 remains FAILED.
