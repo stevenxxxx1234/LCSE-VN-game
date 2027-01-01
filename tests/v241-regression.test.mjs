@@ -15,7 +15,8 @@ const payloadModule = require(path.join(root, '.test-build/domain/initialGamePay
 const generatedCharacter = {
   name: '新主角', gender: '男', combatStats: { cultivationLevel: { name: '凡人', tier: 0, subTier: 0 } },
   preventDeath: true, protagonistExclusive: false, lifeSupportHistory: [], lifespanBonusDays: 0,
-  isFollowed: false,
+  // Provider-supplied follow state is untrusted and must never initialize as followed.
+  isFollowed: true,
 };
 const initial = payloadModule.createInitialGamePayload({
   storySegment: { story: '开局场景', choices: [] },
@@ -23,7 +24,8 @@ const initial = payloadModule.createInitialGamePayload({
 });
 assert.equal(initial.protagonist.name, '新主角');
 assert.equal(initial.protagonist.preventDeath, true);
-assert.equal(Object.hasOwn(initial.protagonist, 'isFollowed'), false);
+assert.equal(Object.hasOwn(initial.protagonist, 'isFollowed'), true);
+assert.equal(initial.protagonist.isFollowed, false);
 assert.equal(initial.storySegment.story, '开局场景');
 const grounded = payloadModule.createInitialGamePayload({
   storySegment: { story: '开局场景' }, protagonist: generatedCharacter,
