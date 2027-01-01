@@ -89,12 +89,17 @@ try {
     assert.equal(await targetCheckbox.isChecked(), true, 'the first eligible female NPC is selected by default');
     const secondTargetCheckbox = dialog.locator('section').nth(1).locator('input[type="checkbox"]').first();
     assert.equal(await secondTargetCheckbox.isChecked(), true, 'the second eligible female NPC is selected independently by default');
-    const heartCheckbox = dialog.locator('label').filter({ hasText: fixture.femaleHeartName }).locator('input[type="checkbox"]');
-    const auxCheckbox = dialog.locator('label').filter({ hasText: fixture.femaleAuxName }).locator('input[type="checkbox"]');
+    // Scope technique labels to each participant section. The second NPC's
+    // technique names intentionally contain the first NPC's label as a substring,
+    // so a dialog-global text locator is ambiguous under Playwright strict mode.
+    const firstParticipant = dialog.locator('section').first();
+    const secondParticipant = dialog.locator('section').nth(1);
+    const heartCheckbox = firstParticipant.locator('label').filter({ hasText: fixture.femaleHeartName }).locator('input[type="checkbox"]');
+    const auxCheckbox = firstParticipant.locator('label').filter({ hasText: fixture.femaleAuxName }).locator('input[type="checkbox"]');
     assert.equal(await heartCheckbox.isChecked(), true, 'the female NPC active main heart is preselected');
     assert.equal(await auxCheckbox.isChecked(), false, 'first participant auxiliary dual-cultivation ability requires explicit selection');
-    const secondHeartCheckbox = dialog.locator('label').filter({ hasText: fixture.secondFemaleHeartName }).locator('input[type="checkbox"]');
-    const secondAuxCheckbox = dialog.locator('label').filter({ hasText: fixture.secondFemaleAuxName }).locator('input[type="checkbox"]');
+    const secondHeartCheckbox = secondParticipant.locator('label').filter({ hasText: fixture.secondFemaleHeartName }).locator('input[type="checkbox"]');
+    const secondAuxCheckbox = secondParticipant.locator('label').filter({ hasText: fixture.secondFemaleAuxName }).locator('input[type="checkbox"]');
     assert.equal(await secondHeartCheckbox.isChecked(), true, 'second participant main heart is independently preselected');
     assert.equal(await secondAuxCheckbox.isChecked(), false, 'second participant auxiliary ability requires explicit selection');
     await dialog.locator('input[type="number"]').fill('11');
