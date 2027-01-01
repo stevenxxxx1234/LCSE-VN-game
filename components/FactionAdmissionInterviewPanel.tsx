@@ -7,6 +7,8 @@ import { useCharacterStore } from '../stores/useCharacterStore';
 import { useSettingsStore } from '../stores/useSettingsStore';
 import { useWorldStore } from '../stores/useWorldStore';
 import { allWorldFactions } from '../domain/worldTerritory';
+import { createFactionAdmissionCustomProfessionSnapshotV1 } from '../domain/factionAdmissionRules';
+import { resolveCurrentProfessionDefinitionCatalogV1 } from '../domain/professionDefinitionLibrary';
 import { bindPlayerInterviewSalaryQuoteV1 } from '../domain/playerJobInterviewSalaryPolicy';
 import { acceptPlayerInterviewSalaryQuoteForAdmission } from '../services/factionAdmissionInterviewService';
 
@@ -114,29 +116,46 @@ export function FactionAdmissionInterviewPanel({ factionId, applicantCharacterId
     : 1;
   const savedStrategy = activeRoundNumber === 1 ? interview?.strategy
     : roundProgress?.roundStrategies?.find(row => row.round === activeRoundNumber);
+  const professionLibrary = useWorldStore(state => state.professionDefinitionLibrary);
+  const professionDefinitions = useMemo(() => resolveCurrentProfessionDefinitionCatalogV1(professionLibrary), [professionLibrary]);
   const salaryOpenings = useMemo(() => {
     const factions = allWorldFactions(countries || []).filter(row => row.id === factionId);
     if (factions.length !== 1 || !application.selectedJobOptions.length) return [];
+    const faction = factions[0];
+    if (application.selection.customProfessionRequest) {
+      const applicants = useCharacterStore.getState().getAllCharacters().filter(row => row.characterId === application.applicantCharacterId);
+      if (applicants.length !== 1 || application.selectedJobOptions.length !== 1) return [];
+      try {
+        const snapshot = createFactionAdmissionCustomProfessionSnapshotV1({
+          faction, applicant: applicants[0], request: application.selection.customProfessionRequest,
+          applicationId: application.applicationId, professionDefinitions,
+        });
+        const stored = application.selectedJobOptions[0];
+        if (stored.jobOpeningId !== snapshot.jobOption.jobOpeningId
+          || JSON.stringify(stored.customProfession) !== JSON.stringify(snapshot.jobOption.customProfession)) return [];
+        return [{ id: snapshot.opening.id, annualSalary: snapshot.opening.annualSalary, title: snapshot.opening.title }];
+      } catch { return []; }
+    }
     return application.selectedJobOptions.map(option => {
-      const matches = (factions[0].jobOpenings || []).filter(row => row.id === option.jobOpeningId);
+      const matches = (faction.jobOpenings || []).filter(row => row.id === option.jobOpeningId);
       if (matches.length !== 1 || !matches[0].active || matches[0].openingsRemaining <= 0) return null;
       return { id: matches[0].id, annualSalary: matches[0].annualSalary, title: matches[0].title };
     }).filter((row): row is { id: string; annualSalary: number; title: string } => row !== null);
-  }, [countries, factionId, application.selectedJobOptions]);
+  }, [countries, factionId, application.selectedJobOptions, application.selection.customProfessionRequest, application.applicantCharacterId, application.applicationId, professionDefinitions]);
   const salaryQuotePreview = useMemo(() => {
     if (!roundProgress || roundProgress.status !== 'passed'
       || interview?.status !== 'completed'
-      || salaryOpenings.length !== application.selection.jobOpeningIds.length) return [];
+      || salaryOpenings.length !== application.selectedJobOptions.length) return [];
     try {
       return salaryOpenings.map(opening => bindPlayerInterviewSalaryQuoteV1({
         progress: roundProgress,
-        selectedJobOpeningIds: application.selection.jobOpeningIds,
+        selectedJobOpeningIds: application.selectedJobOptions.map(row => row.jobOpeningId),
         opening,
       }));
     } catch {
       return [];
     }
-  }, [roundProgress, interview?.status, salaryOpenings, application.selection.jobOpeningIds]);
+  }, [roundProgress, interview?.status, salaryOpenings, application.selectedJobOptions]);
   const [generalStrategyText, setGeneralStrategyText] = useState(savedStrategy?.general.text || '');
   const [generalStrategyLocked, setGeneralStrategyLocked] = useState(savedStrategy?.general.locked || false);
   const [offeredItemIds, setOfferedItemIds] = useState<string[]>(savedStrategy?.itemOffer?.itemIds || []);
