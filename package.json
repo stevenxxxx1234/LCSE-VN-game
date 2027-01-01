@@ -387,7 +387,8 @@
     "test:v587-custom-profession-flow-contract": "node tests/v587-custom-profession-flow-contract.test.mjs",
     "test:browser:prestage-custom-profession-admission": "node tests/browser/prestage-custom-profession-admission-e2e.mjs",
     "test:browser:prestage-profession-definition-library": "node tests/browser/prestage-profession-definition-library-e2e.mjs",
-    "test:browser:prestage-dual-cultivation-character-skill-library": "node tests/browser/prestage-dual-cultivation-character-skill-library.mjs"
+    "test:browser:prestage-dual-cultivation-character-skill-library": "node tests/browser/prestage-dual-cultivation-character-skill-library.mjs",
+    "test:browser:prestage-initial-technique-bootstrap": "node tests/browser/prestage-initial-technique-bootstrap.mjs"
   },
   "dependencies": {
     "@google/genai": "^1.16.0",
