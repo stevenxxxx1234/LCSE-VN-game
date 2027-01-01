@@ -251,7 +251,7 @@ try {
     return faction?.techniqueOffers?.length > 0 && source?.techniqueOffers?.length > 0
       && faction.techniqueOffers.every(row => row.definitionId && row.definitionVersion)
       && source.techniqueOffers.every(row => row.definitionId && row.definitionVersion)
-      && !game.isLoading && !isTurnTransactionActive();
+      && !game.isLoading && !isTurnTransactionActive() && !game.error;
   }, factionSeed, { timeout: 60_000 });
   const candidateDefinition = await page.evaluate(async ids => {
     const { useWorldStore } = await import('/stores/useWorldStore.ts');
