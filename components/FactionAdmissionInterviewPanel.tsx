@@ -420,6 +420,15 @@ export function FactionAdmissionInterviewPanel({ factionId, applicantCharacterId
         {busy ? '生成中…' : '生成三名面试官'}
       </button>}
     </div>
+    {application.selection.customProfessionRequest && <div className="rounded border border-amber-900/60 bg-amber-950/10 p-2 text-[10px] text-gray-300 space-y-1">
+      <div className="font-semibold text-amber-200">自拟职业破格申请 · 尚未创建正式岗位或合同</div>
+      <div>职业：{application.selection.customProfessionRequest.professionName}</div>
+      <div>职责：{application.selection.customProfessionRequest.duties}</div>
+      {application.selection.customProfessionRequest.careerExperience && <div>职业经验：{application.selection.customProfessionRequest.careerExperience}</div>}
+      {application.selection.customProfessionRequest.professionalBackground && <div>专业背景：{application.selection.customProfessionRequest.professionalBackground}</div>}
+      {application.selectedJobOptions[0]?.customProfession && <div>薪资参考区间：{application.selectedJobOptions[0].customProfession.minimumAnnualSalary}–{application.selectedJobOptions[0].customProfession.maximumAnnualSalary} {application.selectedJobOptions[0].customProfession.currencyId}</div>}
+      <div className="text-gray-500">只有完成七轮面试、玩家接受薪资报价并获授权审批通过后，才会创建一次性岗位与雇佣合同。</div>
+    </div>}
     {!interview && <p className="text-[10px] text-gray-400">面试官偏好：{application.selection.interviewerPreferenceText?.trim() || '未额外指定；将结合组织和岗位属性生成差异化面试官。'}</p>}
     {interview && <>
       <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] text-gray-400">

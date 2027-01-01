@@ -92,6 +92,18 @@ export function FactionAdmissionPanel({ factionId, applicantCharacterId: request
     ? validateFactionCustomProfessionRequestV1(customProfessionRequest, applicant, professionDefinitions)
     : { ok: false, errors: ['FACTION_ADMISSION_CUSTOM_PROFESSION_REFERENCE_OR_SKILL_REQUIRED'] };
   const customProfessionReady = customProfessionEnabled && isPlayerApplicant && !!customProfessionRequest && customProfessionValidation.ok;
+  const customProfessionValidationMessage = customProfessionValidation.ok ? '' : customProfessionValidation.errors.map(code => ({
+    FACTION_ADMISSION_CUSTOM_PROFESSION_NAME_INVALID: '职业名称需为 2–80 个字符。',
+    FACTION_ADMISSION_CUSTOM_PROFESSION_DUTIES_INVALID: '请填写至少 10 个字符的岗位职责，最多 1200 字。',
+    FACTION_ADMISSION_CUSTOM_PROFESSION_EXPERIENCE_INVALID: '职业经验说明最多 1200 字。',
+    FACTION_ADMISSION_CUSTOM_PROFESSION_BACKGROUND_INVALID: '专业背景说明最多 1200 字。',
+    FACTION_ADMISSION_CUSTOM_PROFESSION_REFERENCE_INVALID: '请重新选择有效的薪资参考定义和技能。',
+    FACTION_ADMISSION_CUSTOM_PROFESSION_REFERENCE_STALE: '薪资参考定义已变化或未激活，请重新选择。',
+    FACTION_ADMISSION_CUSTOM_PROFESSION_SALARY_RANGE_REQUIRED: '参考职业必须配置已审核的固定薪资范围。',
+    FACTION_ADMISSION_CUSTOM_PROFESSION_SKILL_EVIDENCE_REQUIRED: '主角必须选择与参考职业技能树匹配的已有技能。',
+    FACTION_ADMISSION_CUSTOM_PROFESSION_SALARY_RANGE_TOO_NARROW: '参考薪资范围过窄，无法容纳现有面试薪资调整区间。',
+    FACTION_ADMISSION_CUSTOM_PROFESSION_CONTENT_FORBIDDEN: '申请文本包含禁止内容，已阻止提交。',
+  } as Record<string, string>)[code] || '自拟职业申请资料尚未通过验证。').join('；');
 
   const dimensionHasErrors = (dimension: 'A' | 'B' | 'C') =>
     !!(plan?.dimensionErrors?.[dimension] ?? plan?.errors ?? []).length;
@@ -340,7 +352,9 @@ export function FactionAdmissionPanel({ factionId, applicantCharacterId: request
             </select>
           </label>
           {selectedCustomProfessionReference?.salaryPolicy.kind === 'fixed-range' && <p className="text-amber-300">参考薪资范围：{selectedCustomProfessionReference.salaryPolicy.minimumAnnualSalary}–{selectedCustomProfessionReference.salaryPolicy.maximumAnnualSalary} {selectedCustomProfessionReference.salaryPolicy.currencyId}；面试报价的 ±20% 调整区间必须完整落在该范围内。</p>}
-          {customProfessionEnabled && !customProfessionReady && <p className="text-red-300">{customProfessionValidation.errors.join('；') || '请补全自拟职业名称、职责、参考职业定义和相关技能。'}</p>}
+          {customProfessionEnabled && !customProfessionReferences.length && <p className="text-amber-300">当前没有已激活且固定薪资范围的职业定义。请先在职业定义库完成规则验证与激活，再使用破格职业申请。</p>}
+          {customProfessionEnabled && selectedCustomProfessionReference && !customProfessionSkillOptions.length && <p className="text-amber-300">当前主角没有与该参考职业技能树匹配的已有技能，无法提交该自拟职业。</p>}
+          {customProfessionEnabled && !customProfessionReady && <p className="text-red-300">{customProfessionValidationMessage}</p>}
         </div>}
       </div>}
       {(jobOpeningIds.length > 0 || customProfessionEnabled) && <label className="ml-6 block text-[10px] text-gray-400">
