@@ -682,7 +682,7 @@ const ProfessionDefinitionLibraryPanel: React.FC<ProfessionDefinitionLibraryPane
                     {['template', 'proposed'].includes(selected.lifecycle) && <button type="button" disabled={busy || validationErrors.length > 0 || !protagonistId}
                       onClick={() => void activate()} className="rounded border border-emerald-700 px-3 py-1.5 text-[10px] text-emerald-200 disabled:opacity-40">主角审批激活</button>}
                     <button type="button" disabled={busy || validationErrors.length > 0 || selected.lifecycle === 'retired'} onClick={() => void retire()} className="rounded border border-amber-800 px-3 py-1.5 text-[10px] text-amber-200 disabled:opacity-40">退役（保留历史）</button>
-                    <button type="button" disabled={busy} disabled={selected.lifecycle !== 'template' && selected.lifecycle !== 'proposed'} onClick={() => { setTemplateId(selected.id); setNewId(''); setNewName(''); setAiProposalDrafts([]); setAiProposalSourceSnapshots([]); setAiProposalSourceId(''); setAiProposalSourceVersion(0); }} className="rounded border border-gray-600 px-3 py-1.5 text-[10px] text-gray-200">以此为模板</button>
+                    <button type="button" disabled={busy || (selected.lifecycle !== 'template' && selected.lifecycle !== 'proposed')} onClick={() => { setTemplateId(selected.id); setNewId(''); setNewName(''); setAiProposalDrafts([]); setAiProposalSourceSnapshots([]); setAiProposalSourceId(''); setAiProposalSourceVersion(0); }} className="rounded border border-gray-600 px-3 py-1.5 text-[10px] text-gray-200">以此为模板</button>
                   </div>
                 </div>
                 <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
