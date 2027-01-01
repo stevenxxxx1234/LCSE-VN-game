@@ -421,3 +421,11 @@ The following is the canonical unit ownership map and must match Section D of `P
 - Fix: serialize the full migration + canonical catalog pass with a module-level in-flight promise. The first pass awaits migration commit and then canonicalization; overlapping effect invocations return without starting another mutation.
 - Existing Linux and Windows `prestage-story-playable-e2e.mjs` already exercise this exact path; no duplicate test harness was created. Current Windows run `53162310426` predates the production fix and failed; fresh runs after commit `8261de4627e4eccc77e8db0dd2ff1cba401dc50d8a142b13868c737a43b2ab2e` are required.
 - Report: `1c1ade72469fed1c2215bc75bb92db35e3731d507b698cb445b4d52361bd19c6`. Status: FIX COMMITTED, VALIDATION OPEN.
+
+
+## Fast focused preflight workflow (2027-01-01)
+
+- The aggregate `npm test` workflow has a long-running integration span (the current historical run `53154577563` has remained in its full-suite step for over an hour). To avoid waiting that long for focused fixes, added `.github/workflows/prestage-fast-regression-preflight.yml`.
+- On relevant remediation code/test pushes it independently runs typecheck, production build, V241 initial payload, V432 unified admission/C interview gate, V586/V587 custom-profession contracts, and the real opening/story/FactionScreen migration browser E2E on Ubuntu Chromium.
+- This supplements, and does not replace, the full `npm test`, all other browser suites, Windows 2022 compatibility, protected-system audit or release artifact verification.
+- Workflow commit: `6aa1039aca60243bd99595d13af966e9b21552af367281b85b729e0c1a5f4db3`. The workflow itself is configured to run on its own path change, providing an immediate current-branch validation.
