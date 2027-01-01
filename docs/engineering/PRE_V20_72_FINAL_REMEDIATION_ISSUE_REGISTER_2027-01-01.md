@@ -368,3 +368,10 @@ The following is the canonical unit ownership map and must match Section D of `P
 - Status: FIX COMMITTED; full CI and three-archetype browser integration acceptance remain OPEN.
 
 - PRE-FIX-REL-11 status correction: Windows run `53158669707` on the first locator change failed at the new selected-state wait (15 seconds). Diagnostics committed in `a17239d818c16dc20df14f498c6e10a442d9465ded82968aa6b3e2433ada72f0`, with plain-JavaScript syntax correction `ac58ef94c65b187f9b3423de15324721a899aa4193bd86986fa73fbfe551e3ec`. Do not mark the picker E2E closed until the next run returns diagnostic state and a corrected interaction passes.
+
+
+## CI feedback-cycle improvement (2027-01-01)
+
+- Added a fast preflight before the long aggregate suite in `.github/workflows/prestage-remediation-acceptance.yml`: V241 initial-payload contract, V432 protagonist A/B/C application and missing-interview approval guard, V586 custom-profession request validation, and V587 custom-profession flow contract.
+- This does not replace `npm test`, the U03/protected-system suites, or real browser acceptance; it surfaces the currently changed contract failures before the long full regression run.
+- Workflow commit: `8634feff47fb24b83a72c225da6f240e93861fca9ae9b70f7173391b19d8d1bf`.
