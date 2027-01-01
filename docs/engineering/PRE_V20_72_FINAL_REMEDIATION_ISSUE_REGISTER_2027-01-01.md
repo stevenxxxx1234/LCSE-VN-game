@@ -158,3 +158,10 @@ The following is the canonical unit ownership map and must match Section D of `P
 
 - PRE-FIX-REL-01 corrects a false-negative release-version assertion in `tests/v220-p1-write-boundary.test.mjs`: literal `+` in semver had been interpreted as a regex quantifier. The application and package versions matched; the test expression did not.
 - Previous CI run `53057792567`: typecheck and production build passed; aggregate tests stopped at this harness assertion, so later dedicated U03/dual-mode/browser jobs were skipped. Rerun full pipeline after this harness-only fix. No release acceptance is implied.
+
+
+## 2027-01-01 async mutation audit correction
+
+- PRE-FIX-REL-02 updates the stale `test:v221-await-context` source scanner. The immutable baseline already exposes `GameCommandExecutor.executeAsync`, and `executeAuthoritativeMutation` routes handlers through it; the executor awaits the mutation before advancing worldVersion and journaling commit. The old scanner incorrectly rejected every async `mutate` callback and every awaited async store write, so it reported 37 false positives on unchanged baseline code.
+- The corrected scanner preserves the real invariants: `await`/`for await` must be inside async functions; asynchronous store writes inside `mutate` must be awaited or directly returned from an async callback; synchronous mutation callbacks cannot contain asynchronous store writes.
+- No production game code or gameplay semantics were changed. The full regression suite must be rerun to discover subsequent genuine failures.

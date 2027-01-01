@@ -17,19 +17,29 @@ for (const file of files) {
   const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, file.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
   function visit(node) {
     if (ts.isPropertyAssignment(node) && node.name && (ts.isIdentifier(node.name) || ts.isStringLiteral(node.name))
-      && node.name.text === 'mutate' && (ts.isArrowFunction(node.initializer) || ts.isFunctionExpression(node.initializer))
-      && node.initializer.modifiers?.some(m => m.kind === ts.SyntaxKind.AsyncKeyword)) {
-      const { line, character } = source.getLineAndCharacterOfPosition(node.initializer.getStart(source));
-      violations.push(`${path.relative(root,file)}:${line+1}:${character+1}: GameCommand mutate handler must be synchronous`);
-    }
-    if (ts.isPropertyAssignment(node) && node.name && (ts.isIdentifier(node.name) || ts.isStringLiteral(node.name))
       && node.name.text === 'mutate' && (ts.isArrowFunction(node.initializer) || ts.isFunctionExpression(node.initializer))) {
       const mutationFunction = node.initializer;
+      const mutationIsAsync = mutationFunction.modifiers?.some(m => m.kind === ts.SyntaxKind.AsyncKeyword) === true;
       function inspectMutationCall(callNode) {
         if (ts.isCallExpression(callNode) && ts.isPropertyAccessExpression(callNode.expression)
           && asyncWriteMethods.has(callNode.expression.name.text)) {
-          const { line, character } = source.getLineAndCharacterOfPosition(callNode.getStart(source));
-          violations.push(`${path.relative(root,file)}:${line+1}:${character+1}: async Store write ${callNode.expression.name.text} is forbidden inside synchronous mutate`);
+          // GameCommandExecutor.executeAsync is the authoritative async mutation path.
+          // It awaits the handler before advancing worldVersion and journaling commit.
+          // Async store writes are therefore valid only when the mutate callback awaits
+          // or directly returns their promise; a synchronous callback cannot safely do so.
+          let cursor = callNode;
+          let awaitedOrReturned = false;
+          while (cursor && cursor !== mutationFunction.body) {
+            if (ts.isAwaitExpression(cursor.parent) || ts.isReturnStatement(cursor.parent)) {
+              awaitedOrReturned = true;
+              break;
+            }
+            cursor = cursor.parent;
+          }
+          if (!mutationIsAsync || !awaitedOrReturned) {
+            const { line, character } = source.getLineAndCharacterOfPosition(callNode.getStart(source));
+            violations.push(`${path.relative(root,file)}:${line+1}:${character+1}: async Store write ${callNode.expression.name.text} must be awaited/returned by an async mutate handler`);
+          }
         }
         ts.forEachChild(callNode, inspectMutationCall);
       }
