@@ -169,7 +169,7 @@ try {
         return { loading: game.isLoading, transactionActive: isTurnTransactionActive(), count: game.storyHistory.length, time: game.gameTimeInHours,
           version: game.worldVersion, pending: archive.pendingSegments.length };
       });
-      if (!confirmation.loading && confirmation.count === 2 && confirmation.time > start.time
+      if (!confirmation.loading && !confirmation.transactionActive && confirmation.count === 2 && confirmation.time > start.time
           && confirmation.version > start.version && confirmation.pending === 0) {
         settled = true;
         break;
@@ -269,11 +269,19 @@ try {
     return { tagName: element.tagName, text: element.textContent || '',
       closestButton: button ? { text: button.textContent || '', className: button.className, disabled: button.disabled } : null };
   });
+  assert.ok(targetProbe.closestButton && !targetProbe.closestButton.disabled,
+    'the canonical definition result must be an enabled row button');
   await candidateText.click();
-  await page.waitForFunction(name => [...document.querySelectorAll('button')].some(button =>
-    button.textContent?.includes(name) && button.className.includes('border-indigo-400')), candidateDefinition.name, { timeout: 15_000 });
+  try {
+    await page.waitForFunction(name => [...document.querySelectorAll('button')].some(button =>
+      button.textContent?.includes(name) && button.className.includes('border-indigo-400')), candidateDefinition.name, { timeout: 15_000 });
+  } catch (error) {
+    const state = await page.evaluate(() => ({ errorText: (document.body?.innerText || '').slice(-3000),
+      selectedButtons: [...document.querySelectorAll('button')].filter(button => button.className.includes('border-indigo-400'))
+        .map(button => ({ text: button.textContent, className: button.className })) }));
+    throw new Error('Technique picker row did not become selected after the game turn became idle: ' + JSON.stringify({ targetProbe, state, error: String(error) }));
+  }
   const chooseDefinitionButton = page.getByRole('button', { name: '选择此定义', exact: true });
-  await chooseDefinitionButton.waitFor({ state: 'visible', timeout: 15_000 });
   await chooseDefinitionButton.waitFor({ state: 'visible', timeout: 15_000 });
   await chooseDefinitionButton.click();
   await page.getByText(/已添加统一功法/).waitFor({ timeout: 30_000 });
