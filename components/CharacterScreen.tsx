@@ -40,6 +40,8 @@ import { useSettingsStore } from '../stores/useSettingsStore';
 import { useGameStore } from '../stores/useGameStore';
 import OrganizationAffiliationPanel from './OrganizationAffiliationPanel';
 import { isEroticAttireSlot } from '../domain/equipmentRules';
+import TechniqueLibraryPanel from './TechniqueLibraryPanel';
+import { grantInitialTechniqueFromLibrary } from '../services/abilityService';
 
 
 // ==================================
@@ -301,6 +303,9 @@ const SkillPanel: React.FC<{ character: Character }> = ({ character }) => {
     const [insightLifespanYears, setInsightLifespanYears] = useState(1);
     const [insightEffectKind, setInsightEffectKind] = useState<TechniqueEffectKind>('amplification');
     const [insightDualSkillMode, setInsightDualSkillMode] = useState<TechniqueEffectMode>('state');
+    const [showInitialTechniqueLibrary, setShowInitialTechniqueLibrary] = useState(false);
+    const gameTimeInHours = useGameStore(state => state.gameTimeInHours);
+    const techniqueDefinitions = useWorldStore(state => state.techniqueLibrary || []);
     const globalInventory = useInventoryStore(state => state.inventory);
     const personalInventories = useCharacterInventoryStore(state => state.inventories);
     const protagonistId = useCharacterStore(state => state.protagonistId);
@@ -381,8 +386,18 @@ const SkillPanel: React.FC<{ character: Character }> = ({ character }) => {
     const insightUnsupported = insightIsTechniqueCategory && (!isTechniqueRuntimeSupported(insightCategory, effectiveInsightSubCategory, effectiveTechniqueEffectKind) || insightNeedsRareGate || insightDualBlocked);
     const canAutoGenerateInsight = insightIsTechniqueCategory && !insightUnsupported;
     return (
+        <>
         <Section title="技能与功法管理">
             <div className="p-3 bg-gray-900/50 rounded-lg space-y-4">
+                {gameTimeInHours === 0 && <div className="rounded border border-cyan-800 p-3 space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                        <h4 className="font-semibold text-cyan-300">开局初始功法授予</h4>
+                        <button type="button" disabled={!!busyKey || !techniqueDefinitions.some(row => row.status === 'active')}
+                            onClick={() => setShowInitialTechniqueLibrary(true)} className="rounded bg-cyan-800 px-3 py-2 text-xs text-white disabled:opacity-40">从统一功法库选择并授予</button>
+                    </div>
+                    <p className="text-xs text-gray-400">仅在世界时间仍为 0 小时的开局配置窗口可用；直接授予所选角色的技能记录，不消耗书籍或游戏时间。仍须满足性别、修为、悟性、资质、职业和前置能力条件；双修功法仅能授予符合规则的女性 NPC。授予来源与定义版本会随角色存档保存。</p>
+                    {!techniqueDefinitions.some(row => row.status === 'active') && <p className="text-xs text-amber-300">统一功法库当前没有可授予的有效定义。</p>}
+                </div>}
                 <div className="rounded border border-indigo-800 p-3 space-y-3">
                     <h4 className="font-semibold text-indigo-300">悟道创造能力</h4>
                     <p className="text-xs text-gray-400">悟道会按正式功法模板生成可运行的能力定义；也可自行填写名称和说明。仍需满足悟性、修为、资质与元素亲和条件，并消耗与能力等阶对应的游戏时间。</p>
@@ -579,6 +594,14 @@ const SkillPanel: React.FC<{ character: Character }> = ({ character }) => {
                 <p className="text-xs text-gray-500">系统把生活/职业、战斗、修行职业、功法、精神功法和秘术统一存入角色唯一的技能记录。战斗栏最多五格，可配置战斗技能、杀法和精神攻击；施展会消耗灵能，灵能随游戏时间每小时恢复 1 点。能力的战斗通道由技能分类、功法类别、攻击模式和元素亲和共同决定；当前战斗面板仅提供基础物理攻击，完整技能战斗将在 P4 接入。</p>
             </div>
         </Section>
+        {showInitialTechniqueLibrary && <TechniqueLibraryPanel onClose={() => setShowInitialTechniqueLibrary(false)} selectionMode
+            onSelectDefinition={definition => {
+                setShowInitialTechniqueLibrary(false);
+                void run(`initial-grant:${definition.definitionId}@${definition.definitionVersion}`,
+                    () => grantInitialTechniqueFromLibrary(character.characterId || character.name, definition.definitionId, definition.definitionVersion),
+                    `已向 ${character.name} 初始授予「${definition.name}」；技能记录与定义版本已完成读回。`);
+            }} />}
+        </>
     );
 };
 
