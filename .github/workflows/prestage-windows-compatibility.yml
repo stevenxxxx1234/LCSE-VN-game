@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/pre-01-02-technique-progression
+      - audit/pre-v20.72-final-remediation-20270101
     paths:
       - .github/workflows/prestage-windows-compatibility.yml
       - package.json
