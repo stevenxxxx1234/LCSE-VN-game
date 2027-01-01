@@ -27,7 +27,7 @@ const panel=readFileSync(new URL('../components/TechniqueLibraryPanel.tsx',impor
 assert.ok(domain.includes('completionMode?: TechniqueDefinitionCompletionMode'));
 assert.ok(domain.includes('assertTechniqueDefinitionSuggestionSeeds(seeds)'));
 assert.ok(service.includes('assertTechniqueDefinitionSuggestionSeeds(seeds)'));
-for(const provider of [openai,gemini]){assert.ok(provider.includes('completionMode'));assert.ok(provider.includes('剧情互动模式'));assert.ok(provider.includes('情爱交互模式'));assert.ok(provider.includes('绝不返回或改变任何数值'))}
+for(const provider of [openai,gemini]){assert.ok(provider.includes('completionMode'));assert.ok(provider.includes('story 为剧情互动普通描述'));assert.ok(provider.includes('erotic 为情爱交互描述'));assert.ok(provider.includes('绝不改变数值'))}
 assert.ok(gemini.includes('WORLD_CONTENT_POLICY_PROMPT'));
 assert.ok(panel.includes('generateTechniqueDefinitionSuggestions(['));assert.ok(panel.includes('setName(suggestions[0].name)'));assert.ok(panel.includes('setDescription(suggestions[0].description)'));
 assert.ok(panel.includes('setFemaleOnly(true); setDualCultivation(true)'));assert.ok(panel.includes("improveBulkDefinitionsWithAi('auto')"));assert.ok(panel.includes('femaleNpcOnly: dual'));

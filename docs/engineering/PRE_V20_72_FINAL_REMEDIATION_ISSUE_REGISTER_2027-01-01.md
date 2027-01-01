@@ -165,3 +165,10 @@ The following is the canonical unit ownership map and must match Section D of `P
 - PRE-FIX-REL-02 updates the stale `test:v221-await-context` source scanner. The immutable baseline already exposes `GameCommandExecutor.executeAsync`, and `executeAuthoritativeMutation` routes handlers through it; the executor awaits the mutation before advancing worldVersion and journaling commit. The old scanner incorrectly rejected every async `mutate` callback and every awaited async store write, so it reported 37 false positives on unchanged baseline code.
 - The corrected scanner preserves the real invariants: `await`/`for await` must be inside async functions; asynchronous store writes inside `mutate` must be awaited or directly returned from an async callback; synchronous mutation callbacks cannot contain asynchronous store writes.
 - No production game code or gameplay semantics were changed. The full regression suite must be rerun to discover subsequent genuine failures.
+
+
+## 2027-01-01 technique AI route test correction
+
+- PRE-FIX-U02/V555 regression assertions now check the provider prompt's actual route wording (`story 为剧情互动普通描述`, `erotic 为情爱交互描述`) and its actual numeric non-authority guard (`绝不改变数值`). The previous assertions expected wording that the prompts did not use.
+- The aggregate `npm test` command now invokes V394/V404/V555 once each; the prior script accidentally repeated this trio, creating duplicate work and extending CI time without adding coverage.
+- This corrects test expectations and duplicate invocation only; implementation behavior is unchanged. The targeted suite and full CI must pass before U02 closure.
