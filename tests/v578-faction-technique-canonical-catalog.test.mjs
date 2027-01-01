@@ -89,4 +89,22 @@ assert.equal(dualDefinition.dualCultivation, true);
 assert.equal(dualDefinition.femaleNpcOnly, true);
 assert.equal(dual.countries[0].factions[0].techniqueOffers[0].femaleOnly, true);
 
+
+const selected = rules.buildFactionTechniqueOfferFromDefinition(factionId, first.definitionsToCreate[0]);
+assert.ok(selected.definitionId);
+assert.equal(selected.abilityId, first.definitionsToCreate[0].definitionId);
+assert.equal(selected.femaleOnly, first.definitionsToCreate[0].femaleOnly);
+assert.equal(selected.dualCultivation, first.definitionsToCreate[0].dualCultivation);
+assert.equal(rules.factionTechniqueOfferId(factionId, first.definitionsToCreate[0].definitionId), selected.id);
+
+// Retiring a canonical library definition removes it from both faction technique and book catalogs.
+const retiredTarget = first.definitionsToCreate[0];
+const retiredCatalog = rules.canonicalizeFactionTechniqueCatalogs(first.countries, [
+  ...first.definitionsToCreate.filter(row => row.definitionId !== retiredTarget.definitionId),
+  { ...retiredTarget, status: 'superseded' },
+  { ...retiredTarget, definitionVersion: retiredTarget.definitionVersion + 1, status: 'retired' },
+], 2);
+assert.equal(retiredCatalog.countries[0].factions[0].techniqueOffers.some(row => row.definitionId === retiredTarget.definitionId), false);
+assert.equal(retiredCatalog.countries[0].factions[0].libraryOffers.some(row => row.definitionId === retiredTarget.definitionId), false);
+
 console.log('PRE-FIX-U04/V578 faction-generated technique offers, canonical definition/library links, legacy recovery, edit synchronization and female dual invariants — PASS');

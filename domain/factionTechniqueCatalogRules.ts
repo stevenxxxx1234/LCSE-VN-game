@@ -163,6 +163,56 @@ export function buildFactionTechniqueOfferSnapshot(
   };
 }
 
+
+export function factionTechniqueOfferId(factionId: string, definitionId: string): string {
+  if (!factionId.trim() || !definitionId.trim()) throw new Error('FACTION_TECHNIQUE_IDENTITY_REQUIRED');
+  return `faction:${stableHash(`${factionId}|${definitionId}`)}`;
+}
+
+export function buildFactionTechniqueOfferFromDefinition(
+  factionId: string,
+  definition: TechniqueDefinitionRecord,
+): FactionLearningOffer {
+  if (!TECHNIQUE_CATEGORIES.has(definition.category) || definition.status !== 'active') {
+    throw new Error('FACTION_TECHNIQUE_DEFINITION_NOT_ACTIVE_OR_SUPPORTED');
+  }
+  const offer: FactionLearningOffer = {
+    id: factionTechniqueOfferId(factionId, definition.definitionId),
+    abilityId: definition.definitionId,
+    name: definition.name,
+    description: definition.description,
+    category: definition.category as FactionLearningOffer['category'],
+    subCategory: definition.subCategory,
+    tier: definition.potentialTier,
+    qualityTier: definition.qualityTier,
+    tuition: 0,
+    requiresCultivation: true,
+    ...(definition.minimumCultivationTier !== undefined ? { minimumCultivationTier: definition.minimumCultivationTier } : {}),
+    ...(definition.minimumEnlightenmentTier !== undefined ? { minimumEnlightenmentTier: definition.minimumEnlightenmentTier } : {}),
+    minimumAptitudeTier: definition.minimumAptitudeTier ?? 1,
+    ...(definition.requiredProfessionCategory ? { requiredProfessionCategory: definition.requiredProfessionCategory as FactionLearningOffer['requiredProfessionCategory'] } : {}),
+    ...(definition.minimumProfessionTier !== undefined ? { minimumProfessionTier: definition.minimumProfessionTier } : {}),
+    resourceCost: 0,
+    cooldownHours: 0,
+    ...(definition.damageMode === 'hybrid' ? { damageMode: 'dual' as const }
+      : definition.damageMode === 'physical' || definition.damageMode === 'energy' ? { damageMode: definition.damageMode } : {}),
+    ...(definition.elementalAffinity?.length ? { elementalAffinity: [...definition.elementalAffinity] as NonNullable<FactionLearningOffer['elementalAffinity']> } : {}),
+    definitionId: definition.definitionId,
+    definitionVersion: definition.definitionVersion,
+    templateId: definition.templateId,
+    templateVersion: definition.templateVersion,
+    effectMode: definition.effectMode,
+    effectScope: definition.effectScope,
+    femaleOnly: definition.femaleOnly,
+    dualCultivation: definition.dualCultivation,
+    femaleNpcOnly: definition.femaleNpcOnly,
+    effectProfile: { ...definition.effectProfile },
+  };
+  const errors = validateFactionLearningOffer(offer);
+  if (errors.length) throw new Error(`FACTION_TECHNIQUE_OFFER_FROM_DEFINITION_INVALID:${errors.join('|')}`);
+  return offer;
+}
+
 export function buildFactionTechniqueLibrarySnapshot(
   factionId: string,
   offer: FactionLearningOffer,
@@ -238,7 +288,7 @@ function canonicalizeFaction(
   }
 
   const created: TechniqueDefinitionRecord[] = [];
-  const canonicalOffers = sourceOffers.map(offer => {
+  const canonicalOffers = sourceOffers.flatMap(offer => {
     if ((offer.definitionId === undefined) !== (offer.definitionVersion === undefined)) {
       throw new Error(`FACTION_TECHNIQUE_REFERENCE_PARTIAL:${faction.id}:${offer.id}`);
     }
@@ -247,6 +297,12 @@ function canonicalizeFaction(
       const exact = definitions.filter(row => row.definitionId === offer.definitionId && row.definitionVersion === offer.definitionVersion);
       if (exact.length !== 1) throw new Error(`FACTION_TECHNIQUE_REFERENCE_NOT_FOUND_OR_AMBIGUOUS:${faction.id}:${offer.id}`);
       const active = definitions.filter(row => row.definitionId === offer.definitionId && row.status === 'active');
+      if (active.length === 0) {
+        const latest = definitions.filter(row => row.definitionId === offer.definitionId)
+          .sort((a, b) => b.definitionVersion - a.definitionVersion)[0];
+        if (latest?.status === 'retired') return [];
+        throw new Error(`FACTION_TECHNIQUE_REFERENCE_NOT_ACTIVE:${faction.id}:${offer.id}`);
+      }
       if (active.length !== 1) throw new Error(`FACTION_TECHNIQUE_REFERENCE_NOT_ACTIVE:${faction.id}:${offer.id}`);
       definition = active[0];
       if (definition.definitionVersion === offer.definitionVersion) {
@@ -254,8 +310,13 @@ function canonicalizeFaction(
       }
     } else {
       const input = buildFactionTechniqueDefinitionInput(faction.id, offer, now);
-      const existing = definitions.filter(row => row.definitionId === input.definitionId && row.status === 'active');
+      const history = definitions.filter(row => row.definitionId === input.definitionId);
+      const existing = history.filter(row => row.status === 'active');
       if (existing.length > 1) throw new Error(`FACTION_TECHNIQUE_STABLE_ID_AMBIGUOUS:${faction.id}:${offer.id}`);
+      if (existing.length === 0 && history.length > 0
+        && history.sort((a, b) => b.definitionVersion - a.definitionVersion)[0].status === 'retired') {
+        throw new Error(`FACTION_TECHNIQUE_STABLE_ID_RETIRED:${faction.id}:${offer.id}`);
+      }
       if (existing.length === 1) {
         definition = existing[0];
         const expected = buildTechniqueDefinition(input);
@@ -274,7 +335,7 @@ function canonicalizeFaction(
         definitions.push(definition);
       }
     }
-    return buildFactionTechniqueOfferSnapshot(offer, definition);
+    return [buildFactionTechniqueOfferSnapshot(offer, definition)];
   });
 
   const nextBooks = canonicalOffers.map(offer => {
