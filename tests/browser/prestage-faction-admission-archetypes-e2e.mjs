@@ -80,12 +80,17 @@ try {
       'employment-only venue must not invent a B-layer membership');
 
     const applicationId = state.application.applicationId;
-    if (archetype.territorial) {
-      const approval = await page.evaluate(async ({ factionId, id }) => {
+    if (archetype.territorial || archetype.membership) {
+      await page.evaluate(async id => {
         const module = await import('/tests/browser/mount-faction-admission-archetypes.tsx');
-        return module.approveAdmissionDimension(factionId, id, 'A');
-      }, { factionId: archetype.id, id: applicationId });
-      assert.equal(approval.ok, true, 'authorized A-layer approval: ' + approval.error);
+        module.mountFactionAdmissionReviewPanel(id);
+      }, archetype.id);
+    }
+
+    if (archetype.territorial) {
+      const dimension = page.getByText('领地身份签发', { exact: true }).locator('xpath=../..');
+      await dimension.getByRole('button', { name: '批准该维度' }).click();
+      await dimension.getByText('已批准', { exact: true }).waitFor({ timeout: 30_000 });
       state = await page.evaluate(async id => {
         const module = await import('/tests/browser/mount-faction-admission-archetypes.tsx');
         return module.readFactionAdmissionArchetypeState(id);
@@ -95,11 +100,9 @@ try {
     }
 
     if (archetype.membership) {
-      const approval = await page.evaluate(async ({ factionId, id }) => {
-        const module = await import('/tests/browser/mount-faction-admission-archetypes.tsx');
-        return module.approveAdmissionDimension(factionId, id, 'B');
-      }, { factionId: archetype.id, id: applicationId });
-      assert.equal(approval.ok, true, 'authorized B-layer approval: ' + approval.error);
+      const dimension = page.getByText('组织成员审批', { exact: true }).locator('xpath=../..');
+      await dimension.getByRole('button', { name: '批准该维度' }).click();
+      await dimension.getByText('已批准', { exact: true }).waitFor({ timeout: 30_000 });
       state = await page.evaluate(async id => {
         const module = await import('/tests/browser/mount-faction-admission-archetypes.tsx');
         return module.readFactionAdmissionArchetypeState(id);
@@ -108,10 +111,11 @@ try {
         'B-layer approval must read back one active formal membership record');
     }
 
-    await page.evaluate(async id => {
+    await page.evaluate(async ({ factionId, applicationId }) => {
       const module = await import('/tests/browser/mount-faction-admission-archetypes.tsx');
-      module.seedPassedSevenRoundInterview(id);
-    }, applicationId);
+      module.mountFactionAdmissionPanel(factionId);
+      module.seedPassedSevenRoundInterview(applicationId);
+    }, { factionId: archetype.id, applicationId });
     await page.getByText('PRE-10 · 薪酬报价与应聘者确认').waitFor({ timeout: 30_000 });
     await page.getByRole('button', { name: '确认接受全部薪酬报价' }).click();
     await page.getByText(/已接受本轮面试对应的全部岗位薪酬报价/u).waitFor({ timeout: 30_000 });
@@ -125,11 +129,13 @@ try {
     assert.equal(state.jobOpenings[0].openingsRemaining, 1,
       'salary acceptance alone must not consume the vacancy');
 
-    const cApproval = await page.evaluate(async ({ factionId, id }) => {
+    await page.evaluate(async id => {
       const module = await import('/tests/browser/mount-faction-admission-archetypes.tsx');
-      return module.approveAdmissionDimension(factionId, id, 'C');
-    }, { factionId: archetype.id, id: applicationId });
-    assert.equal(cApproval.ok, true, 'authorized C-layer approval and hire: ' + cApproval.error);
+      module.mountFactionAdmissionReviewPanel(id);
+    }, archetype.id);
+    const cDimension = page.getByText('运营职位招聘', { exact: true }).locator('xpath=../..');
+    await cDimension.getByRole('button', { name: '批准该维度' }).click();
+    await page.getByText('当前没有待审批或部分完成的三维准入申请。').waitFor({ timeout: 30_000 });
 
     state = await page.evaluate(async id => {
       const module = await import('/tests/browser/mount-faction-admission-archetypes.tsx');
