@@ -71,7 +71,7 @@ function findCharacter(characterId: string): Character {
 }
 
 /** The authoritative mutation target is the applicant Character, never the application record ID. */
-function resolveAdmissionApplicationTargetCharacterId(factionId: string, applicationId: string): string {
+function resolveAdmissionApplicationApplicantCharacterId(factionId: string, applicationId: string): string {
   const faction = findFaction(useWorldStore.getState().countries || [], factionId);
   const matches = (faction.factionAdmissionApplications || []).filter(row => row.applicationId === applicationId);
   if (matches.length !== 1) throw new Error('FACTION_ADMISSION_APPLICATION_NOT_FOUND');
@@ -576,13 +576,15 @@ export async function approveFactionAdmissionDimension(input: {
     || !['A', 'B', 'C'].includes(input.dimension)) {
     throw new Error('FACTION_ADMISSION_REVIEW_INPUT_INVALID');
   }
-  const targetApplicantCharacterId = resolveAdmissionApplicationTargetCharacterId(input.factionId, input.applicationId);
+  const targetApplicantCharacterId = resolveAdmissionApplicationApplicantCharacterId(input.factionId, input.applicationId);
   const eventId = makeAttemptEventId('approve', requestId);
   const result = await executeAuthoritativeMutation({
     mode: 'story',
     commandType: 'faction.admission.approve',
     actorId: input.reviewerCharacterId,
-    targetId: targetApplicantCharacterId,
+    // The command target is a non-Character admission aggregate. The applicant Character is validated separately;
+    // nested A/B/C domain services may update that Character inside this parent transaction.
+    targetId: null,
     expectedWorldVersion: input.expectedWorldVersion ?? useGameStore.getState().worldVersion,
     origin: 'faction-admission:dimension-approval',
     parameters: {
@@ -789,13 +791,15 @@ export async function rejectFactionAdmissionDimension(input: {
     || !['A', 'B', 'C'].includes(input.dimension)) {
     throw new Error('FACTION_ADMISSION_REVIEW_INPUT_INVALID');
   }
-  const targetApplicantCharacterId = resolveAdmissionApplicationTargetCharacterId(input.factionId, input.applicationId);
+  const targetApplicantCharacterId = resolveAdmissionApplicationApplicantCharacterId(input.factionId, input.applicationId);
   const eventId = makeAttemptEventId('reject', requestId);
   const result = await executeAuthoritativeMutation({
     mode: 'story',
     commandType: 'faction.admission.reject',
     actorId: input.reviewerCharacterId,
-    targetId: targetApplicantCharacterId,
+    // The command target is a non-Character admission aggregate. The applicant Character is validated separately;
+    // nested A/B/C domain services may update that Character inside this parent transaction.
+    targetId: null,
     expectedWorldVersion: input.expectedWorldVersion ?? useGameStore.getState().worldVersion,
     origin: 'faction-admission:dimension-rejection',
     parameters: { factionId: input.factionId, applicationId: input.applicationId, dimension: input.dimension, note: input.note || '' },
