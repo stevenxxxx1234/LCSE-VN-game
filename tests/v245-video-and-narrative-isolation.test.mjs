@@ -11,6 +11,7 @@ const action = read('../services/actionHandler.ts');
 const transaction = read('../services/turnTransaction.ts');
 const app = read('../App.tsx');
 const player = read('../components/VideoPlayer.tsx');
+const dualCultivationDialog = read('../components/DualCultivationSceneDialog.tsx');
 
 // No gameplay/service/domain/provider code may import or access the playback store.
 const fs = await import('node:fs');
@@ -37,6 +38,7 @@ const allowedTriggerCallers = new Set([
     'components/EroticShortcutPanel.tsx',
     'components/EroticPactPanel.tsx',
     'components/EroticInteractionPanel.tsx',
+    'components/DualCultivationSceneDialog.tsx',
     'stores/useEroticVideoPlaybackStore.ts',
 ]);
 const componentRoot = path.join(root, 'components');
@@ -75,6 +77,18 @@ assert.match(shortcut, /try \{[\s\S]*?triggerEroticVideoFromUi\(prompt,[\s\S]*?c
 assert.ok(pact.indexOf('triggerEroticVideoFromUi(confirmedInstruction') < pact.indexOf('if (submittingRef.current)'), 'relationship video trigger must precede AI busy guard');
 assert.match(pact, /triggerEroticVideoFromUi\(confirmedInstruction,[\s\S]*?establishEroticRelationship/);
 assert.match(legacyPanel, /try \{[\s\S]*?triggerEroticVideoFromUi\(prompt,[\s\S]*?catch \(videoError\)[\s\S]*?handleInteractionAction/);
+const dualCultivationSubmit = dualCultivationDialog.slice(
+    dualCultivationDialog.indexOf('const handleSubmit'),
+    dualCultivationDialog.indexOf('return (', dualCultivationDialog.indexOf('const handleSubmit')),
+);
+assert.ok(dualCultivationSubmit.indexOf('participants.some') < dualCultivationSubmit.indexOf('triggerEroticVideoFromUi'),
+    'dual-cultivation video is only started after every selected female participant has a valid owned technique');
+assert.ok(dualCultivationSubmit.indexOf('composeShortcutInstruction') < dualCultivationSubmit.indexOf('triggerEroticVideoFromUi'),
+    'dual-cultivation video starts only after the complete confirmed instruction is composed');
+assert.ok(dualCultivationSubmit.indexOf('triggerEroticVideoFromUi') < dualCultivationSubmit.indexOf('dispatchGameAction'),
+    'dual-cultivation video is UI-owned and starts on explicit submit, independently of AI dispatch');
+assert.match(dualCultivationSubmit, /triggerEroticVideoFromUi\(prompt, targetNames, eroticVideos\)/);
+
 assert.doesNotMatch(action, /triggerEroticVideoFromUi|beginSceneVideoForAction|stopSceneVideoSession/);
 assert.match(app, /closeVideoPlayer/);
 assert.doesNotMatch(transaction, /useEroticVideoPlaybackStore|isVideoPlayerVisible|currentVideoUrl|isContinuousPlayEnabled/, 'rollback must not stop or hide local video');
