@@ -24,7 +24,7 @@ const FIXTURE = {
   skillId: 'skill:u06d:operations',
 } as const;
 
-function makeCharacter(name: string, gender: string, skills: any[] = []) {
+function makeCharacter(name: string, gender: string, skills: any[] = [], cultivationTier = 1) {
   const characterId = createCharacterId();
   return {
     characterId, entityVersion: 1, name, gender, age: 30, ageInDays: 30 * 365, lifespanDays: 100 * 365,
@@ -33,7 +33,7 @@ function makeCharacter(name: string, gender: string, skills: any[] = []) {
     personalityTraitsText: '', motivation: '', charm: 50, stats: [], attributes: [],
     assets: { currency: 100000 }, skills, professions: [],
     combatStats: {
-      cultivationLevel: { tier: 1, subTier: 1 }, spirit: { tier: 1, subTier: 1 },
+      cultivationLevel: { tier: cultivationTier, subTier: 1 }, spirit: { tier: 1, subTier: 1 },
       enlightenment: { tier: 1, subTier: 1 }, cultivationEP: 2, spiritEP: 0,
       cultivationAptitude: { tier: 3 }, spiritAptitude: { tier: 1 },
     },
@@ -65,7 +65,7 @@ export function mountFactionAdmissionArchetypeFixture() {
   const applicant = makeCharacter('U06D 玩家主角', '女性', [{
     id: FIXTURE.skillId, name: '组织运营与管理', type: SkillType.LIFE,
     category: 'life_profession', subCategory: '经营与管理', tier: 4, proficiency: 80,
-  }]);
+  }], 5);
   const governmentReviewer = makeCharacter('U06D 政务审核负责人', '男性');
   const memberReviewer = makeCharacter('U06D 协会审核负责人', '男性');
   const venueReviewer = makeCharacter('U06D 酒馆经营负责人', '男性');
