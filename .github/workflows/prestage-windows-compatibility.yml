@@ -95,29 +95,33 @@ jobs:
           npm install --no-save --no-audit --no-fund playwright@1.55.0
           npx playwright install chromium
 
+      - name: Prepare Windows browser diagnostics
+        shell: bash
+        run: mkdir -p test-results
+
       - name: Run Windows Chromium production build startup smoke
         shell: bash
-        run: node tests/browser/prestage-production-build-smoke.mjs
+        run: node tests/browser/prestage-production-build-smoke.mjs 2>&1 | tee test-results/prestage-production-build-smoke.log
 
       - name: Run Windows Chromium startup and IndexedDB interrupted-turn recovery
         shell: bash
-        run: node tests/browser/prestage-turn-recovery.mjs
+        run: node tests/browser/prestage-turn-recovery.mjs 2>&1 | tee test-results/prestage-turn-recovery.log
 
       - name: Run Windows Chromium opening-world technique bootstrap
         shell: bash
-        run: node tests/browser/prestage-initial-technique-bootstrap.mjs
+        run: node tests/browser/prestage-initial-technique-bootstrap.mjs 2>&1 | tee test-results/prestage-initial-technique-bootstrap.log
 
       - name: Run Windows Chromium real UI opening and ordinary story-turn progression
         shell: bash
-        run: node tests/browser/prestage-story-playable-e2e.mjs
+        run: node tests/browser/prestage-story-playable-e2e.mjs 2>&1 | tee test-results/prestage-story-playable-e2e.log
 
       - name: Run Windows Chromium SaveBundle export/import and archive recovery
         shell: bash
-        run: node tests/browser/prestage-save-bundle-roundtrip.mjs
+        run: node tests/browser/prestage-save-bundle-roundtrip.mjs 2>&1 | tee test-results/prestage-save-bundle-roundtrip.log
 
       - name: Run Windows Chromium three-archetype faction admission UI and approval
         shell: bash
-        run: node tests/browser/prestage-faction-admission-archetypes-e2e.mjs
+        run: node tests/browser/prestage-faction-admission-archetypes-e2e.mjs 2>&1 | tee test-results/prestage-faction-admission-archetypes-e2e.log
 
       - name: Write Windows compatibility summary
         if: always()
@@ -139,6 +143,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: PRE-stage-Windows-compatibility
-          path: windows-compatibility-summary.md
+          path: |
+            windows-compatibility-summary.md
+            test-results/
           if-no-files-found: ignore
           retention-days: 30
