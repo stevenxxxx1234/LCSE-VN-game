@@ -4,7 +4,7 @@
 - Owner: PRE-FIX-U06 / PRE72-026
 - Scope: PRE-R08, PRE-R09, PRE-R10 and PRE-R13 integration evidence
 - Date: 2027-01-02
-- Status: IMPLEMENTED; FINAL-STATE UI READBACK GAP FIXED; FRESH LINUX/WINDOWS VALIDATION PENDING
+- Status: U06D SUBUNIT CLOSED — LINUX AND WINDOWS CHROMIUM ACCEPTANCE PASS; PARENT PRE72-026 AND OVERALL PRE RELEASE REMAIN OPEN
 - Canonical owners reused: `FactionAdmissionPanel`, `factionAdmissionRules`, `factionAdmissionService`, `territorialAffiliationService`, `factionAcademyService`, `professionalService`, `FactionAdmissionInterviewPanel`, existing salary acceptance and authoritative hire services.
 - No production gameplay, eligibility, relationship, dual-mode, content-policy or hiring code changed in this unit.
 
@@ -93,6 +93,17 @@ The source/test commits and resulting CI run IDs are recorded in the live issue 
   - Member organization: B/C approved; 1 active employment contract; 1 active membership.
   - Employment-only venue: C approved; 1 active employment contract; 0 active memberships; no fictitious territorial identity.
 - Browser runtime reported no page errors. Windows and full Linux aggregate acceptance remain pending; this is not yet PRE release closure.
+
+## Fresh Windows validation result
+
+- Windows Server 2022 compatibility run `53271725205`, exact tested code SHA `29feb51ff4688df1bd5f9786515f1f9bbff09f9bc94746a0aaf3eb58701662e2`: SUCCESS.
+- Windows TypeScript check and production build passed; Chromium production startup smoke, IndexedDB interrupted-turn recovery, opening-world technique bootstrap, ordinary story progression, and 3,600-scene SaveBundle export/import/tamper-rejection/backup recovery all passed.
+- The three-archetype browser gate also passed on Windows:
+  - Territorial government A/B/C: one active contract and one active membership.
+  - Member organization B/C: one active contract and one active membership.
+  - Employment-only venue C: one active contract and zero memberships.
+- Windows compatibility summary artifact: `18454949172`; archive digest `93cf8ed39ea32022f7e573cd531ade01f1d5da955939fdb90d50baa67d3d7eeb`.
+- U06D's stated cross-platform browser acceptance is now closed. This does not close parent PRE72-026 or overall PRE acceptance, which still require the full aggregate regression, protected dual-mode/save gates, release build/package and traceability checks.
 
 ## Closure rule
 
