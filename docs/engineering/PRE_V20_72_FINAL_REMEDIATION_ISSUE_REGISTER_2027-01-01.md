@@ -787,3 +787,10 @@ The following is the canonical unit ownership map and must match Section D of `P
 - The completed-review UI now retains the direct-entry success/error status after the application closes, while hiding the now-inapplicable action button.
 - Rollback browser assertions now also verify no legacy member-ID, course Enrollment, application-fee/balance or vacancy side effects survive a failed C layer.
 - Linux/Windows CI for the full U06E implementation remains pending.
+
+
+### PRE-FIX-U06E V432 static guard alignment
+
+- The first fast-preflight run after U06E implementation exposed a stale V432 source-guard count: it expected two `targetId: null` aggregate commands (single-dimension approve + reject), while U06E correctly adds a third (atomic direct-entry approve).
+- Updated V432 to expect three and explicitly assert that direct entry nests existing per-dimension authority checks with stable child IDs. This is a test-contract update, not a production behavior change.
+- Report updated; new fast/Windows/full acceptance runs pending.

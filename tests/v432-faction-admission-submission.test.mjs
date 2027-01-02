@@ -300,8 +300,16 @@ try {
   assert.ok(panelSource.includes('统一 A / B / C 准入申请'));
   assert.ok(panelSource.includes('主角专属直接应聘'));
   assert.ok(serviceSource.includes('FACTION_ADMISSION_PLAYER_ONLY'));
-  assert.equal((serviceSource.match(/targetId: null/g) || []).length, 2,
-    'both approval and rejection transactions must use a non-Character aggregate target');
+  assert.equal((serviceSource.match(/targetId: null/g) || []).length, 3,
+    'single-dimension approval, atomic direct-entry approval and rejection all target a non-Character aggregate');
+  const directEntrySource = serviceSource.slice(
+    serviceSource.indexOf('export async function approveFactionAdmissionDirectEntry'),
+    serviceSource.indexOf('export async function rejectFactionAdmissionDimension'),
+  );
+  assert.ok(directEntrySource.includes("origin: 'faction-admission:direct-entry-atomic-approval'"));
+  assert.ok(directEntrySource.includes('approveFactionAdmissionDimension({')
+    && directEntrySource.includes('createDirectEntryRequestId(requestId, dimension)'),
+    'direct entry must nest the existing per-dimension authority checks under stable child command IDs');
   assert.equal((serviceSource.match(/resolveAdmissionApplicationApplicantCharacterId\(/g) || []).length, 3,
     'approval and rejection both preflight and revalidate the application-to-applicant Character reference');
   const approvalSource = serviceSource.slice(

@@ -50,3 +50,9 @@
 
 - Kept the composite decision message visible in the completed review history after the application transitions from `pending` to `approved`; only the action button disappears. This allows the real browser test and reviewers to observe the final atomic decision.
 - Expanded failed-C rollback readback to assert the legacy member-ID projection, course Enrollment projection, organization balance/application-fee ledger and employment vacancy remain unchanged, in addition to A/B/C status, affiliation, membership and contract.
+
+
+## Static contract guard alignment
+
+- The existing V432 source guard correctly asserted that both single-dimension approval and rejection use `targetId: null`. U06E adds a third non-Character aggregate command for atomic direct entry. V432 now expects three and explicitly asserts that the composite operation nests the existing per-dimension approval service with stable child command IDs.
+- No production code changed in this follow-up; the test contract was updated to reflect the additive command.
