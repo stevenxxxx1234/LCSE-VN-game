@@ -3,6 +3,7 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const rules = require('../.test-build/domain/factionTechniqueCatalogRules.js');
 const academy = require('../.test-build/domain/factionAcademyRules.js');
+const factionLibraryRules = require('../.test-build/domain/factionLibraryRules.js');
 const techniqueRules = require('../.test-build/domain/techniqueRules.js');
 const libraryRules = require('../.test-build/domain/techniqueLibraryRules.js');
 
@@ -23,7 +24,7 @@ const legacyCourse = academy.createDefaultFactionLearningOffers({
   idPrefix: factionId, organizationType: 'sect', factionName: '青云宗',
   factionDescription: '以修行为核心的传承组织。',
 })[0];
-const legacyCourseBooks = academy.createDefaultFactionLibraryOffers({
+const legacyCourseBooks = factionLibraryRules.createDefaultFactionLibraryOffers({
   idPrefix: factionId, learningOffers: [legacyCourse],
 });
 assert.equal(Object.hasOwn(legacyCourseBooks[0], 'definitionId'), false);
