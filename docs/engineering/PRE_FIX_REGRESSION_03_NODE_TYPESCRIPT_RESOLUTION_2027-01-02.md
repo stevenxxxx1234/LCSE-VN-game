@@ -31,3 +31,11 @@ The test had pinned a runner-specific global TypeScript installation path from a
 - Fast workflow wiring commit: `fab0507e9675219d3a142b45d17290d9034adfe9ddd5bb459d0217c21ed73885`.
 - Full acceptance wiring commit: `700b43bfc1eaa80ade7838ddeecb85baece9eed05738d4818515bb7c63384d8c`.
 - Status: FIX COMMITTED; fresh V247 focused preflight and full aggregate acceptance pending. PRE72-024 remains OPEN until the full protected-system suite and browser acceptance complete.
+
+## Fresh focused validation
+
+- Linux fast preflight run `53272422741`, code/test SHA `fab0507e9675219d3a142b45d17290d9034adfe9ddd5bb459d0217c21ed73885`: SUCCESS.
+- The V247 regression printed: `V20.47 world policy, female-comparison scope, gender alias, early template preflight, and saved-template load regressions passed.`
+- The same run passed TypeScript, production build, V241/V247/V245/V242/V432/V586/V587/V578 focused checks, 3,600-scene SaveBundle browser roundtrip, ordinary story progression and the U06D three-archetype browser flow.
+- Windows and full aggregate validation are tracked separately; PRE72-024 remains OPEN until the current full acceptance run completes.
+
