@@ -12,6 +12,7 @@ import { useCharacterStore } from '../../stores/useCharacterStore';
 import { useGameStore } from '../../stores/useGameStore';
 import { useWorldStore } from '../../stores/useWorldStore';
 import { GamePhase, SkillType } from '../../types';
+import { getEPForTier } from '../../domain/numericCalculationRules';
 import { gameCommandExecutor } from '../../domain/gameCommand';
 import { hasActiveTurnTransaction } from '../../services/turnTransaction';
 
@@ -34,7 +35,7 @@ function makeCharacter(name: string, gender: string, skills: any[] = [], cultiva
     assets: { currency: 100000 }, skills, professions: [],
     combatStats: {
       cultivationLevel: { tier: cultivationTier, subTier: 1 }, spirit: { tier: 1, subTier: 1 },
-      enlightenment: { tier: 1, subTier: 1 }, cultivationEP: 2, spiritEP: 0,
+      enlightenment: { tier: 1, subTier: 1 }, cultivationEP: getEPForTier(cultivationTier, 1), spiritEP: 0,
       cultivationAptitude: { tier: 3 }, spiritAptitude: { tier: 1 },
     },
     combatResources: { currentExternalHealth: 100, currentInternalHealth: 100 },
