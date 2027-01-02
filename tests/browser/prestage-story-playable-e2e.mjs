@@ -244,7 +244,8 @@ try {
       femaleOnly: false,
       dualCultivation: false,
       femaleNpcOnly: false,
-      effectProfile: { spiritGrowthBonusBps: 500 },
+      // Retain the deterministic profile generated for this exact tier/quality.
+      // The catalog deliberately rejects hand-authored numeric payload drift.
     };
     const sharedOfferErrors = validateFactionLearningOffer(sharedTechniqueOffer);
     if (sharedOfferErrors.length) throw new Error('PRE04 shared technique fixture invalid: ' + sharedOfferErrors.join('|'));
