@@ -160,7 +160,7 @@ jobs:
           windows_id="$(jq -r '.id' <<<"$windows")"
           current_sha="$(gh api "repos/$REPO/git/ref/heads/$BRANCH" --jq '.object.sha')"
           git fetch --no-tags origin "$windows_sha" "$current_sha"
-          allowed='^(docs/|\.github/workflows/prestage-remediation-acceptance\.yml$|\.github/workflows/prestage-windows-compatibility\.yml$)'
+          allowed='^(docs/|\.github/workflows/prestage-remediation-acceptance\.yml$|\.github/workflows/prestage-windows-compatibility\.yml$|\.github/workflows/prestage-fast-regression-preflight\.yml$)'
           for tested_sha in "$windows_sha" "$GITHUB_SHA"; do
             changed="$(git diff --name-only "$tested_sha" "$current_sha")"
             unexpected="$(grep -Ev "$allowed" <<<"$changed" || true)"
