@@ -66,6 +66,13 @@ The next Linux browser run passed the territorial-government A/B/C case and corr
 - Reviewer fixtures remain at their prior default tier; no admission threshold, membership policy, or production service was weakened.
 - The browser test continues to exercise the actual `association-member` path and real `applyToFaction` qualification logic.
 
+## Canonical cultivation EP fixture alignment
+
+The first rerun after setting the applicant's displayed cultivation tier to 5 still received the same association rejection. Source inspection of `sanitizeAndCalculateStats` showed why: cultivation EP is authoritative; because the fixture retained its old EP value of 2, canonicalization correctly recomputed the tier from that EP and ignored the inconsistent tier label.
+
+- The fixture now derives `cultivationEP` using the canonical `getEPForTier(cultivationTier, 1)` rule, so tier and EP are internally consistent before canonical character materialization.
+- This preserves the existing progression model and association admission threshold; the test no longer injects an inconsistent character snapshot.
+
 ## CI wiring
 
 The test is wired into:
