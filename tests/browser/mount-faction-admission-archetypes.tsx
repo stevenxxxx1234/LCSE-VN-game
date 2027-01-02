@@ -45,6 +45,7 @@ function makeCharacter(name: string, gender: string, skills: any[] = []) {
 let root: Root | null = null;
 let rootNode: HTMLDivElement | null = null;
 let fixtureCharacterIds: string[] = [];
+let fixtureApplicantCharacterId: string | null = null;
 let reviewerByFaction: Record<string, string> = {};
 
 function makeOpening(id: string, title: string, salary: number) {
@@ -72,6 +73,7 @@ export function mountFactionAdmissionArchetypeFixture() {
     [FIXTURE.venueId, venueReviewer],
   ] as const;
   fixtureCharacterIds = [applicant.characterId, ...reviewers.map(([, row]) => row.characterId)];
+  fixtureApplicantCharacterId = applicant.characterId;
   reviewerByFaction = Object.fromEntries(reviewers.map(([factionId, character]) => [factionId, character.characterId]));
   useCharacterStore.setState({ protagonistId: applicant.characterId });
   useGameStore.setState({ gameTimeInHours: 720, worldVersion: 40, gamePhase: GamePhase.PLAYING });
@@ -145,17 +147,18 @@ export function mountFactionAdmissionArchetypeFixture() {
 
 export function mountFactionAdmissionPanel(factionId: string) {
   if (!root || !rootNode) throw new Error('U06D fixture is not mounted.');
-  const applicant = useCharacterStore.getState().getProtagonist();
-  if (!applicant?.characterId) throw new Error('U06D protagonist is missing.');
+  if (!fixtureApplicantCharacterId) throw new Error('U06D protagonist is missing.');
   root.render(React.createElement(FactionAdmissionPanel, {
-    key: factionId, factionId, applicantCharacterId: applicant.characterId,
+    key: factionId, factionId, applicantCharacterId: fixtureApplicantCharacterId,
   }));
 }
 
 export function readFactionAdmissionArchetypeState(factionId: string) {
   const countries = useWorldStore.getState().countries || [];
   const faction = allWorldFactions(countries).find(row => row.id === factionId) as any;
-  const applicant = useCharacterStore.getState().getAllCharacters().find(row => row.characterId === useCharacterStore.getState().protagonistId);
+  const applicant = fixtureApplicantCharacterId
+    ? useCharacterStore.getState().getAllCharacters().find(row => row.characterId === fixtureApplicantCharacterId)
+    : undefined;
   const application = faction?.factionAdmissionApplications?.find((row: any) => row.applicantCharacterId === applicant?.characterId);
   return {
     application: application ? structuredClone(application) : null,
@@ -171,7 +174,9 @@ export function readFactionAdmissionArchetypeState(factionId: string) {
 
 export function seedPassedSevenRoundInterview(applicationId: string) {
   const countries = useWorldStore.getState().countries || [];
-  const applicant = useCharacterStore.getState().getProtagonist();
+  const applicant = fixtureApplicantCharacterId
+    ? useCharacterStore.getState().getAllCharacters().find(row => row.characterId === fixtureApplicantCharacterId)
+    : undefined;
   if (!applicant?.characterId) throw new Error('U06D protagonist is missing.');
   const factions = allWorldFactions(countries) as any[];
   const matches = factions.flatMap(faction => (faction.factionAdmissionApplications || [])
@@ -292,5 +297,5 @@ export function cleanupFactionAdmissionArchetypeFixture() {
   root?.unmount(); root = null;
   rootNode?.remove(); rootNode = null;
   for (const characterId of fixtureCharacterIds) ecsManager.removeEntity(characterId);
-  fixtureCharacterIds = []; reviewerByFaction = {};
+  fixtureCharacterIds = []; fixtureApplicantCharacterId = null; reviewerByFaction = {};
 }
