@@ -70,6 +70,7 @@ jobs:
         run: |
           set -euo pipefail
           npm run test:v241-regression
+          npm run test:v245-regression
           npm run test:v242-launcher
           npm run test:v432-faction-admission-submission
           npm run test:v586-custom-profession-request-validation
@@ -80,6 +81,9 @@ jobs:
         run: |
           npm install --no-save --no-audit --no-fund playwright@1.55.0
           npx playwright install chromium
+
+      - name: SaveBundle archive and canonical catalog roundtrip E2E
+        run: node tests/browser/prestage-save-bundle-roundtrip.mjs
 
       - name: Real opening/story/faction migration E2E
         run: node tests/browser/prestage-story-playable-e2e.mjs
