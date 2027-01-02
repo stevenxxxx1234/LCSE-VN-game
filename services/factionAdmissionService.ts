@@ -70,7 +70,7 @@ function findCharacter(characterId: string): Character {
   return matches[0];
 }
 
-/** The authoritative mutation target is the applicant Character, never the application record ID. */
+/** Resolve and validate the applicant Character behind this non-Character application aggregate. */
 function resolveAdmissionApplicationApplicantCharacterId(factionId: string, applicationId: string): string {
   const faction = findFaction(useWorldStore.getState().countries || [], factionId);
   const matches = (faction.factionAdmissionApplications || []).filter(row => row.applicationId === applicationId);
