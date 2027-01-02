@@ -464,6 +464,9 @@ try {
       && bookA?.name === revisedName && bookB?.name === revisedName
       && bookA.definitionVersion === active.definitionVersion && bookB.definitionVersion === active.definitionVersion;
   }, { ids: factionSeed, definitionId: candidateDefinition.definitionId, revisedName }, { timeout: 60_000 });
+  const gameClockOverlay = page.locator('div.fixed.top-4.right-4.z-30').first();
+  assert.equal(await gameClockOverlay.evaluate(element => getComputedStyle(element).pointerEvents), 'none',
+    'the informational game-clock overlay must not intercept modal controls');
   await page.getByRole('button', { name: '关闭', exact: true }).last().click();
   page.on('dialog', dialog => dialog.accept());
   await page.getByRole('button', { name: '从势力目录移除', exact: true }).last().click();
