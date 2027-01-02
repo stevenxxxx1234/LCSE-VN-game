@@ -25,7 +25,7 @@ const FIXTURE = {
 function makeCharacter(name: string, gender: string, skills: any[] = []) {
   const characterId = createCharacterId();
   return {
-    characterId, name, gender, age: 30, ageInDays: 30 * 365, lifespanDays: 100 * 365,
+    characterId, entityVersion: 1, name, gender, age: 30, ageInDays: 30 * 365, lifespanDays: 100 * 365,
     lifeStatus: 'alive', description: 'PRE-FIX-U06D three-archetype admission browser fixture',
     height: '170', bodyType: 'standard', location: { city: 'U06D 测试城' },
     personalityTraitsText: '', motivation: '', charm: 50, stats: [], attributes: [],
