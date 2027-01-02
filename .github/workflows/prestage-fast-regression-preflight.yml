@@ -16,6 +16,8 @@ on:
       - 'tests/v242-launcher-and-initialization.test.mjs'
       - 'tests/v245-video-and-narrative-isolation.test.mjs'
       - 'tests/browser/prestage-save-bundle-roundtrip.mjs'
+      - 'tests/browser/mount-faction-admission-archetypes.tsx'
+      - 'tests/browser/prestage-faction-admission-archetypes-e2e.mjs'
       - 'tests/v432-faction-admission-submission.test.mjs'
       - 'tests/v586-custom-profession-request-validation.test.mjs'
       - 'tests/v587-custom-profession-flow-contract.test.mjs'
@@ -87,3 +89,6 @@ jobs:
 
       - name: Real opening/story/faction migration E2E
         run: node tests/browser/prestage-story-playable-e2e.mjs
+
+      - name: Three-archetype faction admission UI and approval E2E
+        run: node tests/browser/prestage-faction-admission-archetypes-e2e.mjs
