@@ -58,6 +58,14 @@ The first post-UI-fix browser run confirmed the government A/B/C flow, including
 - Non-territorial archetypes must preserve that exact prior affiliation set, proving they do not invent or mutate territorial identity; they are no longer incorrectly required to erase valid identity granted by a different organization.
 - This is a test-fixture assertion correction only. No production territorial or admission logic changed.
 
+## Association membership qualification fixture correction
+
+The next Linux browser run passed the territorial-government A/B/C case and correctly preserved the applicant's prior territorial affiliation for the member-organization case. It then received an authoritative B-layer rejection because the shared test protagonist had cultivation tier 1 while the default tier-5 association's admission policy requires cultivation tier 5 (organization rank 7, default minimum rank minus two). The service correctly rejected the unqualified applicant; the fixture, not the policy, was incomplete.
+
+- The shared applicant fixture now starts at cultivation tier 5, satisfying the existing association admission threshold while retaining the tier-4 operations skill used by C-layer hiring.
+- Reviewer fixtures remain at their prior default tier; no admission threshold, membership policy, or production service was weakened.
+- The browser test continues to exercise the actual `association-member` path and real `applyToFaction` qualification logic.
+
 ## CI wiring
 
 The test is wired into:
