@@ -10,7 +10,7 @@
 1. `domain/factionAdmissionRules.ts:762` — `validateFactionAdmissionSelection` derives a list of selected dimensions from independently selected territorial options (A), membership request (B), and job/custom-profession request (C). A/B/C can therefore be submitted together as one application record.
 2. `services/factionAdmissionService.ts:565` — `approveFactionAdmissionDimension` is the only approval entry point. Each call creates its own `executeAuthoritativeMutation` with a distinct request/command ID and approves exactly one dimension.
 3. In that single-dimension service, A invokes the exact territorial issuer's `grantTerritorialAffiliation` / `endTerritorialAffiliation`; B invokes `applyToFaction`; C invokes `hireCharacterToFaction`. Those domain effects are executed only when their respective dimension is approved.
-4. `components/FactionAdmissionPanel.tsx:383–395` displays independent A/B/C status and the C-layer interview panel; its visible submission note explicitly says A/B/C approvals are still handled by their respective authorized subjects.
+4. `components/FactionAdmissionPanel.tsx:383–415` displays independent A/B/C status and the C-layer interview panel; its visible submission note explicitly says A/B/C approvals are still handled by their respective authorized subjects.
 5. `PRE-FIX-U06D` has real Chromium evidence for three archetypes and independent authorized A/B/C approvals, salary acceptance, hire/vacancy and readback. It does not exercise the PRE-R09 direct-entry case as one atomic multi-authority transaction.
 
 ## Finding
