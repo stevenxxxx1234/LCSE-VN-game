@@ -88,6 +88,7 @@ jobs:
         run: |
           set -euo pipefail
           npm run test:v241-regression
+          npm run test:v247-regression
           npm run test:v432-faction-admission-submission
           npm run test:v586-custom-profession-request-validation
           npm run test:v587-custom-profession-flow-contract
