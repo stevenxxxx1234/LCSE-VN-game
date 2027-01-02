@@ -161,6 +161,9 @@ try {
     }
     assert.equal((await cDecisionStatus.innerText()).trim(), '运营职位招聘已批准。',
       'C-layer reviewer command must finish successfully before readback: ' + await page.locator('#u06d-faction-admission-root').innerText());
+    await page.getByText('全部所选维度已批准', { exact: true }).waitFor({ timeout: 5_000 });
+    assert.equal(await cDimension.getByRole('button').count(), 0,
+      'completed admission history must remain visible but must not offer another decision');
 
     state = await page.evaluate(async id => {
       const module = await import('/tests/browser/mount-faction-admission-archetypes.tsx');
