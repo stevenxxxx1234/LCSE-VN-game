@@ -12,6 +12,8 @@ import { useCharacterStore } from '../../stores/useCharacterStore';
 import { useGameStore } from '../../stores/useGameStore';
 import { useWorldStore } from '../../stores/useWorldStore';
 import { GamePhase, SkillType } from '../../types';
+import { gameCommandExecutor } from '../../domain/gameCommand';
+import { hasActiveTurnTransaction } from '../../services/turnTransaction';
 
 const FIXTURE = {
   applicantId: 'u06d-applicant',
@@ -160,6 +162,18 @@ export function mountFactionAdmissionReviewPanel(factionId: string) {
   root.render(React.createElement(FactionAdmissionReviewPanel, {
     key: 'review:' + factionId, factionId, reviewerCharacterId,
   }));
+}
+
+export function readFactionAdmissionExecutionDiagnostics(factionId: string) {
+  const state = readFactionAdmissionArchetypeState(factionId);
+  const inFlight = (gameCommandExecutor as any).inFlight as Map<string, unknown> | undefined;
+  return {
+    applicationStatus: state.application?.status ?? null,
+    dimensionStatuses: state.application?.dimensionStatuses ?? null,
+    worldVersion: useGameStore.getState().worldVersion,
+    activeTurnTransaction: hasActiveTurnTransaction(),
+    inFlightCommandIds: inFlight ? [...inFlight.keys()] : [],
+  };
 }
 
 export function readFactionAdmissionArchetypeState(factionId: string) {
