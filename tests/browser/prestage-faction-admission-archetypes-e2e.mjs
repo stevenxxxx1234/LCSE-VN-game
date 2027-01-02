@@ -90,7 +90,10 @@ try {
     if (archetype.territorial) {
       const dimension = page.getByText('领地身份签发', { exact: true }).locator('xpath=../..');
       await dimension.getByRole('button', { name: '批准该维度' }).click();
-      await dimension.getByText('已批准', { exact: true }).waitFor({ timeout: 30_000 });
+      const decisionStatus = dimension.getByRole('status');
+      await decisionStatus.waitFor({ timeout: 30_000 });
+      assert.equal((await decisionStatus.innerText()).trim(), '领地身份签发已批准。',
+        'A-layer reviewer command must finish successfully before readback: ' + await page.locator('#u06d-faction-admission-root').innerText());
       state = await page.evaluate(async id => {
         const module = await import('/tests/browser/mount-faction-admission-archetypes.tsx');
         return module.readFactionAdmissionArchetypeState(id);
@@ -104,7 +107,10 @@ try {
     if (archetype.membership) {
       const dimension = page.getByText('组织成员审批', { exact: true }).locator('xpath=../..');
       await dimension.getByRole('button', { name: '批准该维度' }).click();
-      await dimension.getByText('已批准', { exact: true }).waitFor({ timeout: 30_000 });
+      const decisionStatus = dimension.getByRole('status');
+      await decisionStatus.waitFor({ timeout: 30_000 });
+      assert.equal((await decisionStatus.innerText()).trim(), '组织成员审批已批准。',
+        'B-layer reviewer command must finish successfully before readback: ' + await page.locator('#u06d-faction-admission-root').innerText());
       state = await page.evaluate(async id => {
         const module = await import('/tests/browser/mount-faction-admission-archetypes.tsx');
         return module.readFactionAdmissionArchetypeState(id);
@@ -139,15 +145,10 @@ try {
     }, archetype.id);
     const cDimension = page.getByText('运营职位招聘', { exact: true }).locator('xpath=../..');
     await cDimension.getByRole('button', { name: '批准该维度' }).click();
-    try {
-      await page.waitForFunction(async factionId => {
-        const module = await import('/tests/browser/mount-faction-admission-archetypes.tsx');
-        return module.readFactionAdmissionArchetypeState(factionId).application?.status === 'approved';
-      }, archetype.id, { timeout: 30_000 });
-    } catch (error) {
-      const reviewText = await page.locator('#u06d-faction-admission-root').innerText().catch(() => '');
-      throw new Error('C-layer reviewer UI did not complete the authoritative approval: ' + String(error) + '\\n' + reviewText);
-    }
+    const cDecisionStatus = cDimension.getByRole('status');
+    await cDecisionStatus.waitFor({ timeout: 30_000 });
+    assert.equal((await cDecisionStatus.innerText()).trim(), '运营职位招聘已批准。',
+      'C-layer reviewer command must finish successfully before readback: ' + await page.locator('#u06d-faction-admission-root').innerText());
 
     state = await page.evaluate(async id => {
       const module = await import('/tests/browser/mount-faction-admission-archetypes.tsx');
