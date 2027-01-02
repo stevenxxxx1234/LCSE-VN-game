@@ -35,6 +35,8 @@ function makeCharacter(name: string, gender: string, skills: any[] = []) {
       enlightenment: { tier: 1, subTier: 1 }, cultivationEP: 2, spiritEP: 0,
       cultivationAptitude: { tier: 3 }, spiritAptitude: { tier: 1 },
     },
+    combatResources: { currentExternalHealth: 100, currentInternalHealth: 100 },
+    combatStatus: 'active',
     affinities: [], preferences: { text: '', isLocked: false }, relationships: [],
     equipment: {}, isFollowed: true, preventDeath: false, protagonistExclusive: false,
   };
