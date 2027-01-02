@@ -269,7 +269,7 @@ try {
   }, null, { timeout: 60_000 });
   await page.getByRole('button', { name: /青云宗/ }).waitFor({ timeout: 30_000 });
   await page.getByRole('button', { name: /青云宗/ }).click();
-  const migrationSnapshotHandle = await page.waitForFunction(async ids => {
+  await page.waitForFunction(async ids => {
     const [{ useWorldStore }, { useGameStore }, { isTurnTransactionActive }] = await Promise.all([
       import('/stores/useWorldStore.ts'), import('/stores/useGameStore.ts'), import('/services/turnTransaction.ts'),
     ]);
@@ -280,18 +280,30 @@ try {
     ]);
     const faction = factions.find(row => row.id === ids.factionAId);
     const source = factions.find(row => row.id === ids.factionBId);
-    const canonical = faction?.techniqueOffers?.length > 0 && source?.techniqueOffers?.length > 0
+    return faction?.techniqueOffers?.length > 0 && source?.techniqueOffers?.length > 0
       && faction.techniqueOffers.every(row => row.definitionId && row.definitionVersion)
-      && source.techniqueOffers.every(row => row.definitionId && row.definitionVersion);
-    if (!canonical || game.isLoading || isTurnTransactionActive() || game.error) return false;
+      && source.techniqueOffers.every(row => row.definitionId && row.definitionVersion)
+      && !game.isLoading && !isTurnTransactionActive() && !game.error;
+  }, factionSeed, { timeout: 60_000 });
+  const migrationSnapshot = await page.evaluate(async ids => {
+    const [{ useWorldStore }, { useGameStore }] = await Promise.all([
+      import('/stores/useWorldStore.ts'), import('/stores/useGameStore.ts'),
+    ]);
+    const state = useWorldStore.getState(), game = useGameStore.getState();
+    const factions = (state.countries || []).flatMap(country => [
+      ...(country.factions || []), ...(country.cities || []).flatMap(city => city.factions || []),
+    ]);
+    const faction = factions.find(row => row.id === ids.factionAId);
+    const source = factions.find(row => row.id === ids.factionBId);
     return {
       worldVersion: game.worldVersion,
       targetOffers: (faction?.techniqueOffers || []).map(row => ({ id: row.id, definitionId: row.definitionId, definitionVersion: row.definitionVersion })),
       sourceOffers: (source?.techniqueOffers || []).map(row => ({ id: row.id, name: row.name, definitionId: row.definitionId, definitionVersion: row.definitionVersion })),
       libraryCount: (state.techniqueLibrary || []).length,
+      loading: game.isLoading,
+      error: game.error || null,
     };
-  }, factionSeed, { timeout: 60_000 });
-  const migrationSnapshot = await migrationSnapshotHandle.jsonValue();
+  }, factionSeed);
   const candidateLookup = await page.evaluate(async ids => {
     const { useWorldStore } = await import('/stores/useWorldStore.ts');
     const state = useWorldStore.getState();
