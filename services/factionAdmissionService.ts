@@ -585,7 +585,7 @@ export async function approveFactionAdmissionDimension(input: {
     // The command target is a non-Character admission aggregate. The applicant Character is validated separately;
     // nested A/B/C domain services may update that Character inside this parent transaction.
     targetId: null,
-    expectedWorldVersion: input.expectedWorldVersion ?? useGameStore.getState().worldVersion,
+    ...(input.expectedWorldVersion === undefined ? {} : { expectedWorldVersion: input.expectedWorldVersion }),
     origin: 'faction-admission:dimension-approval',
     parameters: {
       factionId: input.factionId,
@@ -800,7 +800,7 @@ export async function rejectFactionAdmissionDimension(input: {
     // The command target is a non-Character admission aggregate. The applicant Character is validated separately;
     // nested A/B/C domain services may update that Character inside this parent transaction.
     targetId: null,
-    expectedWorldVersion: input.expectedWorldVersion ?? useGameStore.getState().worldVersion,
+    ...(input.expectedWorldVersion === undefined ? {} : { expectedWorldVersion: input.expectedWorldVersion }),
     origin: 'faction-admission:dimension-rejection',
     parameters: { factionId: input.factionId, applicationId: input.applicationId, dimension: input.dimension, note: input.note || '' },
     commandId: `cmd:faction-admission:reject:${requestId}`,
