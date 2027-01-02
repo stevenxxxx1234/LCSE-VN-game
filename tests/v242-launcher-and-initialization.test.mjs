@@ -54,7 +54,9 @@ async function exerciseProviderInitialMethod({ file, className, stubMethod, fixt
   assert.equal(result.protagonist.name, '新主角');
   assert.equal(result.protagonist.preventDeath, true);
   assert.equal(result.protagonist.protagonistExclusive, false);
-  assert.equal(Object.hasOwn(result.protagonist, 'isFollowed'), false);
+  // Provider-controlled follow state is stripped, then the game owns an explicit false value.
+  assert.equal(Object.hasOwn(result.protagonist, 'isFollowed'), true);
+  assert.equal(result.protagonist.isFollowed, false);
   assert.equal(result.storySegment.story, '开局首幕');
   if (expectedGrounding) assert.deepEqual(result.storySegment.groundingChunks, ['grounding-fixture']);
   else assert.equal(Object.hasOwn(result.storySegment, 'groundingChunks'), false);
