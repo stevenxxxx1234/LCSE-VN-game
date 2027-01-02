@@ -44,3 +44,9 @@
 - U06E direct-entry atomic approval: **IMPLEMENTED; Linux/Windows CI and rollback browser acceptance PENDING**.
 - The UI composite action is only available for a fresh pending application with C plus A/B selected. Existing independent dimension approvals remain unchanged. The current composite UI uses the current reviewer for each selected layer; the service accepts per-dimension reviewer IDs and still rejects any reviewer who lacks exact authority.
 - PRE72-013 / PRE-R09 and overall PRE release remain OPEN until the new browser rollback/success E2E and aggregate CI pass.
+
+
+## Follow-up hardening before CI
+
+- Kept the composite decision message visible in the completed review history after the application transitions from `pending` to `approved`; only the action button disappears. This allows the real browser test and reviewers to observe the final atomic decision.
+- Expanded failed-C rollback readback to assert the legacy member-ID projection, course Enrollment projection, organization balance/application-fee ledger and employment vacancy remain unchanged, in addition to A/B/C status, affiliation, membership and contract.

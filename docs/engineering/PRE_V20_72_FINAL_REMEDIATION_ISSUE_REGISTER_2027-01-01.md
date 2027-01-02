@@ -780,3 +780,10 @@ The following is the canonical unit ownership map and must match Section D of `P
 - Added atomic direct-entry approval service, additive review-panel action, stale-C rollback fixture and real-browser coverage for government A/B/C and member-organization B/C. Existing independent A/B/C approval buttons and C-only venue path remain intact.
 - Report updated: `PRE_FIX_U06E_PRE_R09_DIRECT_ENTRY_ATOMIC_APPROVAL_GAP_2027-01-02.md`.
 - Status: implementation committed in this unit; new Linux/Windows acceptance runs pending. PRE-R09 remains OPEN until rollback, readback and cross-platform gates pass.
+
+
+### PRE-FIX-U06E readback hardening
+
+- The completed-review UI now retains the direct-entry success/error status after the application closes, while hiding the now-inapplicable action button.
+- Rollback browser assertions now also verify no legacy member-ID, course Enrollment, application-fee/balance or vacancy side effects survive a failed C layer.
+- Linux/Windows CI for the full U06E implementation remains pending.

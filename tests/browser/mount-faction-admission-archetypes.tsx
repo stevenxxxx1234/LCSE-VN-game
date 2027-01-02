@@ -203,6 +203,8 @@ export function readFactionAdmissionArchetypeState(factionId: string) {
     professions: structuredClone(applicant?.professions || []),
     membershipRecords: structuredClone(faction?.membershipRecords || []),
     memberCharacterIds: [...(faction?.memberCharacterIds || [])],
+    enrollments: structuredClone(faction?.enrollments || []),
+    factionAssets: structuredClone(faction?.assets || {}),
     jobOpenings: (faction?.jobOpenings || []).map((row: any) => ({
       id: row.id, title: row.title, openingsRemaining: row.openingsRemaining, active: row.active,
     })),

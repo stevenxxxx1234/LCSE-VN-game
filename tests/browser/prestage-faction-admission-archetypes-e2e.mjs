@@ -138,6 +138,12 @@ try {
           'failed direct entry must not retain a partial A-layer affiliation');
         assert.equal(state.membershipRecords.filter(row => row.status === 'active').length, 0,
           'failed direct entry must not retain a partial B-layer membership');
+        assert.equal(state.memberCharacterIds.includes(fixture.applicantCharacterId), false,
+          'failed direct entry must not retain a partial legacy member-ID projection');
+        assert.equal(state.enrollments.length, 0,
+          'failed direct entry must not retain a partial course Enrollment projection');
+        assert.equal(state.factionAssets.currency, 2_000_000,
+          'failed direct entry must roll back the B-layer application fee ledger and organization balance');
         assert.equal(state.professions.filter(row => row.employerFactionId === archetype.id && row.contractStatus === 'active').length, 0,
           'failed direct entry must not retain a partial C-layer employment contract');
         assert.equal(state.jobOpenings[0].openingsRemaining, 1,
