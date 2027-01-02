@@ -206,8 +206,8 @@ try {
     reviewerCharacterId: 'char:v432:reviewer',
     requestId: 'request:v432:c-approval-without-interview',
   }), /PLAYER_JOB_INTERVIEW_REQUIRED_BEFORE_HIRING/);
-  assert.equal(lastMutationInput.targetId, initialCharacter.characterId,
-    'authoritative C approval must target the applicant Character, not the non-entity admission application record');
+  assert.equal(lastMutationInput.targetId, null,
+    'admission approval targets a non-Character aggregate; applicant identity is validated separately to allow nested domain writes');
   assert.equal(countries[0].factions[0].jobOpenings[0].openingsRemaining, 1,
     'C-layer approval without the protagonist interview must not consume a vacancy');
   assert.equal(characters[0].professions.length, 0,
@@ -286,8 +286,8 @@ try {
     factionId: 'f:v432:member-organization', applicationId: rejectionApplication.applicationId,
     dimension: 'B', reviewerCharacterId: 'char:v432:reviewer', requestId: 'request:v432:reject-dimension',
   });
-  assert.equal(lastMutationInput.targetId, initialCharacter.characterId,
-    'authoritative dimension rejection must target the applicant Character, not the application record');
+  assert.equal(lastMutationInput.targetId, null,
+    'admission rejection targets a non-Character aggregate rather than passing the application ID as a Character target');
 
   const serviceSource = readFileSync(new URL('../services/factionAdmissionService.ts', import.meta.url), 'utf8');
   const panelSource = readFileSync(new URL('../components/FactionAdmissionPanel.tsx', import.meta.url), 'utf8');
@@ -296,8 +296,10 @@ try {
   assert.ok(panelSource.includes('统一 A / B / C 准入申请'));
   assert.ok(panelSource.includes('主角专属直接应聘'));
   assert.ok(serviceSource.includes('FACTION_ADMISSION_PLAYER_ONLY'));
-  assert.equal((serviceSource.match(/targetId: targetApplicantCharacterId/g) || []).length, 2,
-    'both approval and rejection transactions must target the applicant Character');
+  assert.equal((serviceSource.match(/targetId: null/g) || []).length, 2,
+    'both approval and rejection transactions must use a non-Character aggregate target');
+  assert.equal((serviceSource.match(/resolveAdmissionApplicationApplicantCharacterId\(/g) || []).length, 3,
+    'approval and rejection both preflight and revalidate the application-to-applicant Character reference');
   assert.ok(hireSource.includes('input.characterId !== protagonist.characterId'), 'exceptional/direct hire entry remains protagonist-only');
   assert.ok(panelSource.includes('提交只创建待审批申请'));
   assert.ok(panelSource.includes('jobSkillIdByOpeningId'));
