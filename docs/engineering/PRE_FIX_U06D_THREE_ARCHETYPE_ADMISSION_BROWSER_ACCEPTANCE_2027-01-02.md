@@ -43,6 +43,13 @@ The first real three-archetype browser run exposed a UI readback defect at the f
 - The browser gate now asserts that final C approval feedback remains visible and the completed dimension is read-only.
 - No A/B/C eligibility, authority, salary, hiring, dual-mode, or content-policy rules were relaxed.
 
+## Diagnostic evidence from the pre-fix browser run
+
+- Linux fast preflight run `53270339569` reached the C-layer approval and timed out only while waiting for the reviewer status element.
+- The diagnostic snapshot at timeout was: application `approved`; dimension statuses `A=approved, B=approved, C=approved`; worldVersion `56`; `activeTurnTransaction=false`; `inFlightCommandIds=[]`.
+- The reviewer panel text at the same point was the empty-state message “当前没有待审批或部分完成的三维准入申请。” and the C-layer button was absent.
+- This confirms the authoritative A/B/C approval and hire workflow had completed; the failure was the reviewer panel filtering out the terminal application before the UI could display final success/readback. The bounded read-only history fix directly addresses this observed cause.
+
 ## CI wiring
 
 The test is wired into:
