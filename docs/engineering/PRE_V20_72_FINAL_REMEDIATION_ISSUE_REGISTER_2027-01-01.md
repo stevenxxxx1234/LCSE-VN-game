@@ -491,3 +491,5 @@ The following is the canonical unit ownership map and must match Section D of `P
 - The fixture deliberately supplies `isFollowed: true`; the correct security/ownership assertion is that the result has an explicit `isFollowed` property whose value is `false`, not that the field is omitted. Updated V242 accordingly; production payload behavior remains unchanged and matches V241's corrected contract.
 - Commit: `a51fb3e59e4125e6765ba96f802c7ee794fb956765fd40ed7d30989426a09cbd`. Added V242 to fast preflight in commit `a6f5da61667871892205e59e7e9e115c875d3035cb1f165d5f03e379c72b903e`.
 - Validation remains OPEN pending fresh fast, full aggregate and Windows/Linux browser runs.
+
+- Trigger wiring correction: the fast workflow initially ran V242 because it was included in the command list, but its `push.paths` filter did not include `tests/v242-launcher-and-initialization.test.mjs`. Added that path so future V242-only changes cannot bypass focused preflight. Commit `ad1408870e04316164cfeb00a00ae140a7abc53fd8f7bd8a8efcbad576eb9a57`.
