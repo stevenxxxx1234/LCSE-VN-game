@@ -709,3 +709,12 @@ The following is the canonical unit ownership map and must match Section D of `P
 - Linux full remediation run `53284101278` remains in `Full existing regression suite` after passing TypeScript, production build and fast preflight; V249 is now resolved through local project TypeScript and awaits the full aggregate result. No failure has been reported yet.
 - Baseline refs and candidate branch separation remain unchanged. The full acceptance run's later Windows-source check explicitly allows this workflow-only update and docs; no production or test source changed after the Linux/Windows tested SHA.
 - Continue from these live runs; do not rerun already-closed PRE-G15 or U06D matrices unless affected source changes. PRE72-022/023/024/025/026, U03, remaining PRE-R traceability and final package acceptance remain open.
+
+
+## Live continuation checkpoint — 2027-01-02 10:39Z
+
+- Live API: `pushed_at=2027-01-02T10:38:03Z`; branch HEAD `2a0f8c641961c2f5282846b1ec2cc85999cce274ed3802dc7278a1934fe7e0e7`. Code/test SHA currently under Linux aggregate is `2d6b8bb6d558f5aa10b21c45438b1f357be51f3b4f81910b2d608a175b06e2f0`; intervening commits are documentation and the Windows CI log-retention workflow only.
+- Windows run `53285367553` SUCCESS on workflow-only HEAD `bec176fc...`; full TypeScript/build, focused PRE-G15 candidate checks, startup/recovery, initial technique bootstrap, opening/story advancement, 3,600-scene SaveBundle roundtrip/archive recovery and all three U06D archetypes passed. New diagnostic artifact `18461560105` (8,152 bytes, SHA-256 `05019c06443c6c88a53c52369c7bf2145a5d4906508960716b8222143d4e826d`) retains six Windows Chromium logs plus summary.
+- Linux full acceptance run `53284101278` remains in `Full existing regression suite` after typecheck, production build and fast preflight passed. The full suite result, U03, protected dual-mode/content/relationship/archive gates and Linux browser acceptance are still pending.
+- V249 harness fix is committed and the Windows cross-platform browser run passes; do not mark PRE72-024 closed until the full Linux aggregate and protected-system suite pass.
+- Overall PRE remains OPEN: PRE72-022/023/024/025/026, U03, remaining PRE-R09/R12/R13 closure evidence and complete source-to-requirement traceability still need explicit acceptance. No final artifact/release tag yet.
