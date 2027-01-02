@@ -562,3 +562,14 @@ The following is the canonical unit ownership map and must match Section D of `P
 - Added `PRE_FIX_U06D_THREE_ARCHETYPE_ADMISSION_BROWSER_ACCEPTANCE_2027-01-02.md` as the distinct closure report. This is an evidence/acceptance subunit under U06, not a second application or hiring implementation.
 - Wired the test into fast Linux, full Linux and Windows Chromium workflows. No production gameplay code was changed.
 - Status: TEST AND CI WIRING COMMITTED; fresh Linux/Windows execution and full release gates pending.
+
+
+## PRE-FIX-U06D-UI — Completed admission decision readback (2027-01-02)
+
+- Fresh browser execution reached the final C-layer approval for the three archetypes, but the reviewer panel removed an application as soon as its final selected dimension changed the application status to `approved`. The authoritative approval/hire path had completed; the success message was removed with the filtered application card, causing the browser acceptance gate to time out while waiting for final readback.
+- Fixed `FactionAdmissionReviewPanel` to retain the latest ten completed approved/rejected applications as read-only history, label terminal application status explicitly, and suppress all further decision buttons for terminal applications.
+- Extended U06D browser acceptance to assert the final approval message remains visible, the application status is fully approved, and no further decision buttons remain.
+- Added diagnostic reporting to the browser test timeout path (active transaction, in-flight command IDs, world version and persisted dimension statuses) to distinguish future UI visibility failures from genuinely pending authoritative commands.
+- This is a U06D presentation/readback subunit, not a second approval workflow. It preserves authoritative service, A/B/C authority checks, salary acceptance, vacancy accounting and the PRE-07 distinction between employment and membership.
+- Commits: reviewer history fix `a28090c57e5a8167e0098f8b078de2339095653861bdda4e16ac3d77933e962e`; browser assertion `0d3017a514c847fc49e8f07c99a69c60febd8216123210b68b59a3b807909b85`; diagnostics `b1584c983a6aa48d2a3df36072d5a3a634f91dddf5c11c95ad4e487d7dbc34de` / `16a1f565d2712284ae3f43fdcad7c0b6fb8bc19121bbe1a0d712e782fddcab60`.
+- Status: FIX COMMITTED; fresh Linux/Windows execution pending. PRE72-026 and overall PRE release remain OPEN until all required acceptance gates pass.
