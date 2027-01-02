@@ -528,3 +528,11 @@ The following is the canonical unit ownership map and must match Section D of `P
 - Commit: `3695bbe3901d30b69352d7fa119721f317374239ade4cade4ee4ff53d97d5351`. V578 now reproduces cross-faction add + exact book snapshot + immediate canonical readback and reports per-record diffs if it regresses.
 - Status: FIX COMMITTED, VALIDATION OPEN. Fresh V578, Linux/Windows browser add/edit/remove, SaveBundle, full aggregate and final artifact checks required.
 - V04f regression strengthened: after canonical add/readback the test now explicitly asserts that absent definition fields (`minimumEnlightenmentTier`, `requiredProfessionCategory`, `minimumProfessionTier`, `damageMode`, `elementalAffinity`) are not materialized as undefined own-properties, in addition to requiring the second canonicalization to be unchanged. Test commit `24b85772d6bd9d3e55099826da56a2b0a95c723064ccab4ac63c3edbdb7ccec9`.
+
+
+## PRE-FIX-U04g — informational game-clock overlay must be click-through (2027-01-02)
+
+- After PRE-FIX-U04e/U04f, the browser story-playable flow successfully created the cross-faction catalog link, verified the shared immutable version, edited it to a new version and confirmed both faction references synchronized. It then failed closing the unified library because the fixed top-right GameTimeDisplay overlay intercepted the close-button pointer event.
+- The clock display is informational and contains no controls. Added `pointer-events-none select-none` to its fixed overlay so it cannot block modal controls underneath. Added a browser assertion that computed `pointer-events` is `none` immediately before closing the faction modal.
+- Commits: UI fix `2cddb1807c31acc9429b532bf34c30499284eb57a0d30c1ab1ca82cc85d30ea8`; browser regression `1e692bf3ddfaa398140979f002666d2bab1887c3760ec009894b302d6677afda`.
+- Status: FIX COMMITTED, VALIDATION OPEN. Fresh Linux/Windows E2E must continue through removal, save/readback and all remaining browser acceptance.
