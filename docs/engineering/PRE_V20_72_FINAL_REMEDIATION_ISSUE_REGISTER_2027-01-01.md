@@ -682,3 +682,11 @@ The following is the canonical unit ownership map and must match Section D of `P
 - PRE-G15 is closed for current PRE candidate surfaces only. Full world-economy/industry/market evolution remains explicitly V20.72+ scope. PRE72-022/023/024/025/026, U03, custom-profession browser acceptance, full aggregate suite, final traceability and package/artifact acceptance remain OPEN.
 - Resume from current live branch HEAD and the latest CI runs; do not repeat U06D or PRE-G15 candidate-matrix work unless source changes invalidate their evidence.
 
+
+## PRE-FIX-REGRESSION-09 — V249 TypeScript harness runner-path portability (2027-01-02)
+
+- Full remediation run `53275052233` passed aggregate regressions through V247, then failed before V249 playback-state assertions because the test imported TypeScript from the runner-specific absolute path `/opt/nvm/versions/node/v22.16.0/...`.
+- Replaced that path with `require('typescript')` through the test's existing repository-root `createRequire` handle. This preserves the V249 executable state-machine coverage and changes no production behavior.
+- This is a second independent occurrence, distinct from PRE-FIX-REGRESSION-03 (V247).
+- Report: `PRE_FIX_REGRESSION_09_V249_TYPESCRIPT_HARNESS_PORTABILITY_2027-01-02.md`; test commit `2d6b8bb6d558f5aa10b21c45438b1f357be51f3b4f81910b2d608a175b06e2f0`.
+- Status: FIX COMMITTED; Linux full aggregate and Windows compatibility runs `53284101278` / `53284101289` pending. PRE72-024 remains OPEN until the full protected-system and browser gates pass.
