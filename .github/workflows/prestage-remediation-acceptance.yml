@@ -136,6 +136,7 @@ jobs:
           node tests/browser/prestage-faction-technique-catalog-e2e.mjs 2>&1 | tee test-results/prestage-faction-technique-catalog-e2e.log
           node tests/browser/prestage-custom-profession-admission-e2e.mjs 2>&1 | tee test-results/prestage-custom-profession-admission-e2e.log
           node tests/browser/prestage-profession-definition-library-e2e.mjs 2>&1 | tee test-results/prestage-profession-definition-library-e2e.log
+          node tests/browser/prestage-faction-admission-archetypes-e2e.mjs 2>&1 | tee test-results/prestage-faction-admission-archetypes-e2e.log
 
       - name: Verify current Windows 2022 compatibility acceptance
         id: windows-acceptance
