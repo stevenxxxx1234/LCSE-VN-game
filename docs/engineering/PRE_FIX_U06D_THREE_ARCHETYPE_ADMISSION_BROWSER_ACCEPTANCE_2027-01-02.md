@@ -50,6 +50,14 @@ The first real three-archetype browser run exposed a UI readback defect at the f
 - The reviewer panel text at the same point was the empty-state message “当前没有待审批或部分完成的三维准入申请。” and the C-layer button was absent.
 - This confirms the authoritative A/B/C approval and hire workflow had completed; the failure was the reviewer panel filtering out the terminal application before the UI could display final success/readback. The bounded read-only history fix directly addresses this observed cause.
 
+## Shared-protagonist fixture correction
+
+The first post-UI-fix browser run confirmed the government A/B/C flow, including all three approvals, one active contract and one active membership. It then stopped at the member-organization submission because the fixture deliberately reuses one protagonist across all three archetypes: the protagonist correctly retained the resident affiliation granted by the first government approval. The old assertion incorrectly expected the global protagonist affiliation list to be empty for the next non-territorial organization.
+
+- The test now snapshots the applicant's territorial affiliations immediately before each submission.
+- Non-territorial archetypes must preserve that exact prior affiliation set, proving they do not invent or mutate territorial identity; they are no longer incorrectly required to erase valid identity granted by a different organization.
+- This is a test-fixture assertion correction only. No production territorial or admission logic changed.
+
 ## CI wiring
 
 The test is wired into:
