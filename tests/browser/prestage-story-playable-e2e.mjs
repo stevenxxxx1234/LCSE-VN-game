@@ -285,18 +285,42 @@ try {
       && source.techniqueOffers.every(row => row.definitionId && row.definitionVersion)
       && !game.isLoading && !isTurnTransactionActive() && !game.error;
   }, factionSeed, { timeout: 60_000 });
-  const candidateDefinition = await page.evaluate(async ids => {
+  const candidateLookup = await page.evaluate(async ids => {
     const { useWorldStore } = await import('/stores/useWorldStore.ts');
     const state = useWorldStore.getState();
     const factions = (state.countries || []).flatMap(country => [
       ...(country.factions || []), ...(country.cities || []).flatMap(city => city.factions || []),
     ]);
     const target = factions.find(row => row.id === ids.factionAId);
-    return state.techniqueLibrary.find(row => row.status === 'active' && row.category === 'spirit_technique'
-      && row.subCategory === '精神修炼' && row.name.includes('赤焰门')
-      && !target.techniqueOffers.some(offer => offer.definitionId === row.definitionId)) || null;
+    const source = factions.find(row => row.id === ids.factionBId);
+    const sourceOffer = source?.techniqueOffers?.find(row => row.name === '赤焰门·神识修炼法');
+    const definition = sourceOffer?.definitionId
+      ? state.techniqueLibrary.find(row => row.definitionId === sourceOffer.definitionId
+        && row.definitionVersion === sourceOffer.definitionVersion) || null
+      : null;
+    return {
+      definition,
+      diagnostics: {
+        sourceOffer: sourceOffer ? { id: sourceOffer.id, name: sourceOffer.name,
+          definitionId: sourceOffer.definitionId, definitionVersion: sourceOffer.definitionVersion } : null,
+        sourceTechniqueOffers: (source?.techniqueOffers || []).map(row => ({
+          name: row.name, definitionId: row.definitionId, definitionVersion: row.definitionVersion,
+        })),
+        targetDefinitionIds: (target?.techniqueOffers || []).map(row => row.definitionId),
+        libraryDefinitions: (state.techniqueLibrary || []).map(row => ({
+          name: row.name, category: row.category, subCategory: row.subCategory,
+          definitionId: row.definitionId, definitionVersion: row.definitionVersion, status: row.status,
+        })),
+      },
+    };
   }, factionSeed);
-  assert.ok(candidateDefinition, 'a canonical technique definition from the other faction must be selectable');
+  const candidateDefinition = candidateLookup.definition;
+  assert.ok(candidateDefinition && candidateDefinition.status === 'active',
+    'the other faction offer must resolve to an active exact-version definition: ' + JSON.stringify(candidateLookup.diagnostics));
+  assert.equal(candidateDefinition.category, 'spirit_technique');
+  assert.equal(candidateDefinition.subCategory, '精神修炼');
+  assert.ok(!candidateLookup.diagnostics.targetDefinitionIds.includes(candidateDefinition.definitionId),
+    'the target faction must not already own the other faction definition');
   const organizationSection = page.getByText('组织申请、功法传承与职业课程', { exact: true })
     .locator('xpath=ancestor::div[contains(@class,"space-y-2")][1]');
   await organizationSection.waitFor({ state: 'visible', timeout: 15_000 });
