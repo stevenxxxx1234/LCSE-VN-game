@@ -8,6 +8,10 @@ on:
       - 'domain/initialGamePayload.ts'
       - 'services/factionAdmissionService.ts'
       - 'components/FactionScreen.tsx'
+      - 'domain/factionLibraryRules.ts'
+      - 'domain/factionTechniqueCatalogRules.ts'
+      - 'services/factionTechniqueCatalogService.ts'
+      - 'tests/v578-faction-technique-canonical-catalog.test.mjs'
       - 'tests/v241-regression.test.mjs'
       - 'tests/v242-launcher-and-initialization.test.mjs'
       - 'tests/v432-faction-admission-submission.test.mjs'
@@ -68,6 +72,7 @@ jobs:
           npm run test:v432-faction-admission-submission
           npm run test:v586-custom-profession-request-validation
           npm run test:v587-custom-profession-flow-contract
+          npm run test:v578-faction-technique-canonical-catalog
 
       - name: Install Playwright Chromium
         run: |
