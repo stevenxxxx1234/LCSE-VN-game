@@ -718,3 +718,13 @@ The following is the canonical unit ownership map and must match Section D of `P
 - Linux full acceptance run `53284101278` remains in `Full existing regression suite` after typecheck, production build and fast preflight passed. The full suite result, U03, protected dual-mode/content/relationship/archive gates and Linux browser acceptance are still pending.
 - V249 harness fix is committed and the Windows cross-platform browser run passes; do not mark PRE72-024 closed until the full Linux aggregate and protected-system suite pass.
 - Overall PRE remains OPEN: PRE72-022/023/024/025/026, U03, remaining PRE-R09/R12/R13 closure evidence and complete source-to-requirement traceability still need explicit acceptance. No final artifact/release tag yet.
+
+
+## Live continuation checkpoint — 2027-01-02 10:43Z
+
+- Live API before this checkpoint commit: repository `pushed_at=2027-01-02T10:42:24Z`; branch HEAD `9bf7e6c9e8242f805203c4f87629f0aa483e761f54bae62c09176fbbb99d2298`. Latest source/test code under full CI remains `2d6b8bb6d558f5aa10b21c45438b1f357be51f3b4f81910b2d608a175b06e2f0`; subsequent changes are docs and Windows workflow diagnostic retention only.
+- Linux full acceptance run `53284101278`: typecheck/build/fast preflight passed; full `npm test` still running, no failure reported yet.
+- Windows run `53285367553`: SUCCESS; six Chromium diagnostics retained in artifact `18461560105` (8,152 bytes; SHA-256 `05019c06443c6c88a53c52369c7bf2145a5d4906508960716b8222143d4e826d`).
+- New source audit PRE-FIX-U06E confirms the PRE-R09 direct-entry gap: A/B/C may be selected in one application, but the service approves each dimension in a separate command/transaction. The missing requirement is a multi-authority atomic direct-entry orchestrator; exact A/B/C issuer authorization must remain enforced. U06D stays closed only for standard independent approvals. Report: `PRE_FIX_U06E_PRE_R09_DIRECT_ENTRY_ATOMIC_APPROVAL_GAP_2027-01-02.md`.
+- Do not implement U06E by bypassing issuer authority or by treating a C hire as automatic authority to issue A/B identity. The report contains the bounded transaction, rollback, archetype and browser acceptance contract.
+- PRE72-013 / PRE-R09, PRE72-022/023/024/025/026, U03, remaining PRE-R12/R13 evidence and overall PRE release remain OPEN. Continue from the latest run and this gap audit; do not repeat U06D or PRE-G15 work.
