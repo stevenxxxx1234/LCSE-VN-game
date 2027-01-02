@@ -32,6 +32,7 @@ const makeWorld = () => {
   });
   const armedForces = faction('f:v432:armed-forces', '北境防务组织');
   const memberOrganization = faction('f:v432:member-organization', '北境行业协会', {
+    controllerCharacterId: 'char:v432:reviewer',
     membershipPolicy: membership.createDefaultFactionMembershipPolicy({ programKind: 'association-member' }),
     positionPolicy: position.createDefaultFactionPositionPolicy(),
     jobOpenings: [{ id: 'job:v432:association', title: '协会运营专员', description: '协会运营岗位', active: true,
@@ -91,6 +92,7 @@ let worldVersion = 0;
 let gameTimeInHours = 123;
 let commandEvents = [];
 let applicationSequence = 0;
+let lastMutationInput = null;
 
 const useWorldStore = { getState: () => ({
   countries,
@@ -99,6 +101,7 @@ const useWorldStore = { getState: () => ({
 const useCharacterStore = { getState: () => ({ getAllCharacters: () => characters, getProtagonist: () => characters.find(row => row.isProtagonist === true) }) };
 const useGameStore = { getState: () => ({ worldVersion, gameTimeInHours }) };
 const executeAuthoritativeMutation = async input => {
+  lastMutationInput = input;
   const replay = commandEvents.find(row => row.commandId === input.commandId && row.status === 'committed');
   if (replay) return replay.result;
   const snapshot = countries;
@@ -203,6 +206,8 @@ try {
     reviewerCharacterId: 'char:v432:reviewer',
     requestId: 'request:v432:c-approval-without-interview',
   }), /PLAYER_JOB_INTERVIEW_REQUIRED_BEFORE_HIRING/);
+  assert.equal(lastMutationInput.targetId, initialCharacter.characterId,
+    'authoritative C approval must target the applicant Character, not the non-entity admission application record');
   assert.equal(countries[0].factions[0].jobOpenings[0].openingsRemaining, 1,
     'C-layer approval without the protagonist interview must not consume a vacancy');
   assert.equal(characters[0].professions.length, 0,
@@ -268,6 +273,22 @@ try {
     selection,
   }), /DECEASED_APPLICANT/);
 
+  const rejectionApplication = await service.submitFactionAdmissionApplication({
+    factionId: 'f:v432:member-organization',
+    applicantCharacterId: initialCharacter.characterId,
+    requestId: 'request:v432:reject-target',
+    selection: {
+      territorialOptionIds: [], requestMembership: true, jobOpeningIds: [], jobSkillIdByOpeningId: {},
+      retainExistingTerritorialAffiliationIds: [], endExistingTerritorialAffiliationIds: [],
+    },
+  });
+  await service.rejectFactionAdmissionDimension({
+    factionId: 'f:v432:member-organization', applicationId: rejectionApplication.applicationId,
+    dimension: 'B', reviewerCharacterId: 'char:v432:reviewer', requestId: 'request:v432:reject-dimension',
+  });
+  assert.equal(lastMutationInput.targetId, initialCharacter.characterId,
+    'authoritative dimension rejection must target the applicant Character, not the application record');
+
   const serviceSource = readFileSync(new URL('../services/factionAdmissionService.ts', import.meta.url), 'utf8');
   const panelSource = readFileSync(new URL('../components/FactionAdmissionPanel.tsx', import.meta.url), 'utf8');
   const screenSource = readFileSync(new URL('../components/FactionScreen.tsx', import.meta.url), 'utf8');
@@ -275,6 +296,8 @@ try {
   assert.ok(panelSource.includes('统一 A / B / C 准入申请'));
   assert.ok(panelSource.includes('主角专属直接应聘'));
   assert.ok(serviceSource.includes('FACTION_ADMISSION_PLAYER_ONLY'));
+  assert.equal((serviceSource.match(/targetId: targetApplicantCharacterId/g) || []).length, 2,
+    'both approval and rejection transactions must target the applicant Character');
   assert.ok(hireSource.includes('input.characterId !== protagonist.characterId'), 'exceptional/direct hire entry remains protagonist-only');
   assert.ok(panelSource.includes('提交只创建待审批申请'));
   assert.ok(panelSource.includes('jobSkillIdByOpeningId'));
