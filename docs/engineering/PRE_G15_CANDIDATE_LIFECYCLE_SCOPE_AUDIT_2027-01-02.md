@@ -52,3 +52,13 @@ The fast Linux preflight and full acceptance workflow now run the existing, non-
 - `test:v247-regression`, `test:v241-regression`, `test:v242-launcher`, `test:v245-regression` — global content policy, initial template preflight and dual-mode/launcher boundaries.
 
 No new universal content store or replacement domain lifecycle is introduced. U10 owns the crosswalk and the future handoff; U02/U04/U05 retain their existing canonical owners.
+
+## Test-matrix correction discovered during focused execution
+
+The first expanded fast candidate-lifecycle run `53273777810` passed V203, V247, V394, V507 and V510, then exposed a stale contradictory V555 test assertion. The same V555 test already proved that female-only main cultivation is eligible for erotic *text completion* without a dual-cultivation marker, but a duplicate later assertion expected that same input to be rejected. The correct existing domain rule preserves the distinction: female-only is the broad authoring eligibility flag; dual-cultivation remains a narrower independent marker and is not inferred by text completion.
+
+- PRE-FIX-REGRESSION-04 replaces the contradictory throw assertion with an explicit no-throw assertion.
+- No production code or dual-mode rule changed.
+- The fast workflow now triggers on every PRE-G15 candidate test file, so future changes cannot silently skip this gate.
+- Fresh Linux/Windows matrix reruns are pending at current code checkpoint; full aggregate remains pending.
+
