@@ -764,3 +764,12 @@ The following is the canonical unit ownership map and must match Section D of `P
 - Run `53287417254` completed SUCCESS on commit `38c673a4...`. All twelve V413–V436 tests passed on Windows after source-reader LF normalization; all six Windows Chromium E2Es passed.
 - Evidence artifact: `18461234178` (8,155 bytes, SHA-256 `62c92f94021ca1ad4d3bbf7640753b3cbc5ed3dfea5cd3cc7a274135d20c8fe2`).
 - U06F remains OPEN only for the Linux aggregate run `53287417256` and final PRE-R09 integration closure; no production behavior was changed by U06F.
+
+
+## Live continuation checkpoint — 2027-01-02 11:01Z
+
+- Live API: repository `pushed_at=2027-01-02T11:00:16Z`; branch HEAD `75aca5dfc462ddce0423a0fdafb0488d342d54410382e2c49ea25495e04652bb`.
+- U06F Windows acceptance now PASS: run `53287417254` on code/test SHA `38c673a4...` passed all V413/V414/V415/V416/V417/V418/V419/V420/V422/V427/V428/V436 tests, plus typecheck/build, production startup, IndexedDB recovery, initial technique bootstrap, story turn, 3,600-scene SaveBundle archive and U06D three-archetype approval. Artifact `18461234178` (8,155 bytes; SHA-256 `62c92f94021ca1ad4d3bbf7640753b3cbc5ed3dfea5cd3cc7a274135d20c8fe2`).
+- PRE-FIX-U06F source normalization was test-only; five LF-boundary source readers were corrected. Windows proves all twelve lifecycle tests execute and pass. Linux aggregate run `53287417256` remains pending behind old full run `53284101278`.
+- Old Linux run `53284101278` is still in `Full existing regression suite` on pre-U06F code; no failure reported. It is not final acceptance for current HEAD. New full run `53287417256` will execute the now-expanded `npm test` including all twelve PRE-07 lifecycle tests after the older run clears the concurrency queue.
+- PRE-FIX-U06E direct-entry atomic A/B/C remains OPEN; PRE72-013/R09 and overall PRE release remain OPEN. Continue from these exact runs; do not repeat PRE-G15 or U06D.
