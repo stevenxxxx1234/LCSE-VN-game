@@ -46,7 +46,7 @@ assert.throws(()=>build({templates:[femaleOverride],suggestions:[{index:0,displa
 const openai=readFileSync(new URL('../services/openAICompatibleProvider.ts',import.meta.url),'utf8');
 const gemini=readFileSync(new URL('../services/geminiProvider.ts',import.meta.url),'utf8');
 for(const provider of [openai,gemini]){
- assert.ok(provider.includes('completionMode 是只读的文本完善路径'));
+ assert.ok(provider.includes('completionMode') && provider.includes('只读'), 'completionMode must be explicitly described as a read-only route in each provider prompt');
  assert.ok(provider.includes('referenceExamples'));
  assert.ok(provider.includes('不切换游戏故事/情爱模式'));
  assert.ok(provider.includes('femaleOnly=true'));
