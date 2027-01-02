@@ -97,6 +97,8 @@ try {
       }, archetype.id);
       assert.equal(state.territorialAffiliations.filter(row => row.status === 'active' && row.kind === 'resident').length, 1,
         'A-layer approval must read back exactly one active resident affiliation');
+      assert.equal(state.application.dimensionStatuses.A, 'approved',
+        'A-layer approval decision must persist on the same application record: ' + JSON.stringify(state.application.dimensionStatuses));
     }
 
     if (archetype.membership) {
@@ -109,6 +111,8 @@ try {
       }, archetype.id);
       assert.equal(state.membershipRecords.filter(row => row.characterId === fixture.applicantCharacterId && row.status === 'active').length, 1,
         'B-layer approval must read back one active formal membership record');
+      assert.equal(state.application.dimensionStatuses.B, 'approved',
+        'B-layer approval decision must persist on the same application record: ' + JSON.stringify(state.application.dimensionStatuses));
     }
 
     await page.evaluate(async ({ factionId, applicationId }) => {
@@ -149,7 +153,13 @@ try {
       const module = await import('/tests/browser/mount-faction-admission-archetypes.tsx');
       return module.readFactionAdmissionArchetypeState(id);
     }, archetype.id);
-    assert.equal(state.application.status, 'approved');
+    assert.equal(state.application.status, 'approved',
+      'all selected dimensions must close the application: ' + JSON.stringify({
+        selectedDimensions: state.application.selectedDimensions,
+        dimensionStatuses: state.application.dimensionStatuses,
+        decisionHistory: state.application.decisionHistory,
+        reviewPanel: await page.locator('#u06d-faction-admission-root').innerText().catch(() => ''),
+      }));
     assert.equal(state.application.dimensionStatuses.C, 'approved');
     assert.equal(state.jobOpenings[0].openingsRemaining, 0, 'approved one-off employment consumes exactly one vacancy');
     assert.equal(state.professions.filter(row => row.employerFactionId === archetype.id && row.contractStatus === 'active').length, 1,
