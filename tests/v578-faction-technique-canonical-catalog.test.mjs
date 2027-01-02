@@ -15,6 +15,29 @@ const country = { id: 'country_pre04_01', name: '东洲', description: 'PRE-04 f
   }), libraryOffers: [],
 }] };
 const originalOffers = country.factions[0].techniqueOffers;
+
+// Legacy vocational course books intentionally have no immutable technique identity.
+// Do not materialize own-properties with undefined values: the cross-object reference
+// collector correctly treats any present-but-invalid identity field as a hard error.
+const legacyCourse = academy.createDefaultFactionLearningOffers({
+  idPrefix: factionId, organizationType: 'sect', factionName: '青云宗',
+  factionDescription: '以修行为核心的传承组织。',
+})[0];
+const legacyCourseBooks = academy.createDefaultFactionLibraryOffers({
+  idPrefix: factionId, learningOffers: [legacyCourse],
+});
+assert.equal(Object.hasOwn(legacyCourseBooks[0], 'definitionId'), false);
+assert.equal(Object.hasOwn(legacyCourseBooks[0], 'definitionVersion'), false);
+assert.deepEqual(libraryRules.collectTechniqueDefinitionReferences([{
+  ownerType: 'faction-course', ownerId: 'country_pre04_01',
+  value: { factions: [{ libraryOffers: legacyCourseBooks }] }, description: 'legacy course fixture',
+}]), [], 'legacy course books without definition identity are not malformed technique references');
+assert.throws(() => academy.createDefaultFactionLibraryOffers({
+  idPrefix: factionId,
+  learningOffers: [{ ...legacyCourse, definitionId: 'techdef:partial-course' }],
+}), /FACTION_LIBRARY_TECHNIQUE_REFERENCE_PARTIAL/u,
+'partial immutable identity must fail closed rather than be silently stripped');
+
 const first = rules.canonicalizeFactionTechniqueCatalogs([country], [], 0);
 assert.equal(first.changed, true);
 assert.equal(first.definitionsToCreate.length, originalOffers.length);
