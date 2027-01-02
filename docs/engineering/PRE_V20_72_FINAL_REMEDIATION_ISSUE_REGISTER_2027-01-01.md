@@ -483,3 +483,11 @@ The following is the canonical unit ownership map and must match Section D of `P
   - TypeScript module resolution: `cf78b8707dadf9361b5b67d1a7c8c01c89423d15027e34a125dc5a6cf88d641b`
   - fast preflight coverage: `a6f5da61667871892205e59e7e9e115c875d3035cb1f165d5f03e379c72b903e`
 - Validation is OPEN pending fresh Linux/Windows browser and aggregate suite runs. The first fixture-corrected Linux run now advances through migration and picker opening but fails because the E2E's heuristic candidate lookup returns null. Replaced that heuristic with exact source-offer `definitionId@definitionVersion` resolution and explicit diagnostics; commit `00342a72d4aaef64263253119a814964068efbb72a53266a7626484ab6b143a9`. This is not yet evidence of a production catalog defect; next run will determine whether the exact reference is missing, retired or simply not matched by the prior test filter. These corrections do not change production gameplay, technique semantics, dual-mode rules, content policy, relationships, or persistence.
+
+
+## PRE-FIX-CI-PORTABILITY-02 — V242 initial payload contract assertion (2027-01-02)
+
+- After replacing V242's hard-coded global TypeScript import with the project dependency, the fast preflight reached the test and exposed a second stale assertion: it expected `isFollowed` to be absent, while the shared production `createInitialGamePayload` contract deliberately strips provider-supplied `isFollowed` and writes the game-owned value `false`.
+- The fixture deliberately supplies `isFollowed: true`; the correct security/ownership assertion is that the result has an explicit `isFollowed` property whose value is `false`, not that the field is omitted. Updated V242 accordingly; production payload behavior remains unchanged and matches V241's corrected contract.
+- Commit: `a51fb3e59e4125e6765ba96f802c7ee794fb956765fd40ed7d30989426a09cbd`. Added V242 to fast preflight in commit `a6f5da61667871892205e59e7e9e115c875d3035cb1f165d5f03e379c72b903e`.
+- Validation remains OPEN pending fresh fast, full aggregate and Windows/Linux browser runs.
