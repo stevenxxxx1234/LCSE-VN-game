@@ -65,7 +65,7 @@ assert.doesNotMatch(playback, /useGameStore|useInteractionStore|actionHandler|ai
 const require = createRequire(import.meta.url);
 const policyModule = require('../.test-build/domain/worldContentPolicy.js');
 const genderModule = require('../.test-build/services/genderUtils.js');
-const ts = require('/opt/nvm/versions/node/v22.16.0/lib/node_modules/typescript/lib/typescript.js');
+const ts = require('typescript');
 let js = ts.transpileModule(playback, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS } }).outputText;
 const mockIds = [];
 const mockUrl = {
