@@ -72,9 +72,6 @@ export function mountFactionAdmissionArchetypeFixture() {
     [FIXTURE.venueId, venueReviewer],
   ] as const;
   fixtureCharacterIds = [applicant.characterId, ...reviewers.map(([, row]) => row.characterId)];
-  for (const character of [applicant, ...reviewers.map(([, row]) => row)]) {
-    ecsManager.addEntity({ id: character.characterId, components: { character: character as any } });
-  }
   reviewerByFaction = Object.fromEntries(reviewers.map(([factionId, character]) => [factionId, character.characterId]));
   useCharacterStore.setState({ protagonistId: applicant.characterId });
   useGameStore.setState({ gameTimeInHours: 720, worldVersion: 40, gamePhase: GamePhase.PLAYING });
@@ -114,6 +111,14 @@ export function mountFactionAdmissionArchetypeFixture() {
     factions: [government, memberOrganization, venue], cities: [],
   };
   useWorldStore.setState({ countries: [country] });
+  // Normalize through the same canonical character projection used by the game before any authoritative A/B/C write.
+  for (const character of [applicant, ...reviewers.map(([, row]) => row)]) {
+    const canonical = useCharacterStore.getState().sanitizeAndCalculateStats(character as any, character as any);
+    ecsManager.addEntity({
+      id: character.characterId,
+      components: { character: { ...canonical, entityVersion: 1 } as any },
+    });
+  }
 
   rootNode = document.createElement('div');
   rootNode.id = 'u06d-faction-admission-root';
