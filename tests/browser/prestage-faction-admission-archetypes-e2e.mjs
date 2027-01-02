@@ -84,47 +84,6 @@ try {
       'employment-only venue must not invent a B-layer membership');
 
     const applicationId = state.application.applicationId;
-    if (archetype.territorial || archetype.membership) {
-      await page.evaluate(async id => {
-        const module = await import('/tests/browser/mount-faction-admission-archetypes.tsx');
-        module.mountFactionAdmissionReviewPanel(id);
-      }, archetype.id);
-    }
-
-    if (archetype.territorial) {
-      const dimension = page.getByText('领地身份签发', { exact: true }).locator('xpath=../..');
-      await dimension.getByRole('button', { name: '批准该维度' }).click();
-      const decisionStatus = dimension.getByRole('status');
-      await decisionStatus.waitFor({ timeout: 30_000 });
-      assert.equal((await decisionStatus.innerText()).trim(), '领地身份签发已批准。',
-        'A-layer reviewer command must finish successfully before readback: ' + await page.locator('#u06d-faction-admission-root').innerText());
-      state = await page.evaluate(async id => {
-        const module = await import('/tests/browser/mount-faction-admission-archetypes.tsx');
-        return module.readFactionAdmissionArchetypeState(id);
-      }, archetype.id);
-      assert.equal(state.territorialAffiliations.filter(row => row.status === 'active' && row.kind === 'resident').length, 1,
-        'A-layer approval must read back exactly one active resident affiliation');
-      assert.equal(state.application.dimensionStatuses.A, 'approved',
-        'A-layer approval decision must persist on the same application record: ' + JSON.stringify(state.application.dimensionStatuses));
-    }
-
-    if (archetype.membership) {
-      const dimension = page.getByText('组织成员审批', { exact: true }).locator('xpath=../..');
-      await dimension.getByRole('button', { name: '批准该维度' }).click();
-      const decisionStatus = dimension.getByRole('status');
-      await decisionStatus.waitFor({ timeout: 30_000 });
-      assert.equal((await decisionStatus.innerText()).trim(), '组织成员审批已批准。',
-        'B-layer reviewer command must finish successfully before readback: ' + await page.locator('#u06d-faction-admission-root').innerText());
-      state = await page.evaluate(async id => {
-        const module = await import('/tests/browser/mount-faction-admission-archetypes.tsx');
-        return module.readFactionAdmissionArchetypeState(id);
-      }, archetype.id);
-      assert.equal(state.membershipRecords.filter(row => row.characterId === fixture.applicantCharacterId && row.status === 'active').length, 1,
-        'B-layer approval must read back one active formal membership record');
-      assert.equal(state.application.dimensionStatuses.B, 'approved',
-        'B-layer approval decision must persist on the same application record: ' + JSON.stringify(state.application.dimensionStatuses));
-    }
-
     await page.evaluate(async ({ factionId, applicationId }) => {
       const module = await import('/tests/browser/mount-faction-admission-archetypes.tsx');
       module.mountFactionAdmissionPanel(factionId);
@@ -143,28 +102,84 @@ try {
     assert.equal(state.jobOpenings[0].openingsRemaining, 1,
       'salary acceptance alone must not consume the vacancy');
 
+
     await page.evaluate(async id => {
       const module = await import('/tests/browser/mount-faction-admission-archetypes.tsx');
       module.mountFactionAdmissionReviewPanel(id);
     }, archetype.id);
     const cDimension = page.getByText('运营职位招聘', { exact: true }).locator('xpath=../..');
-    await cDimension.getByRole('button', { name: '批准该维度' }).click();
-    const cDecisionStatus = cDimension.getByRole('status');
-    try {
-      await cDecisionStatus.waitFor({ timeout: 30_000 });
-    } catch (error) {
-      const diagnostics = await page.evaluate(async id => {
-        const module = await import('/tests/browser/mount-faction-admission-archetypes.tsx');
-        return module.readFactionAdmissionExecutionDiagnostics(id);
-      }, archetype.id);
-      const visiblePanel = await page.locator('#u06d-faction-admission-root').innerText().catch(() => '');
-      const cButton = await cDimension.getByRole('button', { name: /批准该维度|处理中/u }).innerText().catch(() => '<missing>');
-      throw new Error('C-layer approval did not settle within 30s; diagnostics='
-        + JSON.stringify(diagnostics) + '; button=' + cButton + '; panel=' + visiblePanel
-        + '; cause=' + String(error));
+
+    if (archetype.territorial || archetype.membership) {
+      const directButton = page.getByRole('button', { name: '直接任职：原子批准所选层级' });
+      if (archetype.territorial) {
+        await page.evaluate(async ({ factionId, openingId }) => {
+          const module = await import('/tests/browser/mount-faction-admission-archetypes.tsx');
+          module.setFactionAdmissionArchetypeOpeningActive(factionId, openingId, false);
+        }, { factionId: archetype.id, openingId: fixture.openingIds[archetype.id] });
+        await directButton.click();
+        await page.waitForFunction(() => {
+          const text = document.querySelector('[data-testid="u06e-direct-entry-status"]')?.textContent?.trim() || '';
+          return text.length > 0;
+        }, null, { timeout: 30_000 });
+        const failureMessage = await page.getByTestId('u06e-direct-entry-status').innerText();
+        assert.notEqual(failureMessage.trim(), '直接任职：所选层级已在同一事务中批准。',
+          'stale C opening must reject the composite direct-entry transaction');
+        state = await page.evaluate(async id => {
+          const module = await import('/tests/browser/mount-faction-admission-archetypes.tsx');
+          return module.readFactionAdmissionArchetypeState(id);
+        }, archetype.id);
+        assert.equal(state.application.status, 'pending',
+          'failed C layer must roll back the earlier nested A/B decisions');
+        for (const dimension of archetype.dimensions) {
+          assert.equal(state.application.dimensionStatuses[dimension], 'pending',
+            'failed direct entry must roll back dimension ' + dimension);
+        }
+        assert.equal(state.territorialAffiliations.filter(row => row.status === 'active').length, 0,
+          'failed direct entry must not retain a partial A-layer affiliation');
+        assert.equal(state.membershipRecords.filter(row => row.status === 'active').length, 0,
+          'failed direct entry must not retain a partial B-layer membership');
+        assert.equal(state.professions.filter(row => row.employerFactionId === archetype.id && row.contractStatus === 'active').length, 0,
+          'failed direct entry must not retain a partial C-layer employment contract');
+        assert.equal(state.jobOpenings[0].openingsRemaining, 1,
+          'failed direct entry must not consume a C-layer vacancy');
+        const diagnostics = await page.evaluate(async id => {
+          const module = await import('/tests/browser/mount-faction-admission-archetypes.tsx');
+          return module.readFactionAdmissionExecutionDiagnostics(id);
+        }, archetype.id);
+        assert.equal(diagnostics.activeTurnTransaction, false, 'failed direct entry must close its parent transaction');
+        assert.deepEqual(diagnostics.inFlightCommandIds, [], 'failed direct entry must release nested command locks');
+        await page.evaluate(async ({ factionId, openingId }) => {
+          const module = await import('/tests/browser/mount-faction-admission-archetypes.tsx');
+          module.setFactionAdmissionArchetypeOpeningActive(factionId, openingId, true);
+        }, { factionId: archetype.id, openingId: fixture.openingIds[archetype.id] });
+      }
+
+      await directButton.click();
+      await page.waitForFunction(() =>
+        document.querySelector('[data-testid="u06e-direct-entry-status"]')?.textContent?.trim()
+          === '直接任职：所选层级已在同一事务中批准。',
+      null, { timeout: 30_000 });
+      assert.equal((await page.getByTestId('u06e-direct-entry-status').innerText()).trim(),
+        '直接任职：所选层级已在同一事务中批准。');
+    } else {
+      await cDimension.getByRole('button', { name: '批准该维度' }).click();
+      const cDecisionStatus = cDimension.getByRole('status');
+      try {
+        await cDecisionStatus.waitFor({ timeout: 30_000 });
+      } catch (error) {
+        const diagnostics = await page.evaluate(async id => {
+          const module = await import('/tests/browser/mount-faction-admission-archetypes.tsx');
+          return module.readFactionAdmissionExecutionDiagnostics(id);
+        }, archetype.id);
+        const visiblePanel = await page.locator('#u06d-faction-admission-root').innerText().catch(() => '');
+        const cButton = await cDimension.getByRole('button', { name: /批准该维度|处理中/u }).innerText().catch(() => '<missing>');
+        throw new Error('C-layer approval did not settle within 30s; diagnostics='
+          + JSON.stringify(diagnostics) + '; button=' + cButton + '; panel=' + visiblePanel
+          + '; cause=' + String(error));
+      }
+      assert.equal((await cDecisionStatus.innerText()).trim(), '运营职位招聘已批准。',
+        'C-layer reviewer command must finish successfully before readback: ' + await page.locator('#u06d-faction-admission-root').innerText());
     }
-    assert.equal((await cDecisionStatus.innerText()).trim(), '运营职位招聘已批准。',
-      'C-layer reviewer command must finish successfully before readback: ' + await page.locator('#u06d-faction-admission-root').innerText());
     await page.getByText('全部所选维度已批准', { exact: true }).waitFor({ timeout: 5_000 });
     assert.equal(await cDimension.getByRole('button').count(), 0,
       'completed admission history must remain visible but must not offer another decision');
@@ -201,7 +216,7 @@ try {
       .filter(row => row.status === 'active' && row.kind === 'resident').length;
   })), 1);
   assert.deepEqual(pageErrors, [], 'browser runtime errors: ' + pageErrors.join(' | '));
-  console.log('PRE-FIX-U06D three archetypes — territorial A/B/C, member-organization B/C, employment-only venue C — real UI submission, independent authorized approvals, salary acceptance, hire, vacancy and readback: PASS');
+  console.log('PRE-FIX-U06D/U06E three archetypes — atomic territorial A/B/C and member-organization B/C direct entry with rollback, employment-only venue C independent approval, salary acceptance, hire, vacancy and readback: PASS');
 } finally {
   if (page) {
     try {

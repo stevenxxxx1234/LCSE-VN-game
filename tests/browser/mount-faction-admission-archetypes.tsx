@@ -6,7 +6,7 @@ import { createCharacterId } from '../../domain/characterIdentity';
 import { fingerprintPlayerJobInterviewSourceV1 } from '../../domain/factionAdmissionRules';
 import { createDefaultFactionMembershipPolicy } from '../../domain/factionMembershipRules';
 import { createDefaultFactionPositionPolicy } from '../../domain/factionPositionRules';
-import { allWorldFactions } from '../../domain/worldTerritory';
+import { allWorldFactions, mapWorldFactions } from '../../domain/worldTerritory';
 import { ecsManager } from '../../services/ecsManager';
 import { useCharacterStore } from '../../stores/useCharacterStore';
 import { useGameStore } from '../../stores/useGameStore';
@@ -163,6 +163,19 @@ export function mountFactionAdmissionReviewPanel(factionId: string) {
   root.render(React.createElement(FactionAdmissionReviewPanel, {
     key: 'review:' + factionId, factionId, reviewerCharacterId,
   }));
+}
+
+
+export function setFactionAdmissionArchetypeOpeningActive(factionId: string, openingId: string, active: boolean) {
+  const countries = useWorldStore.getState().countries || [];
+  const factions = allWorldFactions(countries).filter(row => row.id === factionId);
+  if (factions.length !== 1) throw new Error('U06E faction missing or ambiguous.');
+  const openings = (factions[0].jobOpenings || []).filter(row => row.id === openingId);
+  if (openings.length !== 1) throw new Error('U06E job opening missing or ambiguous.');
+  const updated = mapWorldFactions(countries, faction => faction.id === factionId
+    ? { ...faction, jobOpenings: (faction.jobOpenings || []).map(row => row.id === openingId ? { ...row, active } : row) }
+    : faction);
+  useWorldStore.setState({ countries: updated });
 }
 
 export function readFactionAdmissionExecutionDiagnostics(factionId: string) {

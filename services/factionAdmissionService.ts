@@ -439,6 +439,18 @@ function createAdmissionChildRequestId(prefix: 'a-renounce' | 'a-grant', applica
   return `${prefix}:${(first >>> 0).toString(16).padStart(8, '0')}${(second >>> 0).toString(16).padStart(8, '0')}`;
 }
 
+
+function createDirectEntryRequestId(requestId: string, dimension: 'parent' | FactionAdmissionDimension): string {
+  const value = `${requestId}:${dimension}`;
+  let first = 0x811c9dc5;
+  let second = 0x9e3779b9;
+  for (let index = 0; index < value.length; index += 1) {
+    first = Math.imul(first ^ value.charCodeAt(index), 0x01000193);
+    second = Math.imul(second ^ value.charCodeAt(index), 0x85ebca6b);
+  }
+  return `direct-entry:${dimension}:${(first >>> 0).toString(16).padStart(8, '0')}${(second >>> 0).toString(16).padStart(8, '0')}`;
+}
+
 /** A-layer review is delegated to each exact territorial issuer, not the target organization. */
 function assertAdmissionDimensionReviewer(
   countries: readonly Country[],
@@ -771,6 +783,112 @@ export async function approveFactionAdmissionDimension(input: {
         faction.id, application.applicationId, input.dimension, 'approved',
         input.reviewerCharacterId, now, eventId, input.note,
       );
+    },
+  });
+  return cloneApplicationRecord(result as FactionAdmissionApplicationRecord);
+}
+
+
+/**
+ * Direct-entry composite approval. All selected A/B/C consequences are executed
+ * as nested commands inside one parent TurnTransaction. Each nested dimension
+ * still revalidates its own exact issuer/organization authority and domain gates.
+ */
+export async function approveFactionAdmissionDirectEntry(input: {
+  factionId: string;
+  applicationId: string;
+  reviewerCharacterIds: Partial<Record<FactionAdmissionDimension, string>>;
+  requestId: string;
+  expectedWorldVersion?: number;
+}): Promise<FactionAdmissionApplicationRecord> {
+  const requestId = requireStableRequestId(input?.requestId);
+  if (!input?.factionId || !input.applicationId || !input.reviewerCharacterIds) {
+    throw new Error('FACTION_ADMISSION_DIRECT_ENTRY_INPUT_INVALID');
+  }
+  const targetApplicantCharacterId = resolveAdmissionApplicationApplicantCharacterId(input.factionId, input.applicationId);
+  const initialFaction = findFaction(useWorldStore.getState().countries || [], input.factionId);
+  const initialMatches = (initialFaction.factionAdmissionApplications || [])
+    .filter(row => row.applicationId === input.applicationId);
+  if (initialMatches.length !== 1) throw new Error('FACTION_ADMISSION_APPLICATION_NOT_FOUND');
+  const initialApplication = initialMatches[0];
+  const dimensions = (['A', 'B', 'C'] as const)
+    .filter(dimension => initialApplication.selectedDimensions.includes(dimension));
+  if (!dimensions.includes('C') || !dimensions.some(dimension => dimension !== 'C')) {
+    throw new Error('FACTION_ADMISSION_DIRECT_ENTRY_REQUIRES_C_AND_IDENTITY_LAYER');
+  }
+  if (initialApplication.status !== 'pending'
+    || dimensions.some(dimension => (initialApplication.dimensionStatuses?.[dimension] || 'pending') !== 'pending')) {
+    throw new Error('FACTION_ADMISSION_DIRECT_ENTRY_REQUIRES_ALL_SELECTED_DIMENSIONS_PENDING');
+  }
+  const reviewerIds = {} as Record<FactionAdmissionDimension, string>;
+  for (const dimension of dimensions) {
+    const reviewerCharacterId = input.reviewerCharacterIds[dimension];
+    if (typeof reviewerCharacterId !== 'string' || !reviewerCharacterId.trim()) {
+      throw new Error('FACTION_ADMISSION_DIRECT_ENTRY_REVIEWER_REQUIRED:' + dimension);
+    }
+    reviewerIds[dimension] = reviewerCharacterId;
+  }
+
+  const result = await executeAuthoritativeMutation({
+    mode: 'story',
+    commandType: 'faction.admission.approve',
+    actorId: reviewerIds.C,
+    targetId: null,
+    ...(input.expectedWorldVersion === undefined ? {} : { expectedWorldVersion: input.expectedWorldVersion }),
+    origin: 'faction-admission:direct-entry-atomic-approval',
+    parameters: {
+      factionId: input.factionId,
+      applicationId: input.applicationId,
+      selectedDimensions: dimensions,
+      reviewerCharacterIds: reviewerIds,
+      atomicDirectEntry: true,
+    },
+    commandId: `cmd:faction-admission:${createDirectEntryRequestId(requestId, 'parent')}`,
+    eventId: makeAttemptEventId('approve', requestId),
+    mutate: async () => {
+      const countries = useWorldStore.getState().countries || [];
+      const faction = findFaction(countries, input.factionId);
+      const matches = (faction.factionAdmissionApplications || [])
+        .filter(row => row.applicationId === input.applicationId);
+      if (matches.length !== 1) throw new Error('FACTION_ADMISSION_APPLICATION_NOT_FOUND');
+      const application = matches[0];
+      if (application.applicantCharacterId !== targetApplicantCharacterId) {
+        throw new Error('FACTION_ADMISSION_APPLICATION_TARGET_CHANGED');
+      }
+      const liveDimensions = (['A', 'B', 'C'] as const)
+        .filter(dimension => application.selectedDimensions.includes(dimension));
+      if (liveDimensions.join('|') !== dimensions.join('|')) {
+        throw new Error('FACTION_ADMISSION_DIRECT_ENTRY_SELECTION_CHANGED');
+      }
+      if (application.status !== 'pending'
+        || dimensions.some(dimension => (application.dimensionStatuses?.[dimension] || 'pending') !== 'pending')) {
+        throw new Error('FACTION_ADMISSION_DIRECT_ENTRY_REQUIRES_ALL_SELECTED_DIMENSIONS_PENDING');
+      }
+
+      let latest = application;
+      for (const dimension of dimensions) {
+        latest = await approveFactionAdmissionDimension({
+          factionId: input.factionId,
+          applicationId: input.applicationId,
+          dimension,
+          reviewerCharacterId: reviewerIds[dimension],
+          requestId: createDirectEntryRequestId(requestId, dimension),
+        });
+        if (latest.dimensionStatuses?.[dimension] !== 'approved') {
+          throw new Error('FACTION_ADMISSION_DIRECT_ENTRY_DIMENSION_NOT_APPROVED:' + dimension);
+        }
+      }
+
+      const committedFaction = findFaction(useWorldStore.getState().countries || [], input.factionId);
+      const committedMatches = (committedFaction.factionAdmissionApplications || [])
+        .filter(row => row.applicationId === input.applicationId);
+      if (committedMatches.length !== 1) throw new Error('FACTION_ADMISSION_APPLICATION_NOT_FOUND');
+      const committed = committedMatches[0];
+      if (committed.status !== 'approved'
+        || dimensions.some(dimension => committed.dimensionStatuses?.[dimension] !== 'approved')) {
+        throw new Error('FACTION_ADMISSION_DIRECT_ENTRY_READBACK_MISMATCH');
+      }
+      return cloneApplicationRecord(committed);
     },
   });
   return cloneApplicationRecord(result as FactionAdmissionApplicationRecord);

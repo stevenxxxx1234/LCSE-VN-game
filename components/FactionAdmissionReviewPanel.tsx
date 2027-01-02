@@ -5,6 +5,7 @@ import { useCharacterStore } from '../stores/useCharacterStore';
 import { useWorldStore } from '../stores/useWorldStore';
 import {
   approveFactionAdmissionDimension,
+  approveFactionAdmissionDirectEntry,
   rejectFactionAdmissionDimension,
 } from '../services/factionAdmissionService';
 
@@ -134,6 +135,41 @@ export function FactionAdmissionReviewPanel({
     }
   };
 
+
+  const applyDirectEntryDecision = async (application: FactionAdmissionApplicationRecord) => {
+    if (!reviewerCharacterId) {
+      setMessages(current => ({ ...current, [`${application.applicationId}:direct-entry`]: '当前角色 ID 无法识别，不能审批。' }));
+      return;
+    }
+    const key = `${application.applicationId}:direct-entry`;
+    if (busyKey) return;
+    setBusyKey(key);
+    setMessages(current => ({ ...current, [key]: '' }));
+    try {
+      const reviewerCharacterIds: Partial<Record<FactionAdmissionDimension, string>> = {};
+      for (const dimension of application.selectedDimensions) reviewerCharacterIds[dimension] = reviewerCharacterId;
+      const result = await approveFactionAdmissionDirectEntry({
+        factionId,
+        applicationId: application.applicationId,
+        reviewerCharacterIds,
+        requestId: newReviewRequestId(),
+      });
+      setMessages(current => ({
+        ...current,
+        [key]: result.status === 'approved'
+          ? '直接任职：所选层级已在同一事务中批准。'
+          : '直接任职原子审批未完成，未确认所有所选层级。',
+      }));
+    } catch (reason) {
+      setMessages(current => ({
+        ...current,
+        [key]: reason instanceof Error ? reason.message : String(reason),
+      }));
+    } finally {
+      setBusyKey('');
+    }
+  };
+
   if (!applications.length) {
     return (
       <section className="space-y-2 border-t border-gray-700 pt-3">
@@ -214,6 +250,29 @@ export function FactionAdmissionReviewPanel({
               );
             })}
           </div>
+          {application.status === 'pending'
+            && application.selectedDimensions.includes('C')
+            && application.selectedDimensions.some(dimension => dimension !== 'C')
+            && application.selectedDimensions.every(dimension =>
+              (application.dimensionStatuses?.[dimension] || 'pending') === 'pending') && (
+              <div className="space-y-1 rounded border border-violet-800/70 bg-violet-950/20 p-2">
+                <p className="text-[10px] text-gray-400">
+                  直接任职原子审批：当前审核人必须同时具备所有所选维度的真实签发权限；任一层级失败将整体回滚。
+                </p>
+                <button type="button" disabled={!reviewerCharacterId || !!busyKey}
+                  data-testid="u06e-direct-entry-button"
+                  onClick={() => void applyDirectEntryDecision(application)}
+                  className="rounded bg-violet-700 px-3 py-1.5 text-xs text-white disabled:opacity-40">
+                  {busyKey === `${application.applicationId}:direct-entry` ? '处理中…' : '直接任职：原子批准所选层级'}
+                </button>
+                {messages[`${application.applicationId}:direct-entry`] && (
+                  <p role="status" data-testid="u06e-direct-entry-status"
+                    className="whitespace-pre-wrap text-[11px] text-cyan-200">
+                    {messages[`${application.applicationId}:direct-entry`]}
+                  </p>
+                )}
+              </div>
+            )}
         </article>
       ))}
     </section>

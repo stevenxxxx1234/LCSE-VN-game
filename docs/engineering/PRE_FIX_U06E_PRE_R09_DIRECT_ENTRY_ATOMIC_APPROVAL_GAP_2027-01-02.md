@@ -15,16 +15,16 @@
 
 ## Finding
 
-- **Confirmed missing requirement:** the current model supports one application record containing multiple selected dimensions, but it does not provide a direct-entry orchestrator that commits the required A/B/C identity/employment consequences as one atomic transaction.
+- **Previously confirmed gap; implementation now committed:** the current model had one application record but separate per-dimension transactions. U06E adds a parent transaction orchestrator and UI action that nests each selected A/B/C approval under one transaction.
 - A successful C-layer hire currently does not itself atomically grant selected A/B layers. Separate dimension approvals can leave a partially approved application, by design.
 - Do not “fix” this by letting the employer/reviewer impersonate a territorial issuer or membership authority. A-layer decisions must continue to be signed by the exact territorial issuer; B-layer decisions by the membership authority; C-layer decisions by the employer/controller.
 - Existing independent A/B/C review remains valid and must be preserved. This is a missing additional direct-entry workflow, not a reason to replace or weaken the established path.
 
-## Bounded implementation contract for U06E
+## Implemented U06E path
 
-- Add an explicit direct-entry composite approval operation for a qualified open C-layer position, with the applicant's explicit territorial/nationality choice, retain/end-existing-affiliation decisions, and membership choice captured in the application snapshot.
-- Carry the correct reviewer identity for each selected authority (territorial issuer(s), membership controller, employer). Revalidate every authority, option, job opening, skill, salary quote, applicant state and world version at commit time.
-- Execute all selected A/B/C consequences inside one parent `executeAuthoritativeMutation` / `TurnTransaction`; nested domain services must join the parent transaction. Any failed signer, stale option, failed readback, insufficient employer funding or hire rejection must roll back all layers, membership, contract, salary/vacancy effects and archive/event projections.
+- Added `approveFactionAdmissionDirectEntry`: it requires C plus at least one selected A/B dimension, verifies all selected dimensions are pending, accepts a reviewer identity per dimension, and invokes the existing dimension approval services as nested commands inside one parent `executeAuthoritativeMutation` / `TurnTransaction`. The current UI passes the current reviewer for each selected dimension; every nested service still verifies the exact authority.
+- The composite input carries a reviewer ID per selected dimension. Every nested A/B/C service revalidates the exact issuer/controller, option, job opening, skill, salary quote, applicant state and current world version at its own command boundary.
+- The browser E2E now deliberately makes the government C opening stale after A/B are selected, invokes the composite action, and asserts the failed C layer rolls back A/B records, application dimension statuses, employment and vacancy; it then restores the opening and verifies the successful atomic A/B/C path. The member-organization B/C path is also approved atomically; the employment-only venue retains its independent C-only approval.
 - Do not bypass the existing A/B/C authority model, NPC ordinary gates, C-layer qualification/interview/salary/funding requirements, territorial multiple-affiliation rules, or the distinction between membership and employment.
 - Preserve the current separate-dimension approval workflow for applications that are not using direct entry.
 
@@ -40,6 +40,7 @@
 
 ## Status
 
-- U06D remains CLOSED for the standard independent-approval archetypes.
-- U06E direct-entry atomic approval: **OPEN — source-level gap confirmed; implementation and acceptance not yet started**.
-- PRE72-013 / PRE-R09 and overall PRE release remain OPEN. Do not mark PRE-R09 closed from U06D evidence alone.
+- U06D remains CLOSED for the standard three-archetype independent-approval coverage.
+- U06E direct-entry atomic approval: **IMPLEMENTED; Linux/Windows CI and rollback browser acceptance PENDING**.
+- The UI composite action is only available for a fresh pending application with C plus A/B selected. Existing independent dimension approvals remain unchanged. The current composite UI uses the current reviewer for each selected layer; the service accepts per-dimension reviewer IDs and still rejects any reviewer who lacks exact authority.
+- PRE72-013 / PRE-R09 and overall PRE release remain OPEN until the new browser rollback/success E2E and aggregate CI pass.
