@@ -4,7 +4,7 @@
 - Owner: PRE-FIX-U06 / PRE72-026
 - Scope: PRE-R08, PRE-R09, PRE-R10 and PRE-R13 integration evidence
 - Date: 2027-01-02
-- Status: IMPLEMENTED AS TEST FIXTURE + BROWSER E2E; VALIDATION PENDING
+- Status: IMPLEMENTED; FINAL-STATE UI READBACK GAP FIXED; FRESH LINUX/WINDOWS VALIDATION PENDING
 - Canonical owners reused: `FactionAdmissionPanel`, `factionAdmissionRules`, `factionAdmissionService`, `territorialAffiliationService`, `factionAcademyService`, `professionalService`, `FactionAdmissionInterviewPanel`, existing salary acceptance and authoritative hire services.
 - No production gameplay, eligibility, relationship, dual-mode, content-policy or hiring code changed in this unit.
 
@@ -33,6 +33,15 @@ All three share one existing protagonist skill record and use the actual `Factio
 - Verifies the venue remains without a fictitious territorial affiliation or formal membership.
 
 The seven-round interview result is a controlled fixture for the already-covered PRE-10 interview-result state contract; it does not replace the existing interview UI/strategy/scene tests and does not claim to simulate a live AI provider.
+
+## Additional defect found during browser execution
+
+The first real three-archetype browser run exposed a UI readback defect at the final C-layer approval: the authoritative service completed the last selected dimension and changed the application to `approved`, but `FactionAdmissionReviewPanel` immediately filtered all terminal applications out. That removed the success status node before the UI could expose the final decision to the reviewer. This was a presentation/readback defect, not a failure of the hire transaction.
+
+- The reviewer panel now retains the latest ten completed approved/rejected applications as read-only history alongside active applications.
+- Terminal application status is explicit (`全部所选维度已批准` / `申请已拒绝`); terminal records expose no further approval/rejection buttons.
+- The browser gate now asserts that final C approval feedback remains visible and the completed dimension is read-only.
+- No A/B/C eligibility, authority, salary, hiring, dual-mode, or content-policy rules were relaxed.
 
 ## CI wiring
 
