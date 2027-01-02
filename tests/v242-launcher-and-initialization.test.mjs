@@ -5,7 +5,7 @@ import { createRequire } from 'node:module';
 
 const root = process.cwd();
 const require = createRequire(import.meta.url);
-const ts = require('/opt/nvm/versions/node/v22.16.0/lib/node_modules/typescript');
+const ts = require('typescript');
 
 function transpileModuleText(source, filename, moduleKind = ts.ModuleKind.None) {
   const output = ts.transpileModule(source, {
