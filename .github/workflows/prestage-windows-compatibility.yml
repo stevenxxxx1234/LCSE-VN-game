@@ -70,6 +70,7 @@ jobs:
         run: |
           set -euo pipefail
           npm run test:v545-npc-memory-source-evidence
+          npm run test:v247-regression
           npm run test:v550-initial-protagonist-technique-bootstrap
           npm run test:v551-technique-progression-calibration
           npm run test:v543-legacy-validator-context-precision
