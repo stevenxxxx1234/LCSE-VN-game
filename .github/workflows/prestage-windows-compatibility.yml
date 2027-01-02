@@ -88,6 +88,18 @@ jobs:
           npm run test:v537-dual-cultivation-dialog-browser-ui
           node tests/v540-pre10-player-interview-browser.test.mjs
           npm run test:v541-game-command-runtime-registry-parity
+          npm run test:v413-pre07-employment-membership-separation
+          npm run test:v414-pre07-membership-employment-read-model
+          npm run test:v415-pre07-appointments-independent-from-membership
+          npm run test:v416-faction-membership-five-tier
+          npm run test:v417-faction-membership-policy-configuration
+          npm run test:v418-faction-membership-application-integration
+          npm run test:v419-faction-membership-departure-lifecycle
+          npm run test:v420-faction-membership-course-purchase-contribution
+          npm run test:v422-faction-work-shift-membership-attendance
+          npm run test:v427-faction-position-five-tier
+          npm run test:v428-profession-position-work-shift-attendance
+          npm run test:v436-professional-service-contribution
 
       - name: Install pinned Playwright and Chromium
         shell: bash

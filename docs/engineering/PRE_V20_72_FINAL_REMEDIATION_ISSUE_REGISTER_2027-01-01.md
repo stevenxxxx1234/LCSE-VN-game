@@ -728,3 +728,11 @@ The following is the canonical unit ownership map and must match Section D of `P
 - New source audit PRE-FIX-U06E confirms the PRE-R09 direct-entry gap: A/B/C may be selected in one application, but the service approves each dimension in a separate command/transaction. The missing requirement is a multi-authority atomic direct-entry orchestrator; exact A/B/C issuer authorization must remain enforced. U06D stays closed only for standard independent approvals. Report: `PRE_FIX_U06E_PRE_R09_DIRECT_ENTRY_ATOMIC_APPROVAL_GAP_2027-01-02.md`.
 - Do not implement U06E by bypassing issuer authority or by treating a C hire as automatic authority to issue A/B identity. The report contains the bounded transaction, rollback, archetype and browser acceptance contract.
 - PRE72-013 / PRE-R09, PRE72-022/023/024/025/026, U03, remaining PRE-R12/R13 evidence and overall PRE release remain OPEN. Continue from the latest run and this gap audit; do not repeat U06D or PRE-G15 work.
+
+
+## PRE-FIX-U06F — PRE-07 membership and C-position lifecycle tests wired into acceptance (2027-01-02)
+
+- Confirmed twelve existing tests (V413–V436) were defined but omitted from `npm test` and the Windows preflight. Added all twelve scripts to the standard aggregate and Windows PRE acceptance.
+- Coverage includes employment/membership separation, five-tier B membership policy and lifecycle, contribution/attendance receipts, five-tier C position policy, attendance promotion and professional-service contribution.
+- Report: `PRE_FIX_U06F_PRE07_MEMBERSHIP_POSITION_TEST_COVERAGE_2027-01-02.md`.
+- Status: FIX COMMITTED; Linux and Windows acceptance runs pending. This closes test wiring only, not direct-entry atomic A/B/C approval (PRE-FIX-U06E), nor all PRE-R09 browser/persistence requirements.
