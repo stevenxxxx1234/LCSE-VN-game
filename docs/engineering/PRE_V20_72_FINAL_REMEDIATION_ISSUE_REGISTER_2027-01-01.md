@@ -736,3 +736,14 @@ The following is the canonical unit ownership map and must match Section D of `P
 - Coverage includes employment/membership separation, five-tier B membership policy and lifecycle, contribution/attendance receipts, five-tier C position policy, attendance promotion and professional-service contribution.
 - Report: `PRE_FIX_U06F_PRE07_MEMBERSHIP_POSITION_TEST_COVERAGE_2027-01-02.md`.
 - Status: FIX COMMITTED; Linux and Windows acceptance runs pending. This closes test wiring only, not direct-entry atomic A/B/C approval (PRE-FIX-U06E), nor all PRE-R09 browser/persistence requirements.
+
+
+## Live continuation checkpoint — 2027-01-02 10:51Z
+
+- Live API: repository `pushed_at=2027-01-02T10:51:03Z`; branch HEAD `7a8ef203a81a89411bbd3a459198a26e7d9d8dd0d094ebf5a7d450cc26cd7bcd`.
+- PRE-FIX-U06F committed at `7a9013bb88f074378064d5a8e0adf98e7d8e083480cfefd3e84d87f4271dd113`: twelve existing PRE-07 membership/employment/position lifecycle tests (V413–V436) were defined but absent from `npm test` and Windows preflight. They are now appended to `npm test` and added to Windows preflight; no production source changed. Report: `PRE_FIX_U06F_PRE07_MEMBERSHIP_POSITION_TEST_COVERAGE_2027-01-02.md`. PRE72-015 row now correctly shows coverage wired but CI/browser evidence pending.
+- New Windows run `53286850149` at code/workflow SHA `7a9013b...` is in `Prepare PRE browser contract fixtures`; new fast preflight `53286850196` at same SHA has passed typecheck/build and is running its Chromium archive/catalog E2E. New full Linux run `53286850170` is pending behind prior full run `53284101278`.
+- Older full Linux run `53284101278` remains in `Full existing regression suite` (it predates U06F and therefore does not include the newly wired twelve tests); no failure reported yet. It is not final acceptance for the current HEAD.
+- Windows diagnostics run `53285367553` passed at workflow-only SHA `bec176f...` and uploaded six browser logs as artifact `18461560105`; current Windows rerun will additionally execute V413–V436.
+- PRE-FIX-U06E remains an independently confirmed direct-entry atomic A/B/C gap. Do not conflate U06D standard independent approvals with U06E direct-entry composite transaction. PRE72-013/R09 remains OPEN.
+- Continue from these runs. Do not repeat PRE-G15 or U06D. PRE72-022/023/024/025/026, U03, U06E, U06F CI, full source-to-requirement traceability and final package acceptance remain OPEN.
