@@ -747,3 +747,13 @@ The following is the canonical unit ownership map and must match Section D of `P
 - Windows diagnostics run `53285367553` passed at workflow-only SHA `bec176f...` and uploaded six browser logs as artifact `18461560105`; current Windows rerun will additionally execute V413–V436.
 - PRE-FIX-U06E remains an independently confirmed direct-entry atomic A/B/C gap. Do not conflate U06D standard independent approvals with U06E direct-entry composite transaction. PRE72-013/R09 remains OPEN.
 - Continue from these runs. Do not repeat PRE-G15 or U06D. PRE72-022/023/024/025/026, U03, U06E, U06F CI, full source-to-requirement traceability and final package acceptance remain OPEN.
+
+
+## Live continuation checkpoint — 2027-01-02 10:55Z
+
+- Live API: repository `pushed_at=2027-01-02T10:54:41Z`; branch HEAD `38c673a4bdd8187fb0ad40d9d66f879181a8b8bee6d9a22d48bf39fdddda4ecb`.
+- PRE-FIX-U06F coverage wiring commit `7a9013bb...` added twelve V413–V436 membership/employment/position lifecycle tests to `npm test` and Windows preflight. The first Windows run `53286850149` passed V413 and V414, then failed at V415 source-boundary assertion because its source reader assumed LF line endings.
+- PRE-FIX-U06F portability correction commit `38c673a4...` normalizes CRLF to LF in the five source readers that use newline-delimited function-boundary searches (V413/V414/V415/V419/V420); no production files or assertions were changed/weakened. Report: `PRE_FIX_U06F_PRE07_MEMBERSHIP_POSITION_TEST_COVERAGE_2027-01-02.md`.
+- Windows rerun `53287417254` at current code SHA is in TypeScript/build then PRE contract preflight; Linux full run `53287417256` is pending behind old full run `53284101278`. The old full run remains in its pre-U06F aggregate and is not acceptance for current HEAD.
+- Earlier fast preflight `53286850196` passed typecheck/build, focused V241/V247/PRE-G15, SaveBundle archive/catalog roundtrip, real opening/story/faction migration and U06D three-archetype browser acceptance; it predates the source-normalization-only correction.
+- Continue from Windows `53287417254` and queued Linux `53287417256`; do not mark U06F closed until both run the new V413–V436 coverage successfully. PRE-FIX-U06E direct-entry atomic A/B/C remains OPEN; PRE72-013/R09 remains OPEN. Overall PRE release remains OPEN.
