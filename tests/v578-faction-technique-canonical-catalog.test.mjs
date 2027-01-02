@@ -132,6 +132,47 @@ assert.equal(selected.femaleOnly, first.definitionsToCreate[0].femaleOnly);
 assert.equal(selected.dualCultivation, first.definitionsToCreate[0].dualCultivation);
 assert.equal(rules.factionTechniqueOfferId(factionId, first.definitionsToCreate[0].definitionId), selected.id);
 
+// Simulate the exact add transaction shape: a second faction links a definition
+// owned by the first faction and receives a matching immutable library snapshot.
+// The next canonical readback must be idempotent.
+const targetFactionId = 'faction_pre04_target02';
+const sourceFactionId = 'faction_pre04_source02';
+const makeOffers = (id, name) => academy.createDefaultFactionTechniqueOffers({
+  idPrefix: id, organizationType: 'sect', factionName: name,
+  factionDescription: '以修行为核心的传承组织。', factionTier: 4, forceCultivation: true,
+});
+const targetInitialOffers = makeOffers(targetFactionId, '青云宗');
+const sourceInitialOffers = makeOffers(sourceFactionId, '赤焰门');
+const addCountry = {
+  id: 'country_pre04_add01', name: '跨势力目录添加测试世界', description: '',
+  cities: [], factions: [
+    { ...country.factions[0], id: targetFactionId, name: '青云宗', techniqueOffers: targetInitialOffers, libraryOffers: [] },
+    { ...country.factions[0], id: sourceFactionId, name: '赤焰门', techniqueOffers: sourceInitialOffers, libraryOffers: [] },
+  ],
+};
+const canonicalBeforeAdd = rules.canonicalizeFactionTechniqueCatalogs([addCountry], [], 0);
+const sourceOffer = canonicalBeforeAdd.countries[0].factions[1].techniqueOffers[0];
+const sourceDefinition = canonicalBeforeAdd.definitionsToCreate.find(row =>
+  row.definitionId === sourceOffer.definitionId && row.definitionVersion === sourceOffer.definitionVersion);
+assert.ok(sourceDefinition);
+const addedOffer = rules.buildFactionTechniqueOfferFromDefinition(targetFactionId, sourceDefinition);
+const addedBook = rules.buildFactionTechniqueLibrarySnapshot(targetFactionId, addedOffer);
+const targetBeforeAdd = canonicalBeforeAdd.countries[0].factions[0];
+const addCountryAfter = {
+  ...canonicalBeforeAdd.countries[0],
+  factions: [
+    { ...targetBeforeAdd, techniqueOffers: [...targetBeforeAdd.techniqueOffers, addedOffer],
+      libraryOffers: [...targetBeforeAdd.libraryOffers, addedBook] },
+    canonicalBeforeAdd.countries[0].factions[1],
+  ],
+};
+const canonicalAfterAdd = rules.canonicalizeFactionTechniqueCatalogs(
+  [addCountryAfter], canonicalBeforeAdd.definitionsToCreate, 0,
+);
+assert.equal(canonicalAfterAdd.changed, false,
+  'a new cross-faction offer plus its exact book snapshot must pass immediate canonical readback');
+assert.equal(canonicalAfterAdd.definitionsToCreate.length, 0);
+
 // Retiring a canonical library definition removes it from both faction technique and book catalogs.
 const retiredTarget = first.definitionsToCreate[0];
 const retiredCatalog = rules.canonicalizeFactionTechniqueCatalogs(first.countries, [
