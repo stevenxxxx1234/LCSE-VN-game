@@ -594,5 +594,5 @@ The following is the canonical unit ownership map and must match Section D of `P
 - Added V247 to the fast regression preflight and full remediation acceptance preflight, and added its test path to fast workflow triggers.
 - Report: `PRE_FIX_REGRESSION_03_NODE_TYPESCRIPT_RESOLUTION_2027-01-02.md`.
 - Commits: test `b009a30fa64333f45774012e2cbfd8c396213d5c1ac0e27c336d5c537e98cea0`; fast CI `fab0507e9675219d3a142b45d17290d9034adfe9ddd5bb459d0217c21ed73885`; full CI `700b43bfc1eaa80ade7838ddeecb85baece9eed05738d4818515bb7c63384d8c`; report `a55100567d34f8f8c30cdae4b0795bd0e357c104e2f719610abe64d85285bd27`.
-- Status: FIX COMMITTED; fresh V247 preflight and full aggregate run pending. PRE72-024 and overall PRE release remain OPEN.
+- Status: FIX COMMITTED; V247 focused Linux preflight PASS in run `53272422741` (SHA `fab0507e9675219d3a142b45d17290d9034adfe9ddd5bb459d0217c21ed73885`); Windows and current full aggregate acceptance pending. PRE72-024 and overall PRE release remain OPEN.
 
