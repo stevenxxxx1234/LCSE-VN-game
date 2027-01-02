@@ -285,7 +285,6 @@ export async function approveAdmissionDimension(factionId: string, applicationId
     await approveFactionAdmissionDimension({
       factionId, applicationId, dimension, reviewerCharacterId: reviewerByFaction[factionId],
       requestId: 'u06d-approve:' + factionId + ':' + applicationId + ':' + dimension,
-      expectedWorldVersion: useGameStore.getState().worldVersion,
     });
     return { ok: true, error: '' };
   } catch (error) {
