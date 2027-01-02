@@ -310,8 +310,8 @@ try {
   assert.ok(directEntrySource.includes('approveFactionAdmissionDimension({')
     && directEntrySource.includes('createDirectEntryRequestId(requestId, dimension)'),
     'direct entry must nest the existing per-dimension authority checks under stable child command IDs');
-  assert.equal((serviceSource.match(/resolveAdmissionApplicationApplicantCharacterId\(/g) || []).length, 3,
-    'approval and rejection both preflight and revalidate the application-to-applicant Character reference');
+  assert.equal((serviceSource.match(/resolveAdmissionApplicationApplicantCharacterId\(/g) || []).length, 4,
+    'single-dimension approval, direct-entry approval and rejection each preflight the application-to-applicant Character reference in addition to the helper declaration');
   const approvalSource = serviceSource.slice(
     serviceSource.indexOf('export async function approveFactionAdmissionDimension'),
     serviceSource.indexOf('export async function rejectFactionAdmissionDimension'),

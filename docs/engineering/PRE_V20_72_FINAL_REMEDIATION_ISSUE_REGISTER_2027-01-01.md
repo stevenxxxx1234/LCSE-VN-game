@@ -794,3 +794,8 @@ The following is the canonical unit ownership map and must match Section D of `P
 - The first fast-preflight run after U06E implementation exposed a stale V432 source-guard count: it expected two `targetId: null` aggregate commands (single-dimension approve + reject), while U06E correctly adds a third (atomic direct-entry approve).
 - Updated V432 to expect three and explicitly assert that direct entry nests existing per-dimension authority checks with stable child IDs. This is a test-contract update, not a production behavior change.
 - Report updated; new fast/Windows/full acceptance runs pending.
+
+
+### PRE-FIX-U06E V432 applicant-reference guard alignment
+
+- U06E adds one new direct-entry preflight call to `resolveAdmissionApplicationApplicantCharacterId`. Updated V432 source-count expectation from three to four (helper declaration plus three approval/rejection entry points); exact per-dimension authority checks remain asserted.

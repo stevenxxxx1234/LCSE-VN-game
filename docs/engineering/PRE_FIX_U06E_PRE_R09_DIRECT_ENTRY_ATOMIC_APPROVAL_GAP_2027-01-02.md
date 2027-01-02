@@ -56,3 +56,6 @@
 
 - The existing V432 source guard correctly asserted that both single-dimension approval and rejection use `targetId: null`. U06E adds a third non-Character aggregate command for atomic direct entry. V432 now expects three and explicitly asserts that the composite operation nests the existing per-dimension approval service with stable child command IDs.
 - No production code changed in this follow-up; the test contract was updated to reflect the additive command.
+
+
+- V432's source-count guard was also updated from three to four occurrences of `resolveAdmissionApplicationApplicantCharacterId` (one helper declaration plus single-dimension approval, direct-entry approval and rejection preflights). The guard now covers the additive direct-entry entry point without weakening the existing checks.
