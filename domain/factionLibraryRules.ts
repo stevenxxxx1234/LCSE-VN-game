@@ -9,8 +9,8 @@ import { assertWorldTextAllowed } from './worldContentPolicy';
 import { createTechniqueEffectProfile, validateTechniqueEffectProfile } from './techniqueRules';
 
 export function createDefaultFactionLibraryOffers(input: { idPrefix: string; learningOffers: readonly FactionLearningOffer[] }): FactionLibraryOffer[] {
-  const partialReference = input.learningOffers.find(offer =>
-    (offer.definitionId === undefined) !== (offer.definitionVersion === undefined));
+  const partialReference = input.learningOffers.find(offer => !!offer
+    && (offer.definitionId === undefined) !== (offer.definitionVersion === undefined));
   if (partialReference) throw new Error(`FACTION_LIBRARY_TECHNIQUE_REFERENCE_PARTIAL:${partialReference.id}`);
   return input.learningOffers.filter(offer => offer && typeof offer.id === 'string' && typeof offer.abilityId === 'string'
     && Number.isInteger(offer.tier) && offer.tier >= MIN_ITEM_TIER && offer.tier <= MAX_ITEM_TIER
