@@ -30,3 +30,11 @@
 
 - Windows run `53287417254` passed TypeScript, Vite build and the full PRE browser-contract fixture step including V413–V436 after the CRLF normalization. Browser/SaveBundle/admission E2Es are still in progress.
 - Linux full aggregate run `53287417256` is queued behind the earlier run `53284101278`; current full aggregate remains pending.
+
+
+## Windows acceptance evidence — 2027-01-02
+
+- Run: `53287417254`, commit `38c673a4bdd8187fb0ad40d9d66f879181a8b8bee6d9a22d48bf39fdddda4ecb`, conclusion SUCCESS.
+- All V413/V414/V415/V416/V417/V418/V419/V420/V422/V427/V428/V436 PRE-07 tests passed on Windows after line-ending normalization.
+- Windows Chromium production startup, interrupted-turn/IndexedDB recovery, initial technique bootstrap, ordinary story progression, SaveBundle export/import and 3,600-scene archive recovery, and U06D three-archetype approval all passed.
+- Artifact `18461234178`, 8,155 bytes, SHA-256 `62c92f94021ca1ad4d3bbf7640753b3cbc5ed3dfea5cd3cc7a274135d20c8fe2` (summary + six browser logs).
