@@ -70,6 +70,19 @@ function findCharacter(characterId: string): Character {
   return matches[0];
 }
 
+/** The authoritative mutation target is the applicant Character, never the application record ID. */
+function resolveAdmissionApplicationTargetCharacterId(factionId: string, applicationId: string): string {
+  const faction = findFaction(useWorldStore.getState().countries || [], factionId);
+  const matches = (faction.factionAdmissionApplications || []).filter(row => row.applicationId === applicationId);
+  if (matches.length !== 1) throw new Error('FACTION_ADMISSION_APPLICATION_NOT_FOUND');
+  const applicantCharacterId = matches[0].applicantCharacterId;
+  if (typeof applicantCharacterId !== 'string' || !applicantCharacterId.trim()) {
+    throw new Error('FACTION_ADMISSION_APPLICATION_APPLICANT_ID_INVALID');
+  }
+  findCharacter(applicantCharacterId);
+  return applicantCharacterId;
+}
+
 function resolveAcceptedPlayerInterviewSalaryQuotesForApproval(
   faction: Faction,
   application: FactionAdmissionApplicationRecord,
@@ -563,12 +576,13 @@ export async function approveFactionAdmissionDimension(input: {
     || !['A', 'B', 'C'].includes(input.dimension)) {
     throw new Error('FACTION_ADMISSION_REVIEW_INPUT_INVALID');
   }
+  const targetApplicantCharacterId = resolveAdmissionApplicationTargetCharacterId(input.factionId, input.applicationId);
   const eventId = makeAttemptEventId('approve', requestId);
   const result = await executeAuthoritativeMutation({
     mode: 'story',
     commandType: 'faction.admission.approve',
     actorId: input.reviewerCharacterId,
-    targetId: input.applicationId,
+    targetId: targetApplicantCharacterId,
     expectedWorldVersion: input.expectedWorldVersion ?? useGameStore.getState().worldVersion,
     origin: 'faction-admission:dimension-approval',
     parameters: {
@@ -586,6 +600,9 @@ export async function approveFactionAdmissionDimension(input: {
       const matches = rows.filter(row => row.applicationId === input.applicationId);
       if (matches.length !== 1) throw new Error('FACTION_ADMISSION_APPLICATION_NOT_FOUND');
       const application = matches[0];
+      if (application.applicantCharacterId !== targetApplicantCharacterId) {
+        throw new Error('FACTION_ADMISSION_APPLICATION_TARGET_CHANGED');
+      }
       if (application.status === 'withdrawn' || application.status === 'rejected' || application.status === 'approved') {
         throw new Error('FACTION_ADMISSION_APPLICATION_ALREADY_FINAL');
       }
@@ -772,12 +789,13 @@ export async function rejectFactionAdmissionDimension(input: {
     || !['A', 'B', 'C'].includes(input.dimension)) {
     throw new Error('FACTION_ADMISSION_REVIEW_INPUT_INVALID');
   }
+  const targetApplicantCharacterId = resolveAdmissionApplicationTargetCharacterId(input.factionId, input.applicationId);
   const eventId = makeAttemptEventId('reject', requestId);
   const result = await executeAuthoritativeMutation({
     mode: 'story',
     commandType: 'faction.admission.reject',
     actorId: input.reviewerCharacterId,
-    targetId: input.applicationId,
+    targetId: targetApplicantCharacterId,
     expectedWorldVersion: input.expectedWorldVersion ?? useGameStore.getState().worldVersion,
     origin: 'faction-admission:dimension-rejection',
     parameters: { factionId: input.factionId, applicationId: input.applicationId, dimension: input.dimension, note: input.note || '' },
@@ -789,6 +807,9 @@ export async function rejectFactionAdmissionDimension(input: {
       const applications = (faction.factionAdmissionApplications || [])
         .filter(row => row.applicationId === input.applicationId);
       if (applications.length !== 1) throw new Error('FACTION_ADMISSION_APPLICATION_NOT_FOUND');
+      if (applications[0].applicantCharacterId !== targetApplicantCharacterId) {
+        throw new Error('FACTION_ADMISSION_APPLICATION_TARGET_CHANGED');
+      }
       assertAdmissionDimensionReviewer(
         countries, faction, applications[0], input.dimension, input.reviewerCharacterId,
       );
