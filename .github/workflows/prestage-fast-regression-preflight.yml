@@ -13,6 +13,7 @@ on:
       - 'services/factionTechniqueCatalogService.ts'
       - 'tests/v578-faction-technique-canonical-catalog.test.mjs'
       - 'tests/v241-regression.test.mjs'
+      - 'tests/v247-world-policy-and-setup-regression.test.mjs'
       - 'tests/v242-launcher-and-initialization.test.mjs'
       - 'tests/v245-video-and-narrative-isolation.test.mjs'
       - 'tests/browser/prestage-save-bundle-roundtrip.mjs'
@@ -72,6 +73,7 @@ jobs:
         run: |
           set -euo pipefail
           npm run test:v241-regression
+          npm run test:v247-regression
           npm run test:v245-regression
           npm run test:v242-launcher
           npm run test:v432-faction-admission-submission
