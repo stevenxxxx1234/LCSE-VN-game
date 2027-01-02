@@ -670,3 +670,15 @@ The following is the canonical unit ownership map and must match Section D of `P
 - PRE-G15 audit report maps current AI proposal boundaries and classifies economy simulation as not applicable to current text-only candidates (all economic fields remain canonical and immutable); full world/industry/market evolution remains V20.72+ scope. PRE-G15 is not closed until the expanded matrix and full aggregate pass.
 - Overall PRE delivery remains OPEN. Do not publish a final release artifact until the full suite, U03, protected dual-mode/content/relationship/save gates, production browser acceptance, requirement/unit traceability and final package manifest all pass on one reconciled candidate SHA.
 
+
+
+## Latest continuation checkpoint — 2027-01-02 09:02:10Z
+
+- Live API: branch `audit/pre-v20.72-final-remediation-20270101`; HEAD `0fcf63fb5c7cc499d033eb93580986c57ff15ac2c1eef0f0643e4edd43d8f8a6`; repository `pushed_at=2027-01-02T09:02:10Z`. Baseline refs remain unchanged.
+- PRE-G15 current PRE AI candidate matrix PASS: Linux fast preflight `53275146139`; Windows compatibility `53275052181`. Both cover V203/V247/V394/V507/V510/V555/V474/V516/V563/V564/V584/V585 plus platform startup/build/recovery and the relevant browser paths. The test-only corrections PRE-FIX-REGRESSION-04 through -08 are committed and documented; no production rule was relaxed.
+- U06D three-archetype admission browser gate PASS on Linux and Windows. Windows summary artifact `18456661276`, SHA-256 `1f7d7461ff12802978cca0fac2ccfa34661686ee3a61efcb27f6d9d37d3bc963`.
+- V247 TypeScript harness portability PASS on both platforms; V247 is now part of both fast and full preflight.
+- Full acceptance run `53275052233` at SHA `047cafe...` remains queued behind older full aggregate run `53271052561` at pre-fix SHA `24f24771...`; the latter is not a current candidate. Do not use its eventual failure or any older artifact as final acceptance.
+- PRE-G15 is closed for current PRE candidate surfaces only. Full world-economy/industry/market evolution remains explicitly V20.72+ scope. PRE72-022/023/024/025/026, U03, custom-profession browser acceptance, full aggregate suite, final traceability and package/artifact acceptance remain OPEN.
+- Resume from current live branch HEAD and the latest CI runs; do not repeat U06D or PRE-G15 candidate-matrix work unless source changes invalidate their evidence.
+
