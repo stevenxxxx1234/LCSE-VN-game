@@ -21,3 +21,6 @@
 - Code/test changes: `package.json` and `.github/workflows/prestage-windows-compatibility.yml`.
 - Validation: Linux full acceptance run `53284101278` is still running against the pre-wiring package script; new aggregate and Windows runs are triggered by this commit and must pass before this subunit closes.
 - Status: FIX COMMITTED; CI PENDING. PRE72-015 and PRE-R09 remain OPEN until the new Linux and Windows runs pass and remaining end-to-end requirements are closed.
+
+
+- Corrected scope: only the five tests whose source guards use newline-delimited function boundaries were normalized (V413, V414, V415, V419, V420); other source readers use newline-insensitive token checks and were left unchanged.

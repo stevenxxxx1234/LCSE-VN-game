@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 const require = createRequire(import.meta.url);
 const membership = require('../.test-build/domain/factionMembershipRules.js');
 const lifecycle = require('../.test-build/domain/factionMembershipLifecycleRules.js');
-const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
+const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 
 const factionId = 'f:v419:sect:001';
 const characterId = 'c:v419:member:001';

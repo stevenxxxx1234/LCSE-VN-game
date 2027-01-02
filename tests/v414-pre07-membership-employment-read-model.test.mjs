@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 const require = createRequire(import.meta.url);
 const identity = require('../.test-build/domain/factionIdentityRules.js');
 const membership = require('../.test-build/domain/factionMembershipRules.js');
-const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
+const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 
 const faction = {
   id: 'f:v414:001', name: '分层身份测试组织', tier: 4, description: '', leader: '',

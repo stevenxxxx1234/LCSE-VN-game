@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
+const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const professionalService = read('services/professionalService.ts');
 const adapter = read('domain/lcse/professionHireAdapter.ts');
 const adapterVersion = read('domain/lcse/professionHireAdapterVersion.ts');
