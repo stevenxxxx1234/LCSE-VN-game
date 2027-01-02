@@ -203,6 +203,16 @@ assert.equal(canonicalAfterAdd.changed, false,
     diffs: addReadbackDiffs,
     definitionsToCreate: canonicalAfterAdd.definitionsToCreate.map(row => row.definitionId),
   }));
+const addedCanonicalOffer = canonicalCountryAfterAdd.factions[0].techniqueOffers
+  .find(row => row.definitionId === sourceDefinition.definitionId);
+assert.ok(addedCanonicalOffer);
+for (const optionalField of [
+  'minimumEnlightenmentTier', 'requiredProfessionCategory', 'minimumProfessionTier',
+  'damageMode', 'elementalAffinity',
+]) {
+  assert.equal(Object.hasOwn(addedCanonicalOffer, optionalField), false,
+    `canonical offer must not materialize absent ${optionalField} as an undefined own-property`);
+}
 assert.equal(canonicalAfterAdd.definitionsToCreate.length, 0);
 
 // Retiring a canonical library definition removes it from both faction technique and book catalogs.
