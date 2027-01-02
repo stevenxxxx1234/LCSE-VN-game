@@ -103,6 +103,10 @@ jobs:
         shell: bash
         run: node tests/browser/prestage-save-bundle-roundtrip.mjs
 
+      - name: Run Windows Chromium three-archetype faction admission UI and approval
+        shell: bash
+        run: node tests/browser/prestage-faction-admission-archetypes-e2e.mjs
+
       - name: Write Windows compatibility summary
         if: always()
         shell: bash
