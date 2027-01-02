@@ -118,3 +118,12 @@ Do not mark PRE72-026 closed until the new browser test passes on Linux and Wind
   - `faction:u06d:bar-venue`: selected/approved C; activeContracts=1; activeMemberships=0.
 - The E2E run reports no browser page errors and no remaining active approval transaction. U06D remains closed; overall PRE release remains open.
 
+
+## Integrated Windows preflight confirmation
+
+- Windows Server 2022 compatibility run `53275052181`, SHA `047cafeaf0382b912248a3208746903b1ca6c1dbce61b0c67a4ac5145ca21d10`: SUCCESS.
+- Windows run passed the full PRE-G15 fixture matrix (including V247 and V203/V394/V507/V510/V555/V474/V516/V563/V564/V584/V585), TypeScript and production build, technique bootstrap, startup smoke, interrupted-turn/IndexedDB recovery, ordinary story progression, 3,600-scene SaveBundle roundtrip/tamper rejection, and the complete three-archetype U06D browser flow.
+- Final browser readback matches Linux: government A/B/C → 1 contract + 1 membership; member organization B/C → 1 contract + 1 membership; employment-only venue C → 1 contract + 0 memberships.
+- Successful Windows compatibility summary artifact: ID `18456661276`; SHA-256 `1f7d7461ff12802978cca0fac2ccfa34661686ee3a61efcb27f6d9d37d3bc963`.
+- U06D is closed on both platforms. Parent PRE72-026 and overall PRE delivery remain open for custom-profession-specific and full aggregate acceptance.
+
