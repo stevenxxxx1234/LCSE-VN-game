@@ -46,6 +46,10 @@ try {
   ];
 
   for (const archetype of archetypes) {
+    const territorialAffiliationsBeforeSubmission = await page.evaluate(async id => {
+      const module = await import('/tests/browser/mount-faction-admission-archetypes.tsx');
+      return module.readFactionAdmissionArchetypeState(id).territorialAffiliations;
+    }, archetype.id);
     await page.evaluate(async id => {
       const module = await import('/tests/browser/mount-faction-admission-archetypes.tsx');
       module.mountFactionAdmissionPanel(id);
@@ -74,8 +78,8 @@ try {
       'submission must not create an employment contract');
     if (archetype.territorial) assert.equal(state.territorialAffiliations.length, 0,
       'A-layer submission must not immediately grant residency');
-    else assert.equal(state.territorialAffiliations.length, 0,
-      'non-territorial archetypes must not invent territorial identity');
+    else assert.deepEqual(state.territorialAffiliations, territorialAffiliationsBeforeSubmission,
+      'non-territorial archetypes must preserve prior applicant territorial identity without inventing another affiliation');
     if (!archetype.membership) assert.equal(state.membershipRecords.length, 0,
       'employment-only venue must not invent a B-layer membership');
 
