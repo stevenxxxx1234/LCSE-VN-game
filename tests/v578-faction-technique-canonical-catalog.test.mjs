@@ -29,6 +29,13 @@ const legacyCourseBooks = factionLibraryRules.createDefaultFactionLibraryOffers(
 });
 assert.equal(Object.hasOwn(legacyCourseBooks[0], 'definitionId'), false);
 assert.equal(Object.hasOwn(legacyCourseBooks[0], 'definitionVersion'), false);
+assert.deepEqual(
+  factionLibraryRules.createDefaultFactionLibraryOffers({
+    idPrefix: factionId, learningOffers: [null, legacyCourseBookSource],
+  }).map(row => row.id),
+  legacyCourseBooks.map(row => row.id),
+  'null legacy course rows retain the existing filter behavior',
+);
 assert.deepEqual(libraryRules.collectTechniqueDefinitionReferences([{
   ownerType: 'faction-course', ownerId: 'country_pre04_01',
   value: { factions: [{ libraryOffers: legacyCourseBooks }] }, description: 'legacy course fixture',
