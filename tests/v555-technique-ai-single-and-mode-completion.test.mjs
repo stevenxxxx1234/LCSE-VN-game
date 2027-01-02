@@ -19,7 +19,7 @@ const ineligible = [
  {category:'technique',subCategory:'主修心法',femaleOnly:false,dualCultivation:false},
 ];
 for (const seed of ineligible) { assert.equal(rules.isEroticTechniqueDefinitionSuggestionEligible(seed),false); assert.throws(()=>rules.assertTechniqueDefinitionSuggestionSeeds([{index:0,...seed,completionMode:'erotic'}]),/TECHNIQUE_AI_EROTIC_COMPLETION_NOT_ALLOWED/u); }
-assert.throws(()=>rules.assertTechniqueDefinitionSuggestionSeeds([{index:0,category:'technique',subCategory:'主修心法',femaleOnly:true,dualCultivation:false,completionMode:'erotic'}]),/TECHNIQUE_AI_EROTIC_COMPLETION_NOT_ALLOWED/u);
+assert.doesNotThrow(()=>rules.assertTechniqueDefinitionSuggestionSeeds([{index:0,category:'technique',subCategory:'主修心法',femaleOnly:true,dualCultivation:false,completionMode:'erotic'}]), 'female-only main cultivation remains eligible for erotic text completion without implying the narrower dual-cultivation marker');
 assert.throws(()=>rules.assertTechniqueDefinitionSuggestionSeeds([{index:0,category:'technique',subCategory:'主修心法',femaleOnly:true,dualCultivation:true,completionMode:'unknown'}]),/TECHNIQUE_AI_COMPLETION_MODE_INVALID/u);
 rules.assertTechniqueDefinitionSuggestionSeeds([{index:0,category:'technique',subCategory:'杀法',femaleOnly:true,dualCultivation:false,completionMode:'story'}]);
 const domain=readFileSync(new URL('../domain/techniqueLibraryImportRules.ts',import.meta.url),'utf8');
