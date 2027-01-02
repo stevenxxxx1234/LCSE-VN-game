@@ -25,6 +25,7 @@ on:
       - 'tests/v564-profession-library-gender-and-ai-ui.test.mjs'
       - 'tests/v584-profession-ai-uniqueness-provenance.test.mjs'
       - 'tests/v585-profession-ai-multi-template.test.mjs'
+      - 'tests/v585-profession-ai-multi-template-ui.test.mjs'
       - 'tests/v242-launcher-and-initialization.test.mjs'
       - 'tests/v245-video-and-narrative-isolation.test.mjs'
       - 'tests/browser/prestage-save-bundle-roundtrip.mjs'
