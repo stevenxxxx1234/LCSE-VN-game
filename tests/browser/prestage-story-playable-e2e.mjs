@@ -236,8 +236,11 @@ try {
       description: '通过稳定的神识修炼提升精神成长效率。',
       category: 'spirit_technique',
       subCategory: '精神修炼',
-      effectMode: 'passive',
-      effectScope: 'self',
+      // PRE-04 spirit cultivation is a pure-state technique; keep the
+      // fixture aligned with its registered template rather than weakening
+      // the production validator to accept an invalid passive/self payload.
+      effectMode: 'state',
+      effectScope: 'spirit_cultivation',
       femaleOnly: false,
       dualCultivation: false,
       femaleNpcOnly: false,
