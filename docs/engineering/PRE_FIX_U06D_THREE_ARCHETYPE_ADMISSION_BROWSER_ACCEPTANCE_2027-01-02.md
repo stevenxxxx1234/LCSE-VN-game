@@ -82,6 +82,18 @@ The test is wired into:
 
 The source/test commits and resulting CI run IDs are recorded in the live issue register after fresh runs complete.
 
+## Fresh Linux validation result
+
+- Fast Linux remediation preflight `53271725206`, exact tested code SHA `29feb51ff4688df1bd5f9786515f1f9bbff09f9bc94746a0aaf3eb58701662e2`: SUCCESS.
+- TypeScript check and production build passed; focused V241/V432/V586/V587 plus V578 passed.
+- SaveBundle export/import passed with 3,600 archived scenes / 225 chunks, tampered archive rejection, backup restoration and archive cursor readback.
+- Real browser story progression passed: setup → world.initialize → opening scene → player choice → second scene → world tick → archive commit.
+- Three-archetype real UI flow passed:
+  - Territorial government: A/B/C approved; 1 active employment contract; 1 active membership.
+  - Member organization: B/C approved; 1 active employment contract; 1 active membership.
+  - Employment-only venue: C approved; 1 active employment contract; 0 active memberships; no fictitious territorial identity.
+- Browser runtime reported no page errors. Windows and full Linux aggregate acceptance remain pending; this is not yet PRE release closure.
+
 ## Closure rule
 
 Do not mark PRE72-026 closed until the new browser test passes on Linux and Windows and the full aggregate, dual-mode/archive and release packaging gates also pass. A test fixture or passing unit test alone is not release acceptance.
