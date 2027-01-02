@@ -135,7 +135,15 @@ try {
     }, archetype.id);
     const cDimension = page.getByText('运营职位招聘', { exact: true }).locator('xpath=../..');
     await cDimension.getByRole('button', { name: '批准该维度' }).click();
-    await page.getByText('当前没有待审批或部分完成的三维准入申请。').waitFor({ timeout: 30_000 });
+    try {
+      await page.waitForFunction(async factionId => {
+        const module = await import('/tests/browser/mount-faction-admission-archetypes.tsx');
+        return module.readFactionAdmissionArchetypeState(factionId).application?.status === 'approved';
+      }, archetype.id, { timeout: 30_000 });
+    } catch (error) {
+      const reviewText = await page.locator('#u06d-faction-admission-root').innerText().catch(() => '');
+      throw new Error('C-layer reviewer UI did not complete the authoritative approval: ' + String(error) + '\\n' + reviewText);
+    }
 
     state = await page.evaluate(async id => {
       const module = await import('/tests/browser/mount-faction-admission-archetypes.tsx');
