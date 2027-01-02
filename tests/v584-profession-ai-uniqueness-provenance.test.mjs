@@ -24,6 +24,6 @@ assert.ok(panel.includes("source.uniquenessPolicy.scope !== 'repeatable'"));
 assert.ok(panel.includes("source.lifecycle !== 'template' && source.lifecycle !== 'proposed'"));
 assert.ok(panel.includes('PROFESSION_UNIQUENESS_TEMPLATE_REQUIRES_HUMAN_REVIEW'));
 assert.ok(panel.includes("sourceId: source.id"));
-assert.ok(panel.includes("sourceId: template.id"));
+assert.ok(panel.includes('sourceDefinitionId: template.id'), 'the multi-template UI must pass each exact source template ID into the domain proposal builder; domain provenance is asserted above');
 assert.ok(panel.includes('PROFESSION_REFERENCE_TEMPLATE_CANNOT_BE_CLONED'));
 console.log('PRE-FIX-U05/V584 uniqueness lock preservation, non-repeatable fail-closed clone guard and template provenance — PASS');
