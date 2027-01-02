@@ -38,16 +38,33 @@ function dimensionStatusLabel(status: string | undefined): string {
   }
 }
 
+function applicationStatusLabel(status: FactionAdmissionApplicationRecord['status']): string {
+  switch (status) {
+    case 'approved': return '全部所选维度已批准';
+    case 'rejected': return '申请已拒绝';
+    case 'partially-approved': return '部分完成';
+    case 'withdrawn': return '已撤回';
+    default: return '待审批';
+  }
+}
+
 function getFactionApplications(
   countries: ReturnType<typeof useWorldStore.getState>['countries'],
   factionId: string,
 ): FactionAdmissionApplicationRecord[] {
   const matches = allWorldFactions(countries || []).filter(row => row.id === factionId);
   if (matches.length !== 1) return [];
-  return (matches[0].factionAdmissionApplications || [])
-    .filter(row => row.status === 'pending' || row.status === 'partially-approved')
-    .sort((a, b) => a.submittedAtWorldHours - b.submittedAtWorldHours
-      || a.applicationId.localeCompare(b.applicationId));
+  const rows = matches[0].factionAdmissionApplications || [];
+  const active = rows.filter(row => row.status === 'pending' || row.status === 'partially-approved');
+  // Keep a bounded, read-only review history so the final decision and its
+  // authoritative readback remain visible after the last selected dimension closes.
+  const completed = rows
+    .filter(row => row.status === 'approved' || row.status === 'rejected')
+    .sort((a, b) => b.submittedAtWorldHours - a.submittedAtWorldHours
+      || b.applicationId.localeCompare(a.applicationId))
+    .slice(0, 10);
+  return [...active, ...completed].sort((a, b) => a.submittedAtWorldHours - b.submittedAtWorldHours
+    || a.applicationId.localeCompare(b.applicationId));
 }
 
 export function FactionAdmissionReviewPanel({
@@ -143,14 +160,14 @@ export function FactionAdmissionReviewPanel({
               <div className="text-sm font-semibold text-gray-100">{resolveApplicantName(application.applicantCharacterId)}</div>
               <div className="text-[10px] text-gray-500">{application.applicantCharacterId} · 申请时间 {application.submittedAtWorldHours} 小时</div>
             </div>
-            <span className="rounded bg-gray-800 px-2 py-1 text-[10px] text-gray-300">
-              {application.status === 'partially-approved' ? '部分完成' : '待审批'}
+            <span className={`rounded px-2 py-1 text-[10px] ${application.status === 'approved' ? 'bg-emerald-950 text-emerald-300' : application.status === 'rejected' ? 'bg-rose-950 text-rose-300' : 'bg-gray-800 text-gray-300'}`}>
+              {applicationStatusLabel(application.status)}
             </span>
           </div>
           <div className="space-y-2">
             {DIMENSIONS.filter(dimension => application.selectedDimensions.includes(dimension)).map(dimension => {
               const status = application.dimensionStatuses?.[dimension] || 'pending';
-              const pending = status === 'pending';
+              const pending = (application.status === 'pending' || application.status === 'partially-approved') && status === 'pending';
               const key = `${application.applicationId}:${dimension}`;
               const territorialSummary = dimension === 'A'
                 ? application.selectedTerritorialOptions.map(row =>
