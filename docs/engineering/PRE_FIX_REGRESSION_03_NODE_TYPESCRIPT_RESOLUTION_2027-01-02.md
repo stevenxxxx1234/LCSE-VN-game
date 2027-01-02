@@ -39,3 +39,10 @@ The test had pinned a runner-specific global TypeScript installation path from a
 - The same run passed TypeScript, production build, V241/V247/V245/V242/V432/V586/V587/V578 focused checks, 3,600-scene SaveBundle browser roundtrip, ordinary story progression and the U06D three-archetype browser flow.
 - Windows and full aggregate validation are tracked separately; PRE72-024 remains OPEN until the current full acceptance run completes.
 
+
+## Windows and full-workflow gate alignment
+
+- Windows Chromium compatibility run `53272349902`, SHA `b009a30fa64333f45774012e2cbfd8c396213d5c1ac0e27c336d5c537e98cea0`: SUCCESS (Windows TypeScript/build and all configured browser compatibility paths).
+- The full acceptance workflow's Windows-source comparison allowlist now permits only the additional fast-preflight workflow file as CI metadata, alongside docs and the full/Windows workflow files. It still rejects any production, test or configuration source changes after the Windows-tested SHA.
+- Current full PRE acceptance run `53272583770` is queued behind an older full aggregate run; the old run's SHA predates this fix and must not be mistaken for current release acceptance.
+
