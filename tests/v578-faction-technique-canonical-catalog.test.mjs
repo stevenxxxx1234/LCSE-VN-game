@@ -169,8 +169,17 @@ const addCountryAfter = {
 const canonicalAfterAdd = rules.canonicalizeFactionTechniqueCatalogs(
   [addCountryAfter], canonicalBeforeAdd.definitionsToCreate, 0,
 );
+const canonicalTargetAfterAdd = canonicalAfterAdd.countries[0].factions[0];
+const addReadbackChangedFields = ['learningOffers', 'techniqueOffers', 'libraryOffers']
+  .filter(key => JSON.stringify(targetBeforeAdd[key] || []) !== JSON.stringify(canonicalTargetAfterAdd[key] || []));
 assert.equal(canonicalAfterAdd.changed, false,
-  'a new cross-faction offer plus its exact book snapshot must pass immediate canonical readback');
+  'a new cross-faction offer plus its exact book snapshot must pass immediate canonical readback: '
+  + JSON.stringify({
+    changedFields: addReadbackChangedFields,
+    before: Object.fromEntries(addReadbackChangedFields.map(key => [key, targetBeforeAdd[key]])),
+    after: Object.fromEntries(addReadbackChangedFields.map(key => [key, canonicalTargetAfterAdd[key]])),
+    definitionsToCreate: canonicalAfterAdd.definitionsToCreate.map(row => row.definitionId),
+  }));
 assert.equal(canonicalAfterAdd.definitionsToCreate.length, 0);
 
 // Retiring a canonical library definition removes it from both faction technique and book catalogs.
