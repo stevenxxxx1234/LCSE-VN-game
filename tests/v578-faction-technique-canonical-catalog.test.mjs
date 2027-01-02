@@ -169,15 +169,38 @@ const addCountryAfter = {
 const canonicalAfterAdd = rules.canonicalizeFactionTechniqueCatalogs(
   [addCountryAfter], canonicalBeforeAdd.definitionsToCreate, 0,
 );
-const canonicalTargetAfterAdd = canonicalAfterAdd.countries[0].factions[0];
-const addReadbackChangedFields = ['learningOffers', 'techniqueOffers', 'libraryOffers']
-  .filter(key => JSON.stringify(targetBeforeAdd[key] || []) !== JSON.stringify(canonicalTargetAfterAdd[key] || []));
+const canonicalCountryAfterAdd = canonicalAfterAdd.countries[0];
+const summarizeArrayDiff = (before = [], after = []) => {
+  const beforeById = new Map(before.map(row => [row.id, row]));
+  const afterById = new Map(after.map(row => [row.id, row]));
+  const ids = [...new Set([...beforeById.keys(), ...afterById.keys()])];
+  return {
+    added: ids.filter(id => !beforeById.has(id)),
+    removed: ids.filter(id => !afterById.has(id)),
+    modified: ids.filter(id => beforeById.has(id) && afterById.has(id)
+      && JSON.stringify(beforeById.get(id)) !== JSON.stringify(afterById.get(id)))
+      .map(id => ({
+        id,
+        fields: [...new Set([...Object.keys(beforeById.get(id)), ...Object.keys(afterById.get(id))])]
+          .filter(key => JSON.stringify(beforeById.get(id)[key]) !== JSON.stringify(afterById.get(id)[key]))
+          .map(key => ({ key, before: beforeById.get(id)[key], after: afterById.get(id)[key] })),
+      })),
+  };
+};
+const addReadbackDiffs = addCountryAfter.factions.map((inputFaction, index) => {
+  const outputFaction = canonicalCountryAfterAdd.factions[index];
+  return {
+    factionId: inputFaction.id,
+    techniqueOffers: summarizeArrayDiff(inputFaction.techniqueOffers, outputFaction.techniqueOffers),
+    libraryOffers: summarizeArrayDiff(inputFaction.libraryOffers, outputFaction.libraryOffers),
+    learningOffers: summarizeArrayDiff(inputFaction.learningOffers, outputFaction.learningOffers),
+  };
+}).filter(diff => ['techniqueOffers', 'libraryOffers', 'learningOffers'].some(key =>
+  diff[key].added.length || diff[key].removed.length || diff[key].modified.length));
 assert.equal(canonicalAfterAdd.changed, false,
   'a new cross-faction offer plus its exact book snapshot must pass immediate canonical readback: '
   + JSON.stringify({
-    changedFields: addReadbackChangedFields,
-    before: Object.fromEntries(addReadbackChangedFields.map(key => [key, targetBeforeAdd[key]])),
-    after: Object.fromEntries(addReadbackChangedFields.map(key => [key, canonicalTargetAfterAdd[key]])),
+    diffs: addReadbackDiffs,
     definitionsToCreate: canonicalAfterAdd.definitionsToCreate.map(row => row.definitionId),
   }));
 assert.equal(canonicalAfterAdd.definitionsToCreate.length, 0);
