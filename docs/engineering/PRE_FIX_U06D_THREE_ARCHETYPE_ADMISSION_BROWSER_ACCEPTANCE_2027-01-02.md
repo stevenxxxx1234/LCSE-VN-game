@@ -108,3 +108,13 @@ The source/test commits and resulting CI run IDs are recorded in the live issue 
 ## Closure rule
 
 Do not mark PRE72-026 closed until the new browser test passes on Linux and Windows and the full aggregate, dual-mode/archive and release packaging gates also pass. A test fixture or passing unit test alone is not release acceptance.
+
+## Integrated Linux preflight confirmation
+
+- The expanded fast Linux run `53275146139`, SHA `aacd6a1d493ed4912bddb719a08114f3cfb5c7588439714893d14fa1ab9348a4`, passed the complete focused candidate matrix, 3,600-scene SaveBundle export/import and tamper-rejection, ordinary opening/story/second-scene/world-tick/archive progression, and this three-archetype UI flow in one job.
+- Final browser readback:
+  - `faction:u06d:government`: selected/approved A+B+C; activeContracts=1; activeMemberships=1.
+  - `faction:u06d:member-org`: selected/approved B+C; activeContracts=1; activeMemberships=1.
+  - `faction:u06d:bar-venue`: selected/approved C; activeContracts=1; activeMemberships=0.
+- The E2E run reports no browser page errors and no remaining active approval transaction. U06D remains closed; overall PRE release remains open.
+
