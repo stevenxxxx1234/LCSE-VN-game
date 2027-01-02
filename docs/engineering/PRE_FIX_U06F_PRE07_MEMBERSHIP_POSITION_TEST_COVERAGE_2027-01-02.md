@@ -24,3 +24,9 @@
 
 
 - Corrected scope: only the five tests whose source guards use newline-delimited function boundaries were normalized (V413, V414, V415, V419, V420); other source readers use newline-insensitive token checks and were left unchanged.
+
+
+## Current validation checkpoint
+
+- Windows run `53287417254` passed TypeScript, Vite build and the full PRE browser-contract fixture step including V413–V436 after the CRLF normalization. Browser/SaveBundle/admission E2Es are still in progress.
+- Linux full aggregate run `53287417256` is queued behind the earlier run `53284101278`; current full aggregate remains pending.
