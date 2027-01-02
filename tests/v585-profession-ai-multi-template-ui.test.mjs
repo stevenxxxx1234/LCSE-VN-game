@@ -14,5 +14,4 @@ assert.ok(panel.includes('|| !aiProposalSourcesCurrent'));
 assert.ok(panel.includes('setAiProposalSourceSnapshots([])'));
 console.log('PRE-FIX-U05/V585 distinct-template selection, route gating and all-source freshness guard — PASS');
 
-assert.ok(panel.includes("const templateChoices = useMemo(() => definitions.filter(row => row.lifecycle === 'template' || row.lifecycle === 'proposed'), [definitions])"));
-assert.ok(panel.includes("disabled={selected.lifecycle !== 'template' && selected.lifecycle !== 'proposed'}"));
+assert.ok(panel.includes('selectedMultiTemplates.length < 2'), 'the multi-template generation button must require at least two eligible selected templates');
