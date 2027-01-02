@@ -71,7 +71,7 @@ assert.equal(legacy.countries[0].factions[0].techniqueOffers.length, 1);
 assert.ok(legacy.countries[0].factions[0].techniqueOffers[0].definitionId);
 
 // A technique book that predates the dedicated techniqueOffers array is recovered, not silently dropped.
-const legacyBook = academy.createDefaultFactionLibraryOffers({ idPrefix: factionId, learningOffers: [originalOffers[0]] })[0];
+const legacyBook = factionLibraryRules.createDefaultFactionLibraryOffers({ idPrefix: factionId, learningOffers: [originalOffers[0]] })[0];
 const orphan = rules.canonicalizeFactionTechniqueCatalogs([{ ...country, factions: [{ ...country.factions[0], techniqueOffers: [], libraryOffers: [{ ...legacyBook, sourceOfferId: undefined }] }] }], [], 0);
 assert.equal(orphan.countries[0].factions[0].techniqueOffers.length, 1);
 assert.equal(orphan.countries[0].factions[0].libraryOffers.length, 1);
