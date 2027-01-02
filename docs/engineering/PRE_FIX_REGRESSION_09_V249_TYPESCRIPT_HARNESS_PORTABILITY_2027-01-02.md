@@ -32,3 +32,10 @@ The harness pinned a runner-image-specific global TypeScript path. The project a
 - Windows 2022 compatibility run `53284101289`, tested SHA `2d6b8bb6d558f5aa10b21c45438b1f357be51f3b4f81910b2d608a175b06e2f0`: SUCCESS. Windows typecheck/build, production startup, interrupted-turn/IndexedDB recovery, opening technique bootstrap, real UI opening and ordinary story-turn progression, SaveBundle export/import + 3,600-scene archive recovery, and all three A/B/C admission archetypes passed. Artifact `18460452519` (summary-only Windows compatibility evidence; SHA-256 `ab1c391b6048b065aae8aa067e89e9952d0023543e041b28caf5387eebd4940b`).
 - Linux full remediation run `53284101278` at the same code SHA is still executing the full existing regression suite; V249 focused execution is included in the full `npm test` aggregate path (not the shorter fast preflight), and the final result remains pending.
 - Status: FIX COMMITTED; Windows browser compatibility PASS; close only after Linux full aggregate suite, U03, protected dual-mode/content-policy gates, and Linux browser acceptance pass on the reconciled candidate SHA. PRE72-024 and overall PRE delivery remain OPEN.
+
+
+## Windows diagnostic-retention rerun
+
+- CI workflow-only commit: `bec176fc91a8b65e4ed96f5d6a638b2fa461305de2159774e4c86867bfeee1e3`; it changes the Windows compatibility workflow to tee each real Chromium run into a retained log and upload all six browser diagnostics.
+- Windows run `53285367553`: SUCCESS on workflow SHA `bec176f...` (application/test source remains the same tested `2d6b8bb...`). It passed all focused PRE candidate checks, typecheck/build, production startup, IndexedDB interruption recovery, initial technique bootstrap, real opening/story turn, 3,600-scene SaveBundle export/import and archive recovery, and the three A/B/C admission archetypes.
+- Evidence artifact `18461560105`, 8,152 bytes, SHA-256 `05019c06443c6c88a53c52369c7bf2145a5d4906508960716b8222143d4e826d`; it contains the Windows summary and six browser logs.
