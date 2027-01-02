@@ -208,6 +208,8 @@ try {
   }), /PLAYER_JOB_INTERVIEW_REQUIRED_BEFORE_HIRING/);
   assert.equal(lastMutationInput.targetId, null,
     'admission approval targets a non-Character aggregate; applicant identity is validated separately to allow nested domain writes');
+  assert.equal(lastMutationInput.expectedWorldVersion, undefined,
+    'approval must let the authoritative boundary capture the current world version after its rollback snapshot is persisted');
   assert.equal(countries[0].factions[0].jobOpenings[0].openingsRemaining, 1,
     'C-layer approval without the protagonist interview must not consume a vacancy');
   assert.equal(characters[0].professions.length, 0,
@@ -280,6 +282,8 @@ try {
   });
   assert.equal(lastMutationInput.targetId, null,
     'admission rejection targets a non-Character aggregate rather than passing the application ID as a Character target');
+  assert.equal(lastMutationInput.expectedWorldVersion, undefined,
+    'rejection must let the authoritative boundary capture the current world version after its rollback snapshot is persisted');
 
   characters = [{ ...characters[0], lifeStatus: 'deceased' }];
   await assert.rejects(service.submitFactionAdmissionApplication({
