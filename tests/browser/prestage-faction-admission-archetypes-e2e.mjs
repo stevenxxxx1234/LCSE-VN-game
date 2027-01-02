@@ -146,7 +146,19 @@ try {
     const cDimension = page.getByText('运营职位招聘', { exact: true }).locator('xpath=../..');
     await cDimension.getByRole('button', { name: '批准该维度' }).click();
     const cDecisionStatus = cDimension.getByRole('status');
-    await cDecisionStatus.waitFor({ timeout: 30_000 });
+    try {
+      await cDecisionStatus.waitFor({ timeout: 30_000 });
+    } catch (error) {
+      const diagnostics = await page.evaluate(async id => {
+        const module = await import('/tests/browser/mount-faction-admission-archetypes.tsx');
+        return module.readFactionAdmissionExecutionDiagnostics(id);
+      }, archetype.id);
+      const visiblePanel = await page.locator('#u06d-faction-admission-root').innerText().catch(() => '');
+      const cButton = await cDimension.getByRole('button', { name: /批准该维度|处理中/u }).innerText().catch(() => '<missing>');
+      throw new Error('C-layer approval did not settle within 30s; diagnostics='
+        + JSON.stringify(diagnostics) + '; button=' + cButton + '; panel=' + visiblePanel
+        + '; cause=' + String(error));
+    }
     assert.equal((await cDecisionStatus.innerText()).trim(), '运营职位招聘已批准。',
       'C-layer reviewer command must finish successfully before readback: ' + await page.locator('#u06d-faction-admission-root').innerText());
 
