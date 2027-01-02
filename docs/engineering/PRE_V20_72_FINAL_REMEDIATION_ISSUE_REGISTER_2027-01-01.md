@@ -658,3 +658,15 @@ The following is the canonical unit ownership map and must match Section D of `P
 - Report: `PRE_FIX_REGRESSION_08_V585_SAME_TEMPLATE_BATCH_FIXTURE_2027-01-02.md`; test commit `925dd91a885a21bad056b650df1a96fb9b8422a68080634819930ceff1d09cde`; report commit `7814af4502c4bfa80629b682ec7e7609335cb17d9c54f8e0922e4871f3826e0c`.
 - Status: FIX COMMITTED; fresh Linux/Windows candidate-lifecycle and full aggregate reruns pending.
 
+
+
+## Latest continuation checkpoint — 2027-01-02 08:56:41Z
+
+- Live API: branch `audit/pre-v20.72-final-remediation-20270101`; HEAD `aacd6a1d493ed4912bddb719a08114f3cfb5c7588439714893d14fa1ab9348a4`; repository `pushed_at=2027-01-02T08:56:41Z`. Baseline refs are unchanged.
+- U06D remains closed on Linux + Windows. V247 portability fix remains verified on Linux + Windows.
+- PRE-G15 matrix now runs V203/V247/V394/V507/V510/V555/V474/V516/V563/V564/V584/V585 in both fast Linux and Windows browser compatibility workflows, plus the full aggregate suite. The latest Linux fast run `53275146139` and Windows run `53275052181` are in progress. Current code checkpoint includes all test-only corrections through V585 UI guard; the latest fast workflow path-trigger metadata change is `aacd6a1...`.
+- Test-only corrections discovered so far: V555 contradictory eligibility assertion; V474 obsolete unique-template and preview-heading assertions; V563 provider wording false negative; V584 obsolete multi-template source guard; V585 too-short same-template fixture text and obsolete single-template selector assertion. Corresponding PRE-FIX-REGRESSION-04 through -08 reports are committed. None changed production rules or gameplay behavior.
+- Full acceptance run `53275052233` at code SHA `047cafe...` is queued behind older full aggregate run `53271052561` at pre-fix SHA `24f24771...`; the latter must not be treated as current acceptance. The new full run includes the corrected candidate tests through V585; subsequent metadata-only commits are allowed by the Windows SHA comparison allowlist.
+- PRE-G15 audit report maps current AI proposal boundaries and classifies economy simulation as not applicable to current text-only candidates (all economic fields remain canonical and immutable); full world/industry/market evolution remains V20.72+ scope. PRE-G15 is not closed until the expanded matrix and full aggregate pass.
+- Overall PRE delivery remains OPEN. Do not publish a final release artifact until the full suite, U03, protected dual-mode/content/relationship/save gates, production browser acceptance, requirement/unit traceability and final package manifest all pass on one reconciled candidate SHA.
+
