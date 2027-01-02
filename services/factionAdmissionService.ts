@@ -763,7 +763,6 @@ export async function approveFactionAdmissionDimension(input: {
             requiredSkillSubCategory: opening.requiredSkillSubCategory,
             organizationPositionRoleKind: opening.organizationPositionRoleKind,
             organizationPositionTier: opening.organizationPositionTier,
-            expectedWorldVersion: useGameStore.getState().worldVersion,
           });
         }
       }
