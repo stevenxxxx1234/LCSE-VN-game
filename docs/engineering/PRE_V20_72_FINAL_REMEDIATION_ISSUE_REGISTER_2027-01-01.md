@@ -471,3 +471,15 @@ The following is the canonical unit ownership map and must match Section D of `P
 - PRE-FIX-U04d fixture refinement: FactionScreen's migration creates canonical default technique offers for both sects; the add-service canonicalization can therefore resolve a default-category candidate against an existing target offer. The browser fixture now retains both factions' default catalogs and adds a shared source-faction definition with unique `technique/阵法统筹` subcategory, absent from the target defaults. The UI add flow must now create a genuinely new cross-faction reference, after which edit/remove verifies shared lifecycle. Commit `115fe427ed52356e7b637cd44c8562d0fc91b41dc8c4a80640365872a8b7c860`; fresh Linux/Windows E2E pending.
 
 - Fast preflight run `53166606491` completed the focused regression stage but remained in the Playwright install step for an extended period while `--with-deps` attempted an apt package installation on the managed Ubuntu 24.04 runner. The fast-only workflow now installs the Chromium browser without re-running system dependency installation; the standard full workflow retains its established `--with-deps` setup. Workflow commit `5c90d5a0f1279d7c3437441aeb4db9deef62e6fa48003c67a969207290017e4c`. Fresh fast browser preflight pending.
+
+
+## PRE-FIX-U04d / CI-PORTABILITY-01 — fixture contract and portable TypeScript test runtime (2027-01-02)
+
+- Current branch HEAD at investigation: `35a7043118bda203b6d904be5d442f7adf86dc4e642579c5fb0623445cd11b41`; repository last push `2027-01-01T16:41:26Z`. Baseline refs remain separate and untouched.
+- Fast Linux and Windows browser workflows both reached the real opening/story-turn flow successfully, then stopped before faction-screen UI because the browser seed fixture itself violated the registered PRE-04 template contract. The fixture created a `spirit_technique / 精神修炼` row with `effectMode=passive` and `effectScope=self`; the canonical template requires `state / spirit_cultivation`. Corrected only the test fixture to the actual registered template. Production validation was intentionally not weakened.
+- Full aggregate regression run reached V241 successfully and passed PRE-11/V529 1-year/10-year world-tick cruise, V502 faction deletion guard and V240 video isolation. It then failed at V242 because the test imported TypeScript from a developer-specific absolute path `/opt/nvm/versions/node/v22.16.0/lib/node_modules/typescript`. Changed the test to resolve the project's declared `typescript` devDependency with `require('typescript')`.
+- Added `test:v242-launcher` to the fast preflight so this portability regression is caught early. Commits:
+  - fixture contract: `7cb076693c4986cf378f965a89b984360403be840b9d8e0846bf213b0ca66510`
+  - TypeScript module resolution: `cf78b8707dadf9361b5b67d1a7c8c01c89423d15027e34a125dc5a6cf88d641b`
+  - fast preflight coverage: `a6f5da61667871892205e59e7e9e115c875d3035cb1f165d5f03e379c72b903e`
+- Validation is OPEN pending fresh Linux/Windows browser and aggregate suite runs. These corrections do not change production gameplay, technique semantics, dual-mode rules, content policy, relationships, or persistence.
