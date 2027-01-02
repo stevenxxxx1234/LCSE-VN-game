@@ -1,12 +1,12 @@
 import React from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { FactionAdmissionPanel } from '../../components/FactionAdmissionPanel';
+import { FactionAdmissionReviewPanel } from '../../components/FactionAdmissionReviewPanel';
 import { createCharacterId } from '../../domain/characterIdentity';
 import { fingerprintPlayerJobInterviewSourceV1 } from '../../domain/factionAdmissionRules';
 import { createDefaultFactionMembershipPolicy } from '../../domain/factionMembershipRules';
 import { createDefaultFactionPositionPolicy } from '../../domain/factionPositionRules';
 import { allWorldFactions } from '../../domain/worldTerritory';
-import { approveFactionAdmissionDimension } from '../../services/factionAdmissionService';
 import { ecsManager } from '../../services/ecsManager';
 import { useCharacterStore } from '../../stores/useCharacterStore';
 import { useGameStore } from '../../stores/useGameStore';
@@ -153,6 +153,15 @@ export function mountFactionAdmissionPanel(factionId: string) {
   }));
 }
 
+export function mountFactionAdmissionReviewPanel(factionId: string) {
+  if (!root || !rootNode) throw new Error('U06D fixture is not mounted.');
+  const reviewerCharacterId = reviewerByFaction[factionId];
+  if (!reviewerCharacterId) throw new Error('U06D reviewer is missing.');
+  root.render(React.createElement(FactionAdmissionReviewPanel, {
+    key: 'review:' + factionId, factionId, reviewerCharacterId,
+  }));
+}
+
 export function readFactionAdmissionArchetypeState(factionId: string) {
   const countries = useWorldStore.getState().countries || [];
   const faction = allWorldFactions(countries).find(row => row.id === factionId) as any;
@@ -280,17 +289,6 @@ export function seedPassedSevenRoundInterview(applicationId: string) {
   return { sourceFingerprint, applicationId, factionId: faction.id, openingIds };
 }
 
-export async function approveAdmissionDimension(factionId: string, applicationId: string, dimension: 'A' | 'B' | 'C') {
-  try {
-    await approveFactionAdmissionDimension({
-      factionId, applicationId, dimension, reviewerCharacterId: reviewerByFaction[factionId],
-      requestId: 'u06d-approve:' + factionId + ':' + applicationId + ':' + dimension,
-    });
-    return { ok: true, error: '' };
-  } catch (error) {
-    return { ok: false, error: error instanceof Error ? error.message : String(error) };
-  }
-}
 
 export function cleanupFactionAdmissionArchetypeFixture() {
   root?.unmount(); root = null;
