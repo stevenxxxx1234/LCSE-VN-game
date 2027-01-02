@@ -62,3 +62,11 @@ The first expanded fast candidate-lifecycle run `53273777810` passed V203, V247,
 - The fast workflow now triggers on every PRE-G15 candidate test file, so future changes cannot silently skip this gate.
 - Fresh Linux/Windows matrix reruns are pending at current code checkpoint; full aggregate remains pending.
 
+
+## Candidate-lifecycle matrix result
+
+- Linux fast preflight run `53275146139`, code/test SHA `aacd6a1d493ed4912bddb719a08114f3cfb5c7588439714893d14fa1ab9348a4`: the full focused PRE-G15 candidate matrix completed successfully (V203, V247, V394, V507, V510, V555, V474, V516, V563, V564, V584, V585), followed by SaveBundle and story browser gates.
+- Windows compatibility run `53275052181`, code/test SHA `047cafeaf0382b912248a3208746903b1ca6c1dbce61b0c67a4ac5145ca21d10`: the PRE browser contract fixture step completed successfully, including V247 and the same PRE-G15 candidate-lifecycle matrix. Windows startup/recovery, SaveBundle and story browser gates are continuing.
+- No production source changed during the test-contract corrections; all changes in the matrix fixes were test assertions/fixtures or CI wiring. The candidate governance behavior itself remains the pre-existing domain behavior.
+- Status: PRE-G15 candidate-lifecycle gate PASS for the current PRE AI proposal surfaces on Linux and Windows. Full aggregate regression, U03, U05/U06 browser acceptance and final package/release gates remain pending; this does not imply overall PRE release acceptance.
+
