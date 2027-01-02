@@ -68,12 +68,23 @@ jobs:
       - name: Production build
         run: npm run build
 
-      - name: Focused V241, V432, V586 and V587 regressions
+      - name: Focused V241/V247 and PRE-G15 candidate-lifecycle regressions
         shell: bash
         run: |
           set -euo pipefail
           npm run test:v241-regression
           npm run test:v247-regression
+          npm run test:domain-v203
+          npm run test:v394-technique-library-ai
+          npm run test:v507-generated-npc-technique-library-gate
+          npm run test:v510-faction-snapshot-technique-definition-bundle
+          npm run test:v555-technique-ai-single-and-mode-completion
+          npm run test:v474-profession-ai-proposals
+          npm run test:v516-profession-definition-activation
+          npm run test:v563-profession-erotic-completion
+          npm run test:v564-profession-library-gender-and-ai-ui
+          npm run test:v584-profession-ai-uniqueness-provenance
+          npm run test:v585-profession-ai-multi-template
           npm run test:v245-regression
           npm run test:v242-launcher
           npm run test:v432-faction-admission-submission
