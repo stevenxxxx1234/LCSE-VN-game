@@ -304,6 +304,12 @@ try {
     'both approval and rejection transactions must use a non-Character aggregate target');
   assert.equal((serviceSource.match(/resolveAdmissionApplicationApplicantCharacterId\(/g) || []).length, 3,
     'approval and rejection both preflight and revalidate the application-to-applicant Character reference');
+  const approvalSource = serviceSource.slice(
+    serviceSource.indexOf('export async function approveFactionAdmissionDimension'),
+    serviceSource.indexOf('export async function rejectFactionAdmissionDimension'),
+  );
+  assert.doesNotMatch(approvalSource, /expectedWorldVersion:\\s*useGameStore\\.getState\\(\\)\\.worldVersion/,
+    'nested A/B/C approvals must late-bind their world version after the parent transaction snapshot');
   assert.ok(hireSource.includes('input.characterId !== protagonist.characterId'), 'exceptional/direct hire entry remains protagonist-only');
   assert.ok(panelSource.includes('提交只创建待审批申请'));
   assert.ok(panelSource.includes('jobSkillIdByOpeningId'));
