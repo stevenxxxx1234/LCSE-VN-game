@@ -134,8 +134,18 @@ export function buildFactionTechniqueOfferSnapshot(
   if (!TECHNIQUE_CATEGORIES.has(definition.category) || definition.status !== 'active') {
     throw new Error('FACTION_TECHNIQUE_DEFINITION_NOT_ACTIVE_OR_SUPPORTED');
   }
+  // Remove optional compatibility fields before rebuilding them from the immutable
+  // definition. Explicit undefined own-properties are semantically absent in JSON
+  // but remain visible to stableValue/readback and made new offers appear non-canonical.
+  const snapshot = { ...offer };
+  delete snapshot.minimumCultivationTier;
+  delete snapshot.minimumEnlightenmentTier;
+  delete snapshot.requiredProfessionCategory;
+  delete snapshot.minimumProfessionTier;
+  delete snapshot.damageMode;
+  delete snapshot.elementalAffinity;
   return {
-    ...offer,
+    ...snapshot,
     abilityId: offer.abilityId || definition.definitionId,
     name: definition.name,
     description: definition.description,
@@ -144,14 +154,14 @@ export function buildFactionTechniqueOfferSnapshot(
     tier: definition.potentialTier,
     qualityTier: definition.qualityTier,
     requiresCultivation: ABILITY_CATEGORY_CATALOG.find(row => row.id === definition.category)?.requiresCultivation ?? false,
-    ...(definition.minimumCultivationTier !== undefined ? { minimumCultivationTier: definition.minimumCultivationTier } : { minimumCultivationTier: undefined }),
-    ...(definition.minimumEnlightenmentTier !== undefined ? { minimumEnlightenmentTier: definition.minimumEnlightenmentTier } : { minimumEnlightenmentTier: undefined }),
+    ...(definition.minimumCultivationTier !== undefined ? { minimumCultivationTier: definition.minimumCultivationTier } : {}),
+    ...(definition.minimumEnlightenmentTier !== undefined ? { minimumEnlightenmentTier: definition.minimumEnlightenmentTier } : {}),
     minimumAptitudeTier: definition.minimumAptitudeTier ?? 1,
-    ...(definition.requiredProfessionCategory ? { requiredProfessionCategory: definition.requiredProfessionCategory as FactionLearningOffer['requiredProfessionCategory'] } : { requiredProfessionCategory: undefined }),
-    ...(definition.minimumProfessionTier !== undefined ? { minimumProfessionTier: definition.minimumProfessionTier } : { minimumProfessionTier: undefined }),
+    ...(definition.requiredProfessionCategory ? { requiredProfessionCategory: definition.requiredProfessionCategory as FactionLearningOffer['requiredProfessionCategory'] } : {}),
+    ...(definition.minimumProfessionTier !== undefined ? { minimumProfessionTier: definition.minimumProfessionTier } : {}),
     ...(definition.damageMode === 'hybrid' ? { damageMode: 'dual' as const }
-      : definition.damageMode === 'physical' || definition.damageMode === 'energy' ? { damageMode: definition.damageMode } : { damageMode: undefined }),
-    ...(definition.elementalAffinity?.length ? { elementalAffinity: [...definition.elementalAffinity] as NonNullable<FactionLearningOffer['elementalAffinity']> } : { elementalAffinity: undefined }),
+      : definition.damageMode === 'physical' || definition.damageMode === 'energy' ? { damageMode: definition.damageMode } : {}),
+    ...(definition.elementalAffinity?.length ? { elementalAffinity: [...definition.elementalAffinity] as NonNullable<FactionLearningOffer['elementalAffinity']> } : {}),
     definitionId: definition.definitionId,
     definitionVersion: definition.definitionVersion,
     templateId: definition.templateId,
