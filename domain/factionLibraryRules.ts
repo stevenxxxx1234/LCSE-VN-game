@@ -9,6 +9,9 @@ import { assertWorldTextAllowed } from './worldContentPolicy';
 import { createTechniqueEffectProfile, validateTechniqueEffectProfile } from './techniqueRules';
 
 export function createDefaultFactionLibraryOffers(input: { idPrefix: string; learningOffers: readonly FactionLearningOffer[] }): FactionLibraryOffer[] {
+  const partialReference = input.learningOffers.find(offer =>
+    (offer.definitionId === undefined) !== (offer.definitionVersion === undefined));
+  if (partialReference) throw new Error(`FACTION_LIBRARY_TECHNIQUE_REFERENCE_PARTIAL:${partialReference.id}`);
   return input.learningOffers.filter(offer => offer && typeof offer.id === 'string' && typeof offer.abilityId === 'string'
     && Number.isInteger(offer.tier) && offer.tier >= MIN_ITEM_TIER && offer.tier <= MAX_ITEM_TIER
     && Number.isInteger(offer.qualityTier) && offer.qualityTier >= MIN_ITEM_RARITY_TIER && offer.qualityTier <= MAX_ITEM_RARITY_TIER
@@ -16,8 +19,8 @@ export function createDefaultFactionLibraryOffers(input: { idPrefix: string; lea
     id: `${input.idPrefix}:library:${offer.id}`,
     sourceOfferId: offer.id,
     abilityId: offer.abilityId,
-    definitionId: offer.definitionId,
-    definitionVersion: offer.definitionVersion,
+    ...(offer.definitionId !== undefined && offer.definitionVersion !== undefined
+      ? { definitionId: offer.definitionId, definitionVersion: offer.definitionVersion } : {}),
     name: offer.name,
     // Canonical library references are immutable snapshots: do not decorate or rewrite
     // the description that is later verified against definitionId/definitionVersion.
