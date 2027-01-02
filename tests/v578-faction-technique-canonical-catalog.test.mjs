@@ -33,7 +33,7 @@ assert.deepEqual(libraryRules.collectTechniqueDefinitionReferences([{
   ownerType: 'faction-course', ownerId: 'country_pre04_01',
   value: { factions: [{ libraryOffers: legacyCourseBooks }] }, description: 'legacy course fixture',
 }]), [], 'legacy course books without definition identity are not malformed technique references');
-assert.throws(() => academy.createDefaultFactionLibraryOffers({
+assert.throws(() => factionLibraryRules.createDefaultFactionLibraryOffers({
   idPrefix: factionId,
   learningOffers: [{ ...legacyCourseBookSource, definitionId: 'techdef:partial-course' }],
 }), /FACTION_LIBRARY_TECHNIQUE_REFERENCE_PARTIAL/u,
