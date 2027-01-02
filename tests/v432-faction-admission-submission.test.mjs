@@ -265,14 +265,6 @@ try {
     applicationId: application.applicationId,
   }), /FACTION_ADMISSION_CHARACTER_NOT_FOUND/);
 
-  characters = [{ ...characters[0], lifeStatus: 'deceased' }];
-  await assert.rejects(service.submitFactionAdmissionApplication({
-    factionId: 'f:v432:government',
-    applicantCharacterId: initialCharacter.characterId,
-    requestId: 'request:v432:deceased',
-    selection,
-  }), /DECEASED_APPLICANT/);
-
   const rejectionApplication = await service.submitFactionAdmissionApplication({
     factionId: 'f:v432:member-organization',
     applicantCharacterId: initialCharacter.characterId,
@@ -288,6 +280,14 @@ try {
   });
   assert.equal(lastMutationInput.targetId, null,
     'admission rejection targets a non-Character aggregate rather than passing the application ID as a Character target');
+
+  characters = [{ ...characters[0], lifeStatus: 'deceased' }];
+  await assert.rejects(service.submitFactionAdmissionApplication({
+    factionId: 'f:v432:government',
+    applicantCharacterId: initialCharacter.characterId,
+    requestId: 'request:v432:deceased',
+    selection,
+  }), /DECEASED_APPLICANT/);
 
   const serviceSource = readFileSync(new URL('../services/factionAdmissionService.ts', import.meta.url), 'utf8');
   const panelSource = readFileSync(new URL('../components/FactionAdmissionPanel.tsx', import.meta.url), 'utf8');
