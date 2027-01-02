@@ -127,7 +127,7 @@ uniqueTemplate.uniquenessPolicy = {
 };
 uniqueTemplate.skillTree.nodes[0].abilityDefinitionId = 'ability.unique.v474';
 assert.deepEqual(validateDefinition(uniqueTemplate), []);
-const uniqueProposal = build({
+assert.throws(() => build({
   templates:[uniqueTemplate],
   suggestions:[{
     index:0,
@@ -136,9 +136,8 @@ const uniqueProposal = build({
   }],
   proposalIds:['profession.ai.unique.v474'],
   existingDefinitions:[...existing,uniqueTemplate],
-});
-assert.equal(uniqueProposal[0].uniquenessPolicy.scope,'repeatable');
-assert.equal(uniqueProposal[0].skillTree.nodes[0].abilityDefinitionId,undefined);
+}), /PROFESSION_AI_UNIQUENESS_TEMPLATE_REQUIRES_HUMAN_REVIEW/,
+'AI must not clone or weaken a world-unique template; the V584 guard requires explicit human review');
 
 assert.throws(() => build({
   templates:[life],
