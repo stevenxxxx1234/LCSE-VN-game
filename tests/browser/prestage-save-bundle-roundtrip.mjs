@@ -117,7 +117,9 @@ try {
     const faction = plan.countries.flatMap(row => row.factions || []).find(row => row.id === factionId);
     const offer = faction.techniqueOffers[0], book = faction.libraryOffers.find(row => row.sourceOfferId === offer.id);
     return { factionId, offerId: offer.id, definitionId: offer.definitionId, definitionVersion: offer.definitionVersion,
-      bookId: book.id, bookDefinitionId: book.definitionId, bookDefinitionVersion: book.definitionVersion };
+      bookId: book.id, bookDefinitionId: book.definitionId, bookDefinitionVersion: book.definitionVersion,
+      libraryDefinitionPresent: [...(current.techniqueLibrary || []), ...plan.definitionsToCreate].some(row =>
+        row.definitionId === offer.definitionId && row.definitionVersion === offer.definitionVersion) };
   });
   await page.evaluate(async () => {
     const { flushPendingStorageWrites } = await import('/services/persistentStorage.ts');
